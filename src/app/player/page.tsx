@@ -1,10 +1,6 @@
 import VideoPlayer from "@/components/VideoPlayer";
 
 export default function PlayerPage() {
-  // Your DAI live link (likely won't work in browser)
-  const daiLiveUrl =
-    "https://dai.google.com/ssai/event/AN3dE5kTSt6ZIfxddIcoag/master.m3u8";
-
   // Public HLS test stream (works in Chrome)
   const fallbackUrl = "https://bitdash-a.akamaihd.net/content/sintel/hls/playlist.m3u8";
 
