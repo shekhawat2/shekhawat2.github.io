@@ -20,7 +20,7 @@ export default function ContentPage() {
             className="flex items-center justify-between gap-4 border p-4 rounded-lg shadow-md"
           >
             <span className="text-base font-medium break-words max-w-[60%]">
-              {file.replace(/\.pdf$/, '').replace(/[-_]/g, ' ')}
+              {file.replace(/\.pdf$/, '')}
             </span>
             <div className="flex gap-2">
               <a
@@ -50,7 +50,7 @@ export default function ContentPage() {
             className="flex items-center justify-between gap-4 border p-4 rounded-lg shadow-md"
           >
             <span className="text-base font-medium break-words max-w-[60%]">
-              {file.replace(/\.pdf$/, '').replace(/[-_]/g, ' ')}
+              {file.replace(/\.pdf$/, '')}
             </span>
             <div className="flex gap-2">
               <a

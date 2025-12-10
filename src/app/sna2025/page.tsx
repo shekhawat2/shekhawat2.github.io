@@ -11,16 +11,16 @@ export default function SnaPage() {
 
   return (
     <div className="flex-grow p-8 sm:p-20 font-[family-name:var(--font-geist-sans)] items-center">
-      <h1 className="text-2xl font-bold mb-4">SNA 2025 Orders</h1>
-      <h2 className="text-xl font-bold mb-2">CWSN</h2>
-      <ul className="space-y-4 pb-2 mb-2">
+      <h1 className="text-2xl font-bold mb-4 border-b">SNA 2025 Orders</h1>
+      <h2 className="text-xl font-bold mb-2">CBEO Kotputli Sanction Orders</h2>
+      <ul className="space-y-4 pb-2 mb-2 border-b">
         {pdfFiles.map((file, index) => (
           <li
             key={index}
-            className="flex items-center justify-between gap-4 border p-4 rounded-lg shadow-md ms-8"
+            className="flex items-center justify-between gap-4 border p-4 rounded-lg shadow-md ms-4"
           >
             <span className="text-base font-medium break-words max-w-[60%]">
-              {file.replace(/\.pdf$/, '').replace(/[-_]/g, ' ')}
+              {file.replace(/\.pdf$/, '')}
             </span>
             <div className="flex gap-2">
               <a
@@ -32,7 +32,7 @@ export default function SnaPage() {
                 View
               </a>
               <a
-                href={`/files/books/${file}`}
+                href={`/files/SNA2025/KTPSanctions/${file}`}
                 download
                 className="px-3 py-1 text-blue-600 border border-blue-600 hover:bg-blue-50 rounded-md text-xs"
               >
@@ -42,19 +42,19 @@ export default function SnaPage() {
           </li>
         ))}
       </ul>
-      <h2 className="text-xl font-bold mb-2">SMC/SDMC Training</h2>
-      <ul className="space-y-4">
+      <h2 className="text-xl font-bold mb-2">Guidelines</h2>
+      <ul className="space-y-4 pb-2 mb-2 border-b">
         {formatsFiles.map((file, index) => (
           <li
             key={index}
-            className="flex items-center justify-between gap-4 border p-4 rounded-lg shadow-md"
+            className="flex items-center justify-between gap-4 border p-4 rounded-lg shadow-md ms-4"
           >
             <span className="text-base font-medium break-words max-w-[60%]">
-              {file.replace(/\.pdf$/, '').replace(/[-_]/g, ' ')}
+              {file.replace(/\.pdf$/, '')}
             </span>
             <div className="flex gap-2">
               <a
-                href={`/files/formats/${file}`}
+                href={`/files/SNA2025/Guidelines/${file}`}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="px-3 py-1 text-white bg-blue-600 hover:bg-blue-700 rounded-md text-xs"
@@ -62,7 +62,7 @@ export default function SnaPage() {
                 View
               </a>
               <a
-                href={`/files/formats/${file}`}
+                href={`/files/SNA2025/Guidelines/${file}`}
                 download
                 className="px-3 py-1 text-blue-600 border border-blue-600 hover:bg-blue-50 rounded-md text-xs"
               >
