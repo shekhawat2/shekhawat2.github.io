@@ -31,7 +31,7 @@ export default async function Page({
 
   const components = {
     img: ({ src, alt }: { src?: string; alt?: string }) => (
-      <img src={src} alt={alt} className="w-full h-auto mb-6" />
+      <img src={src} alt={alt} className="w-full h-auto mb-6 rounded-lg" />
     ),
     table: ({ children }: { children: React.ReactNode }) => (
       <table className="border-collapse border border-gray-300 dark:border-gray-600 w-full my-4">{children}</table>
