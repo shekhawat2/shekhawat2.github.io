@@ -1,7 +1,6 @@
 "use client";
 
 import { createContext, useContext, useMemo } from "react";
-import { usePathname } from "next/navigation";
 
 const PageContext = createContext<{ timestamp?: string }>({});
 
