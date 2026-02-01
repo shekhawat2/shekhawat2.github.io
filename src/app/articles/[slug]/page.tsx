@@ -3,6 +3,7 @@ import path from 'path';
 import matter from 'gray-matter';
 import { notFound } from 'next/navigation';
 import { MDXRemote } from 'next-mdx-remote/rsc';
+import remarkGfm from 'remark-gfm';
 
 export async function generateStaticParams() {
   const dir = path.join(process.cwd(), 'src/app/articles');
@@ -16,9 +17,10 @@ export async function generateStaticParams() {
 export default async function Page({
   params,
 }: {
-  params: { slug: string };
+  params: Promise<{ slug: string }>;
 }) {
-  const filePath = path.join(process.cwd(), 'src/app/articles', `${params.slug}.mdx`);
+  const { slug } = await params;
+  const filePath = path.join(process.cwd(), 'src/app/articles', `${slug}.mdx`);
 
   if (!fs.existsSync(filePath)) {
     notFound();
@@ -27,11 +29,35 @@ export default async function Page({
   const fileContent = fs.readFileSync(filePath, 'utf-8');
   const { content, data } = matter(fileContent);
 
+  const components = {
+    img: ({ src, alt }: { src?: string; alt?: string }) => (
+      <img src={src} alt={alt} className="w-full h-auto mb-6" />
+    ),
+    table: ({ children }: { children: React.ReactNode }) => (
+      <table className="border-collapse border border-gray-300 dark:border-gray-600 w-full my-4">{children}</table>
+    ),
+    thead: ({ children }: { children: React.ReactNode }) => (
+      <thead className="bg-gray-100 dark:bg-gray-800">{children}</thead>
+    ),
+    tbody: ({ children }: { children: React.ReactNode }) => (
+      <tbody>{children}</tbody>
+    ),
+    tr: ({ children }: { children: React.ReactNode }) => (
+      <tr className="border-b border-gray-300 dark:border-gray-600">{children}</tr>
+    ),
+    th: ({ children }: { children: React.ReactNode }) => (
+      <th className="border border-gray-300 dark:border-gray-600 px-4 py-2 text-left font-semibold text-black dark:text-white">{children}</th>
+    ),
+    td: ({ children }: { children: React.ReactNode }) => (
+      <td className="border border-gray-300 dark:border-gray-600 px-4 py-2 text-black dark:text-white">{children}</td>
+    ),
+  };
+
   // Make sure MDX content is passed properly and rendered.
   return (
     <article className="prose max-w-none">
-      <h1 className="text-3xl font-bold mb-6">{data.title || params.slug}</h1>
-      <MDXRemote source={content} />
+      <h1 className="text-3xl font-bold mb-6">{data.title || slug}</h1>
+      <MDXRemote source={content} options={{ mdxOptions: { remarkPlugins: [remarkGfm] } }} components={components} />
     </article>
   );
 }
