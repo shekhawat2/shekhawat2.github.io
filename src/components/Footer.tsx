@@ -11,14 +11,14 @@ const footerStyle = {
 };
 
 export default function Footer() {
-  const { filePath } = usePageContext();
+  const { timestamp } = usePageContext();
 
   return (
     <footer
       className="fixed bottom-0 left-0 w-full z-50 py-2 flex flex-col justify-center items-center"
       style={footerStyle}
     >
-      <LastUpdated filePath={filePath} />
+      <LastUpdated timestamp={timestamp} />
       <Link
         className="flex items-center gap-2 px-4"
         href="https://shekhawat2.github.io"
