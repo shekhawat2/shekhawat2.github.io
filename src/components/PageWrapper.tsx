@@ -4,6 +4,22 @@ import { motion, AnimatePresence } from "framer-motion";
 import { usePathname } from "next/navigation";
 import { useState, useEffect } from "react";
 
+const ANIMATION_OFFSET = 300;
+
+const variants = {
+  initial: (dir: "left" | "right" | null) => ({
+    x: dir === "left" ? ANIMATION_OFFSET : dir === "right" ? -ANIMATION_OFFSET : 0,
+    opacity: 0,
+  }),
+  animate: { x: 0, opacity: 1 },
+  exit: (dir: "left" | "right" | null) => ({
+    x: dir === "left" ? -ANIMATION_OFFSET : dir === "right" ? ANIMATION_OFFSET : 0,
+    opacity: 0,
+  }),
+};
+
+const transition = { duration: 0.1, ease: "easeInOut" };
+
 export default function PageWrapper({
   children,
   direction,
@@ -18,29 +34,8 @@ export default function PageWrapper({
     setDisplayChildren(children);
   }, [children]);
 
-  const variants = {
-    initial: (dir: "left" | "right" | null) => ({
-      x: dir === "left" ? 300 : dir === "right" ? -300 : 0,
-      opacity: 0,
-    }),
-    animate: {
-      x: 0,
-      opacity: 1,
-    },
-    exit: (dir: "left" | "right" | null) => ({
-      x: dir === "left" ? -300 : dir === "right" ? 300 : 0,
-      opacity: 0,
-    }),
-  };
-
   return (
-    <AnimatePresence
-      mode="wait"
-      onExitComplete={() => {
-        // After old page has exited, update displayChildren to real children
-        setDisplayChildren(children);
-      }}
-    >
+    <AnimatePresence mode="wait" onExitComplete={() => setDisplayChildren(children)}>
       <motion.div
         key={pathname}
         variants={variants}
@@ -48,10 +43,7 @@ export default function PageWrapper({
         animate="animate"
         exit="exit"
         custom={direction}
-        transition={{
-          duration: 0.1,
-          ease: "easeInOut",
-        }}
+        transition={transition}
       >
         {displayChildren}
       </motion.div>

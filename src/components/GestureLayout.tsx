@@ -1,52 +1,47 @@
 "use client";
 
 import { useRouter, usePathname } from "next/navigation";
-import { ReactNode, useRef, useState, useEffect } from "react";
+import { ReactNode, useRef, useState, useCallback, useEffect } from "react";
 import PageWrapper from "./PageWrapper";
 
-const routes = ["/", "/articles", "/content", "/gdrive", "/about", "/contact"];
+const ROUTES = ["/", "/articles", "/content", "/gdrive", "/about", "/contact"];
+const SWIPE_THRESHOLD = 80;
 
 export default function GestureLayout({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-
-  const touchStartX = useRef(0);
-  const touchStartY = useRef(0);
-  const touchEndX = useRef(0);
-  const touchEndY = useRef(0);
+  const touchStart = useRef({ x: 0, y: 0 });
+  const touchEnd = useRef({ x: 0, y: 0 });
   const [direction, setDirection] = useState<"left" | "right" | null>(null);
 
-  const handleTouchStart = (e: React.TouchEvent) => {
-    touchStartX.current = e.touches[0].clientX;
-    touchStartY.current = e.touches[0].clientY;
-    touchEndX.current = touchStartX.current;
-    touchEndY.current = touchStartY.current;
-  };
+  const handleTouchStart = useCallback((e: React.TouchEvent) => {
+    const touch = e.touches[0];
+    touchStart.current = { x: touch.clientX, y: touch.clientY };
+    touchEnd.current = touchStart.current;
+  }, []);
 
-  const handleTouchMove = (e: React.TouchEvent) => {
-    touchEndX.current = e.touches[0].clientX;
-    touchEndY.current = e.touches[0].clientY;
-  };
+  const handleTouchMove = useCallback((e: React.TouchEvent) => {
+    const touch = e.touches[0];
+    touchEnd.current = { x: touch.clientX, y: touch.clientY };
+  }, []);
 
-  const handleTouchEnd = () => {
-    const deltaX = touchEndX.current - touchStartX.current;
-    const deltaY = touchEndY.current - touchStartY.current;
-
+  const handleTouchEnd = useCallback(() => {
+    const deltaX = touchEnd.current.x - touchStart.current.x;
+    const deltaY = touchEnd.current.y - touchStart.current.y;
     const absX = Math.abs(deltaX);
     const absY = Math.abs(deltaY);
-    const currentIndex = routes.indexOf(pathname);
+    const currentIndex = ROUTES.indexOf(pathname);
 
-    // Swipe must be mostly horizontal and more than 80px
-    if (absX > 80 && absX > absY) {
-      if (deltaX < 0 && currentIndex < routes.length - 1) {
+    if (absX > SWIPE_THRESHOLD && absX > absY) {
+      if (deltaX < 0 && currentIndex < ROUTES.length - 1) {
         setDirection("left");
-        router.push(routes[currentIndex + 1]);
+        router.push(ROUTES[currentIndex + 1]);
       } else if (deltaX > 0 && currentIndex > 0) {
         setDirection("right");
-        router.push(routes[currentIndex - 1]);
+        router.push(ROUTES[currentIndex - 1]);
       }
     }
-  };
+  }, [pathname, router]);
 
   useEffect(() => {
     setDirection(null);

@@ -1,24 +1,22 @@
 "use client";
 
-import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import LastUpdated from './LastUpdated';
 import { usePageContext } from './PageContext';
+
+const footerStyle = {
+  transform: 'translateZ(0)',
+  backfaceVisibility: 'hidden' as const,
+};
 
 export default function Footer() {
   const { filePath } = usePageContext();
 
   return (
     <footer
-      className="fixed bottom-0 left-0 w-full z-50 py-2 flex flex-col justify-center items-center
-                 will-change-transform transform-gpu"
-      style={{
-        transform: 'translateZ(0)',
-        WebkitTransform: 'translateZ(0)',
-        backfaceVisibility: 'hidden',
-        WebkitBackfaceVisibility: 'hidden',
-      }}
+      className="fixed bottom-0 left-0 w-full z-50 py-2 flex flex-col justify-center items-center"
+      style={footerStyle}
     >
       <LastUpdated filePath={filePath} />
       <Link
@@ -34,7 +32,6 @@ export default function Footer() {
           className="dark:invert"
           width={100}
           height={20}
-          priority
         />
       </Link>
     </footer>

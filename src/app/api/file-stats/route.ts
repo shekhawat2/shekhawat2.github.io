@@ -9,8 +9,7 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const stat = statSync(filePath);
-    const lastUpdated = new Date(stat.mtime).toLocaleString("en-US", {
+    const lastUpdated = new Date(statSync(filePath).mtime).toLocaleString("en-US", {
       year: "numeric",
       month: "short",
       day: "numeric",
