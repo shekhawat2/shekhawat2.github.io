@@ -5,6 +5,7 @@ import "./globals.css";
 import Footer from "../components/Footer";
 import Navbar from "../components/Navbar";
 import GestureLayout from "../components/GestureLayout";
+import { PageProvider } from "../components/PageContext";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -34,13 +35,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
-        <div className="flex flex-col min-h-screen">
-          <Navbar />
-          <div className="flex-1 overflow-y-auto pb-4 prose max-w-none">
-            <GestureLayout>{children}</GestureLayout>
+        <PageProvider>
+          <div className="flex flex-col min-h-screen">
+            <Navbar />
+            <div className="flex-1 overflow-y-auto pb-4 prose max-w-none">
+              <GestureLayout>{children}</GestureLayout>
+            </div>
+            <Footer />
           </div>
-          <Footer />
-        </div>
+        </PageProvider>
       </body>
     </html>
   );
