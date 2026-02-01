@@ -4,6 +4,7 @@ import matter from 'gray-matter';
 import { notFound } from 'next/navigation';
 import { MDXRemote } from 'next-mdx-remote/rsc';
 import remarkGfm from 'remark-gfm';
+import Image from 'next/image';
 
 export async function generateStaticParams() {
   const dir = path.join(process.cwd(), 'src/app/articles');
@@ -31,7 +32,13 @@ export default async function Page({
 
   const components = {
     img: ({ src, alt }: { src?: string; alt?: string }) => (
-      <img src={src} alt={alt} className="w-full h-auto mb-6 rounded-lg" />
+      <Image 
+        src={src || ''} 
+        alt={alt || ''} 
+        width={800} 
+        height={600} 
+        className="w-full h-auto mb-6 rounded-lg" 
+      />
     ),
     table: ({ children }: { children: React.ReactNode }) => (
       <table className="border-collapse border border-gray-300 dark:border-gray-600 w-full my-4">{children}</table>
@@ -53,7 +60,6 @@ export default async function Page({
     ),
   };
 
-  // Make sure MDX content is passed properly and rendered.
   return (
     <article className="prose max-w-none">
       <h1 className="text-3xl font-bold mb-6">{data.title || slug}</h1>
