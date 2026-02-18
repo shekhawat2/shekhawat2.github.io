@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@videojs/http-streaming": "^3.17.2",
+    "ajv": "^8.18.0",
     "framer-motion": "^12.7.4",
     "gray-matter": "^4.0.3",
     "next": "^15.5.4",
@@ -21,15 +22,20 @@
     "video.js": "^8.23.4"
   },
   "devDependencies": {
-    "@eslint/eslintrc": "^3",
+    "@eslint/eslintrc": "^3.2.0",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@types/video.js": "^7.3.58",
-    "eslint": "^9",
+    "@typescript-eslint/eslint-plugin": "^8.0.0",
+    "@typescript-eslint/parser": "^8.0.0",
+    "eslint": "^9.0.0",
     "eslint-config-next": "15.3.0",
     "tailwindcss": "^4",
     "typescript": "^5"
+  },
+  "overrides": {
+    "ajv": "^8.18.0"
   }
 }
