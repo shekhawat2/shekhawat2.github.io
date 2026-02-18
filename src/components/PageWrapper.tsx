@@ -18,7 +18,7 @@ const variants = {
   }),
 };
 
-const transition = { duration: 0.1, ease: "easeInOut" };
+const transition = { duration: 0.1, ease: "easeInOut" } as const;
 
 export default function PageWrapper({
   children,
