@@ -13,6 +13,7 @@ export default function GestureLayout({ children }: { children: ReactNode }) {
   const touchStart = useRef({ x: 0, y: 0 });
   const touchEnd = useRef({ x: 0, y: 0 });
   const [direction, setDirection] = useState<"left" | "right" | null>(null);
+  const isArticleDetail = pathname.startsWith("/articles/") && pathname !== "/articles";
 
   const handleTouchStart = useCallback((e: React.TouchEvent) => {
     const touch = e.touches[0];
@@ -26,6 +27,11 @@ export default function GestureLayout({ children }: { children: ReactNode }) {
   }, []);
 
   const handleTouchEnd = useCallback(() => {
+    // Disable swipe navigation on article detail pages
+    if (isArticleDetail) {
+      return;
+    }
+
     const deltaX = touchEnd.current.x - touchStart.current.x;
     const deltaY = touchEnd.current.y - touchStart.current.y;
     const absX = Math.abs(deltaX);
@@ -41,7 +47,7 @@ export default function GestureLayout({ children }: { children: ReactNode }) {
         router.push(ROUTES[currentIndex - 1]);
       }
     }
-  }, [pathname, router]);
+  }, [isArticleDetail, pathname, router]);
 
   useEffect(() => {
     setDirection(null);
