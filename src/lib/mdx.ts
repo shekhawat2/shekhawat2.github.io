@@ -39,6 +39,14 @@ const ARTICLES_MANIFEST = [
     type: 'page',
   },
   {
+    slug: 'rsacs-pmsas-list',
+    title: 'RSACS PMSAS List (JRA)',
+    order: 5,
+    hidden: false,
+    showOnHomepage: true,
+    type: 'page',
+  },
+  {
     slug: 'rajasthan-finance-rules',
     title: 'Finance Rules',
     order: 100,
