@@ -87,6 +87,27 @@ function getTodayInInputFormat() {
   return `${day}/${month}/${year}`;
 }
 
+function formatDateInput(value: string): string {
+  // Remove all non-numeric characters
+  const numbers = value.replace(/\D/g, "");
+  
+  // Limit to 8 digits (DDMMYYYY)
+  const limited = numbers.slice(0, 8);
+  
+  // Add slashes immediately after 2nd and 4th digit
+  if (limited.length > 4) {
+    return `${limited.slice(0, 2)}/${limited.slice(2, 4)}/${limited.slice(4)}`;
+  } else if (limited.length === 4) {
+    return `${limited.slice(0, 2)}/${limited.slice(2)}/`;
+  } else if (limited.length > 2) {
+    return `${limited.slice(0, 2)}/${limited.slice(2)}`;
+  } else if (limited.length === 2) {
+    return `${limited}/`;
+  } else {
+    return limited;
+  }
+}
+
 export default function LengthOfServicePage() {
   const [joiningDateInput, setJoiningDateInput] = useState("");
   const [retirementDateInput, setRetirementDateInput] = useState(getTodayInInputFormat());
@@ -127,7 +148,7 @@ export default function LengthOfServicePage() {
                 id="joining-date"
                 type="text"
                 value={joiningDateInput}
-                onChange={(event) => setJoiningDateInput(event.target.value)}
+                onChange={(event) => setJoiningDateInput(formatDateInput(event.target.value))}
                 placeholder="DD/MM/YYYY"
                 maxLength={10}
                 className="w-full px-0 py-4 pr-10 bg-transparent border-b-2 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 font-medium text-lg focus:outline-none transition-all duration-300 focus:border-blue-600 dark:focus:border-blue-400 focus:border-b-4 appearance-none"
@@ -172,7 +193,7 @@ export default function LengthOfServicePage() {
                 id="retirement-date"
                 type="text"
                 value={retirementDateInput}
-                onChange={(event) => setRetirementDateInput(event.target.value)}
+                onChange={(event) => setRetirementDateInput(formatDateInput(event.target.value))}
                 placeholder="DD/MM/YYYY"
                 maxLength={10}
                 className="w-full px-0 py-4 pr-10 bg-transparent border-b-2 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 font-medium text-lg focus:outline-none transition-all duration-300 focus:border-indigo-600 dark:focus:border-indigo-400 focus:border-b-4 appearance-none"
