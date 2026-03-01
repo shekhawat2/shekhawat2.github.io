@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useRef } from "react";
 
 type ServiceLength = {
   years: number;
@@ -14,62 +14,67 @@ function parseLocalDate(value: string): Date | null {
     return null;
   }
 
-  const [year, month, day] = value.split("-").map(Number);
+  // Parse DD/MM/YYYY format
+  const [day, month, year] = value.split("/").map(Number);
   if (!year || !month || !day) {
     return null;
   }
 
-  return new Date(year, month - 1, day);
+  // Validate ranges
+  if (month < 1 || month > 12 || day < 1 || day > 31) {
+    return null;
+  }
+
+  const parsedDate = new Date(year, month - 1, day);
+  if (
+    parsedDate.getFullYear() !== year ||
+    parsedDate.getMonth() !== month - 1 ||
+    parsedDate.getDate() !== day
+  ) {
+    return null;
+  }
+
+  return parsedDate;
 }
 
 function getServiceLength(startDate: Date, endDate: Date): ServiceLength {
   const start = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
   const end = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate());
 
-  // Step 1: Calculate remaining days in the start month (inclusive)
-  const daysInStartMonth = new Date(start.getFullYear(), start.getMonth() + 1, 0).getDate();
-  const remainingDaysInStartMonth = daysInStartMonth - start.getDate() + 1;
+  const millisecondsInDay = 1000 * 60 * 60 * 24;
+  const totalDays = Math.floor((end.getTime() - start.getTime()) / millisecondsInDay) + 1;
 
-  // Step 2: Count complete months from (start month + 1) to (end month - 1)
-  let monthCount = 0;
-  let tempYear = start.getFullYear();
-  let tempMonth = start.getMonth() + 1;
-
-  while (tempYear < end.getFullYear() || (tempYear === end.getFullYear() && tempMonth < end.getMonth())) {
-    monthCount++;
-    tempMonth++;
-    if (tempMonth > 11) {
-      tempMonth = 0;
-      tempYear++;
-    }
+  if (start.getFullYear() === end.getFullYear() && start.getMonth() === end.getMonth()) {
+    return { years: 0, months: 0, days: totalDays, totalDays };
   }
 
-  // Step 3: Check if end month is complete (end date = last day of month)
+  const daysInStartMonth = new Date(start.getFullYear(), start.getMonth() + 1, 0).getDate();
   const daysInEndMonth = new Date(end.getFullYear(), end.getMonth() + 1, 0).getDate();
-  let days = remainingDaysInStartMonth;
-  let additionalMonths = 0;
+
+  let days = daysInStartMonth - start.getDate() + 1;
+  let totalMonths = 0;
+
+  const monthCursor = new Date(start.getFullYear(), start.getMonth() + 1, 1);
+  const endMonthStart = new Date(end.getFullYear(), end.getMonth(), 1);
+
+  while (monthCursor < endMonthStart) {
+    totalMonths += 1;
+    monthCursor.setMonth(monthCursor.getMonth() + 1);
+  }
 
   if (end.getDate() === daysInEndMonth) {
-    // End month is complete, count it as a full month
-    additionalMonths = 1;
+    totalMonths += 1;
   } else {
-    // Partial end month, add the days
     days += end.getDate();
   }
 
-  // Step 4: Convert to years, months, days
-  let totalMonths = monthCount + additionalMonths;
-  let years = Math.floor(totalMonths / 12);
-  let months = totalMonths % 12;
-
-  // If days exceed the days in a month, normalize (though this shouldn't happen in practice)
-  if (days > daysInStartMonth) {
-    const overflow = days - daysInStartMonth;
-    days = overflow;
+  if (start.getDate() === 1 && days >= daysInStartMonth) {
+    days -= daysInStartMonth;
+    totalMonths += 1;
   }
 
-  const millisecondsInDay = 1000 * 60 * 60 * 24;
-  const totalDays = Math.floor((end.getTime() - start.getTime()) / millisecondsInDay) + 1;
+  const years = Math.floor(totalMonths / 12);
+  const months = totalMonths % 12;
 
   return { years, months, days, totalDays };
 }
@@ -79,19 +84,22 @@ function getTodayInInputFormat() {
   const year = now.getFullYear();
   const month = String(now.getMonth() + 1).padStart(2, "0");
   const day = String(now.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
+  return `${day}/${month}/${year}`;
 }
 
 export default function LengthOfServicePage() {
   const [joiningDateInput, setJoiningDateInput] = useState("");
   const [retirementDateInput, setRetirementDateInput] = useState(getTodayInInputFormat());
+  
+  const joiningDatePickerRef = useRef<HTMLInputElement>(null);
+  const retirementDatePickerRef = useRef<HTMLInputElement>(null);
 
   const calculation = useMemo(() => {
     const joiningDate = parseLocalDate(joiningDateInput);
     const retirementDate = parseLocalDate(retirementDateInput);
 
     if (!joiningDate || !retirementDate) {
-      return { error: "Please select both joining date and retirement date.", result: null as ServiceLength | null };
+      return { error: "Please enter both dates in DD/MM/YYYY format.", result: null as ServiceLength | null };
     }
 
     if (retirementDate < joiningDate) {
@@ -117,14 +125,35 @@ export default function LengthOfServicePage() {
             <div className="relative group">
               <input
                 id="joining-date"
-                type="date"
+                type="text"
                 value={joiningDateInput}
                 onChange={(event) => setJoiningDateInput(event.target.value)}
-                className="w-full px-0 py-4 bg-transparent border-b-2 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 font-medium text-lg focus:outline-none transition-all duration-300 focus:border-blue-600 dark:focus:border-blue-400 focus:border-b-4 appearance-none"
-                style={{
-                  colorScheme: 'light dark',
-                }}
+                placeholder="DD/MM/YYYY"
+                maxLength={10}
+                className="w-full px-0 py-4 pr-10 bg-transparent border-b-2 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 font-medium text-lg focus:outline-none transition-all duration-300 focus:border-blue-600 dark:focus:border-blue-400 focus:border-b-4 appearance-none"
               />
+              <input
+                ref={joiningDatePickerRef}
+                type="date"
+                className="absolute opacity-0 w-0 h-0 pointer-events-none"
+                onChange={(event) => {
+                  if (event.target.value) {
+                    const [year, month, day] = event.target.value.split("-");
+                    setJoiningDateInput(`${day}/${month}/${year}`);
+                  }
+                }}
+                style={{ colorScheme: 'light dark' }}
+              />
+              <button
+                type="button"
+                onClick={() => joiningDatePickerRef.current?.showPicker?.()}
+                className="absolute right-0 bottom-4 text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer"
+                aria-label="Open calendar"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+              </button>
               <label
                 htmlFor="joining-date"
                 className="absolute left-0 -top-6 text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 transition-all duration-300"
@@ -141,14 +170,35 @@ export default function LengthOfServicePage() {
             <div className="relative group">
               <input
                 id="retirement-date"
-                type="date"
+                type="text"
                 value={retirementDateInput}
                 onChange={(event) => setRetirementDateInput(event.target.value)}
-                className="w-full px-0 py-4 bg-transparent border-b-2 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 font-medium text-lg focus:outline-none transition-all duration-300 focus:border-indigo-600 dark:focus:border-indigo-400 focus:border-b-4 appearance-none"
-                style={{
-                  colorScheme: 'light dark',
-                }}
+                placeholder="DD/MM/YYYY"
+                maxLength={10}
+                className="w-full px-0 py-4 pr-10 bg-transparent border-b-2 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 font-medium text-lg focus:outline-none transition-all duration-300 focus:border-indigo-600 dark:focus:border-indigo-400 focus:border-b-4 appearance-none"
               />
+              <input
+                ref={retirementDatePickerRef}
+                type="date"
+                className="absolute opacity-0 w-0 h-0 pointer-events-none"
+                onChange={(event) => {
+                  if (event.target.value) {
+                    const [year, month, day] = event.target.value.split("-");
+                    setRetirementDateInput(`${day}/${month}/${year}`);
+                  }
+                }}
+                style={{ colorScheme: 'light dark' }}
+              />
+              <button
+                type="button"
+                onClick={() => retirementDatePickerRef.current?.showPicker?.()}
+                className="absolute right-0 bottom-4 text-gray-500 dark:text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
+                aria-label="Open calendar"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+              </button>
               <label
                 htmlFor="retirement-date"
                 className="absolute left-0 -top-6 text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 transition-all duration-300"
