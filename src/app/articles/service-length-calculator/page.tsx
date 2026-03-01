@@ -93,7 +93,25 @@ function formatDateInput(value: string, previousValue?: string): string {
   const prevNumbers = previousValue?.replace(/\D/g, "") || "";
   
   // Limit to 8 digits (DDMMYYYY)
-  const limited = numbers.slice(0, 8);
+  let limited = numbers.slice(0, 8);
+  
+  // Validate day (DD) - first 2 digits
+  if (limited.length >= 2) {
+    const day = parseInt(limited.slice(0, 2), 10);
+    if (day > 31 || day === 0) {
+      // If invalid, revert to previous value
+      return previousValue || "";
+    }
+  }
+  
+  // Validate month (MM) - digits 3-4
+  if (limited.length >= 4) {
+    const month = parseInt(limited.slice(2, 4), 10);
+    if (month > 12 || month === 0) {
+      // If invalid, revert to previous value
+      return previousValue || "";
+    }
+  }
   
   // Detect if user is deleting by comparing raw input lengths
   const isDeleting = value.length < (previousValue?.length || 0);
