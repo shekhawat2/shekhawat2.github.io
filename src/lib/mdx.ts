@@ -6,31 +6,63 @@ const MDX_DIR = path.join(process.cwd(), 'src/app/articles');
 
 // Articles manifest with metadata for ordering and visibility
 const ARTICLES_MANIFEST = [
-  { slug: 'rajasthan-travel-allowance-rules', title: 'TA Rules', order: 1, hidden: false, showOnHomepage: true, type: 'mdx' },
-  { slug: 'rajasthan-joining-time-rules', title: 'Joining Time Rules', order: 2, hidden: false, showOnHomepage: true, type: 'mdx' },
-  { slug: 'service-length-calculator', title: 'Service Length Calculator', order: 3, hidden: false, showOnHomepage: true, type: 'page' },
-  { slug: 'gratuity-calculator', title: 'Gratuity Calculator', order: 4, hidden: false, showOnHomepage: true, type: 'page' },
-  { slug: 'rajasthan-finance-rules', title: 'Finance Rules', order: 100, hidden: true, showOnHomepage: false, type: 'mdx' },
-  { slug: 'rsas-rajasthan-accounts-service', title: 'RSAS', order: 101, hidden: true, showOnHomepage: false, type: 'mdx' },
-  { slug: 'treasury-admin-report-2025-26', title: 'Treasury Admin Report', order: 102, hidden: true, showOnHomepage: false, type: 'mdx' },
+  {
+    slug: 'rajasthan-travel-allowance-rules',
+    title: 'TA Rules',
+    order: 1,
+    hidden: false,
+    showOnHomepage: true,
+    type: 'mdx',
+  },
+  {
+    slug: 'rajasthan-joining-time-rules',
+    title: 'Joining Time Rules',
+    order: 2,
+    hidden: false,
+    showOnHomepage: true,
+    type: 'mdx',
+  },
+  {
+    slug: 'service-length-calculator',
+    title: 'Service Length Calculator',
+    order: 3,
+    hidden: false,
+    showOnHomepage: true,
+    type: 'page',
+  },
+  {
+    slug: 'gratuity-calculator',
+    title: 'Gratuity Calculator',
+    order: 4,
+    hidden: false,
+    showOnHomepage: true,
+    type: 'page',
+  },
+  {
+    slug: 'rajasthan-finance-rules',
+    title: 'Finance Rules',
+    order: 100,
+    hidden: true,
+    showOnHomepage: false,
+    type: 'mdx',
+  },
+  {
+    slug: 'rsas-rajasthan-accounts-service',
+    title: 'RSAS',
+    order: 101,
+    hidden: true,
+    showOnHomepage: false,
+    type: 'mdx',
+  },
+  {
+    slug: 'treasury-admin-report-2025-26',
+    title: 'Treasury Admin Report',
+    order: 102,
+    hidden: true,
+    showOnHomepage: false,
+    type: 'mdx',
+  },
 ];
-
-export function getAllMdxFiles() {
-  const files = fs.readdirSync(MDX_DIR).filter(file => file.endsWith('.mdx'));
-
-  return files.map(filename => {
-    const filePath = path.join(MDX_DIR, filename);
-    const fileContent = fs.readFileSync(filePath, 'utf-8');
-    const { data } = matter(fileContent);
-
-    return {
-      slug: filename.replace('.mdx', ''),
-      title: data.title || filename,
-      order: data.order ?? 999,
-      hidden: data.hidden ?? false,
-    };
-  });
-}
 
 export function getAllArticles() {
   return ARTICLES_MANIFEST.map(item => {

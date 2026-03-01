@@ -24,13 +24,13 @@ export default function Home() {
               {articles.map((article, index) => (
                 <li
                   key={article.slug}
-                  className={`text-lg font-bold flex ${index % 2 !== 0 ? 'justify-start' : ''}`}
+                  className="text-lg font-bold flex"
                 >
                   <div className="inline-flex items-start gap-3">
                     <span className="text-gray-400 w-6 text-right flex-shrink-0">{index + 1}.</span>
                     <Link
                       href={`/articles/${article.slug}`}
-                      className={`text-blue-600 hover:underline break-words ${index % 2 !== 0 ? 'text-left' : ''}`}
+                      className="text-blue-600 hover:underline break-words"
                     >
                       {article.title}
                     </Link>
