@@ -22,3 +22,14 @@ body {
   display: block;
   overflow-x: hidden;
 }
+
+/* Smooth page transitions */
+html {
+  view-transition-name: root;
+}
+
+/* Prevent layout shift during transitions */
+body {
+  min-height: 100vh;
+  position: relative;
+}
