@@ -7,7 +7,7 @@ export default function Home() {
 
   return (
     <div className="flex flex-col items-center min-h-screen px-4 py-16 sm:px-20 sm:py-32 font-[family-name:var(--font-geist-sans)]">
-      <main className="flex flex-col items-center gap-8">
+      <main className="flex flex-col items-center gap-8 w-full">
         <Image
           className="dark:invert"
           src="/anand.svg"
@@ -20,7 +20,7 @@ export default function Home() {
         {articles.length > 0 && (
           <div className="mt-16 w-full">
             <h2 className="text-2xl font-bold mb-6 text-center">Featured Articles</h2>
-            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-16 gap-y-2 mx-auto px-4">
+            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-0 mx-auto w-full sm:pl-4">
               {articles.map((article, index) => (
                 <li
                   key={article.slug}
