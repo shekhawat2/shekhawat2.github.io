@@ -26,23 +26,55 @@ function getServiceLength(startDate: Date, endDate: Date): ServiceLength {
   const start = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
   const end = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate());
 
-  let years = end.getFullYear() - start.getFullYear();
-  let months = end.getMonth() - start.getMonth();
-  let days = end.getDate() - start.getDate() + 1; // +1 to include both joining and retirement dates
+  // Step 1: Calculate remaining days in the start month
+  const daysInStartMonth = new Date(start.getFullYear(), start.getMonth() + 1, 0).getDate();
+  const remainingDaysInStartMonth = daysInStartMonth - start.getDate() + 1;
 
-  if (days < 0) {
-    const previousMonthLastDate = new Date(end.getFullYear(), end.getMonth(), 0).getDate();
-    days += previousMonthLastDate;
-    months -= 1;
+  // Step 2: Calculate complete months from (start month + 1) to (end month - 1)
+  let monthCount = 0;
+  let tempYear = start.getFullYear();
+  let tempMonth = start.getMonth() + 1;
+
+  // Count months until we reach the end month
+  while (tempYear < end.getFullYear() || (tempYear === end.getFullYear() && tempMonth < end.getMonth())) {
+    monthCount++;
+    tempMonth++;
+    if (tempMonth > 11) {
+      tempMonth = 0;
+      tempYear++;
+    }
   }
 
-  if (months < 0) {
-    months += 12;
-    years -= 1;
+  let years = Math.floor(monthCount / 12);
+  let months = monthCount % 12;
+
+  // Step 3: Add the end month if we've reached it
+  months += 1;
+  if (months >= 12) {
+    years += 1;
+    months = 0;
+  }
+
+  // Days calculation: remaining days from start month + extra days from end month if not complete
+  const daysInEndMonth = new Date(end.getFullYear(), end.getMonth() + 1, 0).getDate();
+  let days = remainingDaysInStartMonth;
+
+  // If end date is not the last day of the month, add those extra days
+  if (end.getDate() < daysInEndMonth) {
+    days += end.getDate();
+    // Normalize: if days exceed days in end month, convert to extra month
+    if (days > daysInEndMonth) {
+      months += 1;
+      days -= daysInEndMonth;
+      if (months >= 12) {
+        years += 1;
+        months = 0;
+      }
+    }
   }
 
   const millisecondsInDay = 1000 * 60 * 60 * 24;
-  const totalDays = Math.floor((end.getTime() - start.getTime()) / millisecondsInDay) + 1; // +1 for inclusive counting
+  const totalDays = Math.floor((end.getTime() - start.getTime()) / millisecondsInDay) + 1;
 
   return { years, months, days, totalDays };
 }
@@ -149,7 +181,7 @@ export default function LengthOfServicePage() {
               <span className="text-2xl">📊</span>
               Service Length Details
             </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 gap-6">
               <div className="rounded-xl bg-white dark:bg-gray-900 p-6 border border-blue-200 dark:border-blue-800 shadow-md hover:shadow-lg transition-shadow duration-300">
                 <p className="text-xs font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400 mb-3">
                   Service Duration
@@ -161,21 +193,65 @@ export default function LengthOfServicePage() {
                   {calculation.result.years} {calculation.result.years === 1 ? 'year' : 'years'}, {calculation.result.months} {calculation.result.months === 1 ? 'month' : 'months'}, {calculation.result.days} {calculation.result.days === 1 ? 'day' : 'days'}
                 </p>
               </div>
-              <div className="rounded-xl bg-white dark:bg-gray-900 p-6 border border-purple-200 dark:border-purple-800 shadow-md hover:shadow-lg transition-shadow duration-300">
-                <p className="text-xs font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400 mb-3">
-                  Total Days
-                </p>
-                <p className="text-3xl font-bold text-purple-600 dark:text-purple-300 font-mono">
-                  {calculation.result.totalDays}
-                </p>
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-3">
-                  {calculation.result.totalDays.toLocaleString()} complete {calculation.result.totalDays === 1 ? 'day' : 'days'} of service
-                </p>
-              </div>
             </div>
           </section>
         )
       )}
+
+      {/* Hindi Information Section */}
+      <div className="not-prose mt-12 rounded-xl bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 p-6 sm:p-8">
+        <h3 className="text-2xl font-bold mb-6 text-amber-900 dark:text-amber-100 flex items-center gap-2">
+          <span className="text-2xl">📚</span>
+          सेवा अवधि की गणना कैसे होती है?
+        </h3>
+        
+        <div className="space-y-4 text-amber-900 dark:text-amber-100">
+          <div className="rounded-lg bg-white dark:bg-amber-900 p-4 border border-amber-200 dark:border-amber-700">
+            <h4 className="font-bold text-lg mb-3">✓ गणना की विधि:</h4>
+            <p className="text-base mb-4 leading-relaxed">
+              सेवा की अवधि को <span className="font-semibold">साल, महीने और दिन</span> के रूप में मापा जाता है। इसकी गणना इस प्रकार होती है:
+            </p>
+            <ol className="space-y-2 list-decimal list-inside">
+              <li className="text-base">नियुक्ति वाले महीने के शेष दिन गिनें</li>
+              <li className="text-base">बीच के सभी पूरे महीने जोड़ें</li>
+              <li className="text-base">सेवा निवृत्ति वाले माह के दिन जोड़ें (यदि पूरा महीना न हो तो केवल निर्धारित तारीख तक के दिन)</li>
+            </ol>
+          </div>
+
+          <div className="rounded-lg bg-white dark:bg-amber-900 p-4 border border-amber-200 dark:border-amber-700">
+            <h4 className="font-bold text-lg mb-3">📌 उदाहरण के साथ समझें:</h4>
+            <div className="space-y-3 mb-4 bg-blue-50 dark:bg-blue-900 p-3 rounded">
+              <p className="text-base">
+                <span className="font-semibold">नियुक्ति की तारीख:</span> 15 जनवरी 2015
+              </p>
+              <p className="text-base">
+                <span className="font-semibold">सेवा निवृत्ति की तारीख:</span> 28 फरवरी 2025
+              </p>
+              <hr className="border-blue-200 dark:border-blue-700 my-2" />
+              <p className="text-base text-sm">
+                <span className="font-semibold">गणना:</span>
+              </p>
+              <ul className="list-disc list-inside text-sm space-y-1 ml-2">
+                <li>जनवरी में शेष दिन: 31 - 15 + 1 = <span className="font-semibold">17 दिन</span></li>
+                <li>बीच के महीने: Feb 2015 से Jan 2025 = <span className="font-semibold">10 साल (120 महीने)</span></li>
+                <li>फरवरी 2025 पूरा महीना है (28 तारीख तक) = <span className="font-semibold">1 महीना</span></li>
+              </ul>
+            </div>
+            <p className="text-base font-semibold bg-green-100 dark:bg-green-900 px-3 py-2 rounded text-green-900 dark:text-green-100">
+              ✓ परिणाम: 10 साल, 1 महीना, 17 दिन
+            </p>
+          </div>
+
+          <div className="rounded-lg bg-white dark:bg-amber-900 p-4 border border-amber-200 dark:border-amber-700">
+            <h4 className="font-bold text-lg mb-3">💡 याद रखने वाली बातें:</h4>
+            <ul className="space-y-2 list-disc list-inside">
+              <li className="text-base">नियुक्ति की तारीख और सेवा निवृत्ति की तारीख <span className="font-semibold">दोनों शामिल</span> होती हैं</li>
+              <li className="text-base">परिणाम <span className="font-semibold">Y (साल), M (महीना), D (दिन)</span> के रूप में दिया जाता है</li>
+              <li className="text-base">यह कैलकुलेटर सही और तेजी से परिणाम देता है</li>
+            </ul>
+          </div>
+        </div>
+      </div>
     </article>
   );
 }
