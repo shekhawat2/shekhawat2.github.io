@@ -308,17 +308,17 @@ export default function LengthOfServicePage() {
                 {calculation.breakdown && (
                   <div className="space-y-2 text-sm text-gray-700 dark:text-gray-300">
                     <p>
-                      <span className="font-medium">Remaining days in {calculation.breakdown.startMonth}:</span>
+                      <span className="font-medium">Remaining days in {calculation.breakdown.startMonth} {calculation.breakdown.startYear}:</span>
                       <br />
                       {calculation.breakdown.daysInStartMonth} - {calculation.breakdown.startDay} + 1 = <span className="font-bold text-blue-600 dark:text-blue-300">{calculation.breakdown.remainingDaysInStartMonth} days</span>
                     </p>
                     <p>
-                      <span className="font-medium">Full months in between:</span>
+                      <span className="font-medium">Full years and months in between:</span>
                       <br />
                       <span className="font-bold text-blue-600 dark:text-blue-300">{calculation.result.years} {calculation.result.years === 1 ? 'year' : 'years'} {calculation.result.months} {calculation.result.months === 1 ? 'month' : 'months'}</span>
                     </p>
                     <p>
-                      <span className="font-medium">Days in {calculation.breakdown.endMonth}:</span>
+                      <span className="font-medium">Days in {calculation.breakdown.endMonth} {calculation.breakdown.endYear}:</span>
                       <br />
                       {calculation.breakdown.isEndMonthComplete ? (
                         <span className="font-bold text-blue-600 dark:text-blue-300">Full month (counted above)</span>
