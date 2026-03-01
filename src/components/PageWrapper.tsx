@@ -11,10 +11,10 @@ const variants = {
     opacity: dir === null ? 0.7 : 0,
   }),
   animate: { x: 0, opacity: 1 },
-  exit: (dir: "left" | "right" | null) => ({
+  exit: {
     x: 0,
     opacity: 0,
-  }),
+  },
 };
 
 const transition = (dir: "left" | "right" | null) => ({
