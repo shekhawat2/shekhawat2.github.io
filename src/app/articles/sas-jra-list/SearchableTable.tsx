@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useCallback, useEffect } from "react";
+import { useState, useMemo, useCallback, useDeferredValue } from "react";
 
 type ExcelSheetData = {
   name: string;
@@ -10,30 +10,30 @@ type ExcelSheetData = {
 
 export default function SearchableTable({ sheet }: { sheet: ExcelSheetData }) {
   const [searchInput, setSearchInput] = useState("");
-  const [debouncedQuery, setDebouncedQuery] = useState("");
+  const deferredQuery = useDeferredValue(searchInput);
 
-  // Debounce search input for smooth performance
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedQuery(searchInput);
-    }, 150); // 150ms debounce
+  // Pre-compute searchable content for each row once
+  const searchableRows = useMemo(
+    () =>
+      sheet.rows.map((row, idx) => ({
+        original: row,
+        searchable: sheet.headers
+          .map((h) => (row[h] || "").toLowerCase())
+          .join(" "),
+        index: idx,
+      })),
+    [sheet.rows, sheet.headers]
+  );
 
-    return () => clearTimeout(timer);
-  }, [searchInput]);
-
+  // Optimized filtering with pre-computed searchable strings
   const filteredRows = useMemo(() => {
-    if (!debouncedQuery.trim()) {
-      return sheet.rows;
+    if (!deferredQuery.trim()) {
+      return searchableRows;
     }
 
-    const query = debouncedQuery.toLowerCase();
-    return sheet.rows.filter((row) =>
-      sheet.headers.some((header) => {
-        const cellValue = (row[header] || "").toLowerCase();
-        return cellValue.includes(query);
-      })
-    );
-  }, [debouncedQuery, sheet.rows, sheet.headers]);
+    const query = deferredQuery.toLowerCase();
+    return searchableRows.filter((row) => row.searchable.includes(query));
+  }, [deferredQuery, searchableRows]);
 
   const handleSearchChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -42,7 +42,7 @@ export default function SearchableTable({ sheet }: { sheet: ExcelSheetData }) {
     []
   );
 
-  const resultText = debouncedQuery.trim()
+  const resultText = deferredQuery.trim()
     ? `${filteredRows.length} / ${sheet.rows.length} results`
     : `${sheet.rows.length} rows`;
 
@@ -62,13 +62,17 @@ export default function SearchableTable({ sheet }: { sheet: ExcelSheetData }) {
       </div>
 
       {sheet.rows.length === 0 || sheet.headers.length === 0 ? (
-        <p className="text-gray-600 dark:text-gray-400">No tabular data found in this sheet.</p>
+        <p className="text-gray-600 dark:text-gray-400">
+          No tabular data found in this sheet.
+        </p>
       ) : filteredRows.length === 0 ? (
-        <p className="text-gray-600 dark:text-gray-400">No results found for &quot;{debouncedQuery}&quot;</p>
+        <p className="text-gray-600 dark:text-gray-400">
+          No results found for &quot;{deferredQuery}&quot;
+        </p>
       ) : (
         <div className="overflow-x-auto border border-gray-300 dark:border-gray-600 rounded-lg">
           <table className="border-collapse w-full text-xs sm:text-sm">
-            <thead className="bg-gray-100 dark:bg-gray-800 sticky top-0">
+            <thead className="bg-gray-100 dark:bg-gray-800 sticky top-0 z-10">
               <tr className="border-b border-gray-300 dark:border-gray-600">
                 {sheet.headers.map((header) => (
                   <th
@@ -81,17 +85,17 @@ export default function SearchableTable({ sheet }: { sheet: ExcelSheetData }) {
               </tr>
             </thead>
             <tbody>
-              {filteredRows.map((row, rowIndex) => (
+              {filteredRows.map((row) => (
                 <tr
-                  key={rowIndex}
+                  key={row.index}
                   className="border-b last:border-b-0 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-900 transition-colors"
                 >
                   {sheet.headers.map((header) => (
                     <td
-                      key={`${rowIndex}-${header}`}
+                      key={`${row.index}-${header}`}
                       className="border-r last:border-r-0 border-gray-300 dark:border-gray-600 px-2 sm:px-3 py-1.5 text-black dark:text-white align-top"
                     >
-                      {row[header] || "-"}
+                      {row.original[header] || "-"}
                     </td>
                   ))}
                 </tr>

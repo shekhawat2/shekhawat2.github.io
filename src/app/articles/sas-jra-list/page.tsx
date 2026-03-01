@@ -1,7 +1,7 @@
 import { readWorkbookFromPublic } from "@/lib/excel";
 import SearchableTable from "./SearchableTable";
 
-export const revalidate = false;
+export const revalidate = 3600; // Cache for 1 hour in production, re-validate on-demand in dev
 
 const EXCEL_RELATIVE_PATH = "files/rsacs/02202026121643PMSASListJRA.xlsx";
 
