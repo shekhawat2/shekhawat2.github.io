@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useCallback, useDeferredValue } from "react";
+import { useState, useMemo, useCallback, useEffect } from "react";
 
 type ExcelSheetData = {
   name: string;
@@ -10,7 +10,7 @@ type ExcelSheetData = {
 
 export default function SearchableTable({ sheet }: { sheet: ExcelSheetData }) {
   const [searchInput, setSearchInput] = useState("");
-  const deferredQuery = useDeferredValue(searchInput);
+  const [searchQuery, setSearchQuery] = useState("");
 
   // Pre-compute searchable content for each row once
   const searchableRows = useMemo(
@@ -27,13 +27,12 @@ export default function SearchableTable({ sheet }: { sheet: ExcelSheetData }) {
 
   // Optimized filtering with pre-computed searchable strings
   const filteredRows = useMemo(() => {
-    if (!deferredQuery.trim()) {
+    if (!searchQuery) {
       return searchableRows;
     }
 
-    const query = deferredQuery.toLowerCase();
-    return searchableRows.filter((row) => row.searchable.includes(query));
-  }, [deferredQuery, searchableRows]);
+    return searchableRows.filter((row) => row.searchable.includes(searchQuery));
+  }, [searchQuery, searchableRows]);
 
   const handleSearchChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -42,9 +41,37 @@ export default function SearchableTable({ sheet }: { sheet: ExcelSheetData }) {
     []
   );
 
-  const resultText = deferredQuery.trim()
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setSearchQuery(searchInput.trim().toLowerCase());
+    }, 140);
+
+    return () => clearTimeout(timer);
+  }, [searchInput]);
+
+  const resultText = searchQuery
     ? `${filteredRows.length} / ${sheet.rows.length} results`
     : `${sheet.rows.length} rows`;
+
+  const renderedRows = useMemo(
+    () =>
+      filteredRows.map((row) => (
+        <tr
+          key={row.index}
+          className="border-b last:border-b-0 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-900 transition-colors"
+        >
+          {sheet.headers.map((header) => (
+            <td
+              key={`${row.index}-${header}`}
+              className="border-r last:border-r-0 border-gray-300 dark:border-gray-600 px-2 sm:px-3 py-1.5 text-black dark:text-white align-top"
+            >
+              {row.original[header] || "-"}
+            </td>
+          ))}
+        </tr>
+      )),
+    [filteredRows, sheet.headers]
+  );
 
   return (
     <section className="not-prose">
@@ -67,7 +94,7 @@ export default function SearchableTable({ sheet }: { sheet: ExcelSheetData }) {
         </p>
       ) : filteredRows.length === 0 ? (
         <p className="text-gray-600 dark:text-gray-400">
-          No results found for &quot;{deferredQuery}&quot;
+          No results found for &quot;{searchInput}&quot;
         </p>
       ) : (
         <div className="overflow-x-auto border border-gray-300 dark:border-gray-600 rounded-lg">
@@ -85,21 +112,7 @@ export default function SearchableTable({ sheet }: { sheet: ExcelSheetData }) {
               </tr>
             </thead>
             <tbody>
-              {filteredRows.map((row) => (
-                <tr
-                  key={row.index}
-                  className="border-b last:border-b-0 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-900 transition-colors"
-                >
-                  {sheet.headers.map((header) => (
-                    <td
-                      key={`${row.index}-${header}`}
-                      className="border-r last:border-r-0 border-gray-300 dark:border-gray-600 px-2 sm:px-3 py-1.5 text-black dark:text-white align-top"
-                    >
-                      {row.original[header] || "-"}
-                    </td>
-                  ))}
-                </tr>
-              ))}
+              {renderedRows}
             </tbody>
           </table>
         </div>
