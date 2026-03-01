@@ -14,14 +14,14 @@ function formatCellValue(value: string | number | boolean | null): string {
   return String(value);
 }
 
-export default async function RsacsPmsasListPage() {
+export default async function SaSJRAListPage() {
   const sheets = await readWorkbookFromPublic(EXCEL_RELATIVE_PATH);
 
   return (
     <article className="max-w-none">
-      <h1 className="text-3xl font-bold mb-2">RSACS PMSAS List (JRA)</h1>
+      <h1 className="text-3xl font-bold mb-2">List of Subordinate Accounts Services Officials (Jr.Accountants) </h1>
       <p className="text-sm text-gray-600 dark:text-gray-400 mb-8 break-all">
-        Source file: /public/{EXCEL_RELATIVE_PATH}
+        Source file: {EXCEL_RELATIVE_PATH}
       </p>
 
       {sheets.length === 0 ? (

@@ -39,8 +39,8 @@ const ARTICLES_MANIFEST = [
     type: 'page',
   },
   {
-    slug: 'rsacs-pmsas-list',
-    title: 'RSACS PMSAS List (JRA)',
+    slug: 'sas-jra-list',
+    title: 'List of Subordinate Accounts Services Officials (Jr.Accountants)',
     order: 5,
     hidden: false,
     showOnHomepage: true,
