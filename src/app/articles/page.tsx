@@ -9,10 +9,10 @@ export default function MdxIndexPage() {
       <li className="text-lg font-bold mb-2 flex gap-2">
         <span className="text-gray-400 w-6 text-right">1.</span>
         <Link
-          href="/articles/length-of-service"
+          href="/articles/service-length-calculator"
           className="text-blue-600 hover:underline"
         >
-          Length of Service Calculator
+          Service Length Calculator
         </Link>
       </li>
       {files.map((file, index) => (

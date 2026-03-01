@@ -112,7 +112,7 @@ export default function LengthOfServicePage() {
   return (
     <article className="max-w-2xl mx-auto">
       <div className="mb-8">
-        <h1 className="text-4xl font-bold mb-3">Length of Service Calculator</h1>
+        <h1 className="text-4xl font-bold mb-3">Service Length Calculator</h1>
         <p className="text-lg text-gray-600 dark:text-gray-400">
           Calculate the total service length by entering an employee&apos;s joining date and retirement or end date.
         </p>
