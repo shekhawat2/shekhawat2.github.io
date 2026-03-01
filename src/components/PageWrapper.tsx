@@ -8,19 +8,18 @@ const ANIMATION_OFFSET = 300;
 const variants = {
   initial: (dir: "left" | "right" | null) => ({
     x: dir === "left" ? ANIMATION_OFFSET : dir === "right" ? -ANIMATION_OFFSET : 0,
-    opacity: dir === null ? 0.5 : 0,
+    opacity: dir === null ? 0.7 : 0,
   }),
   animate: { x: 0, opacity: 1 },
   exit: (dir: "left" | "right" | null) => ({
-    x: dir === "left" ? -ANIMATION_OFFSET : dir === "right" ? ANIMATION_OFFSET : 0,
-    opacity: dir === null ? 0.5 : 0,
-    position: "absolute" as const,
+    x: 0,
+    opacity: 0,
   }),
 };
 
 const transition = (dir: "left" | "right" | null) => ({
-  duration: dir === null ? 0.15 : 0.1,
-  ease: [0.22, 1, 0.36, 1],
+  duration: dir === null ? 0.12 : 0.1,
+  ease: [0.4, 0, 0.2, 1] as const,
 });
 
 export default function PageWrapper({
@@ -33,7 +32,7 @@ export default function PageWrapper({
   const pathname = usePathname();
 
   return (
-    <div className="relative">
+    <div className="w-full min-h-screen overflow-hidden">
       <AnimatePresence mode="popLayout" initial={false}>
         <motion.div
           key={pathname}
@@ -43,7 +42,7 @@ export default function PageWrapper({
           exit="exit"
           custom={direction}
           transition={transition(direction)}
-          className="w-full"
+          className="w-full min-h-screen"
         >
           {children}
         </motion.div>
