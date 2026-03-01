@@ -94,24 +94,6 @@ function formatDateInput(value: string, previousValue?: string): string {
   // Limit to 8 digits (DDMMYYYY)
   const limited = numbers.slice(0, 8);
   
-  // Validate day (DD) - first 2 digits
-  if (limited.length >= 2) {
-    const day = parseInt(limited.slice(0, 2), 10);
-    if (day > 31 || day === 0) {
-      // If invalid, revert to previous value
-      return previousValue || "";
-    }
-  }
-  
-  // Validate month (MM) - digits 3-4
-  if (limited.length >= 4) {
-    const month = parseInt(limited.slice(2, 4), 10);
-    if (month > 12 || month === 0) {
-      // If invalid, revert to previous value
-      return previousValue || "";
-    }
-  }
-  
   // Detect if user is deleting by comparing raw input lengths
   const isDeleting = value.length < (previousValue?.length || 0);
   
@@ -132,16 +114,106 @@ function formatDateInput(value: string, previousValue?: string): string {
 export default function LengthOfServicePage() {
   const [joiningDateInput, setJoiningDateInput] = useState("");
   const [retirementDateInput, setRetirementDateInput] = useState(getTodayInInputFormat());
+  const [joiningDateError, setJoiningDateError] = useState("");
+  const [retirementDateError, setRetirementDateError] = useState("");
   
   const joiningDatePickerRef = useRef<HTMLInputElement>(null);
   const retirementDatePickerRef = useRef<HTMLInputElement>(null);
+  const joiningInputRef = useRef<HTMLInputElement>(null);
+  const retirementInputRef = useRef<HTMLInputElement>(null);
+
+  const validateDateInput = (value: string): string => {
+    if (!value) return "";
+    
+    const parts = value.split("/");
+    
+    if (parts.length !== 3) {
+      return "Use format DD/MM/YYYY";
+    }
+    
+    const [dayStr, monthStr, yearStr] = parts;
+    
+    // Check format: DD must be 2 chars, MM must be 2 chars, YYYY must be 4 chars
+    if (dayStr.length !== 2) {
+      return "Day (DD) must be 2 characters";
+    }
+    
+    if (monthStr.length !== 2) {
+      return "Month (MM) must be 2 characters";
+    }
+    
+    if (yearStr.length !== 4) {
+      return "Year (YYYY) must be 4 characters";
+    }
+    
+    const [day, month, year] = [dayStr, monthStr, yearStr].map(Number);
+    
+    if (day < 1) {
+      return "Day must be at least 01";
+    }
+    
+    if (month > 12 || month < 1) {
+      return "Month must be between 01 and 12";
+    }
+    
+    // Get the actual number of days in the given month/year
+    const daysInMonth = new Date(year, month, 0).getDate();
+    
+    if (day > daysInMonth) {
+      return `Day must be between 01 and ${daysInMonth} for ${new Date(year, month - 1, 1).toLocaleDateString('en-US', { month: 'long' })}`;
+    }
+    
+    const parsedDate = new Date(year, month - 1, day);
+    if (
+      parsedDate.getFullYear() !== year ||
+      parsedDate.getMonth() !== month - 1 ||
+      parsedDate.getDate() !== day
+    ) {
+      return "Invalid date";
+    }
+    
+    return "";
+  };
+
+  const handleDateChange = (value: string, previousValue: string, inputRef: React.RefObject<HTMLInputElement | null>) => {
+    const cursorPosition = inputRef.current?.selectionStart || 0;
+    const formatted = formatDateInput(value, previousValue);
+    
+    // Update state
+    inputRef.current?.focus();
+    
+    // Restore cursor position after state update
+    setTimeout(() => {
+      if (inputRef.current) {
+        // Adjust cursor position based on formatting changes
+        const diff = formatted.length - value.length;
+        const newPosition = Math.min(cursorPosition + diff, formatted.length);
+        inputRef.current.setSelectionRange(newPosition, newPosition);
+      }
+    }, 0);
+    
+    return formatted;
+  };
 
   const calculation = useMemo(() => {
+    // Check format: DD/MM/YYYY (exactly 10 characters)
+    const isValidFormat = (dateStr: string) => {
+      if (dateStr.length !== 10) return false;
+      const parts = dateStr.split("/");
+      if (parts.length !== 3) return false;
+      const [day, month, year] = parts;
+      return day.length === 2 && month.length === 2 && year.length === 4;
+    };
+
+    if (!isValidFormat(joiningDateInput) || !isValidFormat(retirementDateInput)) {
+      return { error: "Please enter both dates in DD/MM/YYYY format.", result: null as ServiceLength | null, breakdown: null };
+    }
+
     const joiningDate = parseLocalDate(joiningDateInput);
     const retirementDate = parseLocalDate(retirementDateInput);
 
     if (!joiningDate || !retirementDate) {
-      return { error: "Please enter both dates in DD/MM/YYYY format.", result: null as ServiceLength | null, breakdown: null };
+      return { error: "Please enter valid dates.", result: null as ServiceLength | null, breakdown: null };
     }
 
     if (retirementDate < joiningDate) {
@@ -190,10 +262,13 @@ export default function LengthOfServicePage() {
           <div className="relative">
             <div className="relative group">
               <input
+                ref={joiningInputRef}
                 id="joining-date"
                 type="text"
                 value={joiningDateInput}
-                onChange={(event) => setJoiningDateInput(formatDateInput(event.target.value, joiningDateInput))}
+                onChange={(event) => setJoiningDateInput(handleDateChange(event.target.value, joiningDateInput, joiningInputRef))}
+                onBlur={() => setJoiningDateError(validateDateInput(joiningDateInput))}
+                onFocus={() => setJoiningDateError("")}
                 placeholder="DD/MM/YYYY"
                 maxLength={10}
                 className="w-full px-0 py-4 pr-10 bg-transparent border-b-2 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 font-medium text-lg focus:outline-none transition-all duration-300 focus:border-blue-600 dark:focus:border-blue-400 focus:border-b-4 appearance-none"
@@ -228,17 +303,24 @@ export default function LengthOfServicePage() {
               </label>
               <div className="absolute bottom-0 left-0 h-0.5 bg-gradient-to-r from-blue-600 to-blue-400 dark:from-blue-400 dark:to-blue-300 w-0 group-focus-within:w-full transition-all duration-300"></div>
             </div>
-            <p className="text-xs text-gray-500 dark:text-gray-500 mt-2">When the employee joined the organization</p>
+            {joiningDateError ? (
+              <p className="text-xs text-red-600 dark:text-red-400 mt-2 font-medium">⚠️ {joiningDateError}</p>
+            ) : (
+              <p className="text-xs text-gray-500 dark:text-gray-500 mt-2">When the employee joined the organization</p>
+            )}
           </div>
 
           {/* Retirement / End Date Input */}
           <div className="relative">
             <div className="relative group">
               <input
+                ref={retirementInputRef}
                 id="retirement-date"
                 type="text"
                 value={retirementDateInput}
-                onChange={(event) => setRetirementDateInput(formatDateInput(event.target.value, retirementDateInput))}
+                onChange={(event) => setRetirementDateInput(handleDateChange(event.target.value, retirementDateInput, retirementInputRef))}
+                onBlur={() => setRetirementDateError(validateDateInput(retirementDateInput))}
+                onFocus={() => setRetirementDateError("")}
                 placeholder="DD/MM/YYYY"
                 maxLength={10}
                 className="w-full px-0 py-4 pr-10 bg-transparent border-b-2 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 font-medium text-lg focus:outline-none transition-all duration-300 focus:border-indigo-600 dark:focus:border-indigo-400 focus:border-b-4 appearance-none"
@@ -273,7 +355,11 @@ export default function LengthOfServicePage() {
               </label>
               <div className="absolute bottom-0 left-0 h-0.5 bg-gradient-to-r from-indigo-600 to-indigo-400 dark:from-indigo-400 dark:to-indigo-300 w-0 group-focus-within:w-full transition-all duration-300"></div>
             </div>
-            <p className="text-xs text-gray-500 dark:text-gray-500 mt-2">When the employee retired or ended service</p>
+            {retirementDateError ? (
+              <p className="text-xs text-red-600 dark:text-red-400 mt-2 font-medium">⚠️ {retirementDateError}</p>
+            ) : (
+              <p className="text-xs text-gray-500 dark:text-gray-500 mt-2">When the employee retired or ended service</p>
+            )}
           </div>
         </div>
       </div>
