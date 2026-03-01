@@ -5,7 +5,6 @@ const links = [
   { href: "/content", label: "Content" },
   { href: "/gdrive", label: "Gdrive" },
   { href: "/about", label: "About" },
-  { href: "/contact", label: "Contact" },
 ];
 
 export default function Navbar() {

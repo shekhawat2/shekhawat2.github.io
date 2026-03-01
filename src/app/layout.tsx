@@ -40,7 +40,6 @@ function getTimestamps() {
     "/": getPageTimestamp("src/app/page.tsx"),
     "/about": getPageTimestamp("src/app/about/page.tsx"),
     "/articles": getPageTimestamp("src/app/articles/page.tsx"),
-    "/contact": getPageTimestamp("src/app/contact/page.tsx"),
     "/content": getPageTimestamp("src/app/content/page.tsx"),
     "/gdrive": getPageTimestamp("src/app/gdrive/page.tsx"),
     "/guidelines": getPageTimestamp("src/app/guidelines/page.tsx"),

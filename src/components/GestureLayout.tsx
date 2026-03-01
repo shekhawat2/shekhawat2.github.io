@@ -4,7 +4,7 @@ import { useRouter, usePathname } from "next/navigation";
 import { ReactNode, useRef, useState, useCallback, useEffect } from "react";
 import PageWrapper from "./PageWrapper";
 
-const ROUTES = ["/", "/articles", "/content", "/gdrive", "/about", "/contact"];
+const ROUTES = ["/", "/articles", "/content", "/gdrive", "/about"];
 const SWIPE_THRESHOLD = 80;
 
 export default function GestureLayout({ children }: { children: ReactNode }) {
