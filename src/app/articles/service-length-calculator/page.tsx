@@ -158,7 +158,7 @@ export default function LengthOfServicePage() {
     
     // Calculate actual days in end month for display
     const isEndMonthComplete = retirementDate.getDate() === daysInEndMonth;
-    const endMonthDays = isEndMonthComplete ? daysInEndMonth : retirementDate.getDate();
+    const endMonthDays = isEndMonthComplete ? 0 : retirementDate.getDate();
     
     const breakdown = {
       startMonth: monthNames[joiningDate.getMonth()],
@@ -170,7 +170,6 @@ export default function LengthOfServicePage() {
       startDay: joiningDate.getDate(),
       endMonthDays,
       isEndMonthComplete,
-      totalDaysBreakdown: remainingDaysInStartMonth + endMonthDays,
     };
 
     return { error: "", result, breakdown };
@@ -322,7 +321,7 @@ export default function LengthOfServicePage() {
                       <span className="font-medium">Days in {calculation.breakdown.endMonth}:</span>
                       <br />
                       {calculation.breakdown.isEndMonthComplete ? (
-                        <span className="font-bold text-blue-600 dark:text-blue-300">Full month</span>
+                        <span className="font-bold text-blue-600 dark:text-blue-300">Full month (counted above)</span>
                       ) : (
                         <span className="font-bold text-blue-600 dark:text-blue-300">{calculation.breakdown.endMonthDays} {calculation.breakdown.endMonthDays === 1 ? 'day' : 'days'}</span>
                       )}
@@ -331,7 +330,13 @@ export default function LengthOfServicePage() {
                     <p>
                       <span className="font-medium">Total leftover days:</span>
                       <br />
-                      {calculation.breakdown.remainingDaysInStartMonth} + {calculation.breakdown.endMonthDays} = <span className="font-bold text-blue-600 dark:text-blue-300">{calculation.result.days} {calculation.result.days === 1 ? 'day' : 'days'}</span>
+                      {calculation.breakdown.isEndMonthComplete ? (
+                        <span className="font-bold text-blue-600 dark:text-blue-300">{calculation.result.days} {calculation.result.days === 1 ? 'day' : 'days'}</span>
+                      ) : (
+                        <>
+                          {calculation.breakdown.remainingDaysInStartMonth} + {calculation.breakdown.endMonthDays} = <span className="font-bold text-blue-600 dark:text-blue-300">{calculation.result.days} {calculation.result.days === 1 ? 'day' : 'days'}</span>
+                        </>
+                      )}
                     </p>
                   </div>
                 )}
