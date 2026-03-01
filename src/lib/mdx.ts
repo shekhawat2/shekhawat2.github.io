@@ -6,13 +6,13 @@ const MDX_DIR = path.join(process.cwd(), 'src/app/articles');
 
 // Articles manifest with metadata for ordering and visibility
 const ARTICLES_MANIFEST = [
-  { slug: 'rajasthan-travel-allowance-rules', title: 'TA Rules', order: 1, hidden: false, type: 'mdx' },
-  { slug: 'rajasthan-joining-time-rules', title: 'Joining Time Rules', order: 2, hidden: false, type: 'mdx' },
-  { slug: 'service-length-calculator', title: 'Service Length Calculator', order: 3, hidden: false, type: 'page' },
-  { slug: 'gratuity-calculator', title: 'Gratuity Calculator', order: 4, hidden: false, type: 'page' },
-  { slug: 'rajasthan-finance-rules', title: 'Finance Rules', order: 100, hidden: true, type: 'mdx' },
-  { slug: 'rsas-rajasthan-accounts-service', title: 'RSAS', order: 101, hidden: true, type: 'mdx' },
-  { slug: 'treasury-admin-report-2025-26', title: 'Treasury Admin Report', order: 102, hidden: true, type: 'mdx' },
+  { slug: 'rajasthan-travel-allowance-rules', title: 'TA Rules', order: 1, hidden: false, showOnHomepage: true, type: 'mdx' },
+  { slug: 'rajasthan-joining-time-rules', title: 'Joining Time Rules', order: 2, hidden: false, showOnHomepage: true, type: 'mdx' },
+  { slug: 'service-length-calculator', title: 'Service Length Calculator', order: 3, hidden: false, showOnHomepage: true, type: 'page' },
+  { slug: 'gratuity-calculator', title: 'Gratuity Calculator', order: 4, hidden: false, showOnHomepage: true, type: 'page' },
+  { slug: 'rajasthan-finance-rules', title: 'Finance Rules', order: 100, hidden: true, showOnHomepage: false, type: 'mdx' },
+  { slug: 'rsas-rajasthan-accounts-service', title: 'RSAS', order: 101, hidden: true, showOnHomepage: false, type: 'mdx' },
+  { slug: 'treasury-admin-report-2025-26', title: 'Treasury Admin Report', order: 102, hidden: true, showOnHomepage: false, type: 'mdx' },
 ];
 
 export function getAllMdxFiles() {
@@ -47,4 +47,8 @@ export function getAllArticles() {
     }
     return item;
   }).sort((a, b) => a.order - b.order);
+}
+
+export function getHomepageArticles() {
+  return getAllArticles().filter(article => article.showOnHomepage);
 }
