@@ -26,16 +26,15 @@ function getServiceLength(startDate: Date, endDate: Date): ServiceLength {
   const start = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
   const end = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate());
 
-  // Step 1: Calculate remaining days in the start month
+  // Step 1: Calculate remaining days in the start month (inclusive)
   const daysInStartMonth = new Date(start.getFullYear(), start.getMonth() + 1, 0).getDate();
   const remainingDaysInStartMonth = daysInStartMonth - start.getDate() + 1;
 
-  // Step 2: Calculate complete months from (start month + 1) to (end month - 1)
+  // Step 2: Count complete months from (start month + 1) to (end month - 1)
   let monthCount = 0;
   let tempYear = start.getFullYear();
   let tempMonth = start.getMonth() + 1;
 
-  // Count months until we reach the end month
   while (tempYear < end.getFullYear() || (tempYear === end.getFullYear() && tempMonth < end.getMonth())) {
     monthCount++;
     tempMonth++;
@@ -45,32 +44,28 @@ function getServiceLength(startDate: Date, endDate: Date): ServiceLength {
     }
   }
 
-  let years = Math.floor(monthCount / 12);
-  let months = monthCount % 12;
-
-  // Step 3: Add the end month if we've reached it
-  months += 1;
-  if (months >= 12) {
-    years += 1;
-    months = 0;
-  }
-
-  // Days calculation: remaining days from start month + extra days from end month if not complete
+  // Step 3: Check if end month is complete (end date = last day of month)
   const daysInEndMonth = new Date(end.getFullYear(), end.getMonth() + 1, 0).getDate();
   let days = remainingDaysInStartMonth;
+  let additionalMonths = 0;
 
-  // If end date is not the last day of the month, add those extra days
-  if (end.getDate() < daysInEndMonth) {
+  if (end.getDate() === daysInEndMonth) {
+    // End month is complete, count it as a full month
+    additionalMonths = 1;
+  } else {
+    // Partial end month, add the days
     days += end.getDate();
-    // Normalize: if days exceed days in end month, convert to extra month
-    if (days > daysInEndMonth) {
-      months += 1;
-      days -= daysInEndMonth;
-      if (months >= 12) {
-        years += 1;
-        months = 0;
-      }
-    }
+  }
+
+  // Step 4: Convert to years, months, days
+  let totalMonths = monthCount + additionalMonths;
+  let years = Math.floor(totalMonths / 12);
+  let months = totalMonths % 12;
+
+  // If days exceed the days in a month, normalize (though this shouldn't happen in practice)
+  if (days > daysInStartMonth) {
+    const overflow = days - daysInStartMonth;
+    days = overflow;
   }
 
   const millisecondsInDay = 1000 * 60 * 60 * 24;
