@@ -87,22 +87,26 @@ function getTodayInInputFormat() {
   return `${day}/${month}/${year}`;
 }
 
-function formatDateInput(value: string): string {
+function formatDateInput(value: string, previousValue?: string): string {
   // Remove all non-numeric characters
   const numbers = value.replace(/\D/g, "");
+  const prevNumbers = previousValue?.replace(/\D/g, "") || "";
   
   // Limit to 8 digits (DDMMYYYY)
   const limited = numbers.slice(0, 8);
   
-  // Add slashes immediately after 2nd and 4th digit
+  // Detect if user is deleting by comparing raw input lengths
+  const isDeleting = value.length < (previousValue?.length || 0);
+  
+  // Add slashes with trailing slash after 2nd and 4th digit, but not when deleting
   if (limited.length > 4) {
     return `${limited.slice(0, 2)}/${limited.slice(2, 4)}/${limited.slice(4)}`;
   } else if (limited.length === 4) {
-    return `${limited.slice(0, 2)}/${limited.slice(2)}/`;
+    return isDeleting ? `${limited.slice(0, 2)}/${limited.slice(2)}` : `${limited.slice(0, 2)}/${limited.slice(2)}/`;
   } else if (limited.length > 2) {
     return `${limited.slice(0, 2)}/${limited.slice(2)}`;
   } else if (limited.length === 2) {
-    return `${limited}/`;
+    return isDeleting ? limited : `${limited}/`;
   } else {
     return limited;
   }
@@ -120,14 +124,39 @@ export default function LengthOfServicePage() {
     const retirementDate = parseLocalDate(retirementDateInput);
 
     if (!joiningDate || !retirementDate) {
-      return { error: "Please enter both dates in DD/MM/YYYY format.", result: null as ServiceLength | null };
+      return { error: "Please enter both dates in DD/MM/YYYY format.", result: null as ServiceLength | null, breakdown: null };
     }
 
     if (retirementDate < joiningDate) {
-      return { error: "Retirement date cannot be earlier than joining date.", result: null as ServiceLength | null };
+      return { error: "Retirement date cannot be earlier than joining date.", result: null as ServiceLength | null, breakdown: null };
     }
 
-    return { error: "", result: getServiceLength(joiningDate, retirementDate) };
+    const result = getServiceLength(joiningDate, retirementDate);
+    
+    // Generate breakdown
+    const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    const daysInStartMonth = new Date(joiningDate.getFullYear(), joiningDate.getMonth() + 1, 0).getDate();
+    const daysInEndMonth = new Date(retirementDate.getFullYear(), retirementDate.getMonth() + 1, 0).getDate();
+    const remainingDaysInStartMonth = daysInStartMonth - joiningDate.getDate() + 1;
+    
+    // Calculate actual days in end month for display
+    const isEndMonthComplete = retirementDate.getDate() === daysInEndMonth;
+    const endMonthDays = isEndMonthComplete ? daysInEndMonth : retirementDate.getDate();
+    
+    const breakdown = {
+      startMonth: monthNames[joiningDate.getMonth()],
+      startYear: joiningDate.getFullYear(),
+      endMonth: monthNames[retirementDate.getMonth()],
+      endYear: retirementDate.getFullYear(),
+      remainingDaysInStartMonth,
+      daysInStartMonth,
+      startDay: joiningDate.getDate(),
+      endMonthDays,
+      isEndMonthComplete,
+      totalDaysBreakdown: remainingDaysInStartMonth + endMonthDays,
+    };
+
+    return { error: "", result, breakdown };
   }, [joiningDateInput, retirementDateInput]);
 
   return (
@@ -148,7 +177,7 @@ export default function LengthOfServicePage() {
                 id="joining-date"
                 type="text"
                 value={joiningDateInput}
-                onChange={(event) => setJoiningDateInput(formatDateInput(event.target.value))}
+                onChange={(event) => setJoiningDateInput(formatDateInput(event.target.value, joiningDateInput))}
                 placeholder="DD/MM/YYYY"
                 maxLength={10}
                 className="w-full px-0 py-4 pr-10 bg-transparent border-b-2 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 font-medium text-lg focus:outline-none transition-all duration-300 focus:border-blue-600 dark:focus:border-blue-400 focus:border-b-4 appearance-none"
@@ -193,7 +222,7 @@ export default function LengthOfServicePage() {
                 id="retirement-date"
                 type="text"
                 value={retirementDateInput}
-                onChange={(event) => setRetirementDateInput(formatDateInput(event.target.value))}
+                onChange={(event) => setRetirementDateInput(formatDateInput(event.target.value, retirementDateInput))}
                 placeholder="DD/MM/YYYY"
                 maxLength={10}
                 className="w-full px-0 py-4 pr-10 bg-transparent border-b-2 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 font-medium text-lg focus:outline-none transition-all duration-300 focus:border-indigo-600 dark:focus:border-indigo-400 focus:border-b-4 appearance-none"
@@ -247,7 +276,7 @@ export default function LengthOfServicePage() {
               <span className="text-2xl">📊</span>
               Service Length Details
             </h2>
-            <div className="grid grid-cols-1 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div className="rounded-xl bg-white dark:bg-gray-900 p-6 border border-blue-200 dark:border-blue-800 shadow-md hover:shadow-lg transition-shadow duration-300">
                 <p className="text-xs font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400 mb-3">
                   Service Duration
@@ -255,9 +284,40 @@ export default function LengthOfServicePage() {
                 <p className="text-3xl font-bold text-blue-600 dark:text-blue-300 font-mono">
                   {calculation.result.years}y {calculation.result.months}m {calculation.result.days}d
                 </p>
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-3">
-                  {calculation.result.years} {calculation.result.years === 1 ? 'year' : 'years'}, {calculation.result.months} {calculation.result.months === 1 ? 'month' : 'months'}, {calculation.result.days} {calculation.result.days === 1 ? 'day' : 'days'}
+              </div>
+              <div className="rounded-xl bg-white dark:bg-gray-900 p-6 border border-blue-200 dark:border-blue-800 shadow-md">
+                <p className="text-xs font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400 mb-3">
+                  Calculation Breakdown
                 </p>
+                {calculation.breakdown && (
+                  <div className="space-y-2 text-sm text-gray-700 dark:text-gray-300">
+                    <p>
+                      <span className="font-medium">Remaining days in {calculation.breakdown.startMonth}:</span>
+                      <br />
+                      {calculation.breakdown.daysInStartMonth} - {calculation.breakdown.startDay} + 1 = <span className="font-bold text-blue-600 dark:text-blue-300">{calculation.breakdown.remainingDaysInStartMonth} days</span>
+                    </p>
+                    <p>
+                      <span className="font-medium">Full months in between:</span>
+                      <br />
+                      <span className="font-bold text-blue-600 dark:text-blue-300">{calculation.result.years} {calculation.result.years === 1 ? 'year' : 'years'} {calculation.result.months} {calculation.result.months === 1 ? 'month' : 'months'}</span>
+                    </p>
+                    <p>
+                      <span className="font-medium">Days in {calculation.breakdown.endMonth}:</span>
+                      <br />
+                      {calculation.breakdown.isEndMonthComplete ? (
+                        <span className="font-bold text-blue-600 dark:text-blue-300">Full month</span>
+                      ) : (
+                        <span className="font-bold text-blue-600 dark:text-blue-300">{calculation.breakdown.endMonthDays} {calculation.breakdown.endMonthDays === 1 ? 'day' : 'days'}</span>
+                      )}
+                    </p>
+                    <hr className="border-gray-200 dark:border-gray-700 my-2" />
+                    <p>
+                      <span className="font-medium">Total leftover days:</span>
+                      <br />
+                      {calculation.breakdown.remainingDaysInStartMonth} + {calculation.breakdown.endMonthDays} = <span className="font-bold text-blue-600 dark:text-blue-300">{calculation.result.days} {calculation.result.days === 1 ? 'day' : 'days'}</span>
+                    </p>
+                  </div>
+                )}
               </div>
             </div>
           </section>
