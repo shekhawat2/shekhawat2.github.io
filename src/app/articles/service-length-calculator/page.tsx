@@ -90,10 +90,9 @@ function getTodayInInputFormat() {
 function formatDateInput(value: string, previousValue?: string): string {
   // Remove all non-numeric characters
   const numbers = value.replace(/\D/g, "");
-  const prevNumbers = previousValue?.replace(/\D/g, "") || "";
   
   // Limit to 8 digits (DDMMYYYY)
-  let limited = numbers.slice(0, 8);
+  const limited = numbers.slice(0, 8);
   
   // Validate day (DD) - first 2 digits
   if (limited.length >= 2) {
