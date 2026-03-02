@@ -14,8 +14,8 @@ export default function Home() {
   const payFixationCalculators = allArticles.filter(article => payFixationSlugs.includes(article.slug) && !article.hidden);
 
   return (
-    <div className="flex flex-col items-center min-h-screen px-4 py-16 sm:px-20 sm:py-32">
-      <main className="flex flex-col items-center gap-8 w-full">
+    <div className="flex flex-col items-center min-h-screen px-4 py-16 sm:px-8 md:px-12 lg:px-16 sm:py-32">
+      <main className="flex flex-col items-center gap-8 w-full max-w-7xl">
         <Image
           className="dark:invert"
           src="/anand.svg"
