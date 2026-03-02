@@ -1,0 +1,265 @@
+"use client";
+
+import { useMemo, useState, useEffect } from "react";
+
+type PayFixationResult = {
+  basicPay: number;
+  revisedPay: number;
+  gradePay: number;
+  totalPay: number;
+  revisedScaleNo: string;
+};
+
+type SixthPayTableData = {
+  [scaleNo: string]: {
+    range: string;
+    revisedScale: string;
+    revisedRange: string;
+    gradePay: string;
+    entries: Array<{
+      basicPay: number;
+      revisedPay: number;
+      gradePay: number;
+      totalPay: number;
+    }>;
+  };
+};
+
+// Sixth Pay table data
+let fixationTables: SixthPayTableData = {};
+
+async function loadFixationTables() {
+  if (Object.keys(fixationTables).length > 0) {
+    return; // Already loaded
+  }
+  
+  try {
+    const response = await fetch('/files/pay-scale-rules/sixth/fixation-tables.json');
+    fixationTables = await response.json();
+  } catch (error) {
+    console.error('Failed to load fixation tables:', error);
+  }
+}
+
+function formatCurrency(num: number): string {
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    maximumFractionDigits: 0
+  }).format(num);
+}
+
+function calculateFixation(tableNo: string, basicPay: number): PayFixationResult | null {
+  const sixthPayTable = fixationTables[tableNo];
+  if (!sixthPayTable || !sixthPayTable.entries) {
+    return null;
+  }
+
+  // Find exact match or closest lower match in Sixth Pay table
+  let match = sixthPayTable.entries.find(row => row.basicPay === basicPay);
+  
+  if (!match) {
+    const lowerEntries = sixthPayTable.entries.filter(row => row.basicPay <= basicPay);
+    if (lowerEntries.length > 0) {
+      const sorted = lowerEntries.sort((a, b) => b.basicPay - a.basicPay);
+      match = sorted[0];
+    }
+  }
+
+  if (!match) {
+    return null;
+  }
+
+  return {
+    basicPay: match.basicPay,
+    revisedPay: match.revisedPay,
+    gradePay: match.gradePay,
+    totalPay: match.totalPay,
+    revisedScaleNo: tableNo
+  };
+}
+
+export default function SixthPayCommissionCalculator() {
+  const [scaleNo, setScaleNo] = useState("1");
+  const [basicPay, setBasicPay] = useState("");
+  const [scalesLoaded, setScalesLoaded] = useState(false);
+  const [availableScales, setAvailableScales] = useState<string[]>([]);
+
+  useEffect(() => {
+    loadFixationTables().then(() => {
+      const scales = Object.keys(fixationTables).sort((a, b) => parseInt(a) - parseInt(b));
+      setAvailableScales(scales);
+      setScalesLoaded(true);
+    });
+  }, []);
+
+  const calculation = useMemo(() => {
+    if (!scaleNo || !basicPay || !scalesLoaded) {
+      return { error: null, result: null };
+    }
+
+    const basicPayNum = parseFloat(basicPay);
+    if (isNaN(basicPayNum) || basicPayNum <= 0) {
+      return { error: "Please enter a valid basic pay amount.", result: null };
+    }
+
+    const result = calculateFixation(scaleNo, basicPayNum);
+
+    if (!result) {
+      return { error: `Basic pay ₹${basicPayNum.toLocaleString('en-IN')} not found in Scale ${scaleNo}. Please check the PDF tables or enter an amount from the valid range.`, result: null };
+    }
+
+    return { error: null, result };
+  }, [scaleNo, basicPay, scalesLoaded]);
+
+  return (
+    <article className="prose prose-sm sm:prose-base prose-slate dark:prose-invert max-w-4xl mx-auto">
+      <div className="space-y-6">
+        <div>
+          <h1>Sixth Pay Commission Pay Fixation Calculator</h1>
+          <p className="text-gray-600 dark:text-gray-400">
+            Calculate your pay fixation under the Sixth Pay Commission for Rajasthan government employees. Enter the pay scale/table number and basic pay as on 01.09.2006 to get your Running Pay Band and Grade Pay.
+          </p>
+        </div>
+
+        <div className="not-prose rounded-xl bg-blue-50 dark:bg-blue-950 border-l-4 border-blue-500 p-5 shadow-md">
+          <p className="text-blue-900 dark:text-blue-100 font-medium text-base">
+            ℹ️ This calculator is based on the {" "}
+            <a href="/files/pay-scale-rules/sixth/RCS_RevisedPayRules2008.pdf" className="font-bold underline">
+              Rajasthan Civil Services (Revised Pay Rules) 2008
+            </a>
+            {" "} - Schedule III (Fixation of Pay in Running Pay Band and Grade Pay)
+          </p>
+        </div>
+
+        <div className="not-prose space-y-4">
+          <h3 className="text-xl font-bold mb-4 text-gray-900 dark:text-gray-50">Pay Details as on 01.09.2006</h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+            <div>
+              <label htmlFor="scale-no" className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-2 block">
+                Pay Scale/Table No. <span className="text-red-500">*</span>
+              </label>
+              <select
+                id="scale-no"
+                value={scaleNo}
+                onChange={(e) => setScaleNo(e.target.value)}
+                className="w-full px-4 py-3 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-lg focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 transition-colors"
+              >
+                <option value="">-- Select Table --</option>
+                {scalesLoaded ? (
+                  availableScales.map((key) => {
+                    const tableData = fixationTables[key];
+                    return (
+                      <option key={key} value={key}>
+                        Table {key}: {tableData.range}
+                      </option>
+                    );
+                  })
+                ) : (
+                  <option>Loading tables...</option>
+                )}
+              </select>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">
+                Select the Sixth Pay table number
+              </p>
+            </div>
+
+            <div className="relative">
+              <label htmlFor="basic-pay" className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-2 block">
+                Basic Pay (01.09.2006) <span className="text-red-500">*</span>
+              </label>
+              <input
+                id="basic-pay"
+                type="number"
+                value={basicPay}
+                onChange={(e) => setBasicPay(e.target.value)}
+                placeholder="Enter basic pay amount"
+                min="0"
+                step="1"
+                className="w-full px-4 py-3 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-lg focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 transition-colors"
+              />
+              <span className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 dark:text-gray-400 font-medium">₹</span>
+            </div>
+          </div>
+        </div>
+
+        {calculation.error ? (
+          <div className="not-prose rounded-xl bg-red-50 dark:bg-red-950 border-l-4 border-red-500 p-5 shadow-md">
+            <p className="text-red-900 dark:text-red-100 font-medium text-base flex items-center gap-3">
+              <span className="text-xl">⚠️</span>
+              {calculation.error}
+            </p>
+          </div>
+        ) : (
+          calculation.result && (
+            <section className="not-prose space-y-6">
+              {/* Main Result Card */}
+              <div className="rounded-xl bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-950 dark:to-emerald-950 border-2 border-green-500 p-6 sm:p-8 shadow-lg">
+                <p className="text-gray-600 dark:text-gray-300 font-medium mb-2">TOTAL PAY (Running Pay Band + Grade Pay)</p>
+                <h2 className="text-4xl sm:text-5xl font-bold text-green-700 dark:text-green-300">
+                  {formatCurrency(calculation.result.totalPay)}
+                </h2>
+                <p className="text-gray-600 dark:text-gray-300 mt-3">
+                  Table {calculation.result.revisedScaleNo} | Running Pay Band: <span className="font-bold text-gray-900 dark:text-gray-50">{formatCurrency(calculation.result.revisedPay)}</span> + Grade Pay: <span className="font-bold text-gray-900 dark:text-gray-50">{formatCurrency(calculation.result.gradePay)}</span>
+                </p>
+              </div>
+
+              {/* Details Grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="rounded-lg bg-white dark:bg-gray-900 p-4 border border-gray-200 dark:border-gray-700">
+                  <p className="text-sm text-gray-600 dark:text-gray-400 font-semibold uppercase mb-1">Basic Pay (01.09.06)</p>
+                  <p className="text-2xl font-bold text-gray-900 dark:text-gray-50">{formatCurrency(calculation.result.basicPay)}</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">From Table {scaleNo}</p>
+                </div>
+
+                <div className="rounded-lg bg-white dark:bg-gray-900 p-4 border border-gray-200 dark:border-gray-700">
+                  <p className="text-sm text-gray-600 dark:text-gray-400 font-semibold uppercase mb-1">Running Pay Band</p>
+                  <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">{formatCurrency(calculation.result.revisedPay)}</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">Revised pay in pay band</p>
+                </div>
+
+                <div className="rounded-lg bg-white dark:bg-gray-900 p-4 border border-gray-200 dark:border-gray-700">
+                  <p className="text-sm text-gray-600 dark:text-gray-400 font-semibold uppercase mb-1">Grade Pay</p>
+                  <p className="text-2xl font-bold text-purple-600 dark:text-purple-400">{formatCurrency(calculation.result.gradePay)}</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">Fixed based on scale</p>
+                </div>
+
+                <div className="rounded-lg bg-white dark:bg-gray-900 p-4 border border-gray-200 dark:border-gray-700">
+                  <p className="text-sm text-gray-600 dark:text-gray-400 font-semibold uppercase mb-1">Total Pay</p>
+                  <p className="text-2xl font-bold text-green-600 dark:text-green-400">{formatCurrency(calculation.result.totalPay)}</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">Running Pay Band + Grade Pay</p>
+                </div>
+              </div>
+            </section>
+          )
+        )}
+
+        {/* Information Cards */}
+        <div className="not-prose grid grid-cols-1 md:grid-cols-2 gap-6 mt-8">
+          <div className="rounded-xl bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-950 dark:to-orange-950 p-6 border-2 border-amber-300 dark:border-amber-700">
+            <h3 className="text-lg font-bold text-gray-900 dark:text-gray-50 mb-3">📋 About Sixth Pay Commission</h3>
+            <p className="text-sm text-gray-700 dark:text-gray-300">
+              The Sixth Pay Commission introduced the Running Pay Band + Grade Pay system for Rajasthan state government employees with effect from 01.09.2006. This replaced the traditional pay scale system.
+            </p>
+          </div>
+
+          <div className="rounded-xl bg-gradient-to-br from-purple-50 to-pink-50 dark:from-purple-950 dark:to-pink-950 p-6 border-2 border-purple-300 dark:border-purple-700">
+            <h3 className="text-lg font-bold text-gray-900 dark:text-gray-50 mb-3">💡 How to Use</h3>
+            <p className="text-sm text-gray-700 dark:text-gray-300">
+              Select the appropriate pay scale/table number from the Sixth Pay Commission pay rules and enter the basic pay as on 01.09.2006. The calculator will show your revised pay in the running pay band, grade pay, and total pay.
+            </p>
+          </div>
+        </div>
+
+        <div className="not-prose rounded-xl bg-gray-50 dark:bg-gray-900 p-6 border border-gray-200 dark:border-gray-700">
+          <h3 className="text-lg font-bold text-gray-900 dark:text-gray-50 mb-3">⚠️ Disclaimer</h3>
+          <p className="text-sm text-gray-700 dark:text-gray-300">
+            This calculator is provided for informational purposes only. The calculations are based on Schedule III of the Rajasthan Civil Services (Revised Pay Rules) 2008. For official verification, please refer to the actual government orders and consult your pay fixation authority.
+          </p>
+        </div>
+
+
+      </div>
+    </article>
+  );
+}
