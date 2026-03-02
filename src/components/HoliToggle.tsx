@@ -8,7 +8,7 @@ export default function HoliToggle() {
   return (
     <button
       onClick={toggleHoliTheme}
-      className="fixed bottom-6 right-6 z-[10000] px-4 py-3 rounded-full font-medium transition-all shadow-2xl border-2 hover:scale-110 active:scale-95"
+      className="fixed bottom-6 right-6 z-[10000] px-4 py-3 rounded-full font-medium transition-transform shadow-2xl border-2 hover:scale-110 active:scale-95"
       style={{
         backgroundImage: isHoliTheme 
           ? 'linear-gradient(135deg, #ff6b9d, #ffa07a, #ffd700, #98fb98, #87ceeb, #dda0dd)' 

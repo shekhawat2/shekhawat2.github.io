@@ -19,17 +19,11 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  display: block;
   overflow-x: hidden;
   scrollbar-gutter: stable;
   font-weight: 350;
   line-height: 1.5;
   letter-spacing: -0.016em;
-}
-
-/* Ensure consistent font rendering */
-html,
-body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -43,13 +37,6 @@ code,
 kbd,
 samp,
 pre {
-  font-family: var(--font-geist-mono), ui-monospace, 'Courier New', monospace;
-}
-
-body.holi-theme code,
-body.holi-theme kbd,
-body.holi-theme samp,
-body.holi-theme pre {
   font-family: var(--font-geist-mono), ui-monospace, 'Courier New', monospace;
 }
 
@@ -78,13 +65,8 @@ body.holi-theme {
   background-attachment: fixed;
   animation: holiGradient 15s ease infinite;
   position: relative;
-  overflow-x: hidden;
   margin: 0;
   padding: 0;
-  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  font-weight: 350;
-  line-height: 1.5;
-  letter-spacing: -0.016em;
 }
 
 /* Darker Holi theme for dark mode */
@@ -134,7 +116,8 @@ body.holi-theme::before {
 /* Enhance card/section contrast in Holi theme */
 body.holi-theme nav,
 body.holi-theme .bg-white,
-body.holi-theme .dark\:bg-black {
+body.holi-theme .dark\:bg-black,
+body.holi-theme footer {
   background: rgba(255, 255, 255, 0.95) !important;
   backdrop-filter: blur(10px);
   box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
@@ -145,30 +128,19 @@ body.holi-theme .dark\:bg-black {
 @media (prefers-color-scheme: dark) {
   body.holi-theme nav,
   body.holi-theme .bg-white,
-  body.holi-theme .dark\:bg-black {
+  body.holi-theme .dark\:bg-black,
+  body.holi-theme footer {
     background: rgba(0, 0, 0, 0.7) !important;
     backdrop-filter: blur(10px);
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
     border-color: rgba(255, 255, 255, 0.1) !important;
   }
-  
-  body.holi-theme footer {
-    background: rgba(0, 0, 0, 0.7) !important;
-    backdrop-filter: blur(10px);
-    border-color: rgba(255, 255, 255, 0.1) !important;
-  }
-}
-
-body.holi-theme footer {
-  background: rgba(255, 255, 255, 0.95) !important;
-  backdrop-filter: blur(10px);
-  border-color: rgba(0, 0, 0, 0.1) !important;
 }
 
 /* Add color to links in Holi theme */
 body.holi-theme a {
   color: #d946ef;
-  transition: all 0.3s ease;
+  transition: color 0.3s ease;
 }
 
 body.holi-theme a:hover {
@@ -190,7 +162,7 @@ body.holi-theme a:hover {
 
 /* Holi theme button styling */
 body.holi-theme button {
-  transition: all 0.3s ease;
+  transition: transform 0.3s ease;
 }
 
 body.holi-theme button:hover {
