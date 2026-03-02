@@ -11,6 +11,14 @@ function formatTimestamp(input) {
   return date.toISOString();
 }
 
+function getLatestTimestamp(timestamp1, timestamp2) {
+  if (!timestamp1) return timestamp2;
+  if (!timestamp2) return timestamp1;
+  const date1 = new Date(timestamp1);
+  const date2 = new Date(timestamp2);
+  return date1 > date2 ? timestamp1 : timestamp2;
+}
+
 function getGitTimestamp(relativePath) {
   try {
     const output = execSync(`git log -1 --format=%cI -- "${relativePath}"`, {
@@ -20,6 +28,28 @@ function getGitTimestamp(relativePath) {
       .toString()
       .trim();
     return output ? formatTimestamp(output) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function getDirectoryLatestTimestamp(dirPath) {
+  try {
+    if (!fs.existsSync(dirPath)) return undefined;
+
+    const files = fs.readdirSync(dirPath);
+    let latestTimestamp = undefined;
+
+    files.forEach(file => {
+      const filePath = path.join(dirPath, file);
+      const relativeFilePath = path.relative(process.cwd(), filePath);
+      const gitDate = getGitTimestamp(relativeFilePath);
+      if (gitDate) {
+        latestTimestamp = getLatestTimestamp(latestTimestamp, gitDate);
+      }
+    });
+
+    return latestTimestamp;
   } catch {
     return undefined;
   }
@@ -60,7 +90,15 @@ function generateTimestamps() {
     '/': getPageTimestamp('src/app/page.tsx'),
     '/about': getPageTimestamp('src/app/about/page.tsx'),
     '/articles': getPageTimestamp('src/app/articles/page.tsx'),
-    '/content': getPageTimestamp('src/app/content/page.tsx'),
+    '/content': (() => {
+      const pageTime = getPageTimestamp('src/app/content/page.tsx');
+      const booksTime = getDirectoryLatestTimestamp(path.join(process.cwd(), 'public/files/books'));
+      const formatsTime = getDirectoryLatestTimestamp(path.join(process.cwd(), 'public/files/formats'));
+      let latest = pageTime;
+      latest = getLatestTimestamp(latest, booksTime);
+      latest = getLatestTimestamp(latest, formatsTime);
+      return latest;
+    })(),
     '/gdrive': getPageTimestamp('src/app/gdrive/page.tsx'),
     '/guidelines': getPageTimestamp('src/app/guidelines/page.tsx'),
     '/player': getPageTimestamp('src/app/player/page.tsx'),
