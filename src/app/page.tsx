@@ -6,7 +6,7 @@ export default function Home() {
   const articles = getHomepageArticles();
 
   return (
-    <div className="flex flex-col items-center min-h-screen px-4 py-16 sm:px-20 sm:py-32 font-[family-name:var(--font-geist-sans)]">
+    <div className="flex flex-col items-center min-h-screen px-4 py-16 sm:px-20 sm:py-32">
       <main className="flex flex-col items-center gap-8 w-full">
         <Image
           className="dark:invert"
@@ -24,7 +24,7 @@ export default function Home() {
               {articles.map((article, index) => (
                 <li
                   key={article.slug}
-                  className="text-lg font-bold flex"
+                  className="text-lg flex"
                 >
                   <div className="inline-flex items-start gap-3">
                     <span className="text-gray-400 w-6 text-right flex-shrink-0">{index + 1}.</span>

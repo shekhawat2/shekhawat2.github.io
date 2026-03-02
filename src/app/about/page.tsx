@@ -1,6 +1,6 @@
 export default function AboutPage() {
   return (
-    <div className="min-h-screen p-8 sm:p-20 font-[family-name:var(--font-geist-sans)] flex flex-col items-center sm:items-start text-center sm:text-left">
+    <div className="min-h-screen p-8 sm:p-20 flex flex-col items-center sm:items-start text-center sm:text-left">
       <h1 className="text-4xl font-bold mb-6">About</h1>
       <div className="max-w-2xl space-y-6">
         <div>

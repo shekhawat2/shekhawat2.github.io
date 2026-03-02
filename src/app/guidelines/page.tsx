@@ -10,7 +10,7 @@ export default function GuidelinesPage() {
   const formatsFiles = formatsNames.filter((file) => file.endsWith(".pdf"));
 
   return (
-    <div className="flex-grow p-8 sm:p-20 font-[family-name:var(--font-geist-sans)] items-center">
+    <div className="flex-grow p-8 sm:p-20 items-center">
       <h1 className="text-2xl font-bold mb-4 border-b">SNA 2025</h1>
       <h2 className="text-xl font-bold mb-2">Guidelines</h2>
       <ul className="space-y-4 pb-2 mb-2 border-b">
