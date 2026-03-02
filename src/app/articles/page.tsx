@@ -7,10 +7,12 @@ export default function MdxIndexPage() {
   const rulesSlugs = ['rajasthan-travel-allowance-rules', 'rajasthan-joining-time-rules'];
   const toolsSlugs = ['gratuity-calculator', 'service-length-calculator'];
   const payFixationSlugs = ['fifth-pay-commission-calculator', 'sixth-pay-commission-calculator', 'seventh-pay-commission-calculator'];
+  const sasSlugs = ['sas-jra-list'];
 
   const rulesArticles = allArticles.filter(article => rulesSlugs.includes(article.slug) && !article.hidden);
   const toolsArticles = allArticles.filter(article => toolsSlugs.includes(article.slug) && !article.hidden);
   const payFixationCalculators = allArticles.filter(article => payFixationSlugs.includes(article.slug) && !article.hidden);
+  const sasArticles = allArticles.filter(article => sasSlugs.includes(article.slug) && !article.hidden);
 
   return (
     <div className="space-y-8">
@@ -60,6 +62,24 @@ export default function MdxIndexPage() {
               <Link
                 href={`/articles/${article.slug}`}
                 className="text-purple-700 dark:text-purple-200 hover:underline font-medium"
+              >
+                {article.title}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* SAS Section */}
+      <section className="bg-gradient-to-br from-amber-50 to-amber-100 dark:from-amber-900 dark:to-amber-800 rounded-lg shadow-lg border border-amber-200 dark:border-amber-700 overflow-hidden">
+        <h2 className="text-2xl font-bold mb-0 px-6 py-4 text-amber-900 dark:text-amber-100 bg-amber-200 dark:bg-amber-950">SAS List</h2>
+        <ul className="text-left max-w-none grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-0 px-6 py-4">
+          {sasArticles.map((article, index) => (
+            <li key={article.slug} className="text-lg mb-2 flex gap-2 items-start">
+              <span className="text-amber-500 dark:text-amber-300 w-6 text-right flex-shrink-0">{index + 1}.</span>
+              <Link
+                href={`/articles/${article.slug}`}
+                className="text-amber-700 dark:text-amber-200 hover:underline font-medium"
               >
                 {article.title}
               </Link>
