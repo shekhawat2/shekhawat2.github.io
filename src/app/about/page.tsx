@@ -13,7 +13,10 @@ export default function AboutPage() {
               <span className="font-semibold">Link No:</span> 128226
             </p>
             <p>
-              <span className="font-semibold">Present Post:</span> CBEO, SMSA Rajasthan School Education Council SSA, Kotputli
+              <span className="font-semibold">Present Post:</span> Junior Accountant
+            </p>
+            <p>
+              <span className="font-semibold">Posting Place:</span> CBEO, SMSA Rajasthan School Education Council SSA, Kotputli
             </p>
             <p>
               <span className="font-semibold">Mobile:</span> 9549930031
