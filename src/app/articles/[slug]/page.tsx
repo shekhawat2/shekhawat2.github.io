@@ -41,7 +41,9 @@ export default async function Page({
       />
     ),
     table: ({ children }: { children: React.ReactNode }) => (
-      <table className="border-collapse border border-gray-300 dark:border-gray-600 w-full my-4">{children}</table>
+      <div className="overflow-x-auto my-4">
+        <table className="border-collapse border border-gray-300 dark:border-gray-600 min-w-full">{children}</table>
+      </div>
     ),
     thead: ({ children }: { children: React.ReactNode }) => (
       <thead className="bg-gray-100 dark:bg-gray-800">{children}</thead>
@@ -53,10 +55,10 @@ export default async function Page({
       <tr className="border-b border-gray-300 dark:border-gray-600">{children}</tr>
     ),
     th: ({ children }: { children: React.ReactNode }) => (
-      <th className="border border-gray-300 dark:border-gray-600 px-4 py-2 text-left font-semibold text-black dark:text-white">{children}</th>
+      <th className="border border-gray-300 dark:border-gray-600 px-2 sm:px-4 py-2 text-left font-semibold text-black dark:text-white whitespace-nowrap text-xs sm:text-sm">{children}</th>
     ),
     td: ({ children }: { children: React.ReactNode }) => (
-      <td className="border border-gray-300 dark:border-gray-600 px-4 py-2 text-black dark:text-white">{children}</td>
+      <td className="border border-gray-300 dark:border-gray-600 px-2 sm:px-4 py-2 text-black dark:text-white text-xs sm:text-sm">{children}</td>
     ),
   };
 
