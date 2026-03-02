@@ -15,7 +15,7 @@ export default function Footer() {
 
   return (
     <footer
-      className="fixed bottom-0 left-0 w-full z-50 py-2 flex flex-col justify-center items-center"
+      className="fixed bottom-0 left-0 w-full z-50 py-2 flex flex-col justify-center items-center bg-white dark:bg-black border-t border-gray-200 dark:border-gray-800"
       style={footerStyle}
     >
       <LastUpdated timestamp={timestamp} />

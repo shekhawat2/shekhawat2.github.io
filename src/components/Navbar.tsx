@@ -9,13 +9,13 @@ const links = [
 
 export default function Navbar() {
   return (
-    <nav className="w-full px-4 py-3 flex justify-between items-center bg-white dark:bg-black shadow-md">
-      <Link className="text-xl font-bold" href="/">
+    <nav className="w-[calc(100%+17px)] py-3 flex items-center bg-white dark:bg-black shadow-md border-b border-gray-200 dark:border-gray-800 box-border">
+      <Link className="text-xl font-bold px-4" href="/">
         Anand
       </Link>
-      <div className="space-x-4">
+      <div className="flex items-center space-x-4 ml-auto">
         {links.map(({ href, label }) => (
-          <Link key={href} href={href}>
+          <Link key={href} href={href} className="pr-4">
             {label}
           </Link>
         ))}

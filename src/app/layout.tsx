@@ -6,6 +6,8 @@ import Footer from "../components/Footer";
 import Navbar from "../components/Navbar";
 import GestureLayout from "../components/GestureLayout";
 import ClientPageProvider from "../components/ClientPageProvider";
+import { HoliThemeProvider } from "../components/HoliThemeProvider";
+import HoliToggle from "../components/HoliToggle";
 import { getPageTimestamp } from "../lib/timestamp";
 import fs from "fs";
 import path from "path";
@@ -64,15 +66,18 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
-        <ClientPageProvider timestamps={timestamps}>
-          <div className="flex flex-col min-h-screen">
-            <Navbar />
-            <div className="flex-1 overflow-x-hidden overflow-y-auto pb-4">
-              <GestureLayout>{children}</GestureLayout>
+        <HoliThemeProvider>
+          <ClientPageProvider timestamps={timestamps}>
+            <div className="flex flex-col min-h-screen">
+              <Navbar />
+              <div className="flex-1 overflow-x-hidden overflow-y-auto pb-4">
+                <GestureLayout>{children}</GestureLayout>
+              </div>
+              <Footer />
             </div>
-            <Footer />
-          </div>
-        </ClientPageProvider>
+            <HoliToggle />
+          </ClientPageProvider>
+        </HoliThemeProvider>
       </body>
     </html>
   );
