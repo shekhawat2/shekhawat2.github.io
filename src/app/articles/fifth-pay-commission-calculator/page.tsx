@@ -1,0 +1,406 @@
+"use client";
+
+import { useMemo, useState, useEffect } from "react";
+
+type PayFixationResult = {
+  basicPay: number;
+  da: number;
+  ir1: number;
+  ir2: number;
+  totalBenefit: number;
+  fixation: number;
+  revisedPayScale: number;
+  revisedScaleNo: string;
+};
+
+type FixationTableData = {
+  [scaleNo: string]: {
+    range: string;
+    revisedScale: string;
+    revisedRange: string;
+    entries: Array<{
+      basicPay: number;
+      da: number;
+      ir1: number;
+      ir2: number;
+      totalBenefit: number;
+      fixation: number;
+      revisedPayScale: number;
+    }>;
+  };
+};
+
+// Scale information to be loaded from fixation tables
+const SCALE_INFO: Record<string, {scaleNo: string; range: string; revisedScale: string}> = {};
+
+let fixationTables: FixationTableData = {};
+
+async function loadFixationTables() {
+  if (Object.keys(fixationTables).length > 0) {
+    return; // Already loaded
+  }
+  
+  try {
+    const response = await fetch('/files/pay-scale-rules/fifth/fixation-tables.json');
+    const data = await response.json();
+    fixationTables = data;
+    
+    // Build SCALE_INFO from loaded data
+    for (const [scaleNo, scaleData] of Object.entries(fixationTables)) {
+      SCALE_INFO[scaleNo] = {
+        scaleNo,
+        range: scaleData.range,
+        revisedScale: scaleData.revisedScale
+      };
+    }
+  } catch (error) {
+    console.error('Failed to load fixation tables:', error);
+  }
+}
+
+function formatCurrency(num: number): string {
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    maximumFractionDigits: 0
+  }).format(num);
+}
+
+function calculateFixation(scaleNo: string, basicPay: number): PayFixationResult | null {
+  const scaleData = fixationTables[scaleNo];
+  if (!scaleData || !scaleData.entries) {
+    return null;
+  }
+
+  // Find exact match or closest lower match
+  let match = scaleData.entries.find(row => row.basicPay === basicPay);
+  
+  if (!match) {
+    // Find closest lower value
+    const lower = scaleData.entries
+      .filter(row => row.basicPay <= basicPay)
+      .sort((a, b) => b.basicPay - a.basicPay)[0];
+    if (lower) {
+      match = lower;
+    }
+  }
+
+  if (!match) {
+    return null;
+  }
+
+  return {
+    basicPay: match.basicPay,
+    da: match.da,
+    ir1: match.ir1,
+    ir2: match.ir2,
+    totalBenefit: match.totalBenefit,
+    fixation: match.fixation,
+    revisedPayScale: match.revisedPayScale,
+    revisedScaleNo: scaleData.revisedScale,
+  };
+}
+
+export default function FifthPayCommissionCalculatorPage() {
+  const [scaleNo, setScaleNo] = useState("1");
+  const [basicPay, setBasicPay] = useState("");
+  const [scalesLoaded, setScalesLoaded] = useState(false);
+  const [availableScales, setAvailableScales] = useState<string[]>([]);
+
+  useEffect(() => {
+    loadFixationTables().then(() => {
+      setAvailableScales(Object.keys(SCALE_INFO).sort((a, b) => parseInt(a) - parseInt(b)));
+      setScalesLoaded(true);
+    });
+  }, []);
+
+  const calculation = useMemo(() => {
+    const basicPayNum = parseFloat(basicPay);
+
+    if (!scaleNo) {
+      return { error: "Please select a pay scale number.", result: null };
+    }
+
+    if (!basicPay || isNaN(basicPayNum) || basicPayNum <= 0) {
+      return { error: "Please enter a valid basic pay amount.", result: null };
+    }
+
+    const result = calculateFixation(scaleNo, basicPayNum);
+
+    if (!result) {
+      return { error: `Basic pay ₹${basicPayNum.toLocaleString('en-IN')} not found in Scale ${scaleNo}. Please check the PDF tables or enter an amount from the valid range.`, result: null };
+    }
+
+    return { error: null, result };
+  }, [scaleNo, basicPay]);
+
+  return (
+    <article className="prose prose-sm sm:prose-base prose-slate dark:prose-invert max-w-4xl mx-auto">
+      <div className="space-y-6">
+        <div>
+          <h1>Fifth Pay Commission Pay Fixation Calculator</h1>
+          <p className="text-gray-600 dark:text-gray-400">
+            Calculate your new pay after fixation under the Fifth Pay Commission for regular Rajasthan government employees.
+          </p>
+        </div>
+
+        <div className="not-prose rounded-xl bg-blue-50 dark:bg-blue-950 border-l-4 border-blue-500 p-5 shadow-md">
+          <p className="text-blue-900 dark:text-blue-100 font-medium text-base">
+            ℹ️ This calculator is based on the {" "}
+            <a href="/files/pay-scale-rules/fifth/VPayCommissionRegularEmp.pdf" className="font-bold underline">
+              Fifth Pay Commission Pay Schedule for Regular Employees
+            </a>
+            {" "} (Rajasthan)
+          </p>
+        </div>
+
+        <div className="not-prose space-y-4">
+          <h3 className="text-xl font-bold mb-4 text-gray-900 dark:text-gray-50">Pay Details as on 01.09.1996</h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+            <div>
+              <label htmlFor="scale-no" className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-2 block">
+                Existing Pay Scale No. <span className="text-red-500">*</span>
+              </label>
+              <select
+                id="scale-no"
+                value={scaleNo}
+                onChange={(e) => setScaleNo(e.target.value)}
+                className="w-full px-4 py-3 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-lg focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 transition-colors"
+              >
+                <option value="">-- Select Scale --</option>
+                {scalesLoaded ? (
+                  availableScales.map((key) => (
+                    <option key={key} value={key}>
+                      Scale {key} ({SCALE_INFO[key]?.range})
+                    </option>
+                  ))
+                ) : (
+                  <option>Loading scales...</option>
+                )}
+              </select>
+            </div>
+
+            <div className="relative">
+              <label htmlFor="basic-pay" className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-2 block">
+                Basic Pay (01.09.1996) <span className="text-red-500">*</span>
+              </label>
+              <input
+                id="basic-pay"
+                type="number"
+                value={basicPay}
+                onChange={(e) => setBasicPay(e.target.value)}
+                placeholder="Enter basic pay amount"
+                min="0"
+                step="1"
+                className="w-full px-4 py-3 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-lg focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 transition-colors"
+              />
+              <span className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 dark:text-gray-400 font-medium">₹</span>
+            </div>
+          </div>
+        </div>
+
+        {calculation.error ? (
+          <div className="not-prose rounded-xl bg-red-50 dark:bg-red-950 border-l-4 border-red-500 p-5 shadow-md">
+            <p className="text-red-900 dark:text-red-100 font-medium text-base flex items-center gap-3">
+              <span className="text-xl">⚠️</span>
+              {calculation.error}
+            </p>
+          </div>
+        ) : (
+          calculation.result && (
+            <section className="not-prose space-y-6">
+              {/* Main Result Card */}
+              <div className="rounded-xl bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-950 dark:to-emerald-950 border-2 border-green-500 p-6 sm:p-8 shadow-lg">
+                <p className="text-gray-600 dark:text-gray-300 font-medium mb-2">REVISED PAY SCALE</p>
+                <h2 className="text-4xl sm:text-5xl font-bold text-green-700 dark:text-green-300">
+                  {formatCurrency(calculation.result.revisedPayScale)}
+                </h2>
+                <p className="text-gray-600 dark:text-gray-300 mt-3">
+                  Pay Scale No. <span className="font-bold text-gray-900 dark:text-gray-50">{calculation.result.revisedScaleNo}</span> | Pay Fixation: <span className="font-bold text-gray-900 dark:text-gray-50">{formatCurrency(calculation.result.fixation)}</span>
+                </p>
+              </div>
+
+              {/* Details Grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="rounded-lg bg-white dark:bg-gray-900 p-4 border border-gray-200 dark:border-gray-700">
+                  <p className="text-sm text-gray-600 dark:text-gray-400 font-semibold uppercase mb-1">Basic Pay (01.09.96)</p>
+                  <p className="text-2xl font-bold text-gray-900 dark:text-gray-50">{formatCurrency(calculation.result.basicPay)}</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">From Scale {scaleNo}</p>
+                </div>
+
+                <div className="rounded-lg bg-white dark:bg-gray-900 p-4 border border-gray-200 dark:border-gray-700">
+                  <p className="text-sm text-gray-600 dark:text-gray-400 font-semibold uppercase mb-1">D.A. (1.1.96)</p>
+                  <p className="text-2xl font-bold text-gray-900 dark:text-gray-50">{formatCurrency(calculation.result.da)}</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">Dearness Allowance</p>
+                </div>
+
+                <div className="rounded-lg bg-white dark:bg-gray-900 p-4 border border-gray-200 dark:border-gray-700">
+                  <p className="text-sm text-gray-600 dark:text-gray-400 font-semibold uppercase mb-1">Interim Relief - I</p>
+                  <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">{formatCurrency(calculation.result.ir1)}</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">@ 40% of Basic Pay (min ₹100)</p>
+                </div>
+
+                <div className="rounded-lg bg-white dark:bg-gray-900 p-4 border border-gray-200 dark:border-gray-700">
+                  <p className="text-sm text-gray-600 dark:text-gray-400 font-semibold uppercase mb-1">Interim Relief - II</p>
+                  <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">{formatCurrency(calculation.result.ir2)}</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">@ 10% of Total (min ₹100)</p>
+                </div>
+
+                <div className="rounded-lg bg-white dark:bg-gray-900 p-4 border border-gray-200 dark:border-gray-700">
+                  <p className="text-sm text-gray-600 dark:text-gray-400 font-semibold uppercase mb-1">Total Benefit</p>
+                  <p className="text-2xl font-bold text-purple-600 dark:text-purple-400">{formatCurrency(calculation.result.totalBenefit)}</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">Sum of all components</p>
+                </div>
+
+                <div className="rounded-lg bg-white dark:bg-gray-900 p-4 border border-gray-200 dark:border-gray-700">
+                  <p className="text-sm text-gray-600 dark:text-gray-400 font-semibold uppercase mb-1">Pay Fixation Amount</p>
+                  <p className="text-2xl font-bold text-green-600 dark:text-green-400">{formatCurrency(calculation.result.fixation)}</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">Basic Pay + Total Benefit</p>
+                </div>
+              </div>
+
+              {/* Calculation Breakdown */}
+              <div className="rounded-lg bg-amber-50 dark:bg-amber-900 p-4 border border-amber-300 dark:border-amber-700">
+                <p className="font-semibold text-gray-700 dark:text-gray-200 mb-3">📋 Calculation Breakdown</p>
+                <div className="space-y-2 text-sm">
+                  <div className="flex justify-between">
+                    <span>Basic Pay:</span>
+                    <span className="font-semibold">{formatCurrency(calculation.result.basicPay)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>+ D.A. (1.1.96):</span>
+                    <span className="font-semibold">{formatCurrency(calculation.result.da)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>+ Interim Relief-I @ 40% (min ₹100):</span>
+                    <span className="font-semibold">{formatCurrency(calculation.result.ir1)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>+ Interim Relief-II @ 10% (min ₹100):</span>
+                    <span className="font-semibold">{formatCurrency(calculation.result.ir2)}</span>
+                  </div>
+                  <div className="border-t border-amber-300 dark:border-amber-600 pt-2 mt-2 flex justify-between font-bold text-base">
+                    <span>Total Fixation:</span>
+                    <span className="text-green-700 dark:text-green-300">{formatCurrency(calculation.result.fixation)}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Information Cards */}
+              <div className="space-y-4">
+                <div className="rounded-lg bg-white dark:bg-gray-900 p-4 border border-blue-200 dark:border-blue-800">
+                  <h4 className="font-bold text-lg mb-3">📖 About Pay Fixation (5th Pay Commission)</h4>
+                  <ul className="space-y-2 text-sm">
+                    <li>• Implemented with effect from 1st January 1998 in Rajasthan</li>
+                    <li>• Retrospective fixation from 1-9-1996</li>
+                    <li>• Based on your Basic Pay as on 01.09.1996</li>
+                    <li>• Fixation includes: Basic Pay + D.A. (as on 1.1.96) + Interim Relief components</li>
+                    <li>• Interim Relief-I: 40% of Basic Pay (minimum ₹100)</li>
+                    <li>• Interim Relief-II: 10% of total benefit (minimum ₹100)</li>
+                  </ul>
+                </div>
+
+                <div className="rounded-lg bg-white dark:bg-gray-900 p-4 border border-blue-200 dark:border-blue-800">
+                  <h4 className="font-bold text-lg mb-3">🔍 How to Use This Calculator</h4>
+                  <div className="space-y-2 text-sm">
+                    <p><span className="font-semibold">Step 1:</span> Select your existing pay scale number (1-27)</p>
+                    <p><span className="font-semibold">Step 2:</span> Enter your basic pay as on 01.09.1996</p>
+                    <p><span className="font-semibold">Step 3:</span> The calculator looks up the exact fixation from the official tables</p>
+                    <p><span className="font-semibold">Step 4:</span> View the detailed breakdown with all components</p>
+                  </div>
+                </div>
+
+                <div className="rounded-lg bg-white dark:bg-gray-900 p-4 border border-blue-200 dark:border-blue-800">
+                  <h4 className="font-bold text-lg mb-3">⚠️ Important Notes</h4>
+                  <ul className="space-y-2 text-sm">
+                    <li>• This calculator uses exact fixation tables from Schedule III of the official PDF</li>
+                    <li>• If your exact basic pay is not in the table, the closest lower value is used</li>
+                    <li>• All available pay scales from the PDF are now loaded ({scalesLoaded ? Object.keys(fixationTables).length : 'loading...'} scales)</li>
+                    <li>• For official pay fixation certificate, contact your HR/Finance office</li>
+                  </ul>
+                </div>
+              </div>
+
+              {/* Hindi Information */}
+              <div className="space-y-4">
+                <div className="rounded-lg bg-white dark:bg-gray-900 p-4 border border-blue-200 dark:border-blue-800">
+                  <h4 className="font-bold text-lg mb-3">📝 पांचवें वेतन आयोग (5th Pay Commission)</h4>
+                  <ul className="space-y-2 text-sm">
+                    <li>• पांचवें वेतन आयोग 1 जनवरी 1998 से लागू हुआ</li>
+                    <li>• पुराना वेतन नई वेतनमान संरचना में समायोजित किया गया</li>
+                    <li>• नई वेतन संरचना में राजस्थान के सभी नियमित कर्मचारियों को शामिल किया गया</li>
+                    <li>• यह कैलकुलेटर अनुमानित गणना के लिए है</li>
+                  </ul>
+                </div>
+              </div>
+            </section>
+          )
+        )}
+
+        {/* Fixation Tables Reference */}
+        <div className="not-prose space-y-4 mt-8">
+          <h3 className="text-xl font-bold text-gray-900 dark:text-gray-50">Sample Fixation Tables from PDF</h3>
+          <p className="text-sm text-gray-600 dark:text-gray-400">
+            Below are sample entries from the official fixation tables. All {scalesLoaded ? Object.keys(fixationTables).length : 'available'} scales are shown.
+          </p>
+          
+          {scalesLoaded ? (
+            Object.entries(fixationTables).map(([scaleKey, scaleData]) => (
+              <div key={scaleKey} className="space-y-2">
+                <h4 className="font-semibold text-lg text-gray-900 dark:text-gray-50">
+                  Scale {scaleKey}: {scaleData.range} → Revised Scale {scaleData.revisedScale}
+                </h4>
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs sm:text-sm border-collapse">
+                    <thead>
+                      <tr className="bg-gray-200 dark:bg-gray-700">
+                        <th className="border border-gray-300 dark:border-gray-600 px-2 py-2 text-left font-semibold">Basic Pay</th>
+                        <th className="border border-gray-300 dark:border-gray-600 px-2 py-2 text-left font-semibold">D.A. (1.1.96)</th>
+                        <th className="border border-gray-300 dark:border-gray-600 px-2 py-2 text-left font-semibold">I.R.-I</th>
+                        <th className="border border-gray-300 dark:border-gray-600 px-2 py-2 text-left font-semibold">I.R.-II</th>
+                        <th className="border border-gray-300 dark:border-gray-600 px-2 py-2 text-left font-semibold">Total Benefit</th>
+                        <th className="border border-gray-300 dark:border-gray-600 px-2 py-2 text-left font-semibold">Fixation</th>
+                        <th className="border border-gray-300 dark:border-gray-600 px-2 py-2 text-left font-semibold">Pay Scale</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {scaleData.entries.slice(0, 10).map((row, idx: number) => (
+                        <tr key={idx} className="hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
+                          <td className="border border-gray-300 dark:border-gray-600 px-2 py-2 font-semibold">{row.basicPay}</td>
+                          <td className="border border-gray-300 dark:border-gray-600 px-2 py-2">{row.da}</td>
+                          <td className="border border-gray-300 dark:border-gray-600 px-2 py-2">{row.ir1}</td>
+                          <td className="border border-gray-300 dark:border-gray-600 px-2 py-2">{row.ir2}</td>
+                          <td className="border border-gray-300 dark:border-gray-600 px-2 py-2">{row.totalBenefit}</td>
+                          <td className="border border-gray-300 dark:border-gray-600 px-2 py-2 font-bold text-blue-600 dark:text-blue-400">{row.fixation}</td>
+                          <td className="border border-gray-300 dark:border-gray-600 px-2 py-2 font-semibold text-green-600 dark:text-green-400">{row.revisedPayScale}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                {scaleData.entries.length > 10 && (
+                  <p className="text-xs text-gray-500 dark:text-gray-400">
+                    Showing first 10 of {scaleData.entries.length} entries in this scale
+                  </p>
+                )}
+              </div>
+            ))
+          ) : (
+            <p className="text-gray-600 dark:text-gray-400">Loading fixation tables...</p>
+          )}
+        </div>
+
+        {/* Note about PDF */}
+        <div className="not-prose rounded-lg bg-gray-100 dark:bg-gray-800 p-4 border border-gray-300 dark:border-gray-600">
+          <p className="text-sm text-gray-700 dark:text-gray-300">
+            <strong>📄 Complete Details:</strong> For complete and official pay scale details, refer to the{" "}
+            <a href="/files/pay-scale-rules/fifth/VPayCommissionRegularEmp.pdf" className="font-semibold underline hover:text-blue-600">
+              VPayCommissionRegularEmp.pdf
+            </a>
+            {" "}document (Public Files - Pay Scale Rules - Fifth)
+          </p>
+        </div>
+      </div>
+    </article>
+  );
+}
