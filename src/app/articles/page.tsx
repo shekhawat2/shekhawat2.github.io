@@ -2,21 +2,71 @@ import Link from 'next/link';
 import { getAllArticles } from '@/lib/mdx';
 
 export default function MdxIndexPage() {
-  const articles = getAllArticles().filter(article => !article.hidden);
+  const allArticles = getAllArticles();
+
+  const rulesSlugs = ['rajasthan-travel-allowance-rules', 'rajasthan-joining-time-rules'];
+  const toolsSlugs = ['gratuity-calculator', 'service-length-calculator'];
+  const payFixationSlugs = ['fifth-pay-commission-calculator', 'sixth-pay-commission-calculator', 'seventh-pay-commission-calculator'];
+
+  const rulesArticles = allArticles.filter(article => rulesSlugs.includes(article.slug) && !article.hidden);
+  const toolsArticles = allArticles.filter(article => toolsSlugs.includes(article.slug) && !article.hidden);
+  const payFixationCalculators = allArticles.filter(article => payFixationSlugs.includes(article.slug) && !article.hidden);
 
   return (
-    <ul className="text-left max-w-none grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-0">
-      {articles.map((article, index) => (
-        <li key={article.slug} className="text-lg mb-2 flex gap-2 items-start">
-          <span className="text-gray-400 w-6 text-right flex-shrink-0">{index + 1}.</span>
-          <Link
-            href={`/articles/${article.slug}`}
-            className="text-blue-600 hover:underline"
-          >
-            {article.title}
-          </Link>
-        </li>
-      ))}
-    </ul>
+    <div className="space-y-8">
+      {/* Rules Section */}
+      <section className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900 dark:to-blue-800 rounded-lg shadow-lg border border-blue-200 dark:border-blue-700 overflow-hidden">
+        <h2 className="text-2xl font-bold mb-0 px-6 py-4 text-blue-900 dark:text-blue-100 bg-blue-200 dark:bg-blue-950">Rules</h2>
+        <ul className="text-left max-w-none grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-0 px-6 py-4">
+          {rulesArticles.map((article, index) => (
+            <li key={article.slug} className="text-lg mb-2 flex gap-2 items-start">
+              <span className="text-blue-400 dark:text-blue-300 w-6 text-right flex-shrink-0">{index + 1}.</span>
+              <Link
+                href={`/articles/${article.slug}`}
+                className="text-blue-700 dark:text-blue-200 hover:underline font-medium"
+              >
+                {article.title}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* Tools Section */}
+      <section className="bg-gradient-to-br from-emerald-50 to-emerald-100 dark:from-emerald-900 dark:to-emerald-800 rounded-lg shadow-lg border border-emerald-200 dark:border-emerald-700 overflow-hidden">
+        <h2 className="text-2xl font-bold mb-0 px-6 py-4 text-emerald-900 dark:text-emerald-100 bg-emerald-200 dark:bg-emerald-950">Tools</h2>
+        <ul className="text-left max-w-none grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-0 px-6 py-4">
+          {toolsArticles.map((article, index) => (
+            <li key={article.slug} className="text-lg mb-2 flex gap-2 items-start">
+              <span className="text-emerald-400 dark:text-emerald-300 w-6 text-right flex-shrink-0">{index + 1}.</span>
+              <Link
+                href={`/articles/${article.slug}`}
+                className="text-emerald-700 dark:text-emerald-200 hover:underline font-medium"
+              >
+                {article.title}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* Pay Fixation Calculators Section */}
+      <section className="bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900 dark:to-purple-800 rounded-lg shadow-lg border border-purple-200 dark:border-purple-700 overflow-hidden">
+        <h2 className="text-2xl font-bold mb-0 px-6 py-4 text-purple-900 dark:text-purple-100 bg-purple-200 dark:bg-purple-950">Pay Fixation Calculators</h2>
+        <ul className="text-left max-w-none grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-0 px-6 py-4">
+          {payFixationCalculators.map((article, index) => (
+            <li key={article.slug} className="text-lg mb-2 flex gap-2 items-start">
+              <span className="text-purple-400 dark:text-purple-300 w-6 text-right flex-shrink-0">{index + 1}.</span>
+              <Link
+                href={`/articles/${article.slug}`}
+                className="text-purple-700 dark:text-purple-200 hover:underline font-medium"
+              >
+                {article.title}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
   );  
 }
