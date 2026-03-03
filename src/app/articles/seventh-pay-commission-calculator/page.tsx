@@ -404,6 +404,76 @@ export default function SeventhPayCommissionCalculator() {
           </div>
         </div>
 
+        {/* Pay Matrix Table */}
+        {fixationData && (
+          <div className="not-prose mt-8">
+            <h2 className="text-xl font-bold mb-2 text-gray-900 dark:text-gray-50">Pay Matrix (Schedule-I Part B)</h2>
+            <p className="text-xs text-gray-600 dark:text-gray-400 mb-2">
+              Amounts in ₹ (Indian Rupees)
+            </p>
+            <div className="overflow-x-auto rounded-lg border border-gray-300 dark:border-gray-600">
+              <table className="border-collapse text-xs" style={{ width: 'auto' }}>
+                <thead className="bg-blue-600 dark:bg-blue-800 text-white sticky top-0">
+                  <tr>
+                    <th className="border border-gray-300 dark:border-gray-600 px-0.5 py-1 text-center font-semibold text-[9px] w-8">C</th>
+                    {Object.entries(fixationData.payMatrix)
+                      .sort(([levelA], [levelB]) => {
+                        const numA = parseInt(levelA.replace('L-', ''));
+                        const numB = parseInt(levelB.replace('L-', ''));
+                        return numA - numB;
+                      })
+                      .map(([level]) => (
+                        <th
+                          key={level}
+                          className="border border-gray-300 dark:border-gray-600 px-0.5 py-1 text-center font-semibold bg-blue-600 dark:bg-blue-800 text-[9px] w-10"
+                        >
+                          {level}
+                        </th>
+                      ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {Array.from({
+                    length: Math.max(
+                      ...Object.values(fixationData.payMatrix).map((cells) => cells.length)
+                    ),
+                  }).map((_, cellIndex) => (
+                    <tr
+                      key={cellIndex}
+                      className={`${
+                        cellIndex % 2 === 0
+                          ? 'bg-white dark:bg-gray-900'
+                          : 'bg-gray-50 dark:bg-gray-800'
+                      }`}
+                    >
+                      <td className="border border-gray-300 dark:border-gray-600 px-0.5 py-0.5 font-bold text-gray-900 dark:text-gray-50 text-center bg-gray-100 dark:bg-gray-800 text-[9px] w-8">
+                        {cellIndex + 1}
+                      </td>
+                      {Object.entries(fixationData.payMatrix)
+                        .sort(([levelA], [levelB]) => {
+                          const numA = parseInt(levelA.replace('L-', ''));
+                          const numB = parseInt(levelB.replace('L-', ''));
+                          return numA - numB;
+                        })
+                        .map(([level, cells]) => (
+                          <td
+                            key={`${level}-${cellIndex}`}
+                            className="border border-gray-300 dark:border-gray-600 px-0.5 py-0.5 text-right font-mono text-[9px] text-gray-800 dark:text-gray-200 whitespace-nowrap w-10"
+                          >
+                            {cells[cellIndex] ? cells[cellIndex].toLocaleString('en-IN') : '-'}
+                          </td>
+                        ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="text-[10px] text-gray-600 dark:text-gray-400 mt-2">
+              * Rows show cell numbers (1-40), columns show levels (L-1 to L-24). Match your calculated pay with the next higher value in your applicable level.
+            </p>
+          </div>
+        )}
+
         <div className="not-prose rounded-xl bg-gray-50 dark:bg-gray-900 p-6 border border-gray-200 dark:border-gray-700">
           <h3 className="text-lg font-bold text-gray-900 dark:text-gray-50 mb-3">⚠️ Disclaimer</h3>
           <p className="text-sm text-gray-700 dark:text-gray-300">
