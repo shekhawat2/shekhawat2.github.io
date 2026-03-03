@@ -33,7 +33,7 @@ type FixationTableData = {
 };
 
 // Scale information to be loaded from fixation tables
-const SCALE_INFO: Record<string, {scaleNo: string; range: string; revisedScale: string}> = {};
+const SCALE_INFO: Record<string, {scaleNo: string; existingScale: string; range: string; revisedScale: string}> = {};
 
 let fixationTables: FixationTableData = {};
 
@@ -51,6 +51,7 @@ async function loadFixationTables() {
     for (const [scaleNo, scaleData] of Object.entries(fixationTables)) {
       SCALE_INFO[scaleNo] = {
         scaleNo,
+        existingScale: scaleData.existingScale || scaleNo,
         range: scaleData.range,
         revisedScale: scaleData.revisedScale
       };
@@ -174,7 +175,7 @@ export default function FifthPayCommissionCalculatorPage() {
                 {scalesLoaded ? (
                   availableScales.map((key) => (
                     <option key={key} value={key}>
-                      Scale {key} ({SCALE_INFO[key]?.range})
+                      Existing Scale {SCALE_INFO[key]?.existingScale} (Table {key}) ({SCALE_INFO[key]?.range})
                     </option>
                   ))
                 ) : (
