@@ -11,6 +11,7 @@ type PayFixationResult = {
   fixation: number;
   revisedPayScale: number;
   revisedScaleNo: string;
+  revisedRange: string;
 };
 
 type FixationTableData = {
@@ -99,6 +100,7 @@ function calculateFixation(scaleNo: string, basicPay: number): PayFixationResult
     fixation: match.fixation,
     revisedPayScale: match.revisedPayScale,
     revisedScaleNo: scaleData.revisedScale,
+    revisedRange: scaleData.revisedRange,
   };
 }
 
@@ -218,6 +220,9 @@ export default function FifthPayCommissionCalculatorPage() {
                 </h2>
                 <p className="text-gray-600 dark:text-gray-300 mt-3">
                   Pay Scale No. <span className="font-bold text-gray-900 dark:text-gray-50">{calculation.result.revisedScaleNo}</span> | Pay Fixation: <span className="font-bold text-gray-900 dark:text-gray-50">{formatCurrency(calculation.result.fixation)}</span>
+                </p>
+                <p className="text-gray-600 dark:text-gray-300 mt-1">
+                  Revised Range: <span className="font-bold text-gray-900 dark:text-gray-50">{calculation.result.revisedRange}</span>
                 </p>
               </div>
 
