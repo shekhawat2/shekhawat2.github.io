@@ -265,10 +265,12 @@ export default function SixthPayCommissionCalculator() {
                   <div key={tableNo} className="rounded-lg border border-gray-300 dark:border-gray-600 overflow-hidden">
                     <div className="bg-blue-600 dark:bg-blue-800 text-white px-2 py-2 relative grid grid-cols-2 items-center">
                       <div>
+                        <p className="text-xs">Existing Scale: {tableNo}</p>
                         <p className="text-xs">Original: {tableData.range}</p>
                       </div>
                       <p className="text-xs font-semibold absolute left-1/2 -translate-x-1/2 text-center">Table {tableNo}</p>
                       <div className="text-right">
+                        <p className="text-xs">Revised Scale: {tableData.revisedScale}</p>
                         <p className="text-xs">Revised: {tableData.revisedRange}</p>
                         <p className="text-xs font-bold">Grade Pay: ₹{tableData.gradePay}</p>
                       </div>

@@ -162,7 +162,8 @@
         "totalPay": 7990
       }
     ],
-    "revisedRange": "4750-7440"
+    "revisedRange": "4750-7440",
+    "revisedScale": "2"
   },
   "4": {
     "range": "2750-70-3800-75-4400",
@@ -265,7 +266,8 @@
         "totalPay": 9990
       }
     ],
-    "revisedRange": "4750-7440"
+    "revisedRange": "5200-20200",
+    "revisedScale": "4"
   },
   "5": {
     "range": "2950-75-4075-80-4475",
@@ -2792,11 +2794,12 @@
         "totalPay": 8740
       }
     ],
-    "revisedRange": "4750-7440"
+    "revisedRange": "4750-7440",
+    "revisedScale": "3"
   },
   "33": {
     "range": "16400-450-20000",
-    "revisedScale": "",
+    "revisedScale": "33",
     "revisedRange": "37400-67000",
     "gradePay": "8900",
     "entries": [
@@ -2846,7 +2849,7 @@
   },
   "34": {
     "range": "18400-500-22400",
-    "revisedScale": "",
+    "revisedScale": "34",
     "revisedRange": "37400-67000",
     "gradePay": "10000",
     "entries": [
@@ -2885,6 +2888,536 @@
         "revisedPay": 54360,
         "gradePay": 1800,
         "totalPay": 56160
+      }
+    ]
+  },
+  "11": {
+    "range": "3200-65-4900",
+    "revisedScale": "11",
+    "revisedRange": "5200-20200",
+    "gradePay": "2100",
+    "entries": [
+      {
+        "basicPay": 3200,
+        "revisedPay": 5000,
+        "gradePay": 2100,
+        "totalPay": 7100
+      },
+      {
+        "basicPay": 3265,
+        "revisedPay": 5160,
+        "gradePay": 2100,
+        "totalPay": 7260
+      },
+      {
+        "basicPay": 3330,
+        "revisedPay": 6110,
+        "gradePay": 2100,
+        "totalPay": 8210
+      },
+      {
+        "basicPay": 3395,
+        "revisedPay": 6270,
+        "gradePay": 2100,
+        "totalPay": 8370
+      },
+      {
+        "basicPay": 3460,
+        "revisedPay": 6430,
+        "gradePay": 2100,
+        "totalPay": 8530
+      },
+      {
+        "basicPay": 3525,
+        "revisedPay": 6590,
+        "gradePay": 2100,
+        "totalPay": 8690
+      },
+      {
+        "basicPay": 3590,
+        "revisedPay": 6750,
+        "gradePay": 2100,
+        "totalPay": 8850
+      },
+      {
+        "basicPay": 3655,
+        "revisedPay": 6910,
+        "gradePay": 2100,
+        "totalPay": 9010
+      },
+      {
+        "basicPay": 3720,
+        "revisedPay": 7070,
+        "gradePay": 2100,
+        "totalPay": 9170
+      },
+      {
+        "basicPay": 3785,
+        "revisedPay": 7230,
+        "gradePay": 2100,
+        "totalPay": 9330
+      },
+      {
+        "basicPay": 3850,
+        "revisedPay": 7390,
+        "gradePay": 2100,
+        "totalPay": 9490
+      },
+      {
+        "basicPay": 3915,
+        "revisedPay": 7550,
+        "gradePay": 2100,
+        "totalPay": 9650
+      },
+      {
+        "basicPay": 3980,
+        "revisedPay": 7700,
+        "gradePay": 2100,
+        "totalPay": 9800
+      },
+      {
+        "basicPay": 4045,
+        "revisedPay": 7860,
+        "gradePay": 2100,
+        "totalPay": 9960
+      },
+      {
+        "basicPay": 4110,
+        "revisedPay": 8020,
+        "gradePay": 2100,
+        "totalPay": 10120
+      },
+      {
+        "basicPay": 4175,
+        "revisedPay": 8180,
+        "gradePay": 2100,
+        "totalPay": 10280
+      },
+      {
+        "basicPay": 4240,
+        "revisedPay": 8330,
+        "gradePay": 2100,
+        "totalPay": 10430
+      },
+      {
+        "basicPay": 4305,
+        "revisedPay": 8490,
+        "gradePay": 2100,
+        "totalPay": 10590
+      },
+      {
+        "basicPay": 4370,
+        "revisedPay": 8650,
+        "gradePay": 2100,
+        "totalPay": 10750
+      },
+      {
+        "basicPay": 4435,
+        "revisedPay": 8810,
+        "gradePay": 2100,
+        "totalPay": 10910
+      },
+      {
+        "basicPay": 4500,
+        "revisedPay": 8970,
+        "gradePay": 2100,
+        "totalPay": 11070
+      },
+      {
+        "basicPay": 4565,
+        "revisedPay": 9130,
+        "gradePay": 2100,
+        "totalPay": 11230
+      },
+      {
+        "basicPay": 4630,
+        "revisedPay": 9290,
+        "gradePay": 2100,
+        "totalPay": 11390
+      },
+      {
+        "basicPay": 4695,
+        "revisedPay": 9440,
+        "gradePay": 2100,
+        "totalPay": 11540
+      },
+      {
+        "basicPay": 4760,
+        "revisedPay": 9600,
+        "gradePay": 2100,
+        "totalPay": 11700
+      },
+      {
+        "basicPay": 4825,
+        "revisedPay": 9760,
+        "gradePay": 2100,
+        "totalPay": 11860
+      },
+      {
+        "basicPay": 4890,
+        "revisedPay": 9920,
+        "gradePay": 2100,
+        "totalPay": 12020
+      },
+      {
+        "basicPay": 4950,
+        "revisedPay": 10080,
+        "gradePay": 2100,
+        "totalPay": 12180
+      }
+    ]
+  },
+  "29": {
+    "range": "11300-350-16200",
+    "revisedScale": "29",
+    "revisedRange": "15600-39100",
+    "gradePay": "7200",
+    "entries": [
+      {
+        "basicPay": 11300,
+        "revisedPay": 21020,
+        "gradePay": 7200,
+        "totalPay": 28220
+      },
+      {
+        "basicPay": 11650,
+        "revisedPay": 21670,
+        "gradePay": 7200,
+        "totalPay": 28870
+      },
+      {
+        "basicPay": 12000,
+        "revisedPay": 22320,
+        "gradePay": 7200,
+        "totalPay": 29520
+      },
+      {
+        "basicPay": 12350,
+        "revisedPay": 22980,
+        "gradePay": 7200,
+        "totalPay": 30180
+      },
+      {
+        "basicPay": 12700,
+        "revisedPay": 23500,
+        "gradePay": 7200,
+        "totalPay": 30700
+      },
+      {
+        "basicPay": 13050,
+        "revisedPay": 24280,
+        "gradePay": 7200,
+        "totalPay": 31480
+      },
+      {
+        "basicPay": 13400,
+        "revisedPay": 24930,
+        "gradePay": 7200,
+        "totalPay": 32130
+      },
+      {
+        "basicPay": 13750,
+        "revisedPay": 25500,
+        "gradePay": 7200,
+        "totalPay": 32700
+      },
+      {
+        "basicPay": 14100,
+        "revisedPay": 26230,
+        "gradePay": 7200,
+        "totalPay": 33430
+      },
+      {
+        "basicPay": 14450,
+        "revisedPay": 26880,
+        "gradePay": 7200,
+        "totalPay": 34080
+      },
+      {
+        "basicPay": 14800,
+        "revisedPay": 27500,
+        "gradePay": 7200,
+        "totalPay": 34700
+      },
+      {
+        "basicPay": 15150,
+        "revisedPay": 28180,
+        "gradePay": 7200,
+        "totalPay": 35380
+      },
+      {
+        "basicPay": 15500,
+        "revisedPay": 28830,
+        "gradePay": 7200,
+        "totalPay": 36030
+      },
+      {
+        "basicPay": 15850,
+        "revisedPay": 29400,
+        "gradePay": 7200,
+        "totalPay": 36600
+      },
+      {
+        "basicPay": 16200,
+        "revisedPay": 30140,
+        "gradePay": 7200,
+        "totalPay": 37340
+      }
+    ]
+  },
+  "7": {
+    "range": "3050-75-3950-80-4590",
+    "revisedScale": "7",
+    "revisedRange": "5200-20200",
+    "gradePay": "2000",
+    "entries": [
+      {
+        "basicPay": 3050,
+        "revisedPay": 5680,
+        "gradePay": 2000,
+        "totalPay": 7680
+      },
+      {
+        "basicPay": 3125,
+        "revisedPay": 5820,
+        "gradePay": 2000,
+        "totalPay": 7820
+      },
+      {
+        "basicPay": 3200,
+        "revisedPay": 5960,
+        "gradePay": 2000,
+        "totalPay": 7960
+      },
+      {
+        "basicPay": 3275,
+        "revisedPay": 6100,
+        "gradePay": 2000,
+        "totalPay": 8100
+      },
+      {
+        "basicPay": 3350,
+        "revisedPay": 6240,
+        "gradePay": 2000,
+        "totalPay": 8240
+      },
+      {
+        "basicPay": 3425,
+        "revisedPay": 6380,
+        "gradePay": 2000,
+        "totalPay": 8380
+      },
+      {
+        "basicPay": 3500,
+        "revisedPay": 6510,
+        "gradePay": 2000,
+        "totalPay": 8510
+      },
+      {
+        "basicPay": 3575,
+        "revisedPay": 6650,
+        "gradePay": 2000,
+        "totalPay": 8650
+      },
+      {
+        "basicPay": 3650,
+        "revisedPay": 6790,
+        "gradePay": 2000,
+        "totalPay": 8790
+      },
+      {
+        "basicPay": 3725,
+        "revisedPay": 6930,
+        "gradePay": 2000,
+        "totalPay": 8930
+      },
+      {
+        "basicPay": 3800,
+        "revisedPay": 7070,
+        "gradePay": 2000,
+        "totalPay": 9070
+      },
+      {
+        "basicPay": 3875,
+        "revisedPay": 7210,
+        "gradePay": 2000,
+        "totalPay": 9210
+      },
+      {
+        "basicPay": 3950,
+        "revisedPay": 7350,
+        "gradePay": 2000,
+        "totalPay": 9350
+      },
+      {
+        "basicPay": 4030,
+        "revisedPay": 7500,
+        "gradePay": 2000,
+        "totalPay": 9500
+      },
+      {
+        "basicPay": 4110,
+        "revisedPay": 7650,
+        "gradePay": 2000,
+        "totalPay": 9650
+      },
+      {
+        "basicPay": 4190,
+        "revisedPay": 7800,
+        "gradePay": 2000,
+        "totalPay": 9800
+      },
+      {
+        "basicPay": 4270,
+        "revisedPay": 7950,
+        "gradePay": 2000,
+        "totalPay": 9950
+      },
+      {
+        "basicPay": 4350,
+        "revisedPay": 8100,
+        "gradePay": 2000,
+        "totalPay": 10100
+      },
+      {
+        "basicPay": 4430,
+        "revisedPay": 8240,
+        "gradePay": 2000,
+        "totalPay": 10240
+      },
+      {
+        "basicPay": 4510,
+        "revisedPay": 8380,
+        "gradePay": 2000,
+        "totalPay": 10380
+      },
+      {
+        "basicPay": 4590,
+        "revisedPay": 8540,
+        "gradePay": 2000,
+        "totalPay": 10540
+      }
+    ]
+  },
+  "22": {
+    "range": "7500-250-12000",
+    "revisedScale": "22",
+    "revisedRange": "9300-34800",
+    "gradePay": "4800",
+    "entries": [
+      {
+        "basicPay": 7500,
+        "revisedPay": 13950,
+        "gradePay": 4800,
+        "totalPay": 18750
+      },
+      {
+        "basicPay": 7750,
+        "revisedPay": 14420,
+        "gradePay": 4800,
+        "totalPay": 19220
+      },
+      {
+        "basicPay": 8000,
+        "revisedPay": 14880,
+        "gradePay": 4800,
+        "totalPay": 19680
+      },
+      {
+        "basicPay": 8250,
+        "revisedPay": 15300,
+        "gradePay": 4800,
+        "totalPay": 20150
+      },
+      {
+        "basicPay": 8500,
+        "revisedPay": 15810,
+        "gradePay": 4800,
+        "totalPay": 20610
+      },
+      {
+        "basicPay": 8750,
+        "revisedPay": 16280,
+        "gradePay": 4800,
+        "totalPay": 21080
+      },
+      {
+        "basicPay": 9000,
+        "revisedPay": 16740,
+        "gradePay": 4800,
+        "totalPay": 21540
+      },
+      {
+        "basicPay": 9250,
+        "revisedPay": 17210,
+        "gradePay": 4800,
+        "totalPay": 22010
+      },
+      {
+        "basicPay": 9500,
+        "revisedPay": 17670,
+        "gradePay": 4800,
+        "totalPay": 22470
+      },
+      {
+        "basicPay": 9750,
+        "revisedPay": 18140,
+        "gradePay": 4800,
+        "totalPay": 22940
+      },
+      {
+        "basicPay": 10000,
+        "revisedPay": 18600,
+        "gradePay": 4800,
+        "totalPay": 23400
+      },
+      {
+        "basicPay": 10250,
+        "revisedPay": 19070,
+        "gradePay": 4800,
+        "totalPay": 23870
+      },
+      {
+        "basicPay": 10500,
+        "revisedPay": 19530,
+        "gradePay": 4800,
+        "totalPay": 24330
+      },
+      {
+        "basicPay": 10750,
+        "revisedPay": 20000,
+        "gradePay": 4800,
+        "totalPay": 24800
+      },
+      {
+        "basicPay": 11000,
+        "revisedPay": 20460,
+        "gradePay": 4800,
+        "totalPay": 25260
+      },
+      {
+        "basicPay": 11250,
+        "revisedPay": 20930,
+        "gradePay": 4800,
+        "totalPay": 25730
+      },
+      {
+        "basicPay": 11500,
+        "revisedPay": 21390,
+        "gradePay": 4800,
+        "totalPay": 26190
+      },
+      {
+        "basicPay": 11750,
+        "revisedPay": 21860,
+        "gradePay": 4800,
+        "totalPay": 26660
+      },
+      {
+        "basicPay": 12000,
+        "revisedPay": 22320,
+        "gradePay": 4800,
+        "totalPay": 27120
       }
     ]
   }
