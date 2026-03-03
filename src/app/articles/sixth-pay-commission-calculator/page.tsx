@@ -12,6 +12,7 @@ type PayFixationResult = {
 
 type SixthPayTableData = {
   [scaleNo: string]: {
+    existingScale?: string;
     range: string;
     revisedScale: string;
     revisedRange: string;
@@ -265,7 +266,7 @@ export default function SixthPayCommissionCalculator() {
                   <div key={tableNo} className="rounded-lg border border-gray-300 dark:border-gray-600 overflow-hidden">
                     <div className="bg-blue-600 dark:bg-blue-800 text-white px-2 py-2 relative grid grid-cols-2 items-center">
                       <div>
-                        <p className="text-xs">Existing Scale: {tableNo}</p>
+                        <p className="text-xs">Existing Scale: {tableData.existingScale ?? tableNo}</p>
                         <p className="text-xs">Original: {tableData.range}</p>
                       </div>
                       <p className="text-xs font-semibold absolute left-1/2 -translate-x-1/2 text-center">Table {tableNo}</p>

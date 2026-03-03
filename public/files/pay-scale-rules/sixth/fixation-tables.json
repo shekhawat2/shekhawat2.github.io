@@ -270,8 +270,9 @@
     "revisedScale": "4"
   },
   "5": {
-    "range": "2950-75-4075-80-4475",
-    "revisedScale": "5",
+    "range": "2750-70-3800-75-4400",
+    "existingScale": "4",
+    "revisedScale": "6",
     "revisedRange": "5200-20200",
     "gradePay": "1900",
     "entries": [
@@ -440,8 +441,9 @@
     ]
   },
   "6": {
-    "range": "3050-75-3950-80-4590",
-    "revisedScale": "6",
+    "range": "2950-75-4075-80-4475",
+    "existingScale": "5",
+    "revisedScale": "5",
     "revisedRange": "5200-20200",
     "gradePay": "1850",
     "entries": [
@@ -532,8 +534,8 @@
     ]
   },
   "8": {
-    "range": "3125-80-3925-85-4600",
-    "revisedScale": "8",
+    "range": "3050-75-3950-80-4590",
+    "revisedScale": "7",
     "revisedRange": "5200-20200",
     "gradePay": "2000",
     "entries": [
@@ -633,7 +635,8 @@
         "gradePay": 2000,
         "totalPay": 10540
       }
-    ]
+    ],
+    "existingScale": "6"
   },
   "9": {
     "range": "3050-75-3950-80-4590",
@@ -767,11 +770,12 @@
         "gradePay": 2400,
         "totalPay": 11080
       }
-    ]
+    ],
+    "existingScale": "6"
   },
   "10": {
     "range": "3200-85-4900",
-    "revisedScale": "10",
+    "revisedScale": "7",
     "revisedRange": "5200-20200",
     "gradePay": "2000",
     "entries": [
@@ -889,12 +893,13 @@
         "gradePay": 2000,
         "totalPay": 11120
       }
-    ]
+    ],
+    "existingScale": "7"
   },
   "12": {
     "range": "3400-90-5200",
-    "revisedScale": "12",
-    "revisedRange": "9300-34800",
+    "revisedScale": "8",
+    "revisedRange": "5200-20200",
     "gradePay": "2100",
     "entries": [
       {
@@ -963,12 +968,13 @@
         "gradePay": 2100,
         "totalPay": 11060
       }
-    ]
+    ],
+    "existingScale": "8"
   },
   "13": {
     "range": "3400-90-5200",
-    "revisedScale": "13",
-    "revisedRange": "9300-34800",
+    "revisedScale": "10",
+    "revisedRange": "5200-20200",
     "gradePay": "2800",
     "entries": [
       {
@@ -1055,12 +1061,13 @@
         "gradePay": 2800,
         "totalPay": 12310
       }
-    ]
+    ],
+    "existingScale": "8"
   },
   "14": {
     "range": "4000-100-6000",
-    "revisedScale": "14",
-    "revisedRange": "9300-34800",
+    "revisedScale": "9",
+    "revisedRange": "5200-20200",
     "gradePay": "2400",
     "entries": [
       {
@@ -1135,12 +1142,13 @@
         "gradePay": 3600,
         "totalPay": 14210
       }
-    ]
+    ],
+    "existingScale": "9"
   },
   "15": {
     "range": "4000-100-6000",
-    "revisedScale": "15",
-    "revisedRange": "9300-34800",
+    "revisedScale": "10",
+    "revisedRange": "5200-20200",
     "gradePay": "2800",
     "entries": [
       {
@@ -1221,12 +1229,13 @@
         "gradePay": 2800,
         "totalPay": 13780
       }
-    ]
+    ],
+    "existingScale": "9"
   },
   "16": {
     "range": "4500-125-7000",
-    "revisedScale": "16",
-    "revisedRange": "9300-34800",
+    "revisedScale": "10",
+    "revisedRange": "5200-20200",
     "gradePay": "2800",
     "entries": [
       {
@@ -1313,12 +1322,13 @@
         "gradePay": 3200,
         "totalPay": 16220
       }
-    ]
+    ],
+    "existingScale": "9A"
   },
   "17": {
     "range": "5000-150-8000",
-    "revisedScale": "17",
-    "revisedRange": "15600-39100",
+    "revisedScale": "11",
+    "revisedRange": "9300-34800",
     "gradePay": "3200",
     "entries": [
       {
@@ -1405,12 +1415,13 @@
         "gradePay": 3200,
         "totalPay": 18080
       }
-    ]
+    ],
+    "existingScale": "10"
   },
   "18": {
     "range": "5000-150-8000",
-    "revisedScale": "18",
-    "revisedRange": "15600-39100",
+    "revisedScale": "12",
+    "revisedRange": "9300-34800",
     "gradePay": "3600",
     "entries": [
       {
@@ -1533,12 +1544,13 @@
         "gradePay": 3600,
         "totalPay": 18480
       }
-    ]
+    ],
+    "existingScale": "10"
   },
   "19": {
     "range": "5500-175-9000",
-    "revisedScale": "19",
-    "revisedRange": "15600-39100",
+    "revisedScale": "12",
+    "revisedRange": "9300-34800",
     "gradePay": "3600",
     "entries": [
       {
@@ -1667,12 +1679,13 @@
         "gradePay": 3600,
         "totalPay": 20340
       }
-    ]
+    ],
+    "existingScale": "11"
   },
   "20": {
     "range": "5500-175-9000",
-    "revisedScale": "20",
-    "revisedRange": "15600-39100",
+    "revisedScale": "13",
+    "revisedRange": "9300-34800",
     "gradePay": "4200",
     "entries": [
       {
@@ -1801,12 +1814,13 @@
         "gradePay": 4200,
         "totalPay": 20940
       }
-    ]
+    ],
+    "existingScale": "11"
   },
   "21": {
     "range": "6500-200-10500",
-    "revisedScale": "21",
-    "revisedRange": "15600-39100",
+    "revisedScale": "13",
+    "revisedRange": "9300-34800",
     "gradePay": "4200",
     "entries": [
       {
@@ -1965,12 +1979,13 @@
         "gradePay": 4200,
         "totalPay": 24180
       }
-    ]
+    ],
+    "existingScale": "12"
   },
   "23": {
     "range": "8000-275-13500",
-    "revisedScale": "23",
-    "revisedRange": "15600-39100",
+    "revisedScale": "15",
+    "revisedRange": "9300-34800",
     "gradePay": "5400",
     "entries": [
       {
@@ -2063,12 +2078,13 @@
         "gradePay": 5000,
         "totalPay": 30110
       }
-    ]
+    ],
+    "existingScale": "13"
   },
   "24": {
     "range": "8000-275-13500",
-    "revisedScale": "24",
-    "revisedRange": "37400-67000",
+    "revisedScale": "15",
+    "revisedRange": "15600-39100",
     "gradePay": "5400",
     "entries": [
       {
@@ -2149,11 +2165,12 @@
         "gradePay": 5400,
         "totalPay": 30510
       }
-    ]
+    ],
+    "existingScale": "13"
   },
   "25": {
     "range": "8000-275-13500",
-    "revisedScale": "25",
+    "revisedScale": "16",
     "revisedRange": "15600-39100",
     "gradePay": "6000",
     "entries": [
@@ -2241,11 +2258,12 @@
         "gradePay": 6000,
         "totalPay": 31110
       }
-    ]
+    ],
+    "existingScale": "13"
   },
   "26": {
     "range": "9000-300-14400",
-    "revisedScale": "26",
+    "revisedScale": "16",
     "revisedRange": "15600-39100",
     "gradePay": "6000",
     "entries": [
@@ -2351,11 +2369,12 @@
         "gradePay": 6000,
         "totalPay": 32790
       }
-    ]
+    ],
+    "existingScale": "14"
   },
   "27": {
     "range": "10000-325-15200",
-    "revisedScale": "27",
+    "revisedScale": "17",
     "revisedRange": "15600-39100",
     "gradePay": "6600",
     "entries": [
@@ -2455,11 +2474,12 @@
         "gradePay": 6600,
         "totalPay": 35400
       }
-    ]
+    ],
+    "existingScale": "15"
   },
   "28": {
     "range": "10650-325-15850",
-    "revisedScale": "28",
+    "revisedScale": "18",
     "revisedRange": "15600-39100",
     "gradePay": "7200",
     "entries": [
@@ -2529,11 +2549,12 @@
         "gradePay": 6800,
         "totalPay": 32910
       }
-    ]
+    ],
+    "existingScale": "16"
   },
   "30": {
     "range": "12000-375-16500",
-    "revisedScale": "30",
+    "revisedScale": "20",
     "revisedRange": "15600-39100",
     "gradePay": "7600",
     "entries": [
@@ -2579,11 +2600,12 @@
         "gradePay": 3600,
         "totalPay": 34290
       }
-    ]
+    ],
+    "existingScale": "18"
   },
   "31": {
     "range": "13500-400-17500",
-    "revisedScale": "31",
+    "revisedScale": "21",
     "revisedRange": "15600-39100",
     "gradePay": "8200",
     "entries": [
@@ -2641,11 +2663,12 @@
         "gradePay": 3600,
         "totalPay": 36150
       }
-    ]
+    ],
+    "existingScale": "19"
   },
   "32": {
     "range": "14300-400-18300",
-    "revisedScale": "32",
+    "revisedScale": "22",
     "revisedRange": "37400-67000",
     "gradePay": "8700",
     "entries": [
@@ -2697,7 +2720,8 @@
         "gradePay": 1800,
         "totalPay": 48480
       }
-    ]
+    ],
+    "existingScale": "20"
   },
   "3": {
     "range": "2650-65-3300-70-4000",
@@ -2799,7 +2823,7 @@
   },
   "33": {
     "range": "16400-450-20000",
-    "revisedScale": "33",
+    "revisedScale": "23",
     "revisedRange": "37400-67000",
     "gradePay": "8900",
     "entries": [
@@ -2845,11 +2869,12 @@
         "gradePay": 1800,
         "totalPay": 50400
       }
-    ]
+    ],
+    "existingScale": "21"
   },
   "34": {
     "range": "18400-500-22400",
-    "revisedScale": "34",
+    "revisedScale": "24",
     "revisedRange": "37400-67000",
     "gradePay": "10000",
     "entries": [
@@ -2889,11 +2914,12 @@
         "gradePay": 1800,
         "totalPay": 56160
       }
-    ]
+    ],
+    "existingScale": "22"
   },
   "11": {
     "range": "3200-65-4900",
-    "revisedScale": "11",
+    "revisedScale": "8",
     "revisedRange": "5200-20200",
     "gradePay": "2100",
     "entries": [
@@ -3065,11 +3091,12 @@
         "gradePay": 2100,
         "totalPay": 12180
       }
-    ]
+    ],
+    "existingScale": "7"
   },
   "29": {
     "range": "11300-350-16200",
-    "revisedScale": "29",
+    "revisedScale": "19",
     "revisedRange": "15600-39100",
     "gradePay": "7200",
     "entries": [
@@ -3163,11 +3190,12 @@
         "gradePay": 7200,
         "totalPay": 37340
       }
-    ]
+    ],
+    "existingScale": "17"
   },
   "7": {
     "range": "3050-75-3950-80-4590",
-    "revisedScale": "7",
+    "revisedScale": "6",
     "revisedRange": "5200-20200",
     "gradePay": "2000",
     "entries": [
@@ -3297,11 +3325,12 @@
         "gradePay": 2000,
         "totalPay": 10540
       }
-    ]
+    ],
+    "existingScale": "5"
   },
   "22": {
     "range": "7500-250-12000",
-    "revisedScale": "22",
+    "revisedScale": "14",
     "revisedRange": "9300-34800",
     "gradePay": "4800",
     "entries": [
@@ -3419,6 +3448,7 @@
         "gradePay": 4800,
         "totalPay": 27120
       }
-    ]
+    ],
+    "existingScale": "12A"
   }
 }
