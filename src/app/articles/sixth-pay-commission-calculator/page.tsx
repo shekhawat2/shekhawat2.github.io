@@ -251,6 +251,74 @@ export default function SixthPayCommissionCalculator() {
           </div>
         </div>
 
+        {/* Sixth Pay Fixation Tables */}
+        {scalesLoaded && Object.keys(fixationTables).length > 0 && (
+          <div className="not-prose mt-8">
+            <h2 className="text-xl font-bold mb-2 text-gray-900 dark:text-gray-50">Sixth Pay Commission Fixation Tables (Schedule III)</h2>
+            <p className="text-xs text-gray-600 dark:text-gray-400 mb-3">
+              Amounts in ₹ (Indian Rupees) - All entries for each pay scale table
+            </p>
+            <div className="space-y-3">
+              {Object.entries(fixationTables)
+                .sort(([a], [b]) => parseInt(a) - parseInt(b))
+                .map(([tableNo, tableData]) => (
+                  <div key={tableNo} className="rounded-lg border border-gray-300 dark:border-gray-600 overflow-hidden">
+                    <div className="bg-blue-600 dark:bg-blue-800 text-white px-2 py-2 relative grid grid-cols-2 items-center">
+                      <div>
+                        <p className="text-xs">Original: {tableData.range}</p>
+                      </div>
+                      <p className="text-xs font-semibold absolute left-1/2 -translate-x-1/2 text-center">Table {tableNo}</p>
+                      <div className="text-right">
+                        <p className="text-xs">Revised: {tableData.revisedRange}</p>
+                        <p className="text-xs font-bold">Grade Pay: ₹{tableData.gradePay}</p>
+                      </div>
+                    </div>
+                    <div className="overflow-x-auto">
+                      <table className="border-collapse text-xs w-full">
+                        <thead className="bg-gray-200 dark:bg-gray-700">
+                          <tr>
+                            <th className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-semibold text-xs">Basic</th>
+                            <th className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-semibold text-xs">Revised</th>
+                            <th className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-semibold text-xs">Grade</th>
+                            <th className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-semibold text-xs">Total</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {tableData.entries.map((entry, idx) => (
+                            <tr
+                              key={idx}
+                              className={`${
+                                idx % 2 === 0
+                                  ? 'bg-white dark:bg-gray-900'
+                                  : 'bg-gray-50 dark:bg-gray-800'
+                              }`}
+                            >
+                              <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-right font-mono text-xs text-gray-800 dark:text-gray-200 whitespace-nowrap">
+                                {entry.basicPay.toLocaleString('en-IN')}
+                              </td>
+                              <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-right font-mono text-xs text-gray-800 dark:text-gray-200 whitespace-nowrap">
+                                {entry.revisedPay.toLocaleString('en-IN')}
+                              </td>
+                              <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-right font-mono text-xs text-gray-800 dark:text-gray-200 whitespace-nowrap">
+                                {entry.gradePay.toLocaleString('en-IN')}
+                              </td>
+                              <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-right font-mono text-xs font-bold text-blue-700 dark:text-blue-300 whitespace-nowrap">
+                                {entry.totalPay.toLocaleString('en-IN')}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                ))}
+            </div>
+            <p className="text-xs text-gray-600 dark:text-gray-400 mt-2">
+              * Shows all pay fixation entries: Basic Pay | Revised Pay (Running Pay Band) | Grade Pay | Total Pay
+            </p>
+          </div>
+        )}
+
         <div className="not-prose rounded-xl bg-gray-50 dark:bg-gray-900 p-6 border border-gray-200 dark:border-gray-700">
           <h3 className="text-lg font-bold text-gray-900 dark:text-gray-50 mb-3">⚠️ Disclaimer</h3>
           <p className="text-sm text-gray-700 dark:text-gray-300">
