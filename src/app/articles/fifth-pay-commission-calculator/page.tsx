@@ -15,6 +15,7 @@ type PayFixationResult = {
 
 type FixationTableData = {
   [scaleNo: string]: {
+    existingScale?: string;
     range: string;
     revisedScale: string;
     revisedRange: string;
@@ -338,53 +339,68 @@ export default function FifthPayCommissionCalculatorPage() {
         )}
 
         {/* Fixation Tables Reference */}
-        <div className="not-prose space-y-4 mt-8">
-          <h3 className="text-xl font-bold text-gray-900 dark:text-gray-50">Sample Fixation Tables from PDF</h3>
-          <p className="text-sm text-gray-600 dark:text-gray-400">
-            Below are sample entries from the official fixation tables. All {scalesLoaded ? Object.keys(fixationTables).length : 'available'} scales are shown.
+        <div className="not-prose mt-8">
+          <h3 className="text-xl font-bold mb-2 text-gray-900 dark:text-gray-50">Fifth Pay Commission Fixation Tables</h3>
+          <p className="text-xs text-gray-600 dark:text-gray-400 mb-3">
+            Amounts in ₹ (Indian Rupees) - showing first 10 entries per scale
           </p>
-          
+
           {scalesLoaded ? (
-            Object.entries(fixationTables).map(([scaleKey, scaleData]) => (
-              <div key={scaleKey} className="space-y-2">
-                <h4 className="font-semibold text-lg text-gray-900 dark:text-gray-50">
-                  Scale {scaleKey}: {scaleData.range} → Revised Scale {scaleData.revisedScale}
-                </h4>
-                <div className="overflow-x-auto">
-                  <table className="w-full text-xs sm:text-sm border-collapse">
-                    <thead>
-                      <tr className="bg-gray-200 dark:bg-gray-700">
-                        <th className="border border-gray-300 dark:border-gray-600 px-2 py-2 text-left font-semibold">Basic Pay</th>
-                        <th className="border border-gray-300 dark:border-gray-600 px-2 py-2 text-left font-semibold">D.A. (1.1.96)</th>
-                        <th className="border border-gray-300 dark:border-gray-600 px-2 py-2 text-left font-semibold">I.R.-I</th>
-                        <th className="border border-gray-300 dark:border-gray-600 px-2 py-2 text-left font-semibold">I.R.-II</th>
-                        <th className="border border-gray-300 dark:border-gray-600 px-2 py-2 text-left font-semibold">Total Benefit</th>
-                        <th className="border border-gray-300 dark:border-gray-600 px-2 py-2 text-left font-semibold">Fixation</th>
-                        <th className="border border-gray-300 dark:border-gray-600 px-2 py-2 text-left font-semibold">Pay Scale</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {scaleData.entries.slice(0, 10).map((row, idx: number) => (
-                        <tr key={idx} className="hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors">
-                          <td className="border border-gray-300 dark:border-gray-600 px-2 py-2 font-semibold">{row.basicPay}</td>
-                          <td className="border border-gray-300 dark:border-gray-600 px-2 py-2">{row.da}</td>
-                          <td className="border border-gray-300 dark:border-gray-600 px-2 py-2">{row.ir1}</td>
-                          <td className="border border-gray-300 dark:border-gray-600 px-2 py-2">{row.ir2}</td>
-                          <td className="border border-gray-300 dark:border-gray-600 px-2 py-2">{row.totalBenefit}</td>
-                          <td className="border border-gray-300 dark:border-gray-600 px-2 py-2 font-bold text-blue-600 dark:text-blue-400">{row.fixation}</td>
-                          <td className="border border-gray-300 dark:border-gray-600 px-2 py-2 font-semibold text-green-600 dark:text-green-400">{row.revisedPayScale}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                {scaleData.entries.length > 10 && (
-                  <p className="text-xs text-gray-500 dark:text-gray-400">
-                    Showing first 10 of {scaleData.entries.length} entries in this scale
-                  </p>
-                )}
-              </div>
-            ))
+            <div className="space-y-3">
+              {Object.entries(fixationTables)
+                .sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }))
+                .map(([scaleKey, scaleData]) => (
+                  <div key={scaleKey} className="rounded-lg border border-gray-300 dark:border-gray-600 overflow-hidden">
+                    <div className="bg-blue-600 dark:bg-blue-800 text-white px-2 py-2 relative grid grid-cols-2 items-center">
+                      <div>
+                        <p className="text-xs">Existing Scale No: {scaleData.existingScale || scaleKey}</p>
+                        <p className="text-xs">Original: {scaleData.range}</p>
+                      </div>
+                      <p className="text-xs font-semibold absolute left-1/2 -translate-x-1/2 text-center">Table {scaleKey}</p>
+                      <div className="text-right">
+                        <p className="text-xs">Revised Scale No: {scaleData.revisedScale}</p>
+                        <p className="text-xs">Revised: {scaleData.revisedRange}</p>
+                      </div>
+                    </div>
+
+                    <div className="overflow-x-auto">
+                      <table className="border-collapse text-xs w-full">
+                        <thead className="bg-gray-200 dark:bg-gray-700">
+                          <tr>
+                            <th className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-semibold text-xs">Basic</th>
+                            <th className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-semibold text-xs">DA</th>
+                            <th className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-semibold text-xs">IR-I</th>
+                            <th className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-semibold text-xs">IR-II</th>
+                            <th className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-semibold text-xs">Benefit</th>
+                            <th className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-semibold text-xs">Fixation</th>
+                            <th className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-semibold text-xs">Revised Pay</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {scaleData.entries.slice(0, 10).map((row, idx: number) => (
+                            <tr
+                              key={idx}
+                              className={`${
+                                idx % 2 === 0
+                                  ? 'bg-white dark:bg-gray-900'
+                                  : 'bg-gray-50 dark:bg-gray-800'
+                              }`}
+                            >
+                              <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-right font-mono text-xs text-gray-800 dark:text-gray-200 whitespace-nowrap">{row.basicPay.toLocaleString('en-IN')}</td>
+                              <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-right font-mono text-xs text-gray-800 dark:text-gray-200 whitespace-nowrap">{row.da.toLocaleString('en-IN')}</td>
+                              <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-right font-mono text-xs text-gray-800 dark:text-gray-200 whitespace-nowrap">{row.ir1.toLocaleString('en-IN')}</td>
+                              <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-right font-mono text-xs text-gray-800 dark:text-gray-200 whitespace-nowrap">{row.ir2.toLocaleString('en-IN')}</td>
+                              <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-right font-mono text-xs text-gray-800 dark:text-gray-200 whitespace-nowrap">{row.totalBenefit.toLocaleString('en-IN')}</td>
+                              <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-right font-mono text-xs font-bold text-blue-700 dark:text-blue-300 whitespace-nowrap">{row.fixation.toLocaleString('en-IN')}</td>
+                              <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-right font-mono text-xs font-bold text-green-700 dark:text-green-300 whitespace-nowrap">{row.revisedPayScale.toLocaleString('en-IN')}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                ))}
+            </div>
           ) : (
             <p className="text-gray-600 dark:text-gray-400">Loading fixation tables...</p>
           )}

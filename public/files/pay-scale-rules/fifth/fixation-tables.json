@@ -139,7 +139,8 @@
         "fixation": 2907,
         "revisedPayScale": 2960
       }
-    ]
+    ],
+    "existingScale": "1"
   },
   "2": {
     "range": "775-13-840-15-1005-20-1025",
@@ -299,7 +300,8 @@
         "fixation": 3155,
         "revisedPayScale": 3215
       }
-    ]
+    ],
+    "existingScale": "2"
   },
   "2A": {
     "range": "775-13-840-15-1005-20-1025",
@@ -468,7 +470,8 @@
         "fixation": 3155,
         "revisedPayScale": 3425
       }
-    ]
+    ],
+    "existingScale": "2"
   },
   "3": {
     "range": "800-15-950-20-1250",
@@ -673,7 +676,8 @@
         "fixation": 3825,
         "revisedPayScale": 3860
       }
-    ]
+    ],
+    "existingScale": "3"
   },
   "4": {
     "range": "825-15-900-20-1200-25-1350",
@@ -878,7 +882,8 @@
         "fixation": 4123,
         "revisedPayScale": 4175
       }
-    ]
+    ],
+    "existingScale": "4"
   },
   "5": {
     "range": "910-20-1150-25-1400-30-1520",
@@ -1119,7 +1124,8 @@
         "fixation": 4630,
         "revisedPayScale": 4475
       }
-    ]
+    ],
+    "existingScale": "5"
   },
   "6": {
     "range": "950-20-1150-25-1400-30-1640-40-1680",
@@ -1360,7 +1366,8 @@
         "fixation": 5106,
         "revisedPayScale": 4590
       }
-    ]
+    ],
+    "existingScale": "6"
   },
   "7": {
     "range": "975-25-1100-30-1640-40-1720",
@@ -1601,7 +1608,8 @@
         "fixation": 5226,
         "revisedPayScale": 4900
       }
-    ]
+    ],
+    "existingScale": "7"
   },
   "8": {
     "range": "1025-25-1100-30-1640-40-1800",
@@ -1824,7 +1832,8 @@
         "fixation": 5464,
         "revisedPayScale": 5200
       }
-    ]
+    ],
+    "existingScale": "8"
   },
   "9": {
     "range": "1200-30-1560-40-2000-50-2050",
@@ -1991,7 +2000,7 @@
         "ir2": 176,
         "totalBenefit": 704,
         "fixation": 5345,
-        "revisedPayScale": 540
+        "revisedPayScale": 5400
       },
       {
         "basicPay": 1800,
@@ -2047,7 +2056,8 @@
         "fixation": 6209,
         "revisedPayScale": 6000
       }
-    ]
+    ],
+    "existingScale": "9"
   },
   "10": {
     "range": "1400-40-1600-50-2300-60-2600",
@@ -2279,7 +2289,8 @@
         "fixation": 7848,
         "revisedPayScale": 7850
       }
-    ]
+    ],
+    "existingScale": "12"
   },
   "11": {
     "range": "1640-60-2600-75-2900",
@@ -2466,7 +2477,8 @@
         "fixation": 8742,
         "revisedPayScale": 8825
       }
-    ]
+    ],
+    "existingScale": "13"
   },
   "12": {
     "range": "2000-60-2300-75-3200",
@@ -2626,7 +2638,8 @@
         "fixation": 9413,
         "revisedPayScale": 9500
       }
-    ]
+    ],
+    "existingScale": "14"
   },
   "13": {
     "range": "2000-60-2300-75-3200-100-3500",
@@ -2822,7 +2835,8 @@
         "fixation": 10530,
         "revisedPayScale": 10500
       }
-    ]
+    ],
+    "existingScale": "15"
   },
   "14": {
     "range": "2200-75-2800-100-4000",
@@ -3009,7 +3023,8 @@
         "fixation": 11280,
         "revisedPayScale": 11300
       }
-    ]
+    ],
+    "existingScale": "16"
   },
   "15": {
     "range": "2500-75-2800-100-4000-125-4250",
@@ -3205,7 +3220,8 @@
         "fixation": 12030,
         "revisedPayScale": 12300
       }
-    ]
+    ],
+    "existingScale": "17"
   },
   "17": {
     "range": "3000-100-3500-125-4500",
@@ -3264,7 +3280,7 @@
         "ir2": 350,
         "totalBenefit": 1400,
         "fixation": 10530,
-        "revisedPayScale": 650
+        "revisedPayScale": 10650
       },
       {
         "basicPay": 3625,
@@ -3318,7 +3334,7 @@
         "ir2": 438,
         "totalBenefit": 1750,
         "fixation": 11843,
-        "revisedPayScale": 1
+        "revisedPayScale": 11950
       },
       {
         "basicPay": 4500,
@@ -3329,7 +3345,8 @@
         "fixation": 12030,
         "revisedPayScale": 12275
       }
-    ]
+    ],
+    "existingScale": "19"
   },
   "18": {
     "range": "3200-100-3500-125-4625",
@@ -3343,7 +3360,7 @@
         "ir2": 300,
         "totalBenefit": 1200,
         "fixation": 9040,
-        "revisedPayScale": 10000
+        "revisedPayScale": 10650
       },
       {
         "basicPay": 3100,
@@ -3352,7 +3369,7 @@
         "ir2": 310,
         "totalBenefit": 1240,
         "fixation": 9338,
-        "revisedPayScale": 10000
+        "revisedPayScale": 10650
       },
       {
         "basicPay": 3200,
@@ -3498,7 +3515,8 @@
         "fixation": 13150,
         "revisedPayScale": 13250
       }
-    ]
+    ],
+    "existingScale": "20"
   },
   "20": {
     "range": "3450-125-4700-150-5000",
@@ -3512,7 +3530,7 @@
         "ir2": 345,
         "totalBenefit": 1380,
         "fixation": 10381,
-        "revisedPayScale": 1300
+        "revisedPayScale": 11300
       },
       {
         "basicPay": 3575,
@@ -3613,7 +3631,8 @@
         "fixation": 13150,
         "revisedPayScale": 13400
       }
-    ]
+    ],
+    "existingScale": "22"
   },
   "21": {
     "range": "3700-125-4700-150-5000",
@@ -3836,7 +3855,8 @@
         "fixation": 14977,
         "revisedPayScale": 15100
       }
-    ]
+    ],
+    "existingScale": "23"
   },
   "24": {
     "range": "5100-150-5700-200-6300",
@@ -3915,7 +3935,8 @@
         "fixation": 16210,
         "revisedPayScale": 17300
       }
-    ]
+    ],
+    "existingScale": "26"
   },
   "25": {
     "range": "5900-200-6700",
@@ -3967,6 +3988,7 @@
         "fixation": 16810,
         "revisedPayScale": 18900
       }
-    ]
+    ],
+    "existingScale": "27"
   }
 }
