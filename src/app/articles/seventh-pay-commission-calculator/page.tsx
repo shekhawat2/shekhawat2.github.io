@@ -413,7 +413,7 @@ export default function SeventhPayCommissionCalculator() {
           <div className="rounded-xl bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-950 dark:to-orange-950 p-6 border-2 border-amber-300 dark:border-amber-700">
             <h3 className="text-lg font-bold text-gray-900 dark:text-gray-50 mb-3">📋 About Seventh Pay Commission</h3>
             <p className="text-sm text-gray-700 dark:text-gray-300">
-              The Seventh Pay Commission framework was implemented with effect from <strong>01.01.2016</strong> through the Rajasthan Civil Services (Revised Pay) Rules, 2017. Cash benefits were paid from <strong>01.10.2017</strong>. It introduced a <strong>Pay Matrix system with Levels</strong>, replacing the Running Pay Band + Grade Pay system used in the Sixth Pay Commission.
+              The Seventh Pay Commission framework was implemented with effect from <strong>01.01.2016</strong> through the Rajasthan Civil Services (Revised Pay) Rules, 2017. Cash benefits were paid from <strong>01.10.2017</strong>. It introduced a <strong>Pay Matrix system with 24 Levels (L-1 to L-24)</strong>, replacing the Running Pay Band + Grade Pay system used in the Sixth Pay Commission.
             </p>
           </div>
 
@@ -422,7 +422,7 @@ export default function SeventhPayCommissionCalculator() {
             <ul className="text-sm text-gray-700 dark:text-gray-300 space-y-1">
               <li>• Fitment Factor: 2.57 × Basic Pay only</li>
               <li>• <strong>No Grade Pay concept</strong> in Seventh Pay</li>
-              <li>• New Pay Matrix system with Levels (L-1 to L-37)</li>
+              <li>• New Pay Matrix system with 24 Levels (L-1 to L-24)</li>
               <li>• Effective from 01.01.2016 (Cash benefits from 01.10.2017)</li>
             </ul>
           </div>
