@@ -24,9 +24,15 @@ type PayScaleConfig = {
   gradePayMappings: GradePayMapping[];
 };
 
+type PayMatrixLevel = {
+  pb?: string | null;
+  scale?: string | null;
+  steps: number[];
+};
+
 type FixationData = {
   payScales: PayScaleConfig[];
-  payMatrix: Record<string, number[]>;
+  payMatrix: Record<string, PayMatrixLevel>;
   fitmentFactor: number;
   metadata: {
     source: string;
@@ -60,17 +66,17 @@ function resolveLevelFromScaleAndGradePay(
 }
 
 function calculateSeventhPayFixation(
-  basicPay: number, 
-  payScale: string, 
+  basicPay: number,
+  payScale: string,
   gradePay: number,
   payScaleData: PayScaleConfig[] | null,
-  payMatrix: Record<string, number[]> | null,
+  payMatrix: Record<string, PayMatrixLevel> | null,
   fitmentFactor: number
 ): PayFixationResult {
   const multipliedPay = basicPay * fitmentFactor;
   const roundedPay = roundToNearestRupee(multipliedPay);
   const level = resolveLevelFromScaleAndGradePay(payScaleData, payScale, gradePay) ?? "N/A";
-  const levelCells = payMatrix ? (payMatrix[level] ?? []) : [];
+  const levelCells = payMatrix ? (payMatrix[level]?.steps ?? []) : [];
   const matrixPay = levelCells.find((cell) => cell >= roundedPay) ?? roundedPay;
 
   return {
@@ -80,7 +86,7 @@ function calculateSeventhPayFixation(
     multipliedPay: roundedPay,
     level,
     matrixPay,
-    fitmentFactor: fitmentFactor
+    fitmentFactor: fitmentFactor,
   };
 }
 
@@ -152,6 +158,41 @@ export default function SeventhPayCommissionCalculator() {
 
     return { error: null, result };
   }, [basicPay, payScale, gradePay, fixationData]);
+
+  const matrixLevels = useMemo(() => {
+    if (!fixationData) return [] as Array<{ level: string; pb?: string | null; scale?: string | null; steps: number[] }>;
+    return Object.entries(fixationData.payMatrix)
+      .sort(([levelA], [levelB]) => parseInt(levelA.replace('L-', '')) - parseInt(levelB.replace('L-', '')))
+      .map(([level, lvlObj]) => ({ level, pb: lvlObj.pb ?? null, scale: lvlObj.scale ?? null, steps: lvlObj.steps ?? [] }));
+  }, [fixationData]);
+
+  const pbGroups = useMemo(() => {
+    const groups: Array<{ pb: string | null; count: number }> = [];
+    let current: { pb: string | null; count: number } | null = null;
+    for (const l of matrixLevels) {
+      if (!current || current.pb !== l.pb) {
+        current = { pb: l.pb ?? null, count: 1 };
+        groups.push(current);
+      } else {
+        current.count += 1;
+      }
+    }
+    return groups;
+  }, [matrixLevels]);
+
+  const scaleGroups = useMemo(() => {
+    const groups: Array<{ scale: string | null; count: number }> = [];
+    let current: { scale: string | null; count: number } | null = null;
+    for (const l of matrixLevels) {
+      if (!current || current.scale !== l.scale) {
+        current = { scale: l.scale ?? null, count: 1 };
+        groups.push(current);
+      } else {
+        current.count += 1;
+      }
+    }
+    return groups;
+  }, [matrixLevels]);
 
   return (
     <article className="prose prose-sm sm:prose-base prose-slate dark:prose-invert max-w-4xl mx-auto">
@@ -415,27 +456,44 @@ export default function SeventhPayCommissionCalculator() {
               <table className="border-collapse text-xs" style={{ width: 'auto' }}>
                 <thead className="bg-blue-600 dark:bg-blue-800 text-white sticky top-0">
                   <tr>
-                    <th className="border border-gray-300 dark:border-gray-600 px-0.5 py-1 text-center font-semibold text-[9px] w-8">C</th>
-                    {Object.entries(fixationData.payMatrix)
-                      .sort(([levelA], [levelB]) => {
-                        const numA = parseInt(levelA.replace('L-', ''));
-                        const numB = parseInt(levelB.replace('L-', ''));
-                        return numA - numB;
-                      })
-                      .map(([level]) => (
-                        <th
-                          key={level}
-                          className="border border-gray-300 dark:border-gray-600 px-0.5 py-1 text-center font-semibold bg-blue-600 dark:bg-blue-800 text-[9px] w-10"
-                        >
-                          {level}
-                        </th>
-                      ))}
+                    <th className="border border-gray-300 dark:border-gray-600 px-0.5 py-1 text-center font-semibold text-[9px] w-8" rowSpan={3}>C</th>
+                    {pbGroups.map((g, idx) => (
+                      <th
+                        key={`pb-${idx}`}
+                        colSpan={g.count}
+                        className="border border-gray-300 dark:border-gray-600 px-0.5 py-1 text-center font-semibold bg-blue-600 dark:bg-blue-800 text-[10px]"
+                      >
+                        {g.pb ?? ''}
+                      </th>
+                    ))}
+                  </tr>
+                  <tr>
+                    {scaleGroups.map((g, idx) => (
+                      <th
+                        key={`scale-${idx}`}
+                        colSpan={g.count}
+                        className="border border-gray-300 dark:border-gray-600 px-0.5 py-1 text-center font-medium bg-blue-600 dark:bg-blue-800 text-[9px]"
+                      >
+                        {g.scale ?? ''}
+                      </th>
+                    ))}
+                  </tr>
+                  <tr>
+                    {matrixLevels.map((l) => (
+                      <th
+                        key={l.level}
+                        className="border border-gray-300 dark:border-gray-600 px-0.5 py-1 text-center font-semibold bg-blue-600 dark:bg-blue-800 text-[9px] w-10"
+                      >
+                        {l.level}
+                      </th>
+                    ))}
                   </tr>
                 </thead>
                 <tbody>
                   {Array.from({
                     length: Math.max(
-                      ...Object.values(fixationData.payMatrix).map((cells) => cells.length)
+                      0,
+                      ...matrixLevels.map((l) => (l.steps ?? []).length)
                     ),
                   }).map((_, cellIndex) => (
                     <tr
@@ -449,20 +507,16 @@ export default function SeventhPayCommissionCalculator() {
                       <td className="border border-gray-300 dark:border-gray-600 px-0.5 py-0.5 font-bold text-gray-900 dark:text-gray-50 text-center bg-gray-100 dark:bg-gray-800 text-[9px] w-8">
                         {cellIndex + 1}
                       </td>
-                      {Object.entries(fixationData.payMatrix)
-                        .sort(([levelA], [levelB]) => {
-                          const numA = parseInt(levelA.replace('L-', ''));
-                          const numB = parseInt(levelB.replace('L-', ''));
-                          return numA - numB;
-                        })
-                        .map(([level, cells]) => (
-                          <td
-                            key={`${level}-${cellIndex}`}
-                            className="border border-gray-300 dark:border-gray-600 px-0.5 py-0.5 text-right font-mono text-[9px] text-gray-800 dark:text-gray-200 whitespace-nowrap w-10"
-                          >
-                            {cells[cellIndex] ? cells[cellIndex].toLocaleString('en-IN') : '-'}
-                          </td>
-                        ))}
+                      {matrixLevels.map((lvlObj) => (
+                        <td
+                          key={`${lvlObj.level}-${cellIndex}`}
+                          className="border border-gray-300 dark:border-gray-600 px-0.5 py-0.5 text-right font-mono text-[9px] text-gray-800 dark:text-gray-200 whitespace-nowrap w-10"
+                        >
+                          {lvlObj.steps && lvlObj.steps[cellIndex]
+                            ? lvlObj.steps[cellIndex].toLocaleString('en-IN')
+                            : '-'}
+                        </td>
+                      ))}
                     </tr>
                   ))}
                 </tbody>
