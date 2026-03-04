@@ -452,11 +452,11 @@ export default function SeventhPayCommissionCalculator() {
             <p className="text-xs text-gray-600 dark:text-gray-400 mb-2">
               Amounts in ₹ (Indian Rupees)
             </p>
-            <div className="overflow-x-auto rounded-lg border border-gray-300 dark:border-gray-600">
+            <div className="overflow-x-auto rounded-lg border border-gray-300 dark:border-gray-600 will-change-transform" style={{ contain: 'layout' }}>
               <table className="border-collapse text-xs" style={{ width: 'auto' }}>
-                <thead className="bg-blue-600 dark:bg-blue-800 text-white sticky top-0">
+                <thead className="bg-blue-600 dark:bg-blue-800 text-white sticky top-0 z-10">
                   <tr>
-                    <th className="border border-gray-300 dark:border-gray-600 px-0.5 py-1 text-center font-semibold text-[9px] w-8" rowSpan={3}>C</th>
+                    <th className="border border-gray-300 dark:border-gray-600 px-0.5 py-1 text-center font-semibold text-[9px] w-8 bg-blue-600 dark:bg-blue-800" rowSpan={3}>C</th>
                     {pbGroups.map((g, idx) => (
                       <th
                         key={`pb-${idx}`}
@@ -500,17 +500,17 @@ export default function SeventhPayCommissionCalculator() {
                       key={cellIndex}
                       className={`${
                         cellIndex % 2 === 0
-                          ? 'bg-white dark:bg-gray-900'
-                          : 'bg-gray-50 dark:bg-gray-800'
+                          ? 'bg-white dark:bg-gray-950'
+                          : 'bg-gray-50 dark:bg-gray-900'
                       }`}
                     >
-                      <td className="border border-gray-300 dark:border-gray-600 px-0.5 py-0.5 font-bold text-gray-900 dark:text-gray-50 text-center bg-gray-100 dark:bg-gray-800 text-[9px] w-8">
+                      <td className="border border-gray-300 dark:border-gray-600 px-0.5 py-0.5 font-bold text-gray-900 dark:text-gray-100 text-center bg-gray-100 dark:bg-gray-800 text-[9px] w-8">
                         {cellIndex + 1}
                       </td>
                       {matrixLevels.map((lvlObj) => (
                         <td
                           key={`${lvlObj.level}-${cellIndex}`}
-                          className="border border-gray-300 dark:border-gray-600 px-0.5 py-0.5 text-right font-mono text-[9px] text-gray-800 dark:text-gray-200 whitespace-nowrap w-10"
+                          className="border border-gray-300 dark:border-gray-600 px-0.5 py-0.5 text-right font-mono text-[9px] text-gray-900 dark:text-gray-200 whitespace-nowrap w-10"
                         >
                           {lvlObj.steps && lvlObj.steps[cellIndex]
                             ? lvlObj.steps[cellIndex].toLocaleString('en-IN')
