@@ -69,6 +69,17 @@ function formatCurrency(num: number): string {
   }).format(num);
 }
 
+function getValidBasicPayAmounts(scaleNo: string): number[] | null {
+  const scaleData = fixationTables[scaleNo];
+  if (!scaleData || !scaleData.entries || scaleData.entries.length === 0) {
+    return null;
+  }
+
+  // Get unique basic pay amounts and sort them
+  const basicPays = Array.from(new Set(scaleData.entries.map(entry => entry.basicPay)));
+  return basicPays.sort((a, b) => a - b);
+}
+
 function calculateFixation(scaleNo: string, basicPay: number): PayFixationResult | null {
   const scaleData = fixationTables[scaleNo];
   if (!scaleData || !scaleData.entries) {
@@ -162,6 +173,11 @@ export default function FifthPayCommissionCalculatorPage() {
     });
   }, []);
 
+  const validBasicPayAmounts = useMemo(() => {
+    if (!scaleNo || !scalesLoaded) return null;
+    return getValidBasicPayAmounts(scaleNo);
+  }, [scaleNo, scalesLoaded]);
+
   const calculation = useMemo(() => {
     const basicPayNum = parseFloat(basicPay);
 
@@ -173,14 +189,20 @@ export default function FifthPayCommissionCalculatorPage() {
       return { error: "Please enter a valid basic pay amount.", result: null };
     }
 
+    // Check if the entered amount is a valid basic pay for this scale
+    if (validBasicPayAmounts && !validBasicPayAmounts.includes(basicPayNum)) {
+      const validAmountsStr = validBasicPayAmounts.map(a => `₹${a.toLocaleString('en-IN')}`).join(", ");
+      return { error: `Basic pay ₹${basicPayNum.toLocaleString('en-IN')} is not valid for Scale ${scaleNo}. Valid amounts are: ${validAmountsStr}`, result: null };
+    }
+
     const result = calculateFixation(scaleNo, basicPayNum);
 
     if (!result) {
-      return { error: `Basic pay ₹${basicPayNum.toLocaleString('en-IN')} not found in Scale ${scaleNo}. Please check the PDF tables or enter an amount from the valid range.`, result: null };
+      return { error: `Basic pay ₹${basicPayNum.toLocaleString('en-IN')} not found in Scale ${scaleNo}. Please enter a valid amount.`, result: null };
     }
 
     return { error: null, result };
-  }, [scaleNo, basicPay]);
+  }, [scaleNo, basicPay, validBasicPayAmounts]);
 
   return (
     <article className="prose prose-sm sm:prose-base prose-slate dark:prose-invert max-w-4xl mx-auto">
@@ -238,11 +260,16 @@ export default function FifthPayCommissionCalculatorPage() {
                 value={basicPay}
                 onChange={(e) => setBasicPay(e.target.value)}
                 placeholder="Enter basic pay amount"
-                min="0"
                 step="1"
+                required
                 className="w-full px-4 py-3 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-lg focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 transition-colors"
               />
               <span className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 dark:text-gray-400 font-medium">₹</span>
+              {validBasicPayAmounts && validBasicPayAmounts.length > 0 && (
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">
+                  Valid amounts: {validBasicPayAmounts.map(a => a.toLocaleString('en-IN')).join(", ")}
+                </p>
+              )}
             </div>
           </div>
         </div>
