@@ -7,10 +7,10 @@ type PayFixationResult = {
   da: number;
   ir1: number;
   ir2: number;
-  totalBenefit: number;
-  fixation: number;
-  revisedPayScale: number;
-  revisedScaleNo: string;
+  total: number;
+  fixationBenefits: number;
+  revisedPay: number;
+  revisedScale: string;
   revisedRange: string;
 };
 
@@ -25,9 +25,9 @@ type FixationTableData = {
       da: number;
       ir1: number;
       ir2: number;
-      totalBenefit: number;
-      fixation: number;
-      revisedPayScale: number;
+      total: number;
+      fixationBenefits: number;
+      revisedPay: number;
     }>;
   };
 };
@@ -108,10 +108,10 @@ function calculateFixation(scaleNo: string, basicPay: number): PayFixationResult
     da: match.da,
     ir1: match.ir1,
     ir2: match.ir2,
-    totalBenefit: match.totalBenefit,
-    fixation: match.fixation,
-    revisedPayScale: match.revisedPayScale,
-    revisedScaleNo: scaleData.revisedScale,
+    total: match.total,
+    fixationBenefits: match.fixationBenefits,
+    revisedPay: match.revisedPay,
+    revisedScale: scaleData.revisedScale,
     revisedRange: scaleData.revisedRange,
   };
 }
@@ -286,12 +286,12 @@ export default function FifthPayCommissionCalculatorPage() {
             <section className="not-prose space-y-6">
               {/* Main Result Card */}
               <div className="rounded-xl bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-950 dark:to-emerald-950 border-2 border-green-500 p-6 sm:p-8 shadow-lg">
-                <p className="text-gray-600 dark:text-gray-300 font-medium mb-2">REVISED PAY SCALE</p>
+                <p className="text-gray-600 dark:text-gray-300 font-medium mb-2">REVISED BASIC PAY</p>
                 <h2 className="text-4xl sm:text-5xl font-bold text-green-700 dark:text-green-300">
-                  {formatCurrency(calculation.result.revisedPayScale)}
+                  {formatCurrency(calculation.result.revisedPay)}
                 </h2>
                 <p className="text-gray-600 dark:text-gray-300 mt-3">
-                  Pay Scale No. <span className="font-bold text-gray-900 dark:text-gray-50">{calculation.result.revisedScaleNo}</span> | Pay Fixation: <span className="font-bold text-gray-900 dark:text-gray-50">{formatCurrency(calculation.result.fixation)}</span>
+                  Pay Scale No. <span className="font-bold text-gray-900 dark:text-gray-50">{calculation.result.revisedScale}</span> | Pay Fixation Benefits: <span className="font-bold text-gray-900 dark:text-gray-50">{formatCurrency(calculation.result.fixationBenefits)}</span>
                 </p>
                 <p className="text-gray-600 dark:text-gray-300 mt-1">
                   Revised Range: <span className="font-bold text-gray-900 dark:text-gray-50">{calculation.result.revisedRange}</span>
@@ -315,7 +315,7 @@ export default function FifthPayCommissionCalculatorPage() {
                 <div className="rounded-lg bg-white dark:bg-gray-900 p-4 border border-gray-200 dark:border-gray-700">
                   <p className="text-sm text-gray-600 dark:text-gray-400 font-semibold uppercase mb-1">Interim Relief - I</p>
                   <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">{formatCurrency(calculation.result.ir1)}</p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">@ 40% of Basic Pay (min ₹100)</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">₹100</p>
                 </div>
 
                 <div className="rounded-lg bg-white dark:bg-gray-900 p-4 border border-gray-200 dark:border-gray-700">
@@ -325,15 +325,15 @@ export default function FifthPayCommissionCalculatorPage() {
                 </div>
 
                 <div className="rounded-lg bg-white dark:bg-gray-900 p-4 border border-gray-200 dark:border-gray-700">
-                  <p className="text-sm text-gray-600 dark:text-gray-400 font-semibold uppercase mb-1">Total Benefit</p>
-                  <p className="text-2xl font-bold text-purple-600 dark:text-purple-400">{formatCurrency(calculation.result.totalBenefit)}</p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">Sum of all components</p>
+                  <p className="text-sm text-gray-600 dark:text-gray-400 font-semibold uppercase mb-1">Fixation Benefit</p>
+                  <p className="text-2xl font-bold text-purple-600 dark:text-purple-400">{formatCurrency(calculation.result.fixationBenefits)}</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">@ 40% of Basic Pay (min ₹100)</p>
                 </div>
 
                 <div className="rounded-lg bg-white dark:bg-gray-900 p-4 border border-gray-200 dark:border-gray-700">
-                  <p className="text-sm text-gray-600 dark:text-gray-400 font-semibold uppercase mb-1">Pay Fixation Amount</p>
-                  <p className="text-2xl font-bold text-green-600 dark:text-green-400">{formatCurrency(calculation.result.fixation)}</p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">Basic Pay + Total Benefit</p>
+                  <p className="text-sm text-gray-600 dark:text-gray-400 font-semibold uppercase mb-1">Total Amount Befor Fixation</p>
+                  <p className="text-2xl font-bold text-green-600 dark:text-green-400">{formatCurrency(calculation.result.total)}</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">Sum of all components</p>
                 </div>
               </div>
 
@@ -350,16 +350,24 @@ export default function FifthPayCommissionCalculatorPage() {
                     <span className="font-semibold">{formatCurrency(calculation.result.da)}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>+ Interim Relief-I @ 40% (min ₹100):</span>
+                    <span>+ Interim Relief-I @ ₹100:</span>
                     <span className="font-semibold">{formatCurrency(calculation.result.ir1)}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>+ Interim Relief-II @ 10% (min ₹100):</span>
+                    <span>+ Interim Relief-II @ 10% of Basic Pay (min ₹100):</span>
                     <span className="font-semibold">{formatCurrency(calculation.result.ir2)}</span>
                   </div>
+                  <div className="flex justify-between">
+                    <span>+ Fixation Benefits @ 40% of Basic Pay:</span>
+                    <span className="font-semibold">{formatCurrency(calculation.result.fixationBenefits)}</span>
+                  </div>
                   <div className="border-t border-amber-300 dark:border-amber-600 pt-2 mt-2 flex justify-between font-bold text-base">
-                    <span>Total Fixation:</span>
-                    <span className="text-green-700 dark:text-green-300">{formatCurrency(calculation.result.fixation)}</span>
+                    <span>Total Amount Before Fixation:</span>
+                    <span className="text-green-700 dark:text-green-300">{formatCurrency(calculation.result.total)}</span>
+                  </div>
+                  <div className="border-t border-amber-300 dark:border-amber-600 pt-2 mt-2 flex justify-between font-bold text-base">
+                    <span>Fixation Done at:</span>
+                    <span className="text-green-700 dark:text-green-300">{formatCurrency(calculation.result.revisedPay)}</span>
                   </div>
                 </div>
               </div>
@@ -381,7 +389,7 @@ export default function FifthPayCommissionCalculatorPage() {
                 <div className="rounded-lg bg-white dark:bg-gray-900 p-4 border border-blue-200 dark:border-blue-800">
                   <h4 className="font-bold text-lg mb-3">🔍 How to Use This Calculator</h4>
                   <div className="space-y-2 text-sm">
-                    <p><span className="font-semibold">Step 1:</span> Select your existing pay scale number (1-27)</p>
+                    <p><span className="font-semibold">Step 1:</span> Select your existing pay scale number (1-25)</p>
                     <p><span className="font-semibold">Step 2:</span> Enter your basic pay as on 01.09.1996</p>
                     <p><span className="font-semibold">Step 3:</span> The calculator looks up the exact fixation from the official tables</p>
                     <p><span className="font-semibold">Step 4:</span> View the detailed breakdown with all components</p>
@@ -455,8 +463,8 @@ export default function FifthPayCommissionCalculatorPage() {
                               <th className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-semibold text-xs">DA</th>
                               <th className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-semibold text-xs">IR-I</th>
                               <th className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-semibold text-xs">IR-II</th>
-                              <th className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-semibold text-xs">Benefit</th>
                               <th className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-semibold text-xs">Fixation</th>
+                              <th className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-semibold text-xs">Total</th>
                               <th className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-semibold text-xs">Revised Pay</th>
                             </tr>
                           </thead>
@@ -470,13 +478,13 @@ export default function FifthPayCommissionCalculatorPage() {
                                     : 'bg-gray-50 dark:bg-gray-800'
                                 }`}
                               >
-                                <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-right font-mono text-xs text-gray-800 dark:text-gray-200 whitespace-nowrap">{row.basicPay.toLocaleString('en-IN')}</td>
-                                <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-right font-mono text-xs text-gray-800 dark:text-gray-200 whitespace-nowrap">{row.da.toLocaleString('en-IN')}</td>
-                                <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-right font-mono text-xs text-gray-800 dark:text-gray-200 whitespace-nowrap">{row.ir1.toLocaleString('en-IN')}</td>
-                                <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-right font-mono text-xs text-gray-800 dark:text-gray-200 whitespace-nowrap">{row.ir2.toLocaleString('en-IN')}</td>
-                                <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-right font-mono text-xs text-gray-800 dark:text-gray-200 whitespace-nowrap">{row.totalBenefit.toLocaleString('en-IN')}</td>
-                                <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-right font-mono text-xs font-bold text-blue-700 dark:text-blue-300 whitespace-nowrap">{row.fixation.toLocaleString('en-IN')}</td>
-                                <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-right font-mono text-xs font-bold text-green-700 dark:text-green-300 whitespace-nowrap">{row.revisedPayScale.toLocaleString('en-IN')}</td>
+                                <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-mono text-xs text-gray-800 dark:text-gray-200 whitespace-nowrap">{row.basicPay.toLocaleString('en-IN')}</td>
+                                <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-mono text-xs text-gray-800 dark:text-gray-200 whitespace-nowrap">{row.da.toLocaleString('en-IN')}</td>
+                                <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-mono text-xs text-gray-800 dark:text-gray-200 whitespace-nowrap">{row.ir1.toLocaleString('en-IN')}</td>
+                                <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-mono text-xs text-gray-800 dark:text-gray-200 whitespace-nowrap">{row.ir2.toLocaleString('en-IN')}</td>
+                                <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-mono text-xs font-bold text-blue-700 dark:text-blue-300 whitespace-nowrap">{row.fixationBenefits.toLocaleString('en-IN')}</td>
+                                <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-mono text-xs text-gray-800 dark:text-gray-200 whitespace-nowrap">{row.total.toLocaleString('en-IN')}</td>
+                                <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-mono text-xs font-bold text-green-700 dark:text-green-300 whitespace-nowrap">{row.revisedPay.toLocaleString('en-IN')}</td>
                               </tr>
                             ))}
                           </tbody>

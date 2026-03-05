@@ -325,17 +325,17 @@ export default function SixthPayCommissionCalculator() {
                           <div className="text-right">
                             <p className="text-xs">Revised Scale: {tableData.revisedScale}</p>
                             <p className="text-xs">Revised: {tableData.revisedRange}</p>
-                            <p className="text-xs font-bold">Grade Pay: ₹{tableData.gradePay}</p>
+                            <p className="text-xs">Grade Pay: ₹{tableData.gradePay}</p>
                           </div>
                         </div>
                         <div className="overflow-x-auto">
                           <table className="border-collapse text-xs w-full">
                             <thead className="bg-gray-200 dark:bg-gray-700">
                               <tr>
-                                <th className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-semibold text-xs">Basic</th>
-                                <th className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-semibold text-xs">Revised</th>
-                                <th className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-semibold text-xs">Grade</th>
-                                <th className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-semibold text-xs">Total</th>
+                                <th className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-semibold text-xs">Basic Pay</th>
+                                <th className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-semibold text-xs">Revised Pay</th>
+                                <th className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-semibold text-xs">Grade Pay</th>
+                                <th className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-semibold text-xs">Total Pay</th>
                               </tr>
                             </thead>
                             <tbody>

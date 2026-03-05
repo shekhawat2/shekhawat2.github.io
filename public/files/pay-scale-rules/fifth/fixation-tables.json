@@ -1,6 +1,7 @@
 {
   "1": {
     "range": "750-12-798-13-850-15-940",
+    "existingScale": "1",
     "revisedScale": "1",
     "revisedRange": "2550-55-2660-60-3200",
     "entries": [
@@ -9,141 +10,156 @@
         "da": 1110,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 300,
-        "fixation": 2360,
-        "revisedPayScale": 2550
+        "fixationBenefits": 300,
+        "total": 2360,
+        "revisedPay": 2550,
+        "personalPay": 0
       },
       {
         "basicPay": 762,
         "da": 1128,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 305,
-        "fixation": 2395,
-        "revisedPayScale": 2550
+        "fixationBenefits": 305,
+        "total": 2395,
+        "revisedPay": 2550,
+        "personalPay": 0
       },
       {
         "basicPay": 774,
         "da": 1146,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 310,
-        "fixation": 2430,
-        "revisedPayScale": 2550
+        "fixationBenefits": 310,
+        "total": 2430,
+        "revisedPay": 2550,
+        "personalPay": 0
       },
       {
         "basicPay": 786,
         "da": 1163,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 314,
-        "fixation": 2463,
-        "revisedPayScale": 2605
+        "fixationBenefits": 314,
+        "total": 2463,
+        "revisedPay": 2605,
+        "personalPay": 0
       },
       {
         "basicPay": 798,
         "da": 1181,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 319,
-        "fixation": 2498,
-        "revisedPayScale": 2605
+        "fixationBenefits": 319,
+        "total": 2498,
+        "revisedPay": 2605,
+        "personalPay": 0
       },
       {
         "basicPay": 811,
         "da": 1200,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 324,
-        "fixation": 2535,
-        "revisedPayScale": 2605
+        "fixationBenefits": 324,
+        "total": 2535,
+        "revisedPay": 2605,
+        "personalPay": 0
       },
       {
         "basicPay": 824,
         "da": 1220,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 330,
-        "fixation": 2574,
-        "revisedPayScale": 2660
+        "fixationBenefits": 330,
+        "total": 2574,
+        "revisedPay": 2660,
+        "personalPay": 0
       },
       {
         "basicPay": 837,
         "da": 1239,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 335,
-        "fixation": 2611,
-        "revisedPayScale": 2660
+        "fixationBenefits": 335,
+        "total": 2611,
+        "revisedPay": 2660,
+        "personalPay": 0
       },
       {
         "basicPay": 850,
         "da": 1258,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 340,
-        "fixation": 2648,
-        "revisedPayScale": 2660
+        "fixationBenefits": 340,
+        "total": 2648,
+        "revisedPay": 2660,
+        "personalPay": 0
       },
       {
         "basicPay": 865,
         "da": 1280,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 346,
-        "fixation": 2691,
-        "revisedPayScale": 2720
+        "fixationBenefits": 346,
+        "total": 2691,
+        "revisedPay": 2720,
+        "personalPay": 0
       },
       {
         "basicPay": 880,
         "da": 1302,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 352,
-        "fixation": 2734,
-        "revisedPayScale": 2780
+        "fixationBenefits": 352,
+        "total": 2734,
+        "revisedPay": 2780,
+        "personalPay": 0
       },
       {
         "basicPay": 895,
         "da": 1325,
-        "ir1": 0,
+        "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 358,
-        "fixation": 2778,
-        "revisedPayScale": 2780
+        "fixationBenefits": 358,
+        "total": 2778,
+        "revisedPay": 2780,
+        "personalPay": 0
       },
       {
         "basicPay": 910,
         "da": 1347,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 364,
-        "fixation": 2821,
-        "revisedPayScale": 2840
+        "fixationBenefits": 364,
+        "total": 2821,
+        "revisedPay": 2840,
+        "personalPay": 0
       },
       {
         "basicPay": 925,
         "da": 1369,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 370,
-        "fixation": 2864,
-        "revisedPayScale": 2900
+        "fixationBenefits": 370,
+        "total": 2864,
+        "revisedPay": 2900,
+        "personalPay": 0
       },
       {
         "basicPay": 940,
         "da": 1391,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 376,
-        "fixation": 2907,
-        "revisedPayScale": 2960
+        "fixationBenefits": 376,
+        "total": 2907,
+        "revisedPay": 2960,
+        "personalPay": 0
       }
-    ],
-    "existingScale": "1"
+    ]
   },
   "2": {
     "range": "775-13-840-15-1005-20-1025",
+    "existingScale": "2",
     "revisedScale": "2",
     "revisedRange": "2610-60-3150-65-3540",
     "entries": [
@@ -152,159 +168,186 @@
         "da": 1147,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 310,
-        "fixation": 2432,
-        "revisedPayScale": 2610
+        "fixationBenefits": 310,
+        "total": 2432,
+        "revisedPay": 2610,
+        "personalPay": 0
       },
       {
         "basicPay": 788,
         "da": 1166,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 315,
-        "fixation": 2469,
-        "revisedPayScale": 2610
+        "fixationBenefits": 315,
+        "total": 2469,
+        "revisedPay": 2610,
+        "personalPay": 0
       },
       {
         "basicPay": 801,
         "da": 1185,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 320,
-        "fixation": 2506,
-        "revisedPayScale": 2610
+        "fixationBenefits": 320,
+        "total": 2506,
+        "revisedPay": 2610,
+        "personalPay": 0
       },
       {
         "basicPay": 814,
         "da": 1205,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 326,
-        "fixation": 2545,
-        "revisedPayScale": 2670
+        "fixationBenefits": 326,
+        "total": 2545,
+        "revisedPay": 2670,
+        "personalPay": 0
       },
       {
         "basicPay": 827,
         "da": 1224,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 331,
-        "fixation": 2582,
-        "revisedPayScale": 2670
+        "fixationBenefits": 331,
+        "total": 2582,
+        "revisedPay": 2670,
+        "personalPay": 0
       },
       {
         "basicPay": 840,
         "da": 1243,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 336,
-        "fixation": 2619,
-        "revisedPayScale": 2670
+        "fixationBenefits": 336,
+        "total": 2619,
+        "revisedPay": 2670,
+        "personalPay": 0
       },
       {
         "basicPay": 855,
         "da": 1265,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 342,
-        "fixation": 2662,
-        "revisedPayScale": 2730
+        "fixationBenefits": 342,
+        "total": 2662,
+        "revisedPay": 2730,
+        "personalPay": 0
       },
       {
         "basicPay": 870,
         "da": 1288,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 348,
-        "fixation": 2706,
-        "revisedPayScale": 2730
+        "fixationBenefits": 348,
+        "total": 2706,
+        "revisedPay": 2730,
+        "personalPay": 0
       },
       {
         "basicPay": 885,
         "da": 1310,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 354,
-        "fixation": 2749,
-        "revisedPayScale": 2790
+        "fixationBenefits": 354,
+        "total": 2749,
+        "revisedPay": 2790,
+        "personalPay": 0
       },
       {
         "basicPay": 900,
         "da": 1332,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 360,
-        "fixation": 2792,
-        "revisedPayScale": 2850
+        "fixationBenefits": 360,
+        "total": 2792,
+        "revisedPay": 2850,
+        "personalPay": 0
       },
       {
         "basicPay": 915,
         "da": 1354,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 366,
-        "fixation": 2835,
-        "revisedPayScale": 2850
+        "fixationBenefits": 366,
+        "total": 2835,
+        "revisedPay": 2850,
+        "personalPay": 0
       },
       {
         "basicPay": 930,
         "da": 1376,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 372,
-        "fixation": 2878,
-        "revisedPayScale": 2910
+        "fixationBenefits": 372,
+        "total": 2878,
+        "revisedPay": 2910,
+        "personalPay": 0
       },
       {
         "basicPay": 945,
         "da": 1399,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 378,
-        "fixation": 2922,
-        "revisedPayScale": 2970
+        "fixationBenefits": 378,
+        "total": 2922,
+        "revisedPay": 2970,
+        "personalPay": 0
       },
       {
         "basicPay": 960,
         "da": 1421,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 384,
-        "fixation": 2965,
-        "revisedPayScale": 2970
+        "fixationBenefits": 384,
+        "total": 2965,
+        "revisedPay": 2970,
+        "personalPay": 0
       },
       {
         "basicPay": 975,
         "da": 1443,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 390,
-        "fixation": 3008,
-        "revisedPayScale": 3030
+        "fixationBenefits": 390,
+        "total": 3008,
+        "revisedPay": 3030,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 990,
+        "da": 1465,
+        "ir1": 100,
+        "ir2": 100,
+        "fixationBenefits": 396,
+        "total": 3051,
+        "revisedPay": 3090,
+        "personalPay": 0
       },
       {
         "basicPay": 1005,
         "da": 1487,
         "ir1": 100,
         "ir2": 101,
-        "totalBenefit": 402,
-        "fixation": 3095,
-        "revisedPayScale": 3150
+        "fixationBenefits": 402,
+        "total": 3095,
+        "revisedPay": 3150,
+        "personalPay": 0
       },
       {
         "basicPay": 1025,
         "da": 1517,
         "ir1": 100,
         "ir2": 103,
-        "totalBenefit": 410,
-        "fixation": 3155,
-        "revisedPayScale": 3215
+        "fixationBenefits": 410,
+        "total": 3155,
+        "revisedPay": 3215,
+        "personalPay": 0
       }
-    ],
-    "existingScale": "2"
+    ]
   },
   "2A": {
     "range": "775-13-840-15-1005-20-1025",
+    "existingScale": "2",
     "revisedScale": "2A",
     "revisedRange": "3050-75-3950-80-4590",
     "entries": [
@@ -313,374 +356,454 @@
         "da": 1147,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 310,
-        "fixation": 2432,
-        "revisedPayScale": 3050
+        "fixationBenefits": 310,
+        "total": 2432,
+        "revisedPay": 3050,
+        "personalPay": 0
       },
       {
         "basicPay": 788,
         "da": 1166,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 315,
-        "fixation": 2469,
-        "revisedPayScale": 3050
+        "fixationBenefits": 315,
+        "total": 2469,
+        "revisedPay": 3050,
+        "personalPay": 0
       },
       {
         "basicPay": 801,
         "da": 1185,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 320,
-        "fixation": 2506,
-        "revisedPayScale": 3050
+        "fixationBenefits": 320,
+        "total": 2506,
+        "revisedPay": 3050,
+        "personalPay": 0
       },
       {
         "basicPay": 814,
         "da": 1205,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 326,
-        "fixation": 2545,
-        "revisedPayScale": 3125
+        "fixationBenefits": 326,
+        "total": 2545,
+        "revisedPay": 3125,
+        "personalPay": 0
       },
       {
         "basicPay": 827,
         "da": 1224,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 331,
-        "fixation": 2582,
-        "revisedPayScale": 3125
+        "fixationBenefits": 331,
+        "total": 2582,
+        "revisedPay": 3125,
+        "personalPay": 0
       },
       {
         "basicPay": 840,
         "da": 1243,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 336,
-        "fixation": 2619,
-        "revisedPayScale": 3125
+        "fixationBenefits": 336,
+        "total": 2619,
+        "revisedPay": 3125,
+        "personalPay": 0
       },
       {
         "basicPay": 855,
         "da": 1265,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 342,
-        "fixation": 2662,
-        "revisedPayScale": 3200
+        "fixationBenefits": 342,
+        "total": 2662,
+        "revisedPay": 3200,
+        "personalPay": 0
       },
       {
         "basicPay": 870,
         "da": 1288,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 348,
-        "fixation": 2706,
-        "revisedPayScale": 3200
+        "fixationBenefits": 348,
+        "total": 2706,
+        "revisedPay": 3200,
+        "personalPay": 0
       },
       {
         "basicPay": 885,
         "da": 1310,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 354,
-        "fixation": 2749,
-        "revisedPayScale": 3200
+        "fixationBenefits": 354,
+        "total": 2749,
+        "revisedPay": 3200,
+        "personalPay": 0
       },
       {
         "basicPay": 900,
         "da": 1332,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 360,
-        "fixation": 2792,
-        "revisedPayScale": 3275
+        "fixationBenefits": 360,
+        "total": 2792,
+        "revisedPay": 3275,
+        "personalPay": 0
       },
       {
         "basicPay": 915,
         "da": 1354,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 366,
-        "fixation": 2835,
-        "revisedPayScale": 3275
+        "fixationBenefits": 366,
+        "total": 2835,
+        "revisedPay": 3275,
+        "personalPay": 0
       },
       {
         "basicPay": 930,
         "da": 1376,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 372,
-        "fixation": 2878,
-        "revisedPayScale": 3275
+        "fixationBenefits": 372,
+        "total": 2878,
+        "revisedPay": 3275,
+        "personalPay": 0
       },
       {
         "basicPay": 945,
         "da": 1399,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 378,
-        "fixation": 2922,
-        "revisedPayScale": 3350
+        "fixationBenefits": 378,
+        "total": 2922,
+        "revisedPay": 3350,
+        "personalPay": 0
       },
       {
         "basicPay": 960,
         "da": 1421,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 384,
-        "fixation": 2965,
-        "revisedPayScale": 3350
+        "fixationBenefits": 384,
+        "total": 2965,
+        "revisedPay": 3350,
+        "personalPay": 0
       },
       {
         "basicPay": 975,
         "da": 1443,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 390,
-        "fixation": 3008,
-        "revisedPayScale": 3350
+        "fixationBenefits": 390,
+        "total": 3008,
+        "revisedPay": 3350,
+        "personalPay": 0
       },
       {
         "basicPay": 990,
         "da": 1465,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 396,
-        "fixation": 3051,
-        "revisedPayScale": 3425
+        "fixationBenefits": 396,
+        "total": 3051,
+        "revisedPay": 3425,
+        "personalPay": 0
       },
       {
         "basicPay": 1005,
         "da": 1487,
         "ir1": 100,
         "ir2": 101,
-        "totalBenefit": 402,
-        "fixation": 3095,
-        "revisedPayScale": 3425
+        "fixationBenefits": 402,
+        "total": 3095,
+        "revisedPay": 3425,
+        "personalPay": 0
       },
       {
         "basicPay": 1025,
         "da": 1517,
         "ir1": 100,
         "ir2": 103,
-        "totalBenefit": 410,
-        "fixation": 3155,
-        "revisedPayScale": 3425
+        "fixationBenefits": 410,
+        "total": 3155,
+        "revisedPay": 3425,
+        "personalPay": 0
       }
-    ],
-    "existingScale": "2"
+    ]
   },
   "3": {
     "range": "800-15-950-20-1250",
+    "existingScale": "3",
     "revisedScale": "3",
     "revisedRange": "2650-65-3300-70-4000",
     "entries": [
+      {
+        "basicPay": 800,
+        "da": 1184,
+        "ir1": 100,
+        "ir2": 100,
+        "fixationBenefits": 320,
+        "total": 2504,
+        "revisedPay": 2650,
+        "personalPay": 0
+      },
       {
         "basicPay": 815,
         "da": 1206,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 326,
-        "fixation": 2547,
-        "revisedPayScale": 2650
+        "fixationBenefits": 326,
+        "total": 2547,
+        "revisedPay": 2650,
+        "personalPay": 0
       },
       {
         "basicPay": 830,
         "da": 1228,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 332,
-        "fixation": 2590,
-        "revisedPayScale": 2650
+        "fixationBenefits": 332,
+        "total": 2590,
+        "revisedPay": 2650,
+        "personalPay": 0
       },
       {
         "basicPay": 845,
         "da": 1251,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 338,
-        "fixation": 2634,
-        "revisedPayScale": 2715
+        "fixationBenefits": 338,
+        "total": 2634,
+        "revisedPay": 2715,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 860,
+        "da": 1273,
+        "ir1": 100,
+        "ir2": 100,
+        "fixationBenefits": 344,
+        "total": 2677,
+        "revisedPay": 2715,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 875,
+        "da": 1295,
+        "ir1": 100,
+        "ir2": 100,
+        "fixationBenefits": 350,
+        "total": 2720,
+        "revisedPay": 2780,
+        "personalPay": 0
       },
       {
         "basicPay": 890,
         "da": 1317,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 356,
-        "fixation": 2763,
-        "revisedPayScale": 2780
+        "fixationBenefits": 356,
+        "total": 2763,
+        "revisedPay": 2780,
+        "personalPay": 0
       },
       {
         "basicPay": 905,
         "da": 1339,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 362,
-        "fixation": 2806,
-        "revisedPayScale": 2845
+        "fixationBenefits": 362,
+        "total": 2806,
+        "revisedPay": 2845,
+        "personalPay": 0
       },
       {
         "basicPay": 920,
         "da": 1362,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 368,
-        "fixation": 2850,
-        "revisedPayScale": 2910
+        "fixationBenefits": 368,
+        "total": 2850,
+        "revisedPay": 2910,
+        "personalPay": 0
       },
       {
         "basicPay": 935,
         "da": 1384,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 374,
-        "fixation": 2893,
-        "revisedPayScale": 2910
+        "fixationBenefits": 374,
+        "total": 2893,
+        "revisedPay": 2910,
+        "personalPay": 0
       },
       {
         "basicPay": 950,
         "da": 1406,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 380,
-        "fixation": 2936,
-        "revisedPayScale": 2975
+        "fixationBenefits": 380,
+        "total": 2936,
+        "revisedPay": 2975,
+        "personalPay": 0
       },
       {
         "basicPay": 970,
         "da": 1436,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 388,
-        "fixation": 2994,
-        "revisedPayScale": 3040
+        "fixationBenefits": 388,
+        "total": 2994,
+        "revisedPay": 3040,
+        "personalPay": 0
       },
       {
         "basicPay": 990,
         "da": 1465,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 396,
-        "fixation": 3051,
-        "revisedPayScale": 3105
+        "fixationBenefits": 396,
+        "total": 3051,
+        "revisedPay": 3105,
+        "personalPay": 0
       },
       {
         "basicPay": 1010,
         "da": 1495,
         "ir1": 100,
         "ir2": 101,
-        "totalBenefit": 404,
-        "fixation": 3110,
-        "revisedPayScale": 3170
+        "fixationBenefits": 404,
+        "total": 3110,
+        "revisedPay": 3170,
+        "personalPay": 0
       },
       {
         "basicPay": 1030,
         "da": 1524,
         "ir1": 100,
         "ir2": 103,
-        "totalBenefit": 412,
-        "fixation": 3169,
-        "revisedPayScale": 3170
+        "fixationBenefits": 412,
+        "total": 3169,
+        "revisedPay": 3170,
+        "personalPay": 0
       },
       {
         "basicPay": 1050,
         "da": 1554,
         "ir1": 100,
         "ir2": 105,
-        "totalBenefit": 420,
-        "fixation": 3229,
-        "revisedPayScale": 3235
+        "fixationBenefits": 420,
+        "total": 3229,
+        "revisedPay": 3235,
+        "personalPay": 0
       },
       {
         "basicPay": 1070,
         "da": 1584,
         "ir1": 100,
         "ir2": 107,
-        "totalBenefit": 428,
-        "fixation": 3289,
-        "revisedPayScale": 3300
+        "fixationBenefits": 428,
+        "total": 3289,
+        "revisedPay": 3300,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1090,
+        "da": 1613,
+        "ir1": 100,
+        "ir2": 109,
+        "fixationBenefits": 436,
+        "total": 3348,
+        "revisedPay": 3370,
+        "personalPay": 0
       },
       {
         "basicPay": 1110,
         "da": 1643,
         "ir1": 100,
         "ir2": 111,
-        "totalBenefit": 444,
-        "fixation": 3408,
-        "revisedPayScale": 3440
+        "fixationBenefits": 444,
+        "total": 3408,
+        "revisedPay": 3440,
+        "personalPay": 0
       },
       {
         "basicPay": 1130,
         "da": 1672,
         "ir1": 100,
         "ir2": 113,
-        "totalBenefit": 452,
-        "fixation": 3467,
-        "revisedPayScale": 3510
+        "fixationBenefits": 452,
+        "total": 3467,
+        "revisedPay": 3510,
+        "personalPay": 0
       },
       {
         "basicPay": 1150,
         "da": 1702,
         "ir1": 100,
         "ir2": 115,
-        "totalBenefit": 460,
-        "fixation": 3527,
-        "revisedPayScale": 3580
+        "fixationBenefits": 460,
+        "total": 3527,
+        "revisedPay": 3580,
+        "personalPay": 0
       },
       {
         "basicPay": 1170,
         "da": 1732,
         "ir1": 100,
         "ir2": 117,
-        "totalBenefit": 468,
-        "fixation": 3587,
-        "revisedPayScale": 3650
+        "fixationBenefits": 468,
+        "total": 3587,
+        "revisedPay": 3650,
+        "personalPay": 0
       },
       {
         "basicPay": 1190,
         "da": 1761,
         "ir1": 100,
         "ir2": 119,
-        "totalBenefit": 476,
-        "fixation": 3646,
-        "revisedPayScale": 3650
+        "fixationBenefits": 476,
+        "total": 3646,
+        "revisedPay": 3650,
+        "personalPay": 0
       },
       {
         "basicPay": 1210,
         "da": 1791,
         "ir1": 100,
         "ir2": 121,
-        "totalBenefit": 484,
-        "fixation": 3706,
-        "revisedPayScale": 3720
+        "fixationBenefits": 484,
+        "total": 3706,
+        "revisedPay": 3720,
+        "personalPay": 0
       },
       {
         "basicPay": 1230,
         "da": 1820,
         "ir1": 100,
         "ir2": 123,
-        "totalBenefit": 492,
-        "fixation": 3765,
-        "revisedPayScale": 3790
+        "fixationBenefits": 492,
+        "total": 3765,
+        "revisedPay": 3790,
+        "personalPay": 0
       },
       {
         "basicPay": 1250,
         "da": 1850,
         "ir1": 100,
         "ir2": 125,
-        "totalBenefit": 500,
-        "fixation": 3825,
-        "revisedPayScale": 3860
+        "fixationBenefits": 500,
+        "total": 3825,
+        "revisedPay": 3860,
+        "personalPay": 0
       }
-    ],
-    "existingScale": "3"
+    ]
   },
   "4": {
     "range": "825-15-900-20-1200-25-1350",
+    "existingScale": "4",
     "revisedScale": "4",
     "revisedRange": "2750-70-3800-75-4400",
     "entries": [
@@ -689,204 +812,276 @@
         "da": 1221,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 330,
-        "fixation": 2576,
-        "revisedPayScale": 2750
+        "fixationBenefits": 330,
+        "total": 2576,
+        "revisedPay": 2750,
+        "personalPay": 0
       },
       {
         "basicPay": 840,
         "da": 1243,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 336,
-        "fixation": 2619,
-        "revisedPayScale": 2750
+        "fixationBenefits": 336,
+        "total": 2619,
+        "revisedPay": 2750,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 855,
+        "da": 1265,
+        "ir1": 100,
+        "ir2": 100,
+        "fixationBenefits": 342,
+        "total": 2662,
+        "revisedPay": 2750,
+        "personalPay": 0
       },
       {
         "basicPay": 870,
         "da": 1288,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 348,
-        "fixation": 2706,
-        "revisedPayScale": 2820
+        "fixationBenefits": 348,
+        "total": 2706,
+        "revisedPay": 2820,
+        "personalPay": 0
       },
       {
         "basicPay": 885,
         "da": 1310,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 354,
-        "fixation": 2749,
-        "revisedPayScale": 2820
+        "fixationBenefits": 354,
+        "total": 2749,
+        "revisedPay": 2820,
+        "personalPay": 0
       },
       {
         "basicPay": 900,
         "da": 1332,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 360,
-        "fixation": 2792,
-        "revisedPayScale": 2820
+        "fixationBenefits": 360,
+        "total": 2792,
+        "revisedPay": 2820,
+        "personalPay": 0
       },
       {
         "basicPay": 920,
         "da": 1362,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 368,
-        "fixation": 2850,
-        "revisedPayScale": 2890
+        "fixationBenefits": 368,
+        "total": 2850,
+        "revisedPay": 2890,
+        "personalPay": 0
       },
       {
         "basicPay": 940,
         "da": 1391,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 376,
-        "fixation": 2907,
-        "revisedPayScale": 2960
+        "fixationBenefits": 376,
+        "total": 2907,
+        "revisedPay": 2960,
+        "personalPay": 0
       },
       {
         "basicPay": 960,
         "da": 1421,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 384,
-        "fixation": 2965,
-        "revisedPayScale": 3030
+        "fixationBenefits": 384,
+        "total": 2965,
+        "revisedPay": 3030,
+        "personalPay": 0
       },
       {
         "basicPay": 980,
         "da": 1450,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 392,
-        "fixation": 3022,
-        "revisedPayScale": 3030
+        "fixationBenefits": 392,
+        "total": 3022,
+        "revisedPay": 3030,
+        "personalPay": 0
       },
       {
         "basicPay": 1000,
         "da": 1480,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 400,
-        "fixation": 3080,
-        "revisedPayScale": 3100
+        "fixationBenefits": 400,
+        "total": 3080,
+        "revisedPay": 3100,
+        "personalPay": 0
       },
       {
         "basicPay": 1020,
         "da": 1510,
         "ir1": 100,
         "ir2": 102,
-        "totalBenefit": 408,
-        "fixation": 3140,
-        "revisedPayScale": 3170
+        "fixationBenefits": 408,
+        "total": 3140,
+        "revisedPay": 3170,
+        "personalPay": 0
       },
       {
         "basicPay": 1040,
         "da": 1539,
         "ir1": 100,
         "ir2": 104,
-        "totalBenefit": 416,
-        "fixation": 3199,
-        "revisedPayScale": 3240
+        "fixationBenefits": 416,
+        "total": 3199,
+        "revisedPay": 3240,
+        "personalPay": 0
       },
       {
         "basicPay": 1060,
         "da": 1569,
         "ir1": 100,
         "ir2": 106,
-        "totalBenefit": 424,
-        "fixation": 3259,
-        "revisedPayScale": 3310
+        "fixationBenefits": 424,
+        "total": 3259,
+        "revisedPay": 3310,
+        "personalPay": 0
       },
       {
         "basicPay": 1080,
         "da": 1598,
         "ir1": 100,
         "ir2": 108,
-        "totalBenefit": 432,
-        "fixation": 3318,
-        "revisedPayScale": 3380
+        "fixationBenefits": 432,
+        "total": 3318,
+        "revisedPay": 3380,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1100,
+        "da": 1628,
+        "ir1": 100,
+        "ir2": 110,
+        "fixationBenefits": 440,
+        "total": 3378,
+        "revisedPay": 3380,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1120,
+        "da": 1658,
+        "ir1": 100,
+        "ir2": 112,
+        "fixationBenefits": 448,
+        "total": 3438,
+        "revisedPay": 3450,
+        "personalPay": 0
       },
       {
         "basicPay": 1140,
         "da": 1687,
         "ir1": 100,
         "ir2": 114,
-        "totalBenefit": 456,
-        "fixation": 3497,
-        "revisedPayScale": 3520
+        "fixationBenefits": 456,
+        "total": 3497,
+        "revisedPay": 3520,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1160,
+        "da": 1717,
+        "ir1": 100,
+        "ir2": 116,
+        "fixationBenefits": 464,
+        "total": 3557,
+        "revisedPay": 3590,
+        "personalPay": 0
       },
       {
         "basicPay": 1180,
         "da": 1746,
         "ir1": 100,
         "ir2": 118,
-        "totalBenefit": 472,
-        "fixation": 3616,
-        "revisedPayScale": 3660
+        "fixationBenefits": 472,
+        "total": 3616,
+        "revisedPay": 3660,
+        "personalPay": 0
       },
       {
         "basicPay": 1200,
         "da": 1776,
         "ir1": 100,
         "ir2": 120,
-        "totalBenefit": 480,
-        "fixation": 3676,
-        "revisedPayScale": 3730
+        "fixationBenefits": 480,
+        "total": 3676,
+        "revisedPay": 3730,
+        "personalPay": 0
       },
       {
         "basicPay": 1225,
         "da": 1813,
         "ir1": 100,
         "ir2": 123,
-        "totalBenefit": 490,
-        "fixation": 3751,
-        "revisedPayScale": 3800
+        "fixationBenefits": 490,
+        "total": 3751,
+        "revisedPay": 3800,
+        "personalPay": 0
       },
       {
         "basicPay": 1250,
         "da": 1850,
         "ir1": 100,
         "ir2": 125,
-        "totalBenefit": 500,
-        "fixation": 3825,
-        "revisedPayScale": 3875
+        "fixationBenefits": 500,
+        "total": 3825,
+        "revisedPay": 3875,
+        "personalPay": 0
       },
       {
         "basicPay": 1275,
         "da": 1887,
         "ir1": 100,
         "ir2": 128,
-        "totalBenefit": 510,
-        "fixation": 3900,
-        "revisedPayScale": 3950
+        "fixationBenefits": 510,
+        "total": 3900,
+        "revisedPay": 3950,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1300,
+        "da": 1924,
+        "ir1": 100,
+        "ir2": 130,
+        "fixationBenefits": 520,
+        "total": 3974,
+        "revisedPay": 4025,
+        "personalPay": 0
       },
       {
         "basicPay": 1325,
         "da": 1961,
         "ir1": 100,
         "ir2": 133,
-        "totalBenefit": 530,
-        "fixation": 4049,
-        "revisedPayScale": 4100
+        "fixationBenefits": 530,
+        "total": 4049,
+        "revisedPay": 4100,
+        "personalPay": 0
       },
       {
         "basicPay": 1350,
         "da": 1998,
         "ir1": 100,
         "ir2": 135,
-        "totalBenefit": 540,
-        "fixation": 4123,
-        "revisedPayScale": 4175
+        "fixationBenefits": 540,
+        "total": 4123,
+        "revisedPay": 4175,
+        "personalPay": 0
       }
-    ],
-    "existingScale": "4"
+    ]
   },
   "5": {
     "range": "910-20-1150-25-1400-30-1520",
+    "existingScale": "5",
     "revisedScale": "5",
     "revisedRange": "2950-75-4075-80-4475",
     "entries": [
@@ -895,482 +1090,584 @@
         "da": 1347,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 364,
-        "fixation": 2821,
-        "revisedPayScale": 2950
+        "fixationBenefits": 364,
+        "total": 2821,
+        "revisedPay": 2950,
+        "personalPay": 0
       },
       {
         "basicPay": 930,
         "da": 1376,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 372,
-        "fixation": 2878,
-        "revisedPayScale": 2950
+        "fixationBenefits": 372,
+        "total": 2878,
+        "revisedPay": 2950,
+        "personalPay": 0
       },
       {
         "basicPay": 950,
         "da": 1406,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 380,
-        "fixation": 2936,
-        "revisedPayScale": 2950
+        "fixationBenefits": 380,
+        "total": 2936,
+        "revisedPay": 2950,
+        "personalPay": 0
       },
       {
         "basicPay": 970,
         "da": 1436,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 388,
-        "fixation": 2994,
-        "revisedPayScale": 3025
+        "fixationBenefits": 388,
+        "total": 2994,
+        "revisedPay": 3025,
+        "personalPay": 0
       },
       {
         "basicPay": 990,
         "da": 1465,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 396,
-        "fixation": 3051,
-        "revisedPayScale": 3100
+        "fixationBenefits": 396,
+        "total": 3051,
+        "revisedPay": 3100,
+        "personalPay": 0
       },
       {
         "basicPay": 1010,
         "da": 1495,
         "ir1": 100,
         "ir2": 101,
-        "totalBenefit": 404,
-        "fixation": 3110,
-        "revisedPayScale": 3175
+        "fixationBenefits": 404,
+        "total": 3110,
+        "revisedPay": 3175,
+        "personalPay": 0
       },
       {
         "basicPay": 1030,
         "da": 1524,
         "ir1": 100,
         "ir2": 103,
-        "totalBenefit": 412,
-        "fixation": 3169,
-        "revisedPayScale": 3175
+        "fixationBenefits": 412,
+        "total": 3169,
+        "revisedPay": 3175,
+        "personalPay": 0
       },
       {
         "basicPay": 1050,
         "da": 1554,
         "ir1": 100,
         "ir2": 105,
-        "totalBenefit": 420,
-        "fixation": 3229,
-        "revisedPayScale": 3250
+        "fixationBenefits": 420,
+        "total": 3229,
+        "revisedPay": 3250,
+        "personalPay": 0
       },
       {
         "basicPay": 1070,
         "da": 1584,
         "ir1": 100,
         "ir2": 107,
-        "totalBenefit": 428,
-        "fixation": 3289,
-        "revisedPayScale": 3325
+        "fixationBenefits": 428,
+        "total": 3289,
+        "revisedPay": 3400,
+        "personalPay": 0
       },
       {
         "basicPay": 1090,
         "da": 1613,
         "ir1": 100,
         "ir2": 109,
-        "totalBenefit": 436,
-        "fixation": 3348,
-        "revisedPayScale": 3400
+        "fixationBenefits": 436,
+        "total": 3348,
+        "revisedPay": 3475,
+        "personalPay": 0
       },
       {
         "basicPay": 1110,
         "da": 1643,
         "ir1": 100,
         "ir2": 111,
-        "totalBenefit": 444,
-        "fixation": 3408,
-        "revisedPayScale": 3475
+        "fixationBenefits": 444,
+        "total": 3408,
+        "revisedPay": 3475,
+        "personalPay": 0
       },
       {
         "basicPay": 1130,
         "da": 1672,
         "ir1": 100,
         "ir2": 113,
-        "totalBenefit": 452,
-        "fixation": 3467,
-        "revisedPayScale": 3475
+        "fixationBenefits": 452,
+        "total": 3467,
+        "revisedPay": 3475,
+        "personalPay": 0
       },
       {
         "basicPay": 1150,
         "da": 1702,
         "ir1": 100,
         "ir2": 115,
-        "totalBenefit": 460,
-        "fixation": 3527,
-        "revisedPayScale": 3550
+        "fixationBenefits": 460,
+        "total": 3527,
+        "revisedPay": 3550,
+        "personalPay": 0
       },
       {
         "basicPay": 1175,
         "da": 1739,
         "ir1": 100,
         "ir2": 118,
-        "totalBenefit": 470,
-        "fixation": 3602,
-        "revisedPayScale": 3625
+        "fixationBenefits": 470,
+        "total": 3602,
+        "revisedPay": 3625,
+        "personalPay": 0
       },
       {
         "basicPay": 1200,
         "da": 1776,
         "ir1": 100,
         "ir2": 120,
-        "totalBenefit": 480,
-        "fixation": 3676,
-        "revisedPayScale": 3700
+        "fixationBenefits": 480,
+        "total": 3676,
+        "revisedPay": 3700,
+        "personalPay": 0
       },
       {
         "basicPay": 1225,
         "da": 1813,
         "ir1": 100,
         "ir2": 123,
-        "totalBenefit": 490,
-        "fixation": 3751,
-        "revisedPayScale": 3775
+        "fixationBenefits": 490,
+        "total": 3751,
+        "revisedPay": 3775,
+        "personalPay": 0
       },
       {
         "basicPay": 1250,
         "da": 1850,
         "ir1": 100,
         "ir2": 125,
-        "totalBenefit": 500,
-        "fixation": 3825,
-        "revisedPayScale": 3850
+        "fixationBenefits": 500,
+        "total": 3825,
+        "revisedPay": 3850,
+        "personalPay": 0
       },
       {
         "basicPay": 1275,
         "da": 1887,
         "ir1": 100,
         "ir2": 128,
-        "totalBenefit": 510,
-        "fixation": 3900,
-        "revisedPayScale": 3925
+        "fixationBenefits": 510,
+        "total": 3900,
+        "revisedPay": 3925,
+        "personalPay": 0
       },
       {
         "basicPay": 1300,
         "da": 1924,
         "ir1": 100,
         "ir2": 130,
-        "totalBenefit": 520,
-        "fixation": 3974,
-        "revisedPayScale": 4000
+        "fixationBenefits": 520,
+        "total": 3974,
+        "revisedPay": 4000,
+        "personalPay": 0
       },
       {
         "basicPay": 1325,
         "da": 1961,
         "ir1": 100,
         "ir2": 133,
-        "totalBenefit": 530,
-        "fixation": 4049,
-        "revisedPayScale": 4075
+        "fixationBenefits": 530,
+        "total": 4049,
+        "revisedPay": 4075,
+        "personalPay": 0
       },
       {
         "basicPay": 1350,
         "da": 1998,
         "ir1": 100,
         "ir2": 135,
-        "totalBenefit": 540,
-        "fixation": 4123,
-        "revisedPayScale": 4155
+        "fixationBenefits": 540,
+        "total": 4123,
+        "revisedPay": 4155,
+        "personalPay": 0
       },
       {
         "basicPay": 1375,
         "da": 2035,
         "ir1": 100,
         "ir2": 138,
-        "totalBenefit": 550,
-        "fixation": 4198,
-        "revisedPayScale": 4235
+        "fixationBenefits": 550,
+        "total": 4198,
+        "revisedPay": 4235,
+        "personalPay": 0
       },
       {
         "basicPay": 1400,
         "da": 2072,
         "ir1": 100,
         "ir2": 140,
-        "totalBenefit": 560,
-        "fixation": 4272,
-        "revisedPayScale": 4315
+        "fixationBenefits": 560,
+        "total": 4272,
+        "revisedPay": 4315,
+        "personalPay": 0
       },
       {
         "basicPay": 1430,
         "da": 2116,
         "ir1": 100,
         "ir2": 143,
-        "totalBenefit": 572,
-        "fixation": 4361,
-        "revisedPayScale": 4395
+        "fixationBenefits": 572,
+        "total": 4361,
+        "revisedPay": 4395,
+        "personalPay": 0
       },
       {
         "basicPay": 1460,
         "da": 2161,
         "ir1": 100,
         "ir2": 146,
-        "totalBenefit": 584,
-        "fixation": 4451,
-        "revisedPayScale": 4475
-      },
-      {
-        "basicPay": 1520,
-        "da": 2250,
-        "ir1": 100,
-        "ir2": 152,
-        "totalBenefit": 608,
-        "fixation": 4630,
-        "revisedPayScale": 4475
-      }
-    ],
-    "existingScale": "5"
-  },
-  "6": {
-    "range": "950-20-1150-25-1400-30-1640-40-1680",
-    "revisedScale": "6",
-    "revisedRange": "3050-75-3950-80-4590",
-    "entries": [
-      {
-        "basicPay": 970,
-        "da": 1436,
-        "ir1": 100,
-        "ir2": 100,
-        "totalBenefit": 388,
-        "fixation": 2994,
-        "revisedPayScale": 3050
-      },
-      {
-        "basicPay": 1030,
-        "da": 1524,
-        "ir1": 100,
-        "ir2": 103,
-        "totalBenefit": 412,
-        "fixation": 3169,
-        "revisedPayScale": 3200
-      },
-      {
-        "basicPay": 1050,
-        "da": 1554,
-        "ir1": 100,
-        "ir2": 105,
-        "totalBenefit": 420,
-        "fixation": 3229,
-        "revisedPayScale": 3275
-      },
-      {
-        "basicPay": 1070,
-        "da": 1584,
-        "ir1": 100,
-        "ir2": 107,
-        "totalBenefit": 428,
-        "fixation": 3289,
-        "revisedPayScale": 3350
-      },
-      {
-        "basicPay": 1090,
-        "da": 1613,
-        "ir1": 100,
-        "ir2": 109,
-        "totalBenefit": 436,
-        "fixation": 3348,
-        "revisedPayScale": 3350
-      },
-      {
-        "basicPay": 1110,
-        "da": 1643,
-        "ir1": 100,
-        "ir2": 111,
-        "totalBenefit": 444,
-        "fixation": 3408,
-        "revisedPayScale": 3425
-      },
-      {
-        "basicPay": 1130,
-        "da": 1672,
-        "ir1": 100,
-        "ir2": 113,
-        "totalBenefit": 452,
-        "fixation": 3467,
-        "revisedPayScale": 3500
-      },
-      {
-        "basicPay": 1150,
-        "da": 1702,
-        "ir1": 100,
-        "ir2": 115,
-        "totalBenefit": 460,
-        "fixation": 3527,
-        "revisedPayScale": 3575
-      },
-      {
-        "basicPay": 1175,
-        "da": 1739,
-        "ir1": 100,
-        "ir2": 118,
-        "totalBenefit": 470,
-        "fixation": 3602,
-        "revisedPayScale": 3650
-      },
-      {
-        "basicPay": 1200,
-        "da": 1776,
-        "ir1": 100,
-        "ir2": 120,
-        "totalBenefit": 480,
-        "fixation": 3676,
-        "revisedPayScale": 3725
-      },
-      {
-        "basicPay": 1225,
-        "da": 1813,
-        "ir1": 100,
-        "ir2": 123,
-        "totalBenefit": 490,
-        "fixation": 3751,
-        "revisedPayScale": 3800
-      },
-      {
-        "basicPay": 1275,
-        "da": 1887,
-        "ir1": 100,
-        "ir2": 128,
-        "totalBenefit": 510,
-        "fixation": 3900,
-        "revisedPayScale": 3950
-      },
-      {
-        "basicPay": 1300,
-        "da": 1924,
-        "ir1": 100,
-        "ir2": 130,
-        "totalBenefit": 520,
-        "fixation": 3974,
-        "revisedPayScale": 4030
-      },
-      {
-        "basicPay": 1325,
-        "da": 1961,
-        "ir1": 100,
-        "ir2": 133,
-        "totalBenefit": 530,
-        "fixation": 4049,
-        "revisedPayScale": 4110
-      },
-      {
-        "basicPay": 1350,
-        "da": 1998,
-        "ir1": 100,
-        "ir2": 135,
-        "totalBenefit": 540,
-        "fixation": 4123,
-        "revisedPayScale": 4190
-      },
-      {
-        "basicPay": 1375,
-        "da": 2035,
-        "ir1": 100,
-        "ir2": 138,
-        "totalBenefit": 550,
-        "fixation": 4198,
-        "revisedPayScale": 4270
-      },
-      {
-        "basicPay": 1400,
-        "da": 2072,
-        "ir1": 100,
-        "ir2": 140,
-        "totalBenefit": 560,
-        "fixation": 4272,
-        "revisedPayScale": 4350
-      },
-      {
-        "basicPay": 1430,
-        "da": 2116,
-        "ir1": 100,
-        "ir2": 143,
-        "totalBenefit": 572,
-        "fixation": 4361,
-        "revisedPayScale": 4430
-      },
-      {
-        "basicPay": 1460,
-        "da": 2161,
-        "ir1": 100,
-        "ir2": 146,
-        "totalBenefit": 584,
-        "fixation": 4451,
-        "revisedPayScale": 4510
+        "fixationBenefits": 584,
+        "total": 4451,
+        "revisedPay": 4475,
+        "personalPay": 0
       },
       {
         "basicPay": 1490,
         "da": 2205,
         "ir1": 100,
         "ir2": 149,
-        "totalBenefit": 596,
-        "fixation": 4540,
-        "revisedPayScale": 4590
+        "fixationBenefits": 596,
+        "total": 4540,
+        "revisedPay": 4475,
+        "personalPay": 65
       },
       {
         "basicPay": 1520,
         "da": 2250,
         "ir1": 100,
         "ir2": 152,
-        "totalBenefit": 608,
-        "fixation": 4630,
-        "revisedPayScale": 4590
+        "fixationBenefits": 608,
+        "total": 4630,
+        "revisedPay": 4475,
+        "personalPay": 155
+      }
+    ]
+  },
+  "6": {
+    "range": "950-20-1150-25-1400-30-1640-40-1680",
+    "existingScale": "6",
+    "revisedScale": "6",
+    "revisedRange": "3050-75-3950-80-4590",
+    "entries": [
+      {
+        "basicPay": 950,
+        "da": 1406,
+        "ir1": 100,
+        "ir2": 100,
+        "fixationBenefits": 380,
+        "total": 2936,
+        "revisedPay": 3050,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 970,
+        "da": 1436,
+        "ir1": 100,
+        "ir2": 100,
+        "fixationBenefits": 388,
+        "total": 2994,
+        "revisedPay": 3050,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 990,
+        "da": 1465,
+        "ir1": 100,
+        "ir2": 100,
+        "fixationBenefits": 396,
+        "total": 3051,
+        "revisedPay": 3125,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1010,
+        "da": 1495,
+        "ir1": 100,
+        "ir2": 101,
+        "fixationBenefits": 404,
+        "total": 3110,
+        "revisedPay": 3125,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1030,
+        "da": 1524,
+        "ir1": 100,
+        "ir2": 103,
+        "fixationBenefits": 412,
+        "total": 3169,
+        "revisedPay": 3200,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1050,
+        "da": 1554,
+        "ir1": 100,
+        "ir2": 105,
+        "fixationBenefits": 420,
+        "total": 3229,
+        "revisedPay": 3275,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1070,
+        "da": 1584,
+        "ir1": 100,
+        "ir2": 107,
+        "fixationBenefits": 428,
+        "total": 3289,
+        "revisedPay": 3350,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1090,
+        "da": 1613,
+        "ir1": 100,
+        "ir2": 109,
+        "fixationBenefits": 436,
+        "total": 3348,
+        "revisedPay": 3350,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1110,
+        "da": 1643,
+        "ir1": 100,
+        "ir2": 111,
+        "fixationBenefits": 444,
+        "total": 3408,
+        "revisedPay": 3425,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1130,
+        "da": 1672,
+        "ir1": 100,
+        "ir2": 113,
+        "fixationBenefits": 452,
+        "total": 3467,
+        "revisedPay": 3500,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1150,
+        "da": 1702,
+        "ir1": 100,
+        "ir2": 115,
+        "fixationBenefits": 460,
+        "total": 3527,
+        "revisedPay": 3575,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1175,
+        "da": 1739,
+        "ir1": 100,
+        "ir2": 118,
+        "fixationBenefits": 470,
+        "total": 3602,
+        "revisedPay": 3650,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1200,
+        "da": 1776,
+        "ir1": 100,
+        "ir2": 120,
+        "fixationBenefits": 480,
+        "total": 3676,
+        "revisedPay": 3725,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1225,
+        "da": 1813,
+        "ir1": 100,
+        "ir2": 123,
+        "fixationBenefits": 490,
+        "total": 3751,
+        "revisedPay": 3800,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1250,
+        "da": 1850,
+        "ir1": 100,
+        "ir2": 125,
+        "fixationBenefits": 500,
+        "total": 3825,
+        "revisedPay": 3875,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1275,
+        "da": 1887,
+        "ir1": 100,
+        "ir2": 128,
+        "fixationBenefits": 510,
+        "total": 3900,
+        "revisedPay": 3950,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1300,
+        "da": 1924,
+        "ir1": 100,
+        "ir2": 130,
+        "fixationBenefits": 520,
+        "total": 3974,
+        "revisedPay": 4030,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1325,
+        "da": 1961,
+        "ir1": 100,
+        "ir2": 133,
+        "fixationBenefits": 530,
+        "total": 4049,
+        "revisedPay": 4110,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1350,
+        "da": 1998,
+        "ir1": 100,
+        "ir2": 135,
+        "fixationBenefits": 540,
+        "total": 4123,
+        "revisedPay": 4190,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1375,
+        "da": 2035,
+        "ir1": 100,
+        "ir2": 138,
+        "fixationBenefits": 550,
+        "total": 4198,
+        "revisedPay": 4270,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1400,
+        "da": 2072,
+        "ir1": 100,
+        "ir2": 140,
+        "fixationBenefits": 560,
+        "total": 4272,
+        "revisedPay": 4350,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1430,
+        "da": 2116,
+        "ir1": 100,
+        "ir2": 143,
+        "fixationBenefits": 572,
+        "total": 4361,
+        "revisedPay": 4430,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1460,
+        "da": 2161,
+        "ir1": 100,
+        "ir2": 146,
+        "fixationBenefits": 584,
+        "total": 4451,
+        "revisedPay": 4510,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1490,
+        "da": 2205,
+        "ir1": 100,
+        "ir2": 149,
+        "fixationBenefits": 596,
+        "total": 4540,
+        "revisedPay": 4590,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1520,
+        "da": 2250,
+        "ir1": 100,
+        "ir2": 152,
+        "fixationBenefits": 608,
+        "total": 4630,
+        "revisedPay": 4590,
+        "personalPay": 40
       },
       {
         "basicPay": 1550,
         "da": 2294,
         "ir1": 100,
         "ir2": 155,
-        "totalBenefit": 620,
-        "fixation": 4719,
-        "revisedPayScale": 4590
+        "fixationBenefits": 620,
+        "total": 4719,
+        "revisedPay": 4590,
+        "personalPay": 129
       },
       {
         "basicPay": 1580,
-        "da": 2338,
+        "da": 2339,
         "ir1": 100,
         "ir2": 158,
-        "totalBenefit": 632,
-        "fixation": 4808,
-        "revisedPayScale": 4590
+        "fixationBenefits": 632,
+        "total": 4809,
+        "revisedPay": 4590,
+        "personalPay": 218
       },
       {
         "basicPay": 1610,
         "da": 2383,
         "ir1": 100,
         "ir2": 161,
-        "totalBenefit": 644,
-        "fixation": 4898,
-        "revisedPayScale": 4590
+        "fixationBenefits": 644,
+        "total": 4898,
+        "revisedPay": 4590,
+        "personalPay": 308
       },
       {
         "basicPay": 1640,
-        "da": 2427,
+        "da": 2428,
         "ir1": 100,
         "ir2": 164,
-        "totalBenefit": 656,
-        "fixation": 4987,
-        "revisedPayScale": 4590
+        "fixationBenefits": 656,
+        "total": 4988,
+        "revisedPay": 4590,
+        "personalPay": 397
       },
       {
         "basicPay": 1680,
-        "da": 2486,
+        "da": 2487,
         "ir1": 100,
         "ir2": 168,
-        "totalBenefit": 672,
-        "fixation": 5106,
-        "revisedPayScale": 4590
+        "fixationBenefits": 672,
+        "total": 5107,
+        "revisedPay": 4590,
+        "personalPay": 516
       }
-    ],
-    "existingScale": "6"
+    ]
   },
   "7": {
     "range": "975-25-1100-30-1640-40-1720",
+    "existingScale": "7",
     "revisedScale": "7",
     "revisedRange": "3200-85-4900",
     "entries": [
@@ -1379,240 +1676,266 @@
         "da": 1443,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 390,
-        "fixation": 3008,
-        "revisedPayScale": 3200
+        "fixationBenefits": 390,
+        "total": 3008,
+        "revisedPay": 3200,
+        "personalPay": 0
       },
       {
         "basicPay": 1000,
         "da": 1480,
         "ir1": 100,
         "ir2": 100,
-        "totalBenefit": 400,
-        "fixation": 3080,
-        "revisedPayScale": 3200
+        "fixationBenefits": 400,
+        "total": 3080,
+        "revisedPay": 3200,
+        "personalPay": 0
       },
       {
         "basicPay": 1025,
         "da": 1517,
         "ir1": 100,
         "ir2": 103,
-        "totalBenefit": 410,
-        "fixation": 3155,
-        "revisedPayScale": 3200
+        "fixationBenefits": 410,
+        "total": 3155,
+        "revisedPay": 3200,
+        "personalPay": 0
       },
       {
         "basicPay": 1050,
         "da": 1554,
         "ir1": 100,
         "ir2": 105,
-        "totalBenefit": 420,
-        "fixation": 3229,
-        "revisedPayScale": 3285
+        "fixationBenefits": 420,
+        "total": 3229,
+        "revisedPay": 3285,
+        "personalPay": 0
       },
       {
         "basicPay": 1075,
         "da": 1591,
         "ir1": 100,
         "ir2": 108,
-        "totalBenefit": 430,
-        "fixation": 3304,
-        "revisedPayScale": 3370
+        "fixationBenefits": 430,
+        "total": 3304,
+        "revisedPay": 3370,
+        "personalPay": 0
       },
       {
         "basicPay": 1100,
         "da": 1628,
         "ir1": 100,
         "ir2": 110,
-        "totalBenefit": 440,
-        "fixation": 3378,
-        "revisedPayScale": 3455
+        "fixationBenefits": 440,
+        "total": 3378,
+        "revisedPay": 3455,
+        "personalPay": 0
       },
       {
         "basicPay": 1130,
         "da": 1672,
         "ir1": 100,
         "ir2": 113,
-        "totalBenefit": 452,
-        "fixation": 3467,
-        "revisedPayScale": 3540
+        "fixationBenefits": 452,
+        "total": 3467,
+        "revisedPay": 3540,
+        "personalPay": 0
       },
       {
         "basicPay": 1160,
         "da": 1717,
         "ir1": 100,
         "ir2": 116,
-        "totalBenefit": 464,
-        "fixation": 3557,
-        "revisedPayScale": 3625
+        "fixationBenefits": 464,
+        "total": 3557,
+        "revisedPay": 3625,
+        "personalPay": 0
       },
       {
         "basicPay": 1190,
         "da": 1761,
         "ir1": 100,
         "ir2": 119,
-        "totalBenefit": 476,
-        "fixation": 3646,
-        "revisedPayScale": 3710
+        "fixationBenefits": 476,
+        "total": 3646,
+        "revisedPay": 3710,
+        "personalPay": 0
       },
       {
         "basicPay": 1220,
         "da": 1806,
         "ir1": 100,
         "ir2": 122,
-        "totalBenefit": 488,
-        "fixation": 3736,
-        "revisedPayScale": 3795
+        "fixationBenefits": 488,
+        "total": 3736,
+        "revisedPay": 3795,
+        "personalPay": 0
       },
       {
         "basicPay": 1250,
         "da": 1850,
         "ir1": 100,
         "ir2": 125,
-        "totalBenefit": 500,
-        "fixation": 3825,
-        "revisedPayScale": 3880
+        "fixationBenefits": 500,
+        "total": 3825,
+        "revisedPay": 3880,
+        "personalPay": 0
       },
       {
         "basicPay": 1280,
         "da": 1894,
         "ir1": 100,
         "ir2": 128,
-        "totalBenefit": 512,
-        "fixation": 3914,
-        "revisedPayScale": 3965
+        "fixationBenefits": 512,
+        "total": 3914,
+        "revisedPay": 3965,
+        "personalPay": 0
       },
       {
         "basicPay": 1310,
         "da": 1939,
         "ir1": 100,
         "ir2": 131,
-        "totalBenefit": 524,
-        "fixation": 4004,
-        "revisedPayScale": 4050
+        "fixationBenefits": 524,
+        "total": 4004,
+        "revisedPay": 4050,
+        "personalPay": 0
       },
       {
         "basicPay": 1340,
         "da": 1983,
         "ir1": 100,
         "ir2": 134,
-        "totalBenefit": 536,
-        "fixation": 4093,
-        "revisedPayScale": 4135
+        "fixationBenefits": 536,
+        "total": 4093,
+        "revisedPay": 4135,
+        "personalPay": 0
       },
       {
         "basicPay": 1370,
         "da": 2028,
         "ir1": 100,
         "ir2": 137,
-        "totalBenefit": 548,
-        "fixation": 4183,
-        "revisedPayScale": 4220
+        "fixationBenefits": 548,
+        "total": 4183,
+        "revisedPay": 4220,
+        "personalPay": 0
       },
       {
         "basicPay": 1400,
         "da": 2072,
         "ir1": 100,
         "ir2": 140,
-        "totalBenefit": 560,
-        "fixation": 4272,
-        "revisedPayScale": 4305
+        "fixationBenefits": 560,
+        "total": 4272,
+        "revisedPay": 4305,
+        "personalPay": 0
       },
       {
         "basicPay": 1430,
         "da": 2116,
         "ir1": 100,
         "ir2": 143,
-        "totalBenefit": 572,
-        "fixation": 4361,
-        "revisedPayScale": 4390
+        "fixationBenefits": 572,
+        "total": 4361,
+        "revisedPay": 4390,
+        "personalPay": 0
       },
       {
         "basicPay": 1460,
         "da": 2161,
         "ir1": 100,
         "ir2": 146,
-        "totalBenefit": 584,
-        "fixation": 4451,
-        "revisedPayScale": 4475
+        "fixationBenefits": 584,
+        "total": 4451,
+        "revisedPay": 4475,
+        "personalPay": 0
       },
       {
         "basicPay": 1490,
         "da": 2205,
         "ir1": 100,
         "ir2": 149,
-        "totalBenefit": 596,
-        "fixation": 4540,
-        "revisedPayScale": 4560
+        "fixationBenefits": 596,
+        "total": 4540,
+        "revisedPay": 4560,
+        "personalPay": 0
       },
       {
         "basicPay": 1520,
         "da": 2250,
         "ir1": 100,
         "ir2": 152,
-        "totalBenefit": 608,
-        "fixation": 4630,
-        "revisedPayScale": 4645
+        "fixationBenefits": 608,
+        "total": 4630,
+        "revisedPay": 4645,
+        "personalPay": 0
       },
       {
         "basicPay": 1550,
         "da": 2294,
         "ir1": 100,
         "ir2": 155,
-        "totalBenefit": 620,
-        "fixation": 4719,
-        "revisedPayScale": 4730
+        "fixationBenefits": 620,
+        "total": 4719,
+        "revisedPay": 4730,
+        "personalPay": 0
       },
       {
         "basicPay": 1580,
         "da": 2338,
         "ir1": 100,
         "ir2": 158,
-        "totalBenefit": 632,
-        "fixation": 4808,
-        "revisedPayScale": 4815
+        "fixationBenefits": 632,
+        "total": 4808,
+        "revisedPay": 4815,
+        "personalPay": 0
       },
       {
         "basicPay": 1610,
         "da": 2383,
         "ir1": 100,
         "ir2": 161,
-        "totalBenefit": 644,
-        "fixation": 4898,
-        "revisedPayScale": 4900
+        "fixationBenefits": 644,
+        "total": 4898,
+        "revisedPay": 4900,
+        "personalPay": 0
       },
       {
         "basicPay": 1640,
         "da": 2427,
         "ir1": 100,
         "ir2": 164,
-        "totalBenefit": 656,
-        "fixation": 4987,
-        "revisedPayScale": 4900
+        "fixationBenefits": 656,
+        "total": 4987,
+        "revisedPay": 4900,
+        "personalPay": 87
       },
       {
         "basicPay": 1680,
         "da": 2486,
         "ir1": 100,
         "ir2": 168,
-        "totalBenefit": 672,
-        "fixation": 5106,
-        "revisedPayScale": 4900
+        "fixationBenefits": 672,
+        "total": 5106,
+        "revisedPay": 4900,
+        "personalPay": 206
       },
       {
         "basicPay": 1720,
         "da": 2546,
         "ir1": 100,
         "ir2": 172,
-        "totalBenefit": 688,
-        "fixation": 5226,
-        "revisedPayScale": 4900
+        "fixationBenefits": 688,
+        "total": 5226,
+        "revisedPay": 4900,
+        "personalPay": 326
       }
-    ],
-    "existingScale": "7"
+    ]
   },
   "8": {
     "range": "1025-25-1100-30-1640-40-1800",
+    "existingScale": "8",
     "revisedScale": "8",
     "revisedRange": "3400-90-5200",
     "entries": [
@@ -1621,446 +1944,524 @@
         "da": 1517,
         "ir1": 100,
         "ir2": 103,
-        "totalBenefit": 410,
-        "fixation": 3155,
-        "revisedPayScale": 3400
+        "fixationBenefits": 410,
+        "total": 3155,
+        "revisedPay": 3400,
+        "personalPay": 0
       },
       {
         "basicPay": 1050,
         "da": 1554,
         "ir1": 100,
         "ir2": 105,
-        "totalBenefit": 420,
-        "fixation": 3229,
-        "revisedPayScale": 3400
+        "fixationBenefits": 420,
+        "total": 3229,
+        "revisedPay": 3400,
+        "personalPay": 0
       },
       {
         "basicPay": 1075,
         "da": 1591,
         "ir1": 100,
         "ir2": 108,
-        "totalBenefit": 430,
-        "fixation": 3304,
-        "revisedPayScale": 3400
+        "fixationBenefits": 430,
+        "total": 3304,
+        "revisedPay": 3400,
+        "personalPay": 0
       },
       {
         "basicPay": 1100,
         "da": 1628,
         "ir1": 100,
         "ir2": 110,
-        "totalBenefit": 440,
-        "fixation": 3378,
-        "revisedPayScale": 3490
+        "fixationBenefits": 440,
+        "total": 3378,
+        "revisedPay": 3490,
+        "personalPay": 0
       },
       {
         "basicPay": 1130,
         "da": 1672,
         "ir1": 100,
         "ir2": 113,
-        "totalBenefit": 452,
-        "fixation": 3467,
-        "revisedPayScale": 3490
+        "fixationBenefits": 452,
+        "total": 3467,
+        "revisedPay": 3490,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1160,
+        "da": 1717,
+        "ir1": 100,
+        "ir2": 116,
+        "fixationBenefits": 464,
+        "total": 3557,
+        "revisedPay": 3580,
+        "personalPay": 0
       },
       {
         "basicPay": 1190,
         "da": 1761,
         "ir1": 100,
         "ir2": 119,
-        "totalBenefit": 476,
-        "fixation": 3646,
-        "revisedPayScale": 3670
+        "fixationBenefits": 476,
+        "total": 3646,
+        "revisedPay": 3670,
+        "personalPay": 0
       },
       {
         "basicPay": 1220,
         "da": 1806,
         "ir1": 100,
         "ir2": 122,
-        "totalBenefit": 488,
-        "fixation": 3736,
-        "revisedPayScale": 3760
+        "fixationBenefits": 488,
+        "total": 3736,
+        "revisedPay": 3760,
+        "personalPay": 0
       },
       {
         "basicPay": 1250,
         "da": 1850,
         "ir1": 100,
         "ir2": 125,
-        "totalBenefit": 500,
-        "fixation": 3825,
-        "revisedPayScale": 3850
+        "fixationBenefits": 500,
+        "total": 3825,
+        "revisedPay": 3850,
+        "personalPay": 0
       },
       {
         "basicPay": 1280,
         "da": 1894,
         "ir1": 100,
         "ir2": 128,
-        "totalBenefit": 512,
-        "fixation": 3914,
-        "revisedPayScale": 3940
+        "fixationBenefits": 512,
+        "total": 3914,
+        "revisedPay": 3940,
+        "personalPay": 0
       },
       {
         "basicPay": 1310,
         "da": 1939,
         "ir1": 100,
         "ir2": 131,
-        "totalBenefit": 524,
-        "fixation": 4004,
-        "revisedPayScale": 4030
+        "fixationBenefits": 524,
+        "total": 4004,
+        "revisedPay": 4030,
+        "personalPay": 0
       },
       {
         "basicPay": 1340,
         "da": 1983,
         "ir1": 100,
         "ir2": 134,
-        "totalBenefit": 536,
-        "fixation": 4093,
-        "revisedPayScale": 4120
+        "fixationBenefits": 536,
+        "total": 4093,
+        "revisedPay": 4120,
+        "personalPay": 0
       },
       {
         "basicPay": 1370,
         "da": 2028,
         "ir1": 100,
         "ir2": 137,
-        "totalBenefit": 548,
-        "fixation": 4183,
-        "revisedPayScale": 4210
+        "fixationBenefits": 548,
+        "total": 4183,
+        "revisedPay": 4210,
+        "personalPay": 0
       },
       {
         "basicPay": 1400,
         "da": 2072,
         "ir1": 100,
         "ir2": 140,
-        "totalBenefit": 560,
-        "fixation": 4272,
-        "revisedPayScale": 4300
+        "fixationBenefits": 560,
+        "total": 4272,
+        "revisedPay": 4300,
+        "personalPay": 0
       },
       {
         "basicPay": 1430,
         "da": 2116,
         "ir1": 100,
         "ir2": 143,
-        "totalBenefit": 572,
-        "fixation": 4361,
-        "revisedPayScale": 4390
+        "fixationBenefits": 572,
+        "total": 4361,
+        "revisedPay": 4390,
+        "personalPay": 0
       },
       {
         "basicPay": 1460,
         "da": 2161,
         "ir1": 100,
         "ir2": 146,
-        "totalBenefit": 584,
-        "fixation": 4451,
-        "revisedPayScale": 4480
+        "fixationBenefits": 584,
+        "total": 4451,
+        "revisedPay": 4480,
+        "personalPay": 0
       },
       {
         "basicPay": 1490,
         "da": 2205,
         "ir1": 100,
         "ir2": 149,
-        "totalBenefit": 596,
-        "fixation": 4540,
-        "revisedPayScale": 4570
+        "fixationBenefits": 596,
+        "total": 4540,
+        "revisedPay": 4570,
+        "personalPay": 0
       },
       {
         "basicPay": 1520,
         "da": 2250,
         "ir1": 100,
         "ir2": 152,
-        "totalBenefit": 608,
-        "fixation": 4630,
-        "revisedPayScale": 4660
+        "fixationBenefits": 608,
+        "total": 4630,
+        "revisedPay": 4660,
+        "personalPay": 0
       },
       {
         "basicPay": 1550,
         "da": 2294,
         "ir1": 100,
         "ir2": 155,
-        "totalBenefit": 620,
-        "fixation": 4719,
-        "revisedPayScale": 4750
+        "fixationBenefits": 620,
+        "total": 4719,
+        "revisedPay": 4750,
+        "personalPay": 0
       },
       {
         "basicPay": 1580,
         "da": 2338,
         "ir1": 100,
         "ir2": 158,
-        "totalBenefit": 632,
-        "fixation": 4808,
-        "revisedPayScale": 4840
+        "fixationBenefits": 632,
+        "total": 4808,
+        "revisedPay": 4840,
+        "personalPay": 0
       },
       {
         "basicPay": 1610,
         "da": 2383,
         "ir1": 100,
         "ir2": 161,
-        "totalBenefit": 644,
-        "fixation": 4898,
-        "revisedPayScale": 4930
+        "fixationBenefits": 644,
+        "total": 4898,
+        "revisedPay": 4930,
+        "personalPay": 0
       },
       {
         "basicPay": 1640,
         "da": 2427,
         "ir1": 100,
         "ir2": 164,
-        "totalBenefit": 656,
-        "fixation": 4987,
-        "revisedPayScale": 5020
+        "fixationBenefits": 656,
+        "total": 4987,
+        "revisedPay": 5020,
+        "personalPay": 0
       },
       {
         "basicPay": 1680,
         "da": 2486,
         "ir1": 100,
         "ir2": 168,
-        "totalBenefit": 672,
-        "fixation": 5106,
-        "revisedPayScale": 5110
+        "fixationBenefits": 672,
+        "total": 5106,
+        "revisedPay": 5110,
+        "personalPay": 0
       },
       {
         "basicPay": 1720,
         "da": 2546,
         "ir1": 100,
         "ir2": 172,
-        "totalBenefit": 688,
-        "fixation": 5226,
-        "revisedPayScale": 5200
-      },
-      {
-        "basicPay": 1800,
-        "da": 2664,
-        "ir1": 100,
-        "ir2": 180,
-        "totalBenefit": 720,
-        "fixation": 5464,
-        "revisedPayScale": 5200
-      }
-    ],
-    "existingScale": "8"
-  },
-  "9": {
-    "range": "1200-30-1560-40-2000-50-2050",
-    "revisedScale": "9",
-    "revisedRange": "4000-100-6000",
-    "entries": [
-      {
-        "basicPay": 960,
-        "da": 2901,
-        "ir1": 100,
-        "ir2": 196,
-        "totalBenefit": 784,
-        "fixation": 5941,
-        "revisedPayScale": 6000
-      },
-      {
-        "basicPay": 1200,
-        "da": 1776,
-        "ir1": 100,
-        "ir2": 120,
-        "totalBenefit": 480,
-        "fixation": 3676,
-        "revisedPayScale": 4000
-      },
-      {
-        "basicPay": 1230,
-        "da": 1820,
-        "ir1": 100,
-        "ir2": 123,
-        "totalBenefit": 492,
-        "fixation": 3765,
-        "revisedPayScale": 4000
-      },
-      {
-        "basicPay": 1260,
-        "da": 1865,
-        "ir1": 100,
-        "ir2": 126,
-        "totalBenefit": 504,
-        "fixation": 3855,
-        "revisedPayScale": 4000
-      },
-      {
-        "basicPay": 1290,
-        "da": 1909,
-        "ir1": 100,
-        "ir2": 129,
-        "totalBenefit": 516,
-        "fixation": 3944,
-        "revisedPayScale": 4100
-      },
-      {
-        "basicPay": 1320,
-        "da": 1954,
-        "ir1": 100,
-        "ir2": 132,
-        "totalBenefit": 528,
-        "fixation": 4034,
-        "revisedPayScale": 4100
-      },
-      {
-        "basicPay": 1350,
-        "da": 1998,
-        "ir1": 100,
-        "ir2": 135,
-        "totalBenefit": 540,
-        "fixation": 4123,
-        "revisedPayScale": 4200
-      },
-      {
-        "basicPay": 1380,
-        "da": 2042,
-        "ir1": 100,
-        "ir2": 138,
-        "totalBenefit": 552,
-        "fixation": 4212,
-        "revisedPayScale": 4300
-      },
-      {
-        "basicPay": 1410,
-        "da": 2087,
-        "ir1": 100,
-        "ir2": 141,
-        "totalBenefit": 564,
-        "fixation": 4302,
-        "revisedPayScale": 4400
-      },
-      {
-        "basicPay": 1440,
-        "da": 2131,
-        "ir1": 100,
-        "ir2": 144,
-        "totalBenefit": 576,
-        "fixation": 4391,
-        "revisedPayScale": 4400
-      },
-      {
-        "basicPay": 1500,
-        "da": 2220,
-        "ir1": 100,
-        "ir2": 150,
-        "totalBenefit": 600,
-        "fixation": 4570,
-        "revisedPayScale": 4600
-      },
-      {
-        "basicPay": 1530,
-        "da": 2264,
-        "ir1": 100,
-        "ir2": 153,
-        "totalBenefit": 612,
-        "fixation": 4659,
-        "revisedPayScale": 4700
-      },
-      {
-        "basicPay": 1560,
-        "da": 2309,
-        "ir1": 100,
-        "ir2": 156,
-        "totalBenefit": 624,
-        "fixation": 4749,
-        "revisedPayScale": 4800
-      },
-      {
-        "basicPay": 1600,
-        "da": 2368,
-        "ir1": 100,
-        "ir2": 160,
-        "totalBenefit": 640,
-        "fixation": 4868,
-        "revisedPayScale": 4900
-      },
-      {
-        "basicPay": 1640,
-        "da": 2427,
-        "ir1": 100,
-        "ir2": 164,
-        "totalBenefit": 656,
-        "fixation": 4987,
-        "revisedPayScale": 5000
-      },
-      {
-        "basicPay": 1680,
-        "da": 2486,
-        "ir1": 100,
-        "ir2": 168,
-        "totalBenefit": 672,
-        "fixation": 5106,
-        "revisedPayScale": 5200
-      },
-      {
-        "basicPay": 1720,
-        "da": 2546,
-        "ir1": 100,
-        "ir2": 172,
-        "totalBenefit": 688,
-        "fixation": 5226,
-        "revisedPayScale": 5300
+        "fixationBenefits": 688,
+        "total": 5226,
+        "revisedPay": 5200,
+        "personalPay": 26
       },
       {
         "basicPay": 1760,
         "da": 2605,
         "ir1": 100,
         "ir2": 176,
-        "totalBenefit": 704,
-        "fixation": 5345,
-        "revisedPayScale": 5400
+        "fixationBenefits": 704,
+        "total": 5345,
+        "revisedPay": 5200,
+        "personalPay": 145
       },
       {
         "basicPay": 1800,
         "da": 2664,
         "ir1": 100,
         "ir2": 180,
-        "totalBenefit": 720,
-        "fixation": 5464,
-        "revisedPayScale": 5500
+        "fixationBenefits": 720,
+        "total": 5464,
+        "revisedPay": 5200,
+        "personalPay": 264
+      }
+    ]
+  },
+  "9": {
+    "range": "1200-30-1560-40-2000-50-2050",
+    "existingScale": "9",
+    "revisedScale": "9",
+    "revisedRange": "4000-100-6000",
+    "entries": [
+      {
+        "basicPay": 1200,
+        "da": 1776,
+        "ir1": 100,
+        "ir2": 120,
+        "fixationBenefits": 480,
+        "total": 3676,
+        "revisedPay": 4000,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1230,
+        "da": 1820,
+        "ir1": 100,
+        "ir2": 123,
+        "fixationBenefits": 492,
+        "total": 3765,
+        "revisedPay": 4000,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1260,
+        "da": 1865,
+        "ir1": 100,
+        "ir2": 126,
+        "fixationBenefits": 504,
+        "total": 3855,
+        "revisedPay": 4000,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1290,
+        "da": 1909,
+        "ir1": 100,
+        "ir2": 129,
+        "fixationBenefits": 516,
+        "total": 3944,
+        "revisedPay": 4100,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1320,
+        "da": 1954,
+        "ir1": 100,
+        "ir2": 132,
+        "fixationBenefits": 528,
+        "total": 4034,
+        "revisedPay": 4100,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1350,
+        "da": 1998,
+        "ir1": 100,
+        "ir2": 135,
+        "fixationBenefits": 540,
+        "total": 4123,
+        "revisedPay": 4200,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1380,
+        "da": 2042,
+        "ir1": 100,
+        "ir2": 138,
+        "fixationBenefits": 552,
+        "total": 4212,
+        "revisedPay": 4300,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1410,
+        "da": 2087,
+        "ir1": 100,
+        "ir2": 141,
+        "fixationBenefits": 564,
+        "total": 4302,
+        "revisedPay": 4400,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1440,
+        "da": 2131,
+        "ir1": 100,
+        "ir2": 144,
+        "fixationBenefits": 576,
+        "total": 4391,
+        "revisedPay": 4400,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1470,
+        "da": 2176,
+        "ir1": 100,
+        "ir2": 147,
+        "fixationBenefits": 588,
+        "total": 4481,
+        "revisedPay": 4500,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1500,
+        "da": 2220,
+        "ir1": 100,
+        "ir2": 150,
+        "fixationBenefits": 600,
+        "total": 4570,
+        "revisedPay": 4600,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1530,
+        "da": 2264,
+        "ir1": 100,
+        "ir2": 153,
+        "fixationBenefits": 612,
+        "total": 4659,
+        "revisedPay": 4700,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1560,
+        "da": 2309,
+        "ir1": 100,
+        "ir2": 156,
+        "fixationBenefits": 624,
+        "total": 4749,
+        "revisedPay": 4800,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1600,
+        "da": 2368,
+        "ir1": 100,
+        "ir2": 160,
+        "fixationBenefits": 640,
+        "total": 4868,
+        "revisedPay": 4900,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1640,
+        "da": 2427,
+        "ir1": 100,
+        "ir2": 164,
+        "fixationBenefits": 656,
+        "total": 4987,
+        "revisedPay": 5000,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1680,
+        "da": 2486,
+        "ir1": 100,
+        "ir2": 168,
+        "fixationBenefits": 672,
+        "total": 5106,
+        "revisedPay": 5200,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1720,
+        "da": 2546,
+        "ir1": 100,
+        "ir2": 172,
+        "fixationBenefits": 688,
+        "total": 5226,
+        "revisedPay": 5300,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1760,
+        "da": 2605,
+        "ir1": 100,
+        "ir2": 176,
+        "fixationBenefits": 704,
+        "total": 5345,
+        "revisedPay": 5400,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1800,
+        "da": 2664,
+        "ir1": 100,
+        "ir2": 180,
+        "fixationBenefits": 720,
+        "total": 5464,
+        "revisedPay": 5500,
+        "personalPay": 0
       },
       {
         "basicPay": 1840,
         "da": 2723,
         "ir1": 100,
         "ir2": 184,
-        "totalBenefit": 736,
-        "fixation": 5583,
-        "revisedPayScale": 5600
+        "fixationBenefits": 736,
+        "total": 5583,
+        "revisedPay": 5600,
+        "personalPay": 0
       },
       {
         "basicPay": 1880,
         "da": 2782,
         "ir1": 100,
         "ir2": 188,
-        "totalBenefit": 752,
-        "fixation": 5702,
-        "revisedPayScale": 5800
+        "fixationBenefits": 752,
+        "total": 5702,
+        "revisedPay": 5800,
+        "personalPay": 0
       },
       {
         "basicPay": 1920,
         "da": 2842,
         "ir1": 100,
         "ir2": 192,
-        "totalBenefit": 768,
-        "fixation": 5822,
-        "revisedPayScale": 5900
+        "fixationBenefits": 768,
+        "total": 5822,
+        "revisedPay": 5900,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1960,
+        "da": 2901,
+        "ir1": 100,
+        "ir2": 196,
+        "fixationBenefits": 784,
+        "total": 5941,
+        "revisedPay": 6000,
+        "personalPay": 0
       },
       {
         "basicPay": 2000,
         "da": 2960,
         "ir1": 100,
         "ir2": 200,
-        "totalBenefit": 800,
-        "fixation": 6060,
-        "revisedPayScale": 6000
+        "fixationBenefits": 800,
+        "total": 6060,
+        "revisedPay": 6000,
+        "personalPay": 60
       },
       {
         "basicPay": 2050,
         "da": 3034,
         "ir1": 100,
         "ir2": 205,
-        "totalBenefit": 820,
-        "fixation": 6209,
-        "revisedPayScale": 6000
+        "fixationBenefits": 820,
+        "total": 6209,
+        "revisedPay": 6000,
+        "personalPay": 209
       }
-    ],
-    "existingScale": "9"
+    ]
   },
   "10": {
     "range": "1400-40-1600-50-2300-60-2600",
+    "existingScale": "12",
     "revisedScale": "10",
     "revisedRange": "5000-150-8000",
     "entries": [
@@ -2069,231 +2470,256 @@
         "da": 2072,
         "ir1": 100,
         "ir2": 140,
-        "totalBenefit": 560,
-        "fixation": 4272,
-        "revisedPayScale": 5000
+        "fixationBenefits": 560,
+        "total": 4272,
+        "revisedPay": 5000,
+        "personalPay": 0
       },
       {
         "basicPay": 1440,
         "da": 2131,
         "ir1": 100,
         "ir2": 144,
-        "totalBenefit": 576,
-        "fixation": 4391,
-        "revisedPayScale": 5000
+        "fixationBenefits": 576,
+        "total": 4391,
+        "revisedPay": 5000,
+        "personalPay": 0
       },
       {
         "basicPay": 1480,
         "da": 2190,
         "ir1": 100,
         "ir2": 148,
-        "totalBenefit": 592,
-        "fixation": 4510,
-        "revisedPayScale": 5000
+        "fixationBenefits": 592,
+        "total": 4510,
+        "revisedPay": 5000,
+        "personalPay": 0
       },
       {
         "basicPay": 1520,
         "da": 2250,
         "ir1": 100,
         "ir2": 152,
-        "totalBenefit": 608,
-        "fixation": 4630,
-        "revisedPayScale": 5150
+        "fixationBenefits": 608,
+        "total": 4630,
+        "revisedPay": 5150,
+        "personalPay": 0
       },
       {
         "basicPay": 1560,
         "da": 2309,
         "ir1": 100,
         "ir2": 156,
-        "totalBenefit": 624,
-        "fixation": 4749,
-        "revisedPayScale": 5150
+        "fixationBenefits": 624,
+        "total": 4749,
+        "revisedPay": 5150,
+        "personalPay": 0
       },
       {
         "basicPay": 1600,
         "da": 2368,
         "ir1": 100,
         "ir2": 160,
-        "totalBenefit": 640,
-        "fixation": 4868,
-        "revisedPayScale": 5150
+        "fixationBenefits": 640,
+        "total": 4868,
+        "revisedPay": 5150,
+        "personalPay": 0
       },
       {
         "basicPay": 1650,
         "da": 2442,
         "ir1": 100,
         "ir2": 165,
-        "totalBenefit": 660,
-        "fixation": 5017,
-        "revisedPayScale": 5300
+        "fixationBenefits": 660,
+        "total": 5017,
+        "revisedPay": 5300,
+        "personalPay": 0
       },
       {
         "basicPay": 1700,
         "da": 2516,
         "ir1": 100,
         "ir2": 170,
-        "totalBenefit": 680,
-        "fixation": 5166,
-        "revisedPayScale": 5300
+        "fixationBenefits": 680,
+        "total": 5166,
+        "revisedPay": 5300,
+        "personalPay": 0
       },
       {
         "basicPay": 1750,
         "da": 2590,
         "ir1": 100,
         "ir2": 175,
-        "totalBenefit": 700,
-        "fixation": 5315,
-        "revisedPayScale": 5450
+        "fixationBenefits": 700,
+        "total": 5315,
+        "revisedPay": 5450,
+        "personalPay": 0
       },
       {
         "basicPay": 1800,
         "da": 2664,
         "ir1": 100,
         "ir2": 180,
-        "totalBenefit": 720,
-        "fixation": 5464,
-        "revisedPayScale": 5600
+        "fixationBenefits": 720,
+        "total": 5464,
+        "revisedPay": 5600,
+        "personalPay": 0
       },
       {
         "basicPay": 1850,
         "da": 2738,
         "ir1": 100,
         "ir2": 185,
-        "totalBenefit": 740,
-        "fixation": 5613,
-        "revisedPayScale": 5750
+        "fixationBenefits": 740,
+        "total": 5613,
+        "revisedPay": 5750,
+        "personalPay": 0
       },
       {
         "basicPay": 1900,
         "da": 2812,
         "ir1": 100,
         "ir2": 190,
-        "totalBenefit": 760,
-        "fixation": 5762,
-        "revisedPayScale": 5900
+        "fixationBenefits": 760,
+        "total": 5762,
+        "revisedPay": 5900,
+        "personalPay": 0
       },
       {
         "basicPay": 1950,
         "da": 2886,
         "ir1": 100,
         "ir2": 195,
-        "totalBenefit": 780,
-        "fixation": 5911,
-        "revisedPayScale": 6050
+        "fixationBenefits": 780,
+        "total": 5911,
+        "revisedPay": 6050,
+        "personalPay": 0
       },
       {
         "basicPay": 2000,
         "da": 2960,
         "ir1": 100,
         "ir2": 200,
-        "totalBenefit": 800,
-        "fixation": 6060,
-        "revisedPayScale": 6200
+        "fixationBenefits": 800,
+        "total": 6060,
+        "revisedPay": 6200,
+        "personalPay": 0
       },
       {
         "basicPay": 2050,
         "da": 3034,
         "ir1": 100,
         "ir2": 205,
-        "totalBenefit": 820,
-        "fixation": 6209,
-        "revisedPayScale": 6350
+        "fixationBenefits": 820,
+        "total": 6209,
+        "revisedPay": 6350,
+        "personalPay": 0
       },
       {
         "basicPay": 2100,
         "da": 3108,
         "ir1": 100,
         "ir2": 210,
-        "totalBenefit": 840,
-        "fixation": 6358,
-        "revisedPayScale": 6500
+        "fixationBenefits": 840,
+        "total": 6358,
+        "revisedPay": 6500,
+        "personalPay": 0
       },
       {
         "basicPay": 2150,
         "da": 3182,
         "ir1": 100,
         "ir2": 215,
-        "totalBenefit": 860,
-        "fixation": 6507,
-        "revisedPayScale": 6650
+        "fixationBenefits": 860,
+        "total": 6507,
+        "revisedPay": 6650,
+        "personalPay": 0
       },
       {
         "basicPay": 2200,
         "da": 3256,
         "ir1": 100,
         "ir2": 220,
-        "totalBenefit": 880,
-        "fixation": 6656,
-        "revisedPayScale": 6800
+        "fixationBenefits": 880,
+        "total": 6656,
+        "revisedPay": 6800,
+        "personalPay": 0
       },
       {
         "basicPay": 2250,
         "da": 3330,
         "ir1": 100,
         "ir2": 225,
-        "totalBenefit": 900,
-        "fixation": 6805,
-        "revisedPayScale": 6950
+        "fixationBenefits": 900,
+        "total": 6805,
+        "revisedPay": 6950,
+        "personalPay": 0
       },
       {
         "basicPay": 2300,
         "da": 3404,
         "ir1": 100,
         "ir2": 230,
-        "totalBenefit": 920,
-        "fixation": 6954,
-        "revisedPayScale": 7100
+        "fixationBenefits": 920,
+        "total": 6954,
+        "revisedPay": 7100,
+        "personalPay": 0
       },
       {
         "basicPay": 2360,
         "da": 3493,
         "ir1": 100,
         "ir2": 236,
-        "totalBenefit": 944,
-        "fixation": 7133,
-        "revisedPayScale": 7250
+        "fixationBenefits": 944,
+        "total": 7133,
+        "revisedPay": 7250,
+        "personalPay": 0
       },
       {
         "basicPay": 2420,
         "da": 3582,
         "ir1": 100,
         "ir2": 242,
-        "totalBenefit": 968,
-        "fixation": 7312,
-        "revisedPayScale": 7400
+        "fixationBenefits": 968,
+        "total": 7312,
+        "revisedPay": 7400,
+        "personalPay": 0
       },
       {
         "basicPay": 2480,
         "da": 3670,
         "ir1": 100,
         "ir2": 248,
-        "totalBenefit": 992,
-        "fixation": 7490,
-        "revisedPayScale": 7550
+        "fixationBenefits": 992,
+        "total": 7490,
+        "revisedPay": 7550,
+        "personalPay": 0
       },
       {
         "basicPay": 2540,
         "da": 3759,
         "ir1": 100,
         "ir2": 254,
-        "totalBenefit": 1016,
-        "fixation": 7669,
-        "revisedPayScale": 7700
+        "fixationBenefits": 1016,
+        "total": 7669,
+        "revisedPay": 7700,
+        "personalPay": 0
       },
       {
         "basicPay": 2600,
         "da": 3848,
         "ir1": 100,
         "ir2": 260,
-        "totalBenefit": 1040,
-        "fixation": 7848,
-        "revisedPayScale": 7850
+        "fixationBenefits": 1040,
+        "total": 7848,
+        "revisedPay": 7850,
+        "personalPay": 0
       }
-    ],
-    "existingScale": "12"
+    ]
   },
   "11": {
     "range": "1640-60-2600-75-2900",
+    "existingScale": "13",
     "revisedScale": "11",
     "revisedRange": "5500-175-9000",
     "entries": [
@@ -2302,186 +2728,216 @@
         "da": 2427,
         "ir1": 100,
         "ir2": 164,
-        "totalBenefit": 656,
-        "fixation": 4987,
-        "revisedPayScale": 5500
+        "fixationBenefits": 656,
+        "total": 4987,
+        "revisedPay": 5500,
+        "personalPay": 0
       },
       {
         "basicPay": 1700,
         "da": 2516,
         "ir1": 100,
         "ir2": 170,
-        "totalBenefit": 680,
-        "fixation": 5166,
-        "revisedPayScale": 5500
+        "fixationBenefits": 680,
+        "total": 5166,
+        "revisedPay": 5500,
+        "personalPay": 0
       },
       {
         "basicPay": 1760,
         "da": 2605,
         "ir1": 100,
         "ir2": 176,
-        "totalBenefit": 704,
-        "fixation": 5345,
-        "revisedPayScale": 5500
+        "fixationBenefits": 704,
+        "total": 5345,
+        "revisedPay": 5500,
+        "personalPay": 0
       },
       {
         "basicPay": 1820,
         "da": 2694,
         "ir1": 100,
         "ir2": 182,
-        "totalBenefit": 728,
-        "fixation": 5524,
-        "revisedPayScale": 5675
+        "fixationBenefits": 728,
+        "total": 5524,
+        "revisedPay": 5675,
+        "personalPay": 0
       },
       {
         "basicPay": 1880,
         "da": 2782,
         "ir1": 100,
         "ir2": 188,
-        "totalBenefit": 752,
-        "fixation": 5702,
-        "revisedPayScale": 5850
+        "fixationBenefits": 752,
+        "total": 5702,
+        "revisedPay": 5850,
+        "personalPay": 0
       },
       {
         "basicPay": 1940,
         "da": 2871,
         "ir1": 100,
         "ir2": 194,
-        "totalBenefit": 776,
-        "fixation": 5881,
-        "revisedPayScale": 6025
+        "fixationBenefits": 776,
+        "total": 5881,
+        "revisedPay": 6025,
+        "personalPay": 0
       },
       {
         "basicPay": 2000,
         "da": 2960,
         "ir1": 100,
         "ir2": 200,
-        "totalBenefit": 800,
-        "fixation": 6060,
-        "revisedPayScale": 6200
+        "fixationBenefits": 800,
+        "total": 6060,
+        "revisedPay": 6200,
+        "personalPay": 0
       },
       {
         "basicPay": 2060,
         "da": 3049,
         "ir1": 100,
         "ir2": 206,
-        "totalBenefit": 824,
-        "fixation": 6239,
-        "revisedPayScale": 6375
+        "fixationBenefits": 824,
+        "total": 6239,
+        "revisedPay": 6375,
+        "personalPay": 0
       },
       {
         "basicPay": 2120,
         "da": 3138,
         "ir1": 100,
         "ir2": 212,
-        "totalBenefit": 848,
-        "fixation": 6418,
-        "revisedPayScale": 6550
+        "fixationBenefits": 848,
+        "total": 6418,
+        "revisedPay": 6550,
+        "personalPay": 0
       },
       {
         "basicPay": 2180,
         "da": 3226,
         "ir1": 100,
         "ir2": 218,
-        "totalBenefit": 872,
-        "fixation": 6596,
-        "revisedPayScale": 6725
+        "fixationBenefits": 872,
+        "total": 6596,
+        "revisedPay": 6725,
+        "personalPay": 0
       },
       {
         "basicPay": 2240,
         "da": 3315,
         "ir1": 100,
         "ir2": 224,
-        "totalBenefit": 896,
-        "fixation": 6775,
-        "revisedPayScale": 6900
+        "fixationBenefits": 896,
+        "total": 6775,
+        "revisedPay": 6900,
+        "personalPay": 0
       },
       {
         "basicPay": 2300,
         "da": 3404,
         "ir1": 100,
         "ir2": 230,
-        "totalBenefit": 920,
-        "fixation": 6954,
-        "revisedPayScale": 7075
+        "fixationBenefits": 920,
+        "total": 6954,
+        "revisedPay": 7075,
+        "personalPay": 0
       },
       {
         "basicPay": 2360,
         "da": 3493,
         "ir1": 100,
         "ir2": 236,
-        "totalBenefit": 944,
-        "fixation": 7133,
-        "revisedPayScale": 7250
+        "fixationBenefits": 944,
+        "total": 7133,
+        "revisedPay": 7250,
+        "personalPay": 0
       },
       {
         "basicPay": 2420,
         "da": 3582,
         "ir1": 100,
         "ir2": 242,
-        "totalBenefit": 968,
-        "fixation": 7312,
-        "revisedPayScale": 7425
+        "fixationBenefits": 968,
+        "total": 7312,
+        "revisedPay": 7425,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 2480,
+        "da": 3670,
+        "ir1": 100,
+        "ir2": 248,
+        "fixationBenefits": 992,
+        "total": 7490,
+        "revisedPay": 7600,
+        "personalPay": 0
       },
       {
         "basicPay": 2540,
         "da": 3759,
         "ir1": 100,
         "ir2": 254,
-        "totalBenefit": 1016,
-        "fixation": 7669,
-        "revisedPayScale": 7775
+        "fixationBenefits": 1016,
+        "total": 7669,
+        "revisedPay": 7775,
+        "personalPay": 0
       },
       {
         "basicPay": 2600,
         "da": 3848,
         "ir1": 100,
         "ir2": 260,
-        "totalBenefit": 1040,
-        "fixation": 7848,
-        "revisedPayScale": 7950
+        "fixationBenefits": 1040,
+        "total": 7848,
+        "revisedPay": 7950,
+        "personalPay": 0
       },
       {
         "basicPay": 2675,
         "da": 3959,
         "ir1": 100,
         "ir2": 268,
-        "totalBenefit": 1070,
-        "fixation": 8072,
-        "revisedPayScale": 8125
+        "fixationBenefits": 1070,
+        "total": 8072,
+        "revisedPay": 8125,
+        "personalPay": 0
       },
       {
         "basicPay": 2750,
         "da": 4070,
         "ir1": 100,
         "ir2": 275,
-        "totalBenefit": 1100,
-        "fixation": 8295,
-        "revisedPayScale": 8300
+        "fixationBenefits": 1100,
+        "total": 8295,
+        "revisedPay": 8300,
+        "personalPay": 0
       },
       {
         "basicPay": 2825,
         "da": 4181,
         "ir1": 100,
         "ir2": 283,
-        "totalBenefit": 1130,
-        "fixation": 8519,
-        "revisedPayScale": 8650
+        "fixationBenefits": 1130,
+        "total": 8519,
+        "revisedPay": 8650,
+        "personalPay": 0
       },
       {
         "basicPay": 2900,
         "da": 4292,
         "ir1": 100,
         "ir2": 290,
-        "totalBenefit": 1160,
-        "fixation": 8742,
-        "revisedPayScale": 8825
+        "fixationBenefits": 1160,
+        "total": 8742,
+        "revisedPay": 8825,
+        "personalPay": 0
       }
-    ],
-    "existingScale": "13"
+    ]
   },
   "12": {
     "range": "2000-60-2300-75-3200",
+    "existingScale": "14",
     "revisedScale": "12",
     "revisedRange": "6500-200-10500",
     "entries": [
@@ -2490,159 +2946,186 @@
         "da": 2960,
         "ir1": 100,
         "ir2": 200,
-        "totalBenefit": 800,
-        "fixation": 6060,
-        "revisedPayScale": 6500
+        "fixationBenefits": 800,
+        "total": 6060,
+        "revisedPay": 6500,
+        "personalPay": 0
       },
       {
         "basicPay": 2060,
         "da": 3049,
         "ir1": 100,
         "ir2": 206,
-        "totalBenefit": 824,
-        "fixation": 6239,
-        "revisedPayScale": 6500
+        "fixationBenefits": 824,
+        "total": 6239,
+        "revisedPay": 6500,
+        "personalPay": 0
       },
       {
         "basicPay": 2120,
         "da": 3138,
         "ir1": 100,
         "ir2": 212,
-        "totalBenefit": 848,
-        "fixation": 6418,
-        "revisedPayScale": 6500
+        "fixationBenefits": 848,
+        "total": 6418,
+        "revisedPay": 6500,
+        "personalPay": 0
       },
       {
         "basicPay": 2180,
         "da": 3226,
         "ir1": 100,
         "ir2": 218,
-        "totalBenefit": 872,
-        "fixation": 6596,
-        "revisedPayScale": 6700
+        "fixationBenefits": 872,
+        "total": 6596,
+        "revisedPay": 6700,
+        "personalPay": 0
       },
       {
         "basicPay": 2240,
         "da": 3315,
         "ir1": 100,
         "ir2": 224,
-        "totalBenefit": 896,
-        "fixation": 6775,
-        "revisedPayScale": 6900
+        "fixationBenefits": 896,
+        "total": 6775,
+        "revisedPay": 6900,
+        "personalPay": 0
       },
       {
         "basicPay": 2300,
         "da": 3404,
         "ir1": 100,
         "ir2": 230,
-        "totalBenefit": 920,
-        "fixation": 6954,
-        "revisedPayScale": 7100
+        "fixationBenefits": 920,
+        "total": 6954,
+        "revisedPay": 7100,
+        "personalPay": 0
       },
       {
         "basicPay": 2375,
         "da": 3515,
         "ir1": 100,
         "ir2": 238,
-        "totalBenefit": 950,
-        "fixation": 7178,
-        "revisedPayScale": 7300
+        "fixationBenefits": 950,
+        "total": 7178,
+        "revisedPay": 7300,
+        "personalPay": 0
       },
       {
         "basicPay": 2450,
         "da": 3626,
         "ir1": 100,
         "ir2": 245,
-        "totalBenefit": 980,
-        "fixation": 7401,
-        "revisedPayScale": 7500
+        "fixationBenefits": 980,
+        "total": 7401,
+        "revisedPay": 7500,
+        "personalPay": 0
       },
       {
         "basicPay": 2525,
         "da": 3737,
         "ir1": 100,
         "ir2": 253,
-        "totalBenefit": 1010,
-        "fixation": 7625,
-        "revisedPayScale": 7700
+        "fixationBenefits": 1010,
+        "total": 7625,
+        "revisedPay": 7700,
+        "personalPay": 0
       },
       {
         "basicPay": 2600,
         "da": 3848,
         "ir1": 100,
         "ir2": 260,
-        "totalBenefit": 1040,
-        "fixation": 7848,
-        "revisedPayScale": 7900
+        "fixationBenefits": 1040,
+        "total": 7848,
+        "revisedPay": 7900,
+        "personalPay": 0
       },
       {
         "basicPay": 2675,
         "da": 3959,
         "ir1": 100,
         "ir2": 268,
-        "totalBenefit": 1070,
-        "fixation": 8072,
-        "revisedPayScale": 8100
+        "fixationBenefits": 1070,
+        "total": 8072,
+        "revisedPay": 8100,
+        "personalPay": 0
       },
       {
         "basicPay": 2750,
         "da": 4070,
         "ir1": 100,
         "ir2": 275,
-        "totalBenefit": 1100,
-        "fixation": 8295,
-        "revisedPayScale": 8300
+        "fixationBenefits": 1100,
+        "total": 8295,
+        "revisedPay": 8300,
+        "personalPay": 0
       },
       {
         "basicPay": 2825,
         "da": 4181,
         "ir1": 100,
         "ir2": 283,
-        "totalBenefit": 1130,
-        "fixation": 8519,
-        "revisedPayScale": 8700
+        "fixationBenefits": 1130,
+        "total": 8519,
+        "revisedPay": 8700,
+        "personalPay": 0
       },
       {
         "basicPay": 2900,
         "da": 4292,
         "ir1": 100,
         "ir2": 290,
-        "totalBenefit": 1160,
-        "fixation": 8742,
-        "revisedPayScale": 8900
+        "fixationBenefits": 1160,
+        "total": 8742,
+        "revisedPay": 8900,
+        "personalPay": 0
       },
       {
         "basicPay": 2975,
         "da": 4403,
         "ir1": 100,
         "ir2": 298,
-        "totalBenefit": 1190,
-        "fixation": 8966,
-        "revisedPayScale": 9100
+        "fixationBenefits": 1190,
+        "total": 8966,
+        "revisedPay": 9100,
+        "personalPay": 0
       },
       {
         "basicPay": 3050,
         "da": 4514,
         "ir1": 100,
         "ir2": 305,
-        "totalBenefit": 1220,
-        "fixation": 9189,
-        "revisedPayScale": 9300
+        "fixationBenefits": 1220,
+        "total": 9189,
+        "revisedPay": 9300,
+        "personalPay": 0
       },
       {
         "basicPay": 3125,
         "da": 4625,
         "ir1": 100,
         "ir2": 313,
-        "totalBenefit": 1250,
-        "fixation": 9413,
-        "revisedPayScale": 9500
+        "fixationBenefits": 1250,
+        "total": 9413,
+        "revisedPay": 9500,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 3200,
+        "da": 4736,
+        "ir1": 100,
+        "ir2": 320,
+        "fixationBenefits": 1280,
+        "total": 9636,
+        "revisedPay": 9700,
+        "personalPay": 0
       }
-    ],
-    "existingScale": "14"
+    ]
   },
   "13": {
     "range": "2000-60-2300-75-3200-100-3500",
+    "existingScale": "15",
     "revisedScale": "13",
     "revisedRange": "6500-200-10500",
     "entries": [
@@ -2651,195 +3134,216 @@
         "da": 2960,
         "ir1": 100,
         "ir2": 200,
-        "totalBenefit": 800,
-        "fixation": 6060,
-        "revisedPayScale": 6500
+        "fixationBenefits": 800,
+        "total": 6060,
+        "revisedPay": 6500,
+        "personalPay": 0
       },
       {
         "basicPay": 2060,
         "da": 3049,
         "ir1": 100,
         "ir2": 206,
-        "totalBenefit": 824,
-        "fixation": 6239,
-        "revisedPayScale": 6500
+        "fixationBenefits": 824,
+        "total": 6239,
+        "revisedPay": 6500,
+        "personalPay": 0
       },
       {
         "basicPay": 2120,
         "da": 3138,
         "ir1": 100,
         "ir2": 212,
-        "totalBenefit": 848,
-        "fixation": 6418,
-        "revisedPayScale": 6500
+        "fixationBenefits": 848,
+        "total": 6418,
+        "revisedPay": 6500,
+        "personalPay": 0
       },
       {
         "basicPay": 2180,
         "da": 3226,
         "ir1": 100,
         "ir2": 218,
-        "totalBenefit": 872,
-        "fixation": 6596,
-        "revisedPayScale": 6700
+        "fixationBenefits": 872,
+        "total": 6596,
+        "revisedPay": 6700,
+        "personalPay": 0
       },
       {
         "basicPay": 2240,
         "da": 3315,
         "ir1": 100,
         "ir2": 224,
-        "totalBenefit": 896,
-        "fixation": 6775,
-        "revisedPayScale": 6900
+        "fixationBenefits": 896,
+        "total": 6775,
+        "revisedPay": 6900,
+        "personalPay": 0
       },
       {
         "basicPay": 2300,
         "da": 3404,
         "ir1": 100,
         "ir2": 230,
-        "totalBenefit": 920,
-        "fixation": 6954,
-        "revisedPayScale": 7100
+        "fixationBenefits": 920,
+        "total": 6954,
+        "revisedPay": 7100,
+        "personalPay": 0
       },
       {
-        "basicPay": 2315,
+        "basicPay": 2375,
         "da": 3515,
         "ir1": 100,
         "ir2": 238,
-        "totalBenefit": 950,
-        "fixation": 7178,
-        "revisedPayScale": 7300
+        "fixationBenefits": 950,
+        "total": 7178,
+        "revisedPay": 7300,
+        "personalPay": 0
       },
       {
         "basicPay": 2450,
         "da": 3626,
         "ir1": 100,
         "ir2": 245,
-        "totalBenefit": 980,
-        "fixation": 7401,
-        "revisedPayScale": 7500
+        "fixationBenefits": 980,
+        "total": 7401,
+        "revisedPay": 7500,
+        "personalPay": 0
       },
       {
         "basicPay": 2525,
         "da": 3737,
         "ir1": 100,
         "ir2": 253,
-        "totalBenefit": 1010,
-        "fixation": 7625,
-        "revisedPayScale": 7700
+        "fixationBenefits": 1010,
+        "total": 7625,
+        "revisedPay": 7700,
+        "personalPay": 0
       },
       {
         "basicPay": 2600,
         "da": 3848,
         "ir1": 100,
         "ir2": 260,
-        "totalBenefit": 1040,
-        "fixation": 7848,
-        "revisedPayScale": 7900
+        "fixationBenefits": 1040,
+        "total": 7848,
+        "revisedPay": 7900,
+        "personalPay": 0
       },
       {
         "basicPay": 2675,
         "da": 3959,
         "ir1": 100,
         "ir2": 268,
-        "totalBenefit": 1070,
-        "fixation": 8072,
-        "revisedPayScale": 8100
+        "fixationBenefits": 1070,
+        "total": 8072,
+        "revisedPay": 8100,
+        "personalPay": 0
       },
       {
         "basicPay": 2750,
         "da": 4070,
         "ir1": 100,
         "ir2": 275,
-        "totalBenefit": 1100,
-        "fixation": 8295,
-        "revisedPayScale": 8300
+        "fixationBenefits": 1100,
+        "total": 8295,
+        "revisedPay": 8300,
+        "personalPay": 0
       },
       {
         "basicPay": 2825,
         "da": 4181,
         "ir1": 100,
         "ir2": 283,
-        "totalBenefit": 1130,
-        "fixation": 8519,
-        "revisedPayScale": 8700
+        "fixationBenefits": 1130,
+        "total": 8519,
+        "revisedPay": 8700,
+        "personalPay": 0
       },
       {
         "basicPay": 2900,
         "da": 4292,
         "ir1": 100,
         "ir2": 290,
-        "totalBenefit": 1160,
-        "fixation": 8742,
-        "revisedPayScale": 8900
+        "fixationBenefits": 1160,
+        "total": 8742,
+        "revisedPay": 8900,
+        "personalPay": 0
       },
       {
         "basicPay": 2975,
         "da": 4403,
         "ir1": 100,
         "ir2": 298,
-        "totalBenefit": 1190,
-        "fixation": 8966,
-        "revisedPayScale": 9100
+        "fixationBenefits": 1190,
+        "total": 8966,
+        "revisedPay": 9100,
+        "personalPay": 0
       },
       {
         "basicPay": 3050,
         "da": 4514,
         "ir1": 100,
         "ir2": 305,
-        "totalBenefit": 1220,
-        "fixation": 9189,
-        "revisedPayScale": 9300
+        "fixationBenefits": 1220,
+        "total": 9189,
+        "revisedPay": 9300,
+        "personalPay": 0
       },
       {
         "basicPay": 3125,
         "da": 4625,
         "ir1": 100,
         "ir2": 313,
-        "totalBenefit": 1250,
-        "fixation": 9413,
-        "revisedPayScale": 9500
+        "fixationBenefits": 1250,
+        "total": 9413,
+        "revisedPay": 9500,
+        "personalPay": 0
       },
       {
         "basicPay": 3200,
         "da": 4736,
         "ir1": 100,
         "ir2": 320,
-        "totalBenefit": 1280,
-        "fixation": 9636,
-        "revisedPayScale": 9700
+        "fixationBenefits": 1280,
+        "total": 9636,
+        "revisedPay": 9700,
+        "personalPay": 0
       },
       {
         "basicPay": 3300,
         "da": 4884,
         "ir1": 100,
         "ir2": 330,
-        "totalBenefit": 1320,
-        "fixation": 9934,
-        "revisedPayScale": 10100
+        "fixationBenefits": 1320,
+        "total": 9934,
+        "revisedPay": 10100,
+        "personalPay": 0
       },
       {
         "basicPay": 3400,
         "da": 5032,
         "ir1": 100,
         "ir2": 340,
-        "totalBenefit": 1360,
-        "fixation": 10232,
-        "revisedPayScale": 10300
+        "fixationBenefits": 1360,
+        "total": 10232,
+        "revisedPay": 10300,
+        "personalPay": 0
       },
       {
         "basicPay": 3500,
         "da": 5180,
         "ir1": 100,
         "ir2": 350,
-        "totalBenefit": 1400,
-        "fixation": 10530,
-        "revisedPayScale": 10500
+        "fixationBenefits": 1400,
+        "total": 10530,
+        "revisedPay": 10500,
+        "personalPay": 30
       }
-    ],
-    "existingScale": "15"
+    ]
   },
   "14": {
     "range": "2200-75-2800-100-4000",
+    "existingScale": "16",
     "revisedScale": "14",
     "revisedRange": "8000-275-13500",
     "entries": [
@@ -2848,186 +3352,216 @@
         "da": 3256,
         "ir1": 100,
         "ir2": 220,
-        "totalBenefit": 880,
-        "fixation": 6656,
-        "revisedPayScale": 8000
+        "fixationBenefits": 880,
+        "total": 6656,
+        "revisedPay": 8000,
+        "personalPay": 0
       },
       {
         "basicPay": 2275,
         "da": 3367,
         "ir1": 100,
         "ir2": 228,
-        "totalBenefit": 910,
-        "fixation": 6880,
-        "revisedPayScale": 8000
+        "fixationBenefits": 910,
+        "total": 6880,
+        "revisedPay": 8000,
+        "personalPay": 0
       },
       {
         "basicPay": 2350,
         "da": 3478,
         "ir1": 100,
         "ir2": 235,
-        "totalBenefit": 940,
-        "fixation": 7103,
-        "revisedPayScale": 8000
+        "fixationBenefits": 940,
+        "total": 7103,
+        "revisedPay": 8000,
+        "personalPay": 0
       },
       {
         "basicPay": 2425,
         "da": 3589,
         "ir1": 100,
         "ir2": 243,
-        "totalBenefit": 970,
-        "fixation": 7327,
-        "revisedPayScale": 8275
+        "fixationBenefits": 970,
+        "total": 7327,
+        "revisedPay": 8275,
+        "personalPay": 0
       },
       {
         "basicPay": 2500,
         "da": 3700,
         "ir1": 100,
         "ir2": 250,
-        "totalBenefit": 1000,
-        "fixation": 7550,
-        "revisedPayScale": 8275
+        "fixationBenefits": 1000,
+        "total": 7550,
+        "revisedPay": 8275,
+        "personalPay": 0
       },
       {
         "basicPay": 2575,
         "da": 3811,
         "ir1": 100,
         "ir2": 258,
-        "totalBenefit": 1030,
-        "fixation": 7774,
-        "revisedPayScale": 8275
+        "fixationBenefits": 1030,
+        "total": 7774,
+        "revisedPay": 8275,
+        "personalPay": 0
       },
       {
         "basicPay": 2650,
         "da": 3922,
         "ir1": 100,
         "ir2": 265,
-        "totalBenefit": 1060,
-        "fixation": 7997,
-        "revisedPayScale": 8550
+        "fixationBenefits": 1060,
+        "total": 7997,
+        "revisedPay": 8550,
+        "personalPay": 0
       },
       {
         "basicPay": 2725,
         "da": 4033,
         "ir1": 100,
         "ir2": 273,
-        "totalBenefit": 1090,
-        "fixation": 8221,
-        "revisedPayScale": 8550
+        "fixationBenefits": 1090,
+        "total": 8221,
+        "revisedPay": 8550,
+        "personalPay": 0
       },
       {
         "basicPay": 2800,
         "da": 4144,
         "ir1": 100,
         "ir2": 280,
-        "totalBenefit": 1120,
-        "fixation": 8444,
-        "revisedPayScale": 8550
+        "fixationBenefits": 1120,
+        "total": 8444,
+        "revisedPay": 8550,
+        "personalPay": 0
       },
       {
         "basicPay": 2900,
         "da": 4292,
         "ir1": 100,
         "ir2": 290,
-        "totalBenefit": 1160,
-        "fixation": 8742,
-        "revisedPayScale": 8825
+        "fixationBenefits": 1160,
+        "total": 8742,
+        "revisedPay": 8825,
+        "personalPay": 0
       },
       {
         "basicPay": 3000,
         "da": 4440,
         "ir1": 100,
         "ir2": 300,
-        "totalBenefit": 1200,
-        "fixation": 9040,
-        "revisedPayScale": 9100
+        "fixationBenefits": 1200,
+        "total": 9040,
+        "revisedPay": 9100,
+        "personalPay": 0
       },
       {
         "basicPay": 3100,
         "da": 4588,
         "ir1": 100,
         "ir2": 310,
-        "totalBenefit": 1240,
-        "fixation": 9338,
-        "revisedPayScale": 9375
+        "fixationBenefits": 1240,
+        "total": 9338,
+        "revisedPay": 9375,
+        "personalPay": 0
       },
       {
         "basicPay": 3200,
         "da": 4736,
         "ir1": 100,
         "ir2": 320,
-        "totalBenefit": 1280,
-        "fixation": 9636,
-        "revisedPayScale": 9650
+        "fixationBenefits": 1280,
+        "total": 9636,
+        "revisedPay": 9650,
+        "personalPay": 0
       },
       {
         "basicPay": 3300,
         "da": 4884,
         "ir1": 100,
         "ir2": 330,
-        "totalBenefit": 1320,
-        "fixation": 9934,
-        "revisedPayScale": 10200
+        "fixationBenefits": 1320,
+        "total": 9934,
+        "revisedPay": 10200,
+        "personalPay": 0
       },
       {
         "basicPay": 3400,
         "da": 5032,
         "ir1": 100,
         "ir2": 340,
-        "totalBenefit": 1360,
-        "fixation": 10232,
-        "revisedPayScale": 10475
+        "fixationBenefits": 1360,
+        "total": 10232,
+        "revisedPay": 10475,
+        "personalPay": 0
       },
       {
         "basicPay": 3500,
         "da": 5180,
         "ir1": 100,
         "ir2": 350,
-        "totalBenefit": 1400,
-        "fixation": 10530,
-        "revisedPayScale": 10750
+        "fixationBenefits": 1400,
+        "total": 10530,
+        "revisedPay": 10750,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 3600,
+        "da": 5180,
+        "ir1": 100,
+        "ir2": 360,
+        "fixationBenefits": 1440,
+        "total": 10680,
+        "revisedPay": 10750,
+        "personalPay": 0
       },
       {
         "basicPay": 3700,
         "da": 5180,
         "ir1": 100,
         "ir2": 370,
-        "totalBenefit": 1480,
-        "fixation": 10830,
-        "revisedPayScale": 11025
+        "fixationBenefits": 1480,
+        "total": 10830,
+        "revisedPay": 11025,
+        "personalPay": 0
       },
       {
         "basicPay": 3800,
         "da": 5180,
         "ir1": 100,
         "ir2": 380,
-        "totalBenefit": 1520,
-        "fixation": 10980,
-        "revisedPayScale": 11025
+        "fixationBenefits": 1520,
+        "total": 10980,
+        "revisedPay": 11025,
+        "personalPay": 0
       },
       {
         "basicPay": 3900,
         "da": 5180,
         "ir1": 100,
         "ir2": 390,
-        "totalBenefit": 1560,
-        "fixation": 11130,
-        "revisedPayScale": 11300
+        "fixationBenefits": 1560,
+        "total": 11130,
+        "revisedPay": 11300,
+        "personalPay": 0
       },
       {
         "basicPay": 4000,
         "da": 5180,
         "ir1": 100,
         "ir2": 400,
-        "totalBenefit": 1600,
-        "fixation": 11280,
-        "revisedPayScale": 11300
+        "fixationBenefits": 1600,
+        "total": 11280,
+        "revisedPay": 11300,
+        "personalPay": 0
       }
-    ],
-    "existingScale": "16"
+    ]
   },
   "15": {
     "range": "2500-75-2800-100-4000-125-4250",
+    "existingScale": "17",
     "revisedScale": "15",
     "revisedRange": "9000-300-14400",
     "entries": [
@@ -3036,195 +3570,394 @@
         "da": 3700,
         "ir1": 100,
         "ir2": 250,
-        "totalBenefit": 1000,
-        "fixation": 7550,
-        "revisedPayScale": 9000
+        "fixationBenefits": 1000,
+        "total": 7550,
+        "revisedPay": 9000,
+        "personalPay": 0
       },
       {
         "basicPay": 2575,
         "da": 3811,
         "ir1": 100,
         "ir2": 258,
-        "totalBenefit": 1030,
-        "fixation": 7774,
-        "revisedPayScale": 9000
+        "fixationBenefits": 1030,
+        "total": 7774,
+        "revisedPay": 9000,
+        "personalPay": 0
       },
       {
         "basicPay": 2650,
         "da": 3922,
         "ir1": 100,
         "ir2": 265,
-        "totalBenefit": 1060,
-        "fixation": 7997,
-        "revisedPayScale": 9000
+        "fixationBenefits": 1060,
+        "total": 7997,
+        "revisedPay": 9000,
+        "personalPay": 0
       },
       {
         "basicPay": 2725,
         "da": 4033,
         "ir1": 100,
         "ir2": 273,
-        "totalBenefit": 1090,
-        "fixation": 8221,
-        "revisedPayScale": 9300
+        "fixationBenefits": 1090,
+        "total": 8221,
+        "revisedPay": 9300,
+        "personalPay": 0
       },
       {
         "basicPay": 2800,
         "da": 4144,
         "ir1": 100,
         "ir2": 280,
-        "totalBenefit": 1120,
-        "fixation": 8444,
-        "revisedPayScale": 9300
+        "fixationBenefits": 1120,
+        "total": 8444,
+        "revisedPay": 9300,
+        "personalPay": 0
       },
       {
         "basicPay": 2900,
         "da": 4292,
         "ir1": 100,
         "ir2": 290,
-        "totalBenefit": 1160,
-        "fixation": 8742,
-        "revisedPayScale": 9300
+        "fixationBenefits": 1160,
+        "total": 8742,
+        "revisedPay": 9300,
+        "personalPay": 0
       },
       {
         "basicPay": 3000,
         "da": 4440,
         "ir1": 100,
         "ir2": 300,
-        "totalBenefit": 1200,
-        "fixation": 9040,
-        "revisedPayScale": 9600
+        "fixationBenefits": 1200,
+        "total": 9040,
+        "revisedPay": 9600,
+        "personalPay": 0
       },
       {
         "basicPay": 3100,
         "da": 4588,
         "ir1": 100,
         "ir2": 310,
-        "totalBenefit": 1240,
-        "fixation": 9338,
-        "revisedPayScale": 9600
+        "fixationBenefits": 1240,
+        "total": 9338,
+        "revisedPay": 9600,
+        "personalPay": 0
       },
       {
         "basicPay": 3200,
         "da": 4736,
         "ir1": 100,
         "ir2": 320,
-        "totalBenefit": 1280,
-        "fixation": 9636,
-        "revisedPayScale": 9900
+        "fixationBenefits": 1280,
+        "total": 9636,
+        "revisedPay": 9900,
+        "personalPay": 0
       },
       {
         "basicPay": 3300,
         "da": 4884,
         "ir1": 100,
         "ir2": 330,
-        "totalBenefit": 1320,
-        "fixation": 9934,
-        "revisedPayScale": 10200
+        "fixationBenefits": 1320,
+        "total": 9934,
+        "revisedPay": 10200,
+        "personalPay": 0
       },
       {
         "basicPay": 3400,
         "da": 5032,
         "ir1": 100,
         "ir2": 340,
-        "totalBenefit": 1360,
-        "fixation": 10232,
-        "revisedPayScale": 10500
+        "fixationBenefits": 1360,
+        "total": 10232,
+        "revisedPay": 10500,
+        "personalPay": 0
       },
       {
         "basicPay": 3500,
         "da": 5180,
         "ir1": 100,
         "ir2": 350,
-        "totalBenefit": 1400,
-        "fixation": 10530,
-        "revisedPayScale": 10800
+        "fixationBenefits": 1400,
+        "total": 10530,
+        "revisedPay": 10800,
+        "personalPay": 0
       },
       {
         "basicPay": 3600,
         "da": 5180,
         "ir1": 100,
         "ir2": 360,
-        "totalBenefit": 1440,
-        "fixation": 10680,
-        "revisedPayScale": 10800
+        "fixationBenefits": 1440,
+        "total": 10680,
+        "revisedPay": 10800,
+        "personalPay": 0
       },
       {
         "basicPay": 3700,
         "da": 5180,
         "ir1": 100,
         "ir2": 370,
-        "totalBenefit": 1480,
-        "fixation": 10830,
-        "revisedPayScale": 11100
+        "fixationBenefits": 1480,
+        "total": 10830,
+        "revisedPay": 11100,
+        "personalPay": 0
       },
       {
         "basicPay": 3800,
         "da": 5180,
         "ir1": 100,
         "ir2": 380,
-        "totalBenefit": 1520,
-        "fixation": 10980,
-        "revisedPayScale": 11100
+        "fixationBenefits": 1520,
+        "total": 10980,
+        "revisedPay": 11100,
+        "personalPay": 0
       },
       {
         "basicPay": 3900,
         "da": 5180,
         "ir1": 100,
         "ir2": 390,
-        "totalBenefit": 1560,
-        "fixation": 11130,
-        "revisedPayScale": 11400
+        "fixationBenefits": 1560,
+        "total": 11130,
+        "revisedPay": 11400,
+        "personalPay": 0
       },
       {
         "basicPay": 4000,
         "da": 5180,
         "ir1": 100,
         "ir2": 400,
-        "totalBenefit": 1600,
-        "fixation": 11280,
-        "revisedPayScale": 11400
+        "fixationBenefits": 1600,
+        "total": 11280,
+        "revisedPay": 11400,
+        "personalPay": 0
       },
       {
         "basicPay": 4125,
         "da": 5180,
         "ir1": 100,
         "ir2": 413,
-        "totalBenefit": 1650,
-        "fixation": 11468,
-        "revisedPayScale": 11700
+        "fixationBenefits": 1650,
+        "total": 11468,
+        "revisedPay": 11700,
+        "personalPay": 0
       },
       {
         "basicPay": 4250,
         "da": 5180,
         "ir1": 100,
         "ir2": 425,
-        "totalBenefit": 1700,
-        "fixation": 11655,
-        "revisedPayScale": 11700
+        "fixationBenefits": 1700,
+        "total": 11655,
+        "revisedPay": 11700,
+        "personalPay": 0
+      }
+    ]
+  },
+  "16": {
+    "range": "2650-75-2800-100-4000-125-4500",
+    "existingScale": "18",
+    "revisedScale": "14",
+    "revisedRange": "9000-300-14400",
+    "entries": [
+      {
+        "basicPay": 2650,
+        "da": 3922,
+        "ir1": 100,
+        "ir2": 265,
+        "fixationBenefits": 1060,
+        "total": 7997,
+        "revisedPay": 9000,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 2725,
+        "da": 4033,
+        "ir1": 100,
+        "ir2": 273,
+        "fixationBenefits": 1090,
+        "total": 8221,
+        "revisedPay": 9000,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 2800,
+        "da": 4144,
+        "ir1": 100,
+        "ir2": 280,
+        "fixationBenefits": 1120,
+        "total": 8444,
+        "revisedPay": 9000,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 2900,
+        "da": 4292,
+        "ir1": 100,
+        "ir2": 290,
+        "fixationBenefits": 1160,
+        "total": 8742,
+        "revisedPay": 9300,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 3000,
+        "da": 4440,
+        "ir1": 100,
+        "ir2": 300,
+        "fixationBenefits": 1200,
+        "total": 9040,
+        "revisedPay": 9300,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 3100,
+        "da": 4588,
+        "ir1": 100,
+        "ir2": 310,
+        "fixationBenefits": 1240,
+        "total": 9338,
+        "revisedPay": 9600,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 3200,
+        "da": 4736,
+        "ir1": 100,
+        "ir2": 320,
+        "fixationBenefits": 1280,
+        "total": 9636,
+        "revisedPay": 9900,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 3300,
+        "da": 4884,
+        "ir1": 100,
+        "ir2": 330,
+        "fixationBenefits": 1320,
+        "total": 9934,
+        "revisedPay": 10200,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 3400,
+        "da": 5032,
+        "ir1": 100,
+        "ir2": 340,
+        "fixationBenefits": 1360,
+        "total": 10232,
+        "revisedPay": 10500,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 3500,
+        "da": 5180,
+        "ir1": 100,
+        "ir2": 350,
+        "fixationBenefits": 1400,
+        "total": 10530,
+        "revisedPay": 10800,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 3600,
+        "da": 5180,
+        "ir1": 100,
+        "ir2": 360,
+        "fixationBenefits": 1440,
+        "total": 10680,
+        "revisedPay": 10800,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 3700,
+        "da": 5180,
+        "ir1": 100,
+        "ir2": 370,
+        "fixationBenefits": 1480,
+        "total": 10830,
+        "revisedPay": 11100,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 3800,
+        "da": 5180,
+        "ir1": 100,
+        "ir2": 380,
+        "fixationBenefits": 1520,
+        "total": 10980,
+        "revisedPay": 11100,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 3900,
+        "da": 5180,
+        "ir1": 100,
+        "ir2": 390,
+        "fixationBenefits": 1560,
+        "total": 11130,
+        "revisedPay": 11400,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 4000,
+        "da": 5180,
+        "ir1": 100,
+        "ir2": 400,
+        "fixationBenefits": 1600,
+        "total": 11280,
+        "revisedPay": 11400,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 4125,
+        "da": 5180,
+        "ir1": 100,
+        "ir2": 413,
+        "fixationBenefits": 1650,
+        "total": 11468,
+        "revisedPay": 11700,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 4250,
+        "da": 5180,
+        "ir1": 100,
+        "ir2": 425,
+        "fixationBenefits": 1700,
+        "total": 11655,
+        "revisedPay": 11700,
+        "personalPay": 0
       },
       {
         "basicPay": 4375,
         "da": 5180,
         "ir1": 100,
         "ir2": 438,
-        "totalBenefit": 1750,
-        "fixation": 11843,
-        "revisedPayScale": 12000
+        "fixationBenefits": 1750,
+        "total": 11843,
+        "revisedPay": 12000,
+        "personalPay": 0
       },
       {
         "basicPay": 4500,
         "da": 5180,
         "ir1": 100,
         "ir2": 450,
-        "totalBenefit": 1800,
-        "fixation": 12030,
-        "revisedPayScale": 12300
+        "fixationBenefits": 1800,
+        "total": 12030,
+        "revisedPay": 12300,
+        "personalPay": 0
       }
-    ],
-    "existingScale": "17"
+    ]
   },
   "17": {
     "range": "3000-100-3500-125-4500",
+    "existingScale": "19",
     "revisedScale": "17",
     "revisedRange": "10000-325-15200",
     "entries": [
@@ -3233,293 +3966,472 @@
         "da": 4440,
         "ir1": 100,
         "ir2": 300,
-        "totalBenefit": 1200,
-        "fixation": 9040,
-        "revisedPayScale": 10000
+        "fixationBenefits": 1200,
+        "total": 9040,
+        "revisedPay": 10000,
+        "personalPay": 0
       },
       {
         "basicPay": 3100,
         "da": 4588,
         "ir1": 100,
         "ir2": 310,
-        "totalBenefit": 1240,
-        "fixation": 9338,
-        "revisedPayScale": 10000
+        "fixationBenefits": 1240,
+        "total": 9338,
+        "revisedPay": 10000,
+        "personalPay": 0
       },
       {
         "basicPay": 3200,
         "da": 4736,
         "ir1": 100,
         "ir2": 320,
-        "totalBenefit": 1280,
-        "fixation": 9636,
-        "revisedPayScale": 10000
+        "fixationBenefits": 1280,
+        "total": 9636,
+        "revisedPay": 10000,
+        "personalPay": 0
       },
       {
         "basicPay": 3300,
         "da": 4884,
         "ir1": 100,
         "ir2": 330,
-        "totalBenefit": 1320,
-        "fixation": 9934,
-        "revisedPayScale": 10325
+        "fixationBenefits": 1320,
+        "total": 9934,
+        "revisedPay": 10325,
+        "personalPay": 0
       },
       {
         "basicPay": 3400,
         "da": 5032,
         "ir1": 100,
         "ir2": 340,
-        "totalBenefit": 1360,
-        "fixation": 10232,
-        "revisedPayScale": 10325
+        "fixationBenefits": 1360,
+        "total": 10232,
+        "revisedPay": 10325,
+        "personalPay": 0
       },
       {
         "basicPay": 3500,
         "da": 5180,
         "ir1": 100,
         "ir2": 350,
-        "totalBenefit": 1400,
-        "fixation": 10530,
-        "revisedPayScale": 10650
+        "fixationBenefits": 1400,
+        "total": 10530,
+        "revisedPay": 10650,
+        "personalPay": 0
       },
       {
         "basicPay": 3625,
         "da": 5180,
         "ir1": 100,
         "ir2": 363,
-        "totalBenefit": 1450,
-        "fixation": 10718,
-        "revisedPayScale": 10975
+        "fixationBenefits": 1450,
+        "total": 10718,
+        "revisedPay": 10975,
+        "personalPay": 0
       },
       {
         "basicPay": 3750,
         "da": 5180,
         "ir1": 100,
         "ir2": 375,
-        "totalBenefit": 1500,
-        "fixation": 10905,
-        "revisedPayScale": 10975
-      },
-      {
-        "basicPay": 4000,
-        "da": 5180,
-        "ir1": 100,
-        "ir2": 400,
-        "totalBenefit": 1600,
-        "fixation": 11280,
-        "revisedPayScale": 11300
-      },
-      {
-        "basicPay": 4125,
-        "da": 5180,
-        "ir1": 100,
-        "ir2": 413,
-        "totalBenefit": 1650,
-        "fixation": 11468,
-        "revisedPayScale": 11625
-      },
-      {
-        "basicPay": 4250,
-        "da": 5180,
-        "ir1": 100,
-        "ir2": 425,
-        "totalBenefit": 1700,
-        "fixation": 11655,
-        "revisedPayScale": 11950
-      },
-      {
-        "basicPay": 4375,
-        "da": 5180,
-        "ir1": 100,
-        "ir2": 438,
-        "totalBenefit": 1750,
-        "fixation": 11843,
-        "revisedPayScale": 11950
-      },
-      {
-        "basicPay": 4500,
-        "da": 5180,
-        "ir1": 100,
-        "ir2": 450,
-        "totalBenefit": 1800,
-        "fixation": 12030,
-        "revisedPayScale": 12275
-      }
-    ],
-    "existingScale": "19"
-  },
-  "18": {
-    "range": "3200-100-3500-125-4625",
-    "revisedScale": "18",
-    "revisedRange": "10650-325-15850",
-    "entries": [
-      {
-        "basicPay": 3000,
-        "da": 4440,
-        "ir1": 100,
-        "ir2": 300,
-        "totalBenefit": 1200,
-        "fixation": 9040,
-        "revisedPayScale": 10650
-      },
-      {
-        "basicPay": 3100,
-        "da": 4588,
-        "ir1": 100,
-        "ir2": 310,
-        "totalBenefit": 1240,
-        "fixation": 9338,
-        "revisedPayScale": 10650
-      },
-      {
-        "basicPay": 3200,
-        "da": 4736,
-        "ir1": 100,
-        "ir2": 320,
-        "totalBenefit": 1280,
-        "fixation": 9636,
-        "revisedPayScale": 10650
-      },
-      {
-        "basicPay": 3300,
-        "da": 4884,
-        "ir1": 100,
-        "ir2": 330,
-        "totalBenefit": 1320,
-        "fixation": 9934,
-        "revisedPayScale": 10650
-      },
-      {
-        "basicPay": 3400,
-        "da": 5032,
-        "ir1": 100,
-        "ir2": 340,
-        "totalBenefit": 1360,
-        "fixation": 10232,
-        "revisedPayScale": 10650
-      },
-      {
-        "basicPay": 3500,
-        "da": 5180,
-        "ir1": 100,
-        "ir2": 350,
-        "totalBenefit": 1400,
-        "fixation": 10530,
-        "revisedPayScale": 10975
-      },
-      {
-        "basicPay": 3625,
-        "da": 5180,
-        "ir1": 100,
-        "ir2": 363,
-        "totalBenefit": 1450,
-        "fixation": 10718,
-        "revisedPayScale": 10975
-      },
-      {
-        "basicPay": 3750,
-        "da": 5180,
-        "ir1": 100,
-        "ir2": 375,
-        "totalBenefit": 1500,
-        "fixation": 10905,
-        "revisedPayScale": 10975
+        "fixationBenefits": 1500,
+        "total": 10905,
+        "revisedPay": 10975,
+        "personalPay": 0
       },
       {
         "basicPay": 3875,
         "da": 5180,
         "ir1": 100,
         "ir2": 388,
-        "totalBenefit": 1550,
-        "fixation": 11093,
-        "revisedPayScale": 11300
+        "fixationBenefits": 1550,
+        "total": 11093,
+        "revisedPay": 11300,
+        "personalPay": 0
       },
       {
         "basicPay": 4000,
         "da": 5180,
         "ir1": 100,
         "ir2": 400,
-        "totalBenefit": 1600,
-        "fixation": 11280,
-        "revisedPayScale": 11300
+        "fixationBenefits": 1600,
+        "total": 11280,
+        "revisedPay": 11300,
+        "personalPay": 0
       },
       {
         "basicPay": 4125,
         "da": 5180,
         "ir1": 100,
         "ir2": 413,
-        "totalBenefit": 1650,
-        "fixation": 11468,
-        "revisedPayScale": 11625
+        "fixationBenefits": 1650,
+        "total": 11468,
+        "revisedPay": 11625,
+        "personalPay": 0
       },
       {
         "basicPay": 4250,
         "da": 5180,
         "ir1": 100,
         "ir2": 425,
-        "totalBenefit": 1700,
-        "fixation": 11655,
-        "revisedPayScale": 11950
+        "fixationBenefits": 1700,
+        "total": 11655,
+        "revisedPay": 11950,
+        "personalPay": 0
       },
       {
         "basicPay": 4375,
         "da": 5180,
         "ir1": 100,
         "ir2": 438,
-        "totalBenefit": 1750,
-        "fixation": 11843,
-        "revisedPayScale": 11950
+        "fixationBenefits": 1750,
+        "total": 11843,
+        "revisedPay": 11950,
+        "personalPay": 0
       },
       {
         "basicPay": 4500,
         "da": 5180,
         "ir1": 100,
         "ir2": 450,
-        "totalBenefit": 1800,
-        "fixation": 12030,
-        "revisedPayScale": 12275
+        "fixationBenefits": 1800,
+        "total": 12030,
+        "revisedPay": 12275,
+        "personalPay": 0
+      }
+    ]
+  },
+  "18": {
+    "range": "3200-100-3500-125-4625",
+    "existingScale": "20",
+    "revisedScale": "18",
+    "revisedRange": "10650-325-15850",
+    "entries": [
+      {
+        "basicPay": 3200,
+        "da": 4736,
+        "ir1": 100,
+        "ir2": 320,
+        "fixationBenefits": 1280,
+        "total": 9636,
+        "revisedPay": 10650,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 3300,
+        "da": 4884,
+        "ir1": 100,
+        "ir2": 330,
+        "fixationBenefits": 1320,
+        "total": 9934,
+        "revisedPay": 10650,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 3400,
+        "da": 5032,
+        "ir1": 100,
+        "ir2": 340,
+        "fixationBenefits": 1360,
+        "total": 10232,
+        "revisedPay": 10650,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 3500,
+        "da": 5180,
+        "ir1": 100,
+        "ir2": 350,
+        "fixationBenefits": 1400,
+        "total": 10530,
+        "revisedPay": 10975,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 3625,
+        "da": 5180,
+        "ir1": 100,
+        "ir2": 363,
+        "fixationBenefits": 1450,
+        "total": 10718,
+        "revisedPay": 10975,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 3750,
+        "da": 5180,
+        "ir1": 100,
+        "ir2": 375,
+        "fixationBenefits": 1500,
+        "total": 10905,
+        "revisedPay": 10975,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 3875,
+        "da": 5180,
+        "ir1": 100,
+        "ir2": 388,
+        "fixationBenefits": 1550,
+        "total": 11093,
+        "revisedPay": 11300,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 4000,
+        "da": 5180,
+        "ir1": 100,
+        "ir2": 400,
+        "fixationBenefits": 1600,
+        "total": 11280,
+        "revisedPay": 11300,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 4125,
+        "da": 5180,
+        "ir1": 100,
+        "ir2": 413,
+        "fixationBenefits": 1650,
+        "total": 11468,
+        "revisedPay": 11625,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 4250,
+        "da": 5180,
+        "ir1": 100,
+        "ir2": 425,
+        "fixationBenefits": 1700,
+        "total": 11655,
+        "revisedPay": 11950,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 4375,
+        "da": 5180,
+        "ir1": 100,
+        "ir2": 438,
+        "fixationBenefits": 1750,
+        "total": 11843,
+        "revisedPay": 11950,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 4500,
+        "da": 5180,
+        "ir1": 100,
+        "ir2": 450,
+        "fixationBenefits": 1800,
+        "total": 12030,
+        "revisedPay": 12275,
+        "personalPay": 0
       },
       {
         "basicPay": 4625,
         "da": 5180,
         "ir1": 100,
         "ir2": 463,
-        "totalBenefit": 1850,
-        "fixation": 12218,
-        "revisedPayScale": 12275
+        "fixationBenefits": 1850,
+        "total": 12218,
+        "revisedPay": 12275,
+        "personalPay": 0
+      }
+    ]
+  },
+  "19": {
+    "range": "3000-100-3500-125-5000",
+    "existingScale": "21",
+    "revisedScale": "15",
+    "revisedRange": "10000-325-15200",
+    "entries": [
+      {
+        "basicPay": 3000,
+        "da": 4440,
+        "ir1": 100,
+        "ir2": 300,
+        "fixationBenefits": 1200,
+        "total": 9040,
+        "revisedPay": 10000,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 3100,
+        "da": 4588,
+        "ir1": 100,
+        "ir2": 310,
+        "fixationBenefits": 1240,
+        "total": 9338,
+        "revisedPay": 10000,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 3200,
+        "da": 4736,
+        "ir1": 100,
+        "ir2": 320,
+        "fixationBenefits": 1280,
+        "total": 9636,
+        "revisedPay": 10000,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 3300,
+        "da": 4884,
+        "ir1": 100,
+        "ir2": 330,
+        "fixationBenefits": 1320,
+        "total": 9934,
+        "revisedPay": 10325,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 3400,
+        "da": 5032,
+        "ir1": 100,
+        "ir2": 340,
+        "fixationBenefits": 1360,
+        "total": 10232,
+        "revisedPay": 10325,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 3500,
+        "da": 5180,
+        "ir1": 100,
+        "ir2": 350,
+        "fixationBenefits": 1400,
+        "total": 10530,
+        "revisedPay": 10650,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 3625,
+        "da": 5180,
+        "ir1": 100,
+        "ir2": 363,
+        "fixationBenefits": 1450,
+        "total": 10718,
+        "revisedPay": 10975,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 3750,
+        "da": 5180,
+        "ir1": 100,
+        "ir2": 375,
+        "fixationBenefits": 1500,
+        "total": 10905,
+        "revisedPay": 10975,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 3875,
+        "da": 5180,
+        "ir1": 100,
+        "ir2": 388,
+        "fixationBenefits": 1550,
+        "total": 11093,
+        "revisedPay": 11300,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 4000,
+        "da": 5180,
+        "ir1": 100,
+        "ir2": 400,
+        "fixationBenefits": 1600,
+        "total": 11280,
+        "revisedPay": 11300,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 4125,
+        "da": 5180,
+        "ir1": 100,
+        "ir2": 413,
+        "fixationBenefits": 1650,
+        "total": 11468,
+        "revisedPay": 11625,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 4250,
+        "da": 5180,
+        "ir1": 100,
+        "ir2": 425,
+        "fixationBenefits": 1700,
+        "total": 11655,
+        "revisedPay": 11950,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 4375,
+        "da": 5180,
+        "ir1": 100,
+        "ir2": 438,
+        "fixationBenefits": 1750,
+        "total": 11843,
+        "revisedPay": 11950,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 4500,
+        "da": 5180,
+        "ir1": 100,
+        "ir2": 450,
+        "fixationBenefits": 1800,
+        "total": 12030,
+        "revisedPay": 12275,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 4625,
+        "da": 5180,
+        "ir1": 100,
+        "ir2": 463,
+        "fixationBenefits": 1850,
+        "total": 12218,
+        "revisedPay": 12275,
+        "personalPay": 0
       },
       {
         "basicPay": 4750,
         "da": 5273,
         "ir1": 100,
         "ir2": 475,
-        "totalBenefit": 1900,
-        "fixation": 12498,
-        "revisedPayScale": 12600
+        "fixationBenefits": 1900,
+        "total": 12498,
+        "revisedPay": 12600,
+        "personalPay": 0
       },
       {
         "basicPay": 4875,
         "da": 5411,
         "ir1": 100,
         "ir2": 488,
-        "totalBenefit": 1950,
-        "fixation": 12824,
-        "revisedPayScale": 12925
+        "fixationBenefits": 1950,
+        "total": 12824,
+        "revisedPay": 12925,
+        "personalPay": 0
       },
       {
         "basicPay": 5000,
         "da": 5550,
         "ir1": 100,
         "ir2": 500,
-        "totalBenefit": 2000,
-        "fixation": 13150,
-        "revisedPayScale": 13250
+        "fixationBenefits": 2000,
+        "total": 13150,
+        "revisedPay": 13250,
+        "personalPay": 0
       }
-    ],
-    "existingScale": "20"
+    ]
   },
   "20": {
     "range": "3450-125-4700-150-5000",
+    "existingScale": "22",
     "revisedScale": "20",
     "revisedRange": "11300-350-16200",
     "entries": [
@@ -3528,114 +4440,136 @@
         "da": 5106,
         "ir1": 100,
         "ir2": 345,
-        "totalBenefit": 1380,
-        "fixation": 10381,
-        "revisedPayScale": 11300
+        "fixationBenefits": 1380,
+        "total": 10381,
+        "revisedPay": 11300,
+        "personalPay": 0
       },
       {
         "basicPay": 3575,
         "da": 5180,
         "ir1": 100,
         "ir2": 358,
-        "totalBenefit": 1430,
-        "fixation": 10643,
-        "revisedPayScale": 11300
+        "fixationBenefits": 1430,
+        "total": 10643,
+        "revisedPay": 11300,
+        "personalPay": 0
       },
       {
         "basicPay": 3700,
         "da": 5180,
         "ir1": 100,
         "ir2": 370,
-        "totalBenefit": 1480,
-        "fixation": 10830,
-        "revisedPayScale": 11300
+        "fixationBenefits": 1480,
+        "total": 10830,
+        "revisedPay": 11300,
+        "personalPay": 0
       },
       {
         "basicPay": 3825,
         "da": 5180,
         "ir1": 100,
         "ir2": 383,
-        "totalBenefit": 1530,
-        "fixation": 11018,
-        "revisedPayScale": 11650
+        "fixationBenefits": 1530,
+        "total": 11018,
+        "revisedPay": 11650,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 3950,
+        "da": 5180,
+        "ir1": 100,
+        "ir2": 395,
+        "fixationBenefits": 1580,
+        "total": 11205,
+        "revisedPay": 11650,
+        "personalPay": 0
       },
       {
         "basicPay": 4075,
         "da": 5180,
         "ir1": 100,
         "ir2": 408,
-        "totalBenefit": 1630,
-        "fixation": 11393,
-        "revisedPayScale": 11650
+        "fixationBenefits": 1630,
+        "total": 11393,
+        "revisedPay": 11650,
+        "personalPay": 0
       },
       {
         "basicPay": 4200,
         "da": 5180,
         "ir1": 100,
         "ir2": 420,
-        "totalBenefit": 1680,
-        "fixation": 11580,
-        "revisedPayScale": 12000
+        "fixationBenefits": 1680,
+        "total": 11580,
+        "revisedPay": 12000,
+        "personalPay": 0
       },
       {
         "basicPay": 4325,
         "da": 5180,
         "ir1": 100,
         "ir2": 433,
-        "totalBenefit": 1730,
-        "fixation": 11768,
-        "revisedPayScale": 12000
+        "fixationBenefits": 1730,
+        "total": 11768,
+        "revisedPay": 12000,
+        "personalPay": 0
       },
       {
         "basicPay": 4450,
         "da": 5180,
         "ir1": 100,
         "ir2": 445,
-        "totalBenefit": 1780,
-        "fixation": 11955,
-        "revisedPayScale": 12000
+        "fixationBenefits": 1780,
+        "total": 11955,
+        "revisedPay": 12000,
+        "personalPay": 0
       },
       {
         "basicPay": 4575,
         "da": 5180,
         "ir1": 100,
         "ir2": 458,
-        "totalBenefit": 1830,
-        "fixation": 12143,
-        "revisedPayScale": 12350
+        "fixationBenefits": 1830,
+        "total": 12143,
+        "revisedPay": 12350,
+        "personalPay": 0
       },
       {
         "basicPay": 4700,
         "da": 5217,
         "ir1": 100,
         "ir2": 470,
-        "totalBenefit": 1880,
-        "fixation": 12367,
-        "revisedPayScale": 12700
+        "fixationBenefits": 1880,
+        "total": 12367,
+        "revisedPay": 12700,
+        "personalPay": 0
       },
       {
         "basicPay": 4850,
         "da": 5384,
         "ir1": 100,
         "ir2": 485,
-        "totalBenefit": 1940,
-        "fixation": 12759,
-        "revisedPayScale": 13050
+        "fixationBenefits": 1940,
+        "total": 12759,
+        "revisedPay": 13050,
+        "personalPay": 0
       },
       {
         "basicPay": 5000,
         "da": 5550,
         "ir1": 100,
         "ir2": 500,
-        "totalBenefit": 2000,
-        "fixation": 13150,
-        "revisedPayScale": 13400
+        "fixationBenefits": 2000,
+        "total": 13150,
+        "revisedPay": 13400,
+        "personalPay": 0
       }
-    ],
-    "existingScale": "22"
+    ]
   },
   "21": {
     "range": "3700-125-4700-150-5000",
+    "existingScale": "23",
     "revisedScale": "21",
     "revisedRange": "12000-375-16500",
     "entries": [
@@ -3644,222 +4578,312 @@
         "da": 5180,
         "ir1": 100,
         "ir2": 370,
-        "totalBenefit": 1480,
-        "fixation": 10830,
-        "revisedPayScale": 12000
+        "fixationBenefits": 1480,
+        "total": 10830,
+        "revisedPay": 12000,
+        "personalPay": 0
       },
       {
         "basicPay": 3825,
         "da": 5180,
         "ir1": 100,
         "ir2": 383,
-        "totalBenefit": 1530,
-        "fixation": 11018,
-        "revisedPayScale": 12000
+        "fixationBenefits": 1530,
+        "total": 11018,
+        "revisedPay": 12000,
+        "personalPay": 0
       },
       {
         "basicPay": 3950,
         "da": 5180,
         "ir1": 100,
         "ir2": 395,
-        "totalBenefit": 1580,
-        "fixation": 11205,
-        "revisedPayScale": 12000
+        "fixationBenefits": 1580,
+        "total": 11205,
+        "revisedPay": 12000,
+        "personalPay": 0
       },
       {
         "basicPay": 4075,
         "da": 5180,
         "ir1": 100,
         "ir2": 408,
-        "totalBenefit": 1630,
-        "fixation": 11393,
-        "revisedPayScale": 12375
+        "fixationBenefits": 1630,
+        "total": 11393,
+        "revisedPay": 12375,
+        "personalPay": 0
       },
       {
         "basicPay": 4200,
         "da": 5180,
         "ir1": 100,
         "ir2": 420,
-        "totalBenefit": 1680,
-        "fixation": 11580,
-        "revisedPayScale": 12375
-      },
-      {
-        "basicPay": 4250,
-        "da": 5180,
-        "ir1": 100,
-        "ir2": 425,
-        "totalBenefit": 1700,
-        "fixation": 11655,
-        "revisedPayScale": 13500
+        "fixationBenefits": 1680,
+        "total": 11580,
+        "revisedPay": 12375,
+        "personalPay": 0
       },
       {
         "basicPay": 4325,
         "da": 5180,
         "ir1": 100,
         "ir2": 433,
-        "totalBenefit": 1730,
-        "fixation": 11768,
-        "revisedPayScale": 12375
-      },
-      {
-        "basicPay": 4400,
-        "da": 5180,
-        "ir1": 100,
-        "ir2": 440,
-        "totalBenefit": 1760,
-        "fixation": 11880,
-        "revisedPayScale": 13500
+        "fixationBenefits": 1730,
+        "total": 11768,
+        "revisedPay": 13875,
+        "personalPay": 0
       },
       {
         "basicPay": 4450,
         "da": 5180,
         "ir1": 100,
         "ir2": 445,
-        "totalBenefit": 1780,
-        "fixation": 11955,
-        "revisedPayScale": 12750
-      },
-      {
-        "basicPay": 4500,
-        "da": 5180,
-        "ir1": 100,
-        "ir2": 450,
-        "totalBenefit": 1800,
-        "fixation": 12030,
-        "revisedPayScale": 14300
+        "fixationBenefits": 1780,
+        "total": 11955,
+        "revisedPay": 12750,
+        "personalPay": 0
       },
       {
         "basicPay": 4575,
         "da": 5180,
         "ir1": 100,
         "ir2": 458,
-        "totalBenefit": 1830,
-        "fixation": 12143,
-        "revisedPayScale": 12750
-      },
-      {
-        "basicPay": 4650,
-        "da": 5180,
-        "ir1": 100,
-        "ir2": 465,
-        "totalBenefit": 1860,
-        "fixation": 12255,
-        "revisedPayScale": 14300
+        "fixationBenefits": 1830,
+        "total": 12143,
+        "revisedPay": 12750,
+        "personalPay": 0
       },
       {
         "basicPay": 4700,
         "da": 5217,
         "ir1": 100,
         "ir2": 470,
-        "totalBenefit": 1880,
-        "fixation": 12367,
-        "revisedPayScale": 12750
-      },
-      {
-        "basicPay": 4800,
-        "da": 5328,
-        "ir1": 100,
-        "ir2": 480,
-        "totalBenefit": 1920,
-        "fixation": 12628,
-        "revisedPayScale": 14300
+        "fixationBenefits": 1880,
+        "total": 12367,
+        "revisedPay": 12750,
+        "personalPay": 0
       },
       {
         "basicPay": 4850,
         "da": 5384,
         "ir1": 100,
         "ir2": 485,
-        "totalBenefit": 1940,
-        "fixation": 12759,
-        "revisedPayScale": 13125
-      },
-      {
-        "basicPay": 4950,
-        "da": 5495,
-        "ir1": 100,
-        "ir2": 495,
-        "totalBenefit": 1980,
-        "fixation": 13020,
-        "revisedPayScale": 14700
+        "fixationBenefits": 1940,
+        "total": 12759,
+        "revisedPay": 13125,
+        "personalPay": 0
       },
       {
         "basicPay": 5000,
         "da": 5550,
         "ir1": 100,
         "ir2": 500,
-        "totalBenefit": 2000,
-        "fixation": 13150,
-        "revisedPayScale": 13500
+        "fixationBenefits": 2000,
+        "total": 13150,
+        "revisedPay": 13500,
+        "personalPay": 0
+      }
+    ]
+  },
+  "22": {
+    "range": "4100-150-5300",
+    "existingScale": "24",
+    "revisedScale": "19",
+    "revisedRange": "13500-400-17500",
+    "entries": [
+      {
+        "basicPay": 4100,
+        "da": 5180,
+        "ir1": 100,
+        "ir2": 410,
+        "fixationBenefits": 1640,
+        "total": 11430,
+        "revisedPay": 13500,
+        "personalPay": 0
       },
       {
-        "basicPay": 5100,
-        "da": 5661,
+        "basicPay": 4250,
+        "da": 5180,
         "ir1": 100,
-        "ir2": 510,
-        "totalBenefit": 2040,
-        "fixation": 13411,
-        "revisedPayScale": 14700
+        "ir2": 425,
+        "fixationBenefits": 1700,
+        "total": 11655,
+        "revisedPay": 13500,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 4400,
+        "da": 5180,
+        "ir1": 100,
+        "ir2": 440,
+        "fixationBenefits": 1760,
+        "total": 11880,
+        "revisedPay": 13500,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 4550,
+        "da": 5180,
+        "ir1": 100,
+        "ir2": 455,
+        "fixationBenefits": 1820,
+        "total": 12105,
+        "revisedPay": 13900,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 4700,
+        "da": 5217,
+        "ir1": 100,
+        "ir2": 470,
+        "fixationBenefits": 1880,
+        "total": 12367,
+        "revisedPay": 13900,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 4850,
+        "da": 5384,
+        "ir1": 100,
+        "ir2": 485,
+        "fixationBenefits": 1940,
+        "total": 12759,
+        "revisedPay": 13900,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 5000,
+        "da": 5550,
+        "ir1": 100,
+        "ir2": 500,
+        "fixationBenefits": 2000,
+        "total": 13150,
+        "revisedPay": 14300,
+        "personalPay": 0
       },
       {
         "basicPay": 5150,
         "da": 5717,
         "ir1": 100,
         "ir2": 515,
-        "totalBenefit": 2060,
-        "fixation": 13542,
-        "revisedPayScale": 14300
-      },
-      {
-        "basicPay": 5250,
-        "da": 5828,
-        "ir1": 100,
-        "ir2": 525,
-        "totalBenefit": 2100,
-        "fixation": 13803,
-        "revisedPayScale": 14700
+        "fixationBenefits": 2060,
+        "total": 13542,
+        "revisedPay": 14300,
+        "personalPay": 0
       },
       {
         "basicPay": 5300,
         "da": 5883,
         "ir1": 100,
         "ir2": 530,
-        "totalBenefit": 2120,
-        "fixation": 13933,
-        "revisedPayScale": 14300
+        "fixationBenefits": 2120,
+        "total": 13933,
+        "revisedPay": 14300,
+        "personalPay": 0
+      }
+    ]
+  },
+  "23": {
+    "range": "4500-150-5700",
+    "existingScale": "25",
+    "revisedScale": "20",
+    "revisedRange": "14300-400-18300",
+    "entries": [
+      {
+        "basicPay": 4500,
+        "da": 5180,
+        "ir1": 100,
+        "ir2": 450,
+        "fixationBenefits": 1800,
+        "total": 12030,
+        "revisedPay": 14300,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 4650,
+        "da": 5180,
+        "ir1": 100,
+        "ir2": 465,
+        "fixationBenefits": 1860,
+        "total": 12255,
+        "revisedPay": 14300,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 4800,
+        "da": 5328,
+        "ir1": 100,
+        "ir2": 480,
+        "fixationBenefits": 1920,
+        "total": 12628,
+        "revisedPay": 14300,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 4950,
+        "da": 5495,
+        "ir1": 100,
+        "ir2": 495,
+        "fixationBenefits": 1980,
+        "total": 13020,
+        "revisedPay": 14700,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 5100,
+        "da": 5661,
+        "ir1": 100,
+        "ir2": 510,
+        "fixationBenefits": 2040,
+        "total": 13411,
+        "revisedPay": 14700,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 5250,
+        "da": 5828,
+        "ir1": 100,
+        "ir2": 525,
+        "fixationBenefits": 2100,
+        "total": 13803,
+        "revisedPay": 14700,
+        "personalPay": 0
       },
       {
         "basicPay": 5400,
         "da": 5994,
         "ir1": 100,
         "ir2": 540,
-        "totalBenefit": 2160,
-        "fixation": 14194,
-        "revisedPayScale": 15100
+        "fixationBenefits": 2160,
+        "total": 14194,
+        "revisedPay": 15100,
+        "personalPay": 0
       },
       {
         "basicPay": 5550,
         "da": 6161,
         "ir1": 100,
         "ir2": 555,
-        "totalBenefit": 2220,
-        "fixation": 14586,
-        "revisedPayScale": 15100
+        "fixationBenefits": 2220,
+        "total": 14586,
+        "revisedPay": 15100,
+        "personalPay": 0
       },
       {
         "basicPay": 5700,
         "da": 6327,
         "ir1": 100,
         "ir2": 570,
-        "totalBenefit": 2280,
-        "fixation": 14977,
-        "revisedPayScale": 15100
+        "fixationBenefits": 2280,
+        "total": 14977,
+        "revisedPay": 15100,
+        "personalPay": 0
       }
-    ],
-    "existingScale": "23"
+    ]
   },
   "24": {
     "range": "5100-150-5700-200-6300",
+    "existingScale": "26",
     "revisedScale": "24",
     "revisedRange": "16400-450-20000",
     "entries": [
@@ -3868,78 +4892,86 @@
         "da": 5661,
         "ir1": 100,
         "ir2": 510,
-        "totalBenefit": 2040,
-        "fixation": 13411,
-        "revisedPayScale": 16400
+        "fixationBenefits": 2040,
+        "total": 13411,
+        "revisedPay": 16400,
+        "personalPay": 0
       },
       {
         "basicPay": 5250,
         "da": 5828,
         "ir1": 100,
         "ir2": 525,
-        "totalBenefit": 2100,
-        "fixation": 13803,
-        "revisedPayScale": 16400
+        "fixationBenefits": 2100,
+        "total": 13803,
+        "revisedPay": 16400,
+        "personalPay": 0
       },
       {
         "basicPay": 5400,
         "da": 5994,
         "ir1": 100,
         "ir2": 540,
-        "totalBenefit": 2160,
-        "fixation": 14194,
-        "revisedPayScale": 16400
+        "fixationBenefits": 2160,
+        "total": 14194,
+        "revisedPay": 16400,
+        "personalPay": 0
       },
       {
         "basicPay": 5550,
         "da": 6161,
         "ir1": 100,
         "ir2": 555,
-        "totalBenefit": 2220,
-        "fixation": 14586,
-        "revisedPayScale": 16850
+        "fixationBenefits": 2220,
+        "total": 14586,
+        "revisedPay": 16850,
+        "personalPay": 0
       },
       {
         "basicPay": 5700,
         "da": 6327,
         "ir1": 100,
         "ir2": 570,
-        "totalBenefit": 2280,
-        "fixation": 14977,
-        "revisedPayScale": 16850
+        "fixationBenefits": 2280,
+        "total": 14977,
+        "revisedPay": 16850,
+        "personalPay": 0
       },
       {
         "basicPay": 5900,
         "da": 6549,
         "ir1": 100,
         "ir2": 590,
-        "totalBenefit": 2360,
-        "fixation": 15499,
-        "revisedPayScale": 16850
+        "fixationBenefits": 2360,
+        "total": 15499,
+        "revisedPay": 16850,
+        "personalPay": 0
       },
       {
         "basicPay": 6100,
         "da": 6660,
         "ir1": 100,
         "ir2": 610,
-        "totalBenefit": 2440,
-        "fixation": 15910,
-        "revisedPayScale": 17300
+        "fixationBenefits": 2440,
+        "total": 15910,
+        "revisedPay": 17300,
+        "personalPay": 0
       },
       {
         "basicPay": 6300,
         "da": 6660,
         "ir1": 100,
         "ir2": 630,
-        "totalBenefit": 2520,
-        "fixation": 16210,
-        "revisedPayScale": 17300
+        "fixationBenefits": 2520,
+        "total": 16210,
+        "revisedPay": 17300,
+        "personalPay": 0
       }
-    ],
-    "existingScale": "26"
+    ]
   },
   "25": {
     "range": "5900-200-6700",
+    "existingScale": "27",
     "revisedScale": "25",
     "revisedRange": "18400-500-22400",
     "entries": [
@@ -3948,47 +4980,51 @@
         "da": 6549,
         "ir1": 100,
         "ir2": 590,
-        "totalBenefit": 2360,
-        "fixation": 15499,
-        "revisedPayScale": 18400
+        "fixationBenefits": 2360,
+        "total": 15499,
+        "revisedPay": 18400,
+        "personalPay": 0
       },
       {
         "basicPay": 6100,
         "da": 6660,
         "ir1": 100,
         "ir2": 610,
-        "totalBenefit": 2440,
-        "fixation": 15910,
-        "revisedPayScale": 18400
+        "fixationBenefits": 2440,
+        "total": 15910,
+        "revisedPay": 18400,
+        "personalPay": 0
       },
       {
         "basicPay": 6300,
         "da": 6660,
         "ir1": 100,
         "ir2": 630,
-        "totalBenefit": 2520,
-        "fixation": 16210,
-        "revisedPayScale": 18400
+        "fixationBenefits": 2520,
+        "total": 16210,
+        "revisedPay": 18400,
+        "personalPay": 0
       },
       {
         "basicPay": 6500,
         "da": 6660,
         "ir1": 100,
         "ir2": 650,
-        "totalBenefit": 2600,
-        "fixation": 16510,
-        "revisedPayScale": 18900
+        "fixationBenefits": 2600,
+        "total": 16510,
+        "revisedPay": 18900,
+        "personalPay": 0
       },
       {
         "basicPay": 6700,
         "da": 6660,
         "ir1": 100,
         "ir2": 670,
-        "totalBenefit": 2680,
-        "fixation": 16810,
-        "revisedPayScale": 18900
+        "fixationBenefits": 2680,
+        "total": 16810,
+        "revisedPay": 18900,
+        "personalPay": 0
       }
-    ],
-    "existingScale": "27"
+    ]
   }
 }
