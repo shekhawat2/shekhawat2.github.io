@@ -264,12 +264,14 @@ export default function SixthPayCommissionCalculator() {
                 .sort(([a], [b]) => parseInt(a) - parseInt(b))
                 .map(([tableNo, tableData]) => (
                   <div key={tableNo} className="rounded-lg border border-gray-300 dark:border-gray-600 overflow-hidden">
-                    <div className="bg-blue-600 dark:bg-blue-800 text-white px-2 py-2 relative grid grid-cols-2 items-center">
+                    <div className="bg-indigo-500 dark:bg-indigo-700 text-white px-3 py-1.5 text-center font-bold text-sm">
+                      Table {tableNo}
+                    </div>
+                    <div className="bg-blue-600 dark:bg-blue-800 text-white px-2 py-2 grid grid-cols-2 items-center">
                       <div>
                         <p className="text-xs">Existing Scale: {tableData.existingScale ?? tableNo}</p>
                         <p className="text-xs">Original: {tableData.range}</p>
                       </div>
-                      <p className="text-xs font-semibold absolute left-1/2 -translate-x-1/2 text-center">Table {tableNo}</p>
                       <div className="text-right">
                         <p className="text-xs">Revised Scale: {tableData.revisedScale}</p>
                         <p className="text-xs">Revised: {tableData.revisedRange}</p>

@@ -357,12 +357,14 @@ export default function FifthPayCommissionCalculatorPage() {
                 .sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }))
                 .map(([scaleKey, scaleData]) => (
                   <div key={scaleKey} className="rounded-lg border border-gray-300 dark:border-gray-600 overflow-hidden">
-                    <div className="bg-blue-600 dark:bg-blue-800 text-white px-2 py-2 relative grid grid-cols-2 items-center">
+                    <div className="bg-indigo-500 dark:bg-indigo-700 text-white px-3 py-1.5 text-center font-bold text-sm">
+                      Table {scaleKey}
+                    </div>
+                    <div className="bg-blue-600 dark:bg-blue-800 text-white px-2 py-2 grid grid-cols-2 items-center">
                       <div>
                         <p className="text-xs">Existing Scale No: {scaleData.existingScale || scaleKey}</p>
                         <p className="text-xs">Original: {scaleData.range}</p>
                       </div>
-                      <p className="text-xs font-semibold absolute left-1/2 -translate-x-1/2 text-center">Table {scaleKey}</p>
                       <div className="text-right">
                         <p className="text-xs">Revised Scale No: {scaleData.revisedScale}</p>
                         <p className="text-xs">Revised: {scaleData.revisedRange}</p>
