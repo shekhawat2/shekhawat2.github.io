@@ -6,8 +6,6 @@ import Footer from "../components/Footer";
 import Navbar from "../components/Navbar";
 import GestureLayout from "../components/GestureLayout";
 import ClientPageProvider from "../components/ClientPageProvider";
-import { HoliThemeProvider } from "../components/HoliThemeProvider";
-import HoliToggle from "../components/HoliToggle";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -42,18 +40,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
-        <HoliThemeProvider>
-          <ClientPageProvider timestamps={timestamps}>
-            <div className="flex flex-col min-h-screen">
-              <Navbar />
-              <div className="flex-1 overflow-x-hidden overflow-y-auto pb-4">
-                <GestureLayout>{children}</GestureLayout>
-              </div>
-              <Footer />
+        <ClientPageProvider timestamps={timestamps}>
+          <div className="flex flex-col min-h-screen">
+            <Navbar />
+            <div className="flex-1 overflow-x-hidden overflow-y-auto pb-4">
+              <GestureLayout>{children}</GestureLayout>
             </div>
-            <HoliToggle />
-          </ClientPageProvider>
-        </HoliThemeProvider>
+            <Footer />
+          </div>
+        </ClientPageProvider>
       </body>
     </html>
   );
