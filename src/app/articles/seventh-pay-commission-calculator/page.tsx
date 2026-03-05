@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 
 type PayFixationResult = {
   existingBasicPay: number;
@@ -97,6 +97,8 @@ export default function SeventhPayCommissionCalculator() {
   const [showFormula, setShowFormula] = useState(false);
   const [fixationData, setFixationData] = useState<FixationData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [matrixTableVisible, setMatrixTableVisible] = useState(false);
+  const matrixTableRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     async function loadFixationData() {
@@ -111,6 +113,35 @@ export default function SeventhPayCommissionCalculator() {
       }
     }
     loadFixationData();
+  }, []);
+
+  // Intersection Observer for lazy loading Pay Matrix table
+  useEffect(() => {
+    let observer: IntersectionObserver | null = null;
+
+    const timer = setTimeout(() => {
+      if (!matrixTableRef.current) {
+        setMatrixTableVisible(true);
+        return;
+      }
+
+      observer = new IntersectionObserver(
+        ([entry]) => {
+          if (entry.isIntersecting) {
+            setMatrixTableVisible(true);
+            if (observer) observer.disconnect();
+          }
+        },
+        { rootMargin: "100px" }
+      );
+
+      observer.observe(matrixTableRef.current);
+    }, 50);
+
+    return () => {
+      clearTimeout(timer);
+      if (observer) observer.disconnect();
+    };
   }, []);
 
   const selectedScaleConfig = useMemo(
@@ -447,81 +478,87 @@ export default function SeventhPayCommissionCalculator() {
 
         {/* Pay Matrix Table */}
         {fixationData && (
-          <div className="not-prose mt-8">
+          <div className="not-prose mt-8" ref={matrixTableRef}>
             <h2 className="text-xl font-bold mb-2 text-gray-900 dark:text-gray-50">Pay Matrix (Schedule-I Part B)</h2>
             <p className="text-xs text-gray-600 dark:text-gray-400 mb-2">
               Amounts in ₹ (Indian Rupees)
             </p>
-            <div className="overflow-x-auto rounded-lg border border-gray-300 dark:border-gray-600 will-change-transform" style={{ contain: 'layout' }}>
-              <table className="border-collapse text-xs" style={{ width: 'auto' }}>
-                <thead className="bg-blue-600 dark:bg-blue-800 text-white sticky top-0 z-10">
-                  <tr>
-                    <th className="border border-gray-300 dark:border-gray-600 px-0.5 py-1 text-center font-semibold text-[9px] w-8 bg-blue-600 dark:bg-blue-800" rowSpan={3}>C</th>
-                    {pbGroups.map((g, idx) => (
-                      <th
-                        key={`pb-${idx}`}
-                        colSpan={g.count}
-                        className="border border-gray-300 dark:border-gray-600 px-0.5 py-1 text-center font-semibold bg-blue-600 dark:bg-blue-800 text-[10px]"
-                      >
-                        {g.pb ?? ''}
-                      </th>
-                    ))}
-                  </tr>
-                  <tr>
-                    {scaleGroups.map((g, idx) => (
-                      <th
-                        key={`scale-${idx}`}
-                        colSpan={g.count}
-                        className="border border-gray-300 dark:border-gray-600 px-0.5 py-1 text-center font-medium bg-blue-600 dark:bg-blue-800 text-[9px]"
-                      >
-                        {g.scale ?? ''}
-                      </th>
-                    ))}
-                  </tr>
-                  <tr>
-                    {matrixLevels.map((l) => (
-                      <th
-                        key={l.level}
-                        className="border border-gray-300 dark:border-gray-600 px-0.5 py-1 text-center font-semibold bg-blue-600 dark:bg-blue-800 text-[9px] w-10"
-                      >
-                        {l.level}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {Array.from({
-                    length: Math.max(
-                      0,
-                      ...matrixLevels.map((l) => (l.steps ?? []).length)
-                    ),
-                  }).map((_, cellIndex) => (
-                    <tr
-                      key={cellIndex}
-                      className={`${
-                        cellIndex % 2 === 0
-                          ? 'bg-white dark:bg-gray-950'
-                          : 'bg-gray-50 dark:bg-gray-900'
-                      }`}
-                    >
-                      <td className="border border-gray-300 dark:border-gray-600 px-0.5 py-0.5 font-bold text-gray-900 dark:text-gray-100 text-center bg-gray-100 dark:bg-gray-800 text-[9px] w-8">
-                        {cellIndex + 1}
-                      </td>
-                      {matrixLevels.map((lvlObj) => (
-                        <td
-                          key={`${lvlObj.level}-${cellIndex}`}
-                          className="border border-gray-300 dark:border-gray-600 px-0.5 py-0.5 text-right font-mono text-[9px] text-gray-900 dark:text-gray-200 whitespace-nowrap w-10"
+            {matrixTableVisible ? (
+              <div className="overflow-x-auto rounded-lg border border-gray-300 dark:border-gray-600 will-change-transform" style={{ contain: 'layout' }}>
+                <table className="border-collapse text-xs" style={{ width: 'auto' }}>
+                  <thead className="bg-blue-600 dark:bg-blue-800 text-white sticky top-0 z-10">
+                    <tr>
+                      <th className="border border-gray-300 dark:border-gray-600 px-0.5 py-1 text-center font-semibold text-[9px] w-8 bg-blue-600 dark:bg-blue-800" rowSpan={3}>C</th>
+                      {pbGroups.map((g, idx) => (
+                        <th
+                          key={`pb-${idx}`}
+                          colSpan={g.count}
+                          className="border border-gray-300 dark:border-gray-600 px-0.5 py-1 text-center font-semibold bg-blue-600 dark:bg-blue-800 text-[10px]"
                         >
-                          {lvlObj.steps && lvlObj.steps[cellIndex]
-                            ? lvlObj.steps[cellIndex].toLocaleString('en-IN')
-                            : '-'}
-                        </td>
+                          {g.pb ?? ''}
+                        </th>
                       ))}
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                    <tr>
+                      {scaleGroups.map((g, idx) => (
+                        <th
+                          key={`scale-${idx}`}
+                          colSpan={g.count}
+                          className="border border-gray-300 dark:border-gray-600 px-0.5 py-1 text-center font-medium bg-blue-600 dark:bg-blue-800 text-[9px]"
+                        >
+                          {g.scale ?? ''}
+                        </th>
+                      ))}
+                    </tr>
+                    <tr>
+                      {matrixLevels.map((l) => (
+                        <th
+                          key={l.level}
+                          className="border border-gray-300 dark:border-gray-600 px-0.5 py-1 text-center font-semibold bg-blue-600 dark:bg-blue-800 text-[9px] w-10"
+                        >
+                          {l.level}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {Array.from({
+                      length: Math.max(
+                        0,
+                        ...matrixLevels.map((l) => (l.steps ?? []).length)
+                      ),
+                    }).map((_, cellIndex) => (
+                      <tr
+                        key={cellIndex}
+                        className={`${
+                          cellIndex % 2 === 0
+                            ? 'bg-white dark:bg-gray-950'
+                            : 'bg-gray-50 dark:bg-gray-900'
+                        }`}
+                      >
+                        <td className="border border-gray-300 dark:border-gray-600 px-0.5 py-0.5 font-bold text-gray-900 dark:text-gray-100 text-center bg-gray-100 dark:bg-gray-800 text-[9px] w-8">
+                          {cellIndex + 1}
+                        </td>
+                        {matrixLevels.map((lvlObj) => (
+                          <td
+                            key={`${lvlObj.level}-${cellIndex}`}
+                            className="border border-gray-300 dark:border-gray-600 px-0.5 py-0.5 text-right font-mono text-[9px] text-gray-900 dark:text-gray-200 whitespace-nowrap w-10"
+                          >
+                            {lvlObj.steps && lvlObj.steps[cellIndex]
+                              ? lvlObj.steps[cellIndex].toLocaleString('en-IN')
+                              : '-'}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              <div className="rounded-lg border border-gray-300 dark:border-gray-600 p-4 bg-gray-50 dark:bg-gray-900">
+                <p className="text-gray-600 dark:text-gray-400">Pay Matrix loading...</p>
+              </div>
+            )}
             <p className="text-[10px] text-gray-600 dark:text-gray-400 mt-2">
               * Rows show cell numbers (1-40), columns show levels (L-1 to L-24). Match your calculated pay with the next higher value in your applicable level.
             </p>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useState, useEffect, useRef, useCallback } from "react";
 
 type PayFixationResult = {
   basicPay: number;
@@ -110,11 +110,55 @@ export default function FifthPayCommissionCalculatorPage() {
   const [basicPay, setBasicPay] = useState("");
   const [scalesLoaded, setScalesLoaded] = useState(false);
   const [availableScales, setAvailableScales] = useState<string[]>([]);
+  const [tablesSectionVisible, setTablesSectionVisible] = useState(false);
+  const [expandedTables, setExpandedTables] = useState<Set<string>>(new Set());
+  const tablesSectionRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     loadFixationTables().then(() => {
       setAvailableScales(Object.keys(SCALE_INFO).sort((a, b) => parseInt(a) - parseInt(b)));
       setScalesLoaded(true);
+    });
+  }, []);
+
+  // Intersection Observer for lazy loading tables section
+  useEffect(() => {
+    let observer: IntersectionObserver | null = null;
+
+    const timer = setTimeout(() => {
+      if (!tablesSectionRef.current) {
+        setTablesSectionVisible(true);
+        return;
+      }
+
+      observer = new IntersectionObserver(
+        ([entry]) => {
+          if (entry.isIntersecting) {
+            setTablesSectionVisible(true);
+            if (observer) observer.disconnect();
+          }
+        },
+        { rootMargin: "100px" }
+      );
+
+      observer.observe(tablesSectionRef.current);
+    }, 50);
+
+    return () => {
+      clearTimeout(timer);
+      if (observer) observer.disconnect();
+    };
+  }, []);
+
+  const toggleTableExpanded = useCallback((scaleKey: string) => {
+    setExpandedTables((prev) => {
+      const newSet = new Set(prev);
+      if (newSet.has(scaleKey)) {
+        newSet.delete(scaleKey);
+      } else {
+        newSet.add(scaleKey);
+      }
+      return newSet;
     });
   }, []);
 
@@ -345,72 +389,87 @@ export default function FifthPayCommissionCalculatorPage() {
         )}
 
         {/* Fixation Tables Reference */}
-        <div className="not-prose mt-8">
+        <div className="not-prose mt-8" ref={tablesSectionRef}>
           <h3 className="text-xl font-bold mb-2 text-gray-900 dark:text-gray-50">Fifth Pay Commission Fixation Tables</h3>
           <p className="text-xs text-gray-600 dark:text-gray-400 mb-3">
-            Amounts in ₹ (Indian Rupees) - showing first 10 entries per scale
+            Amounts in ₹ (Indian Rupees)
           </p>
 
-          {scalesLoaded ? (
+          {tablesSectionVisible && scalesLoaded ? (
             <div className="space-y-3">
               {Object.entries(fixationTables)
                 .sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }))
-                .map(([scaleKey, scaleData]) => (
-                  <div key={scaleKey} className="rounded-lg border border-gray-300 dark:border-gray-600 overflow-hidden">
-                    <div className="bg-indigo-500 dark:bg-indigo-700 text-white px-3 py-1.5 text-center font-bold text-sm">
-                      Table {scaleKey}
-                    </div>
-                    <div className="bg-blue-600 dark:bg-blue-800 text-white px-2 py-2 grid grid-cols-2 items-center">
-                      <div>
-                        <p className="text-xs">Existing Scale No: {scaleData.existingScale || scaleKey}</p>
-                        <p className="text-xs">Original: {scaleData.range}</p>
-                      </div>
-                      <div className="text-right">
-                        <p className="text-xs">Revised Scale No: {scaleData.revisedScale}</p>
-                        <p className="text-xs">Revised: {scaleData.revisedRange}</p>
-                      </div>
-                    </div>
+                .map(([scaleKey, scaleData]) => {
+                  const isExpanded = expandedTables.has(scaleKey);
+                  const totalEntries = scaleData.entries.length;
+                  const displayEntries = isExpanded ? scaleData.entries : scaleData.entries.slice(0, 5);
 
-                    <div className="overflow-x-auto">
-                      <table className="border-collapse text-xs w-full">
-                        <thead className="bg-gray-200 dark:bg-gray-700">
-                          <tr>
-                            <th className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-semibold text-xs">Basic</th>
-                            <th className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-semibold text-xs">DA</th>
-                            <th className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-semibold text-xs">IR-I</th>
-                            <th className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-semibold text-xs">IR-II</th>
-                            <th className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-semibold text-xs">Benefit</th>
-                            <th className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-semibold text-xs">Fixation</th>
-                            <th className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-semibold text-xs">Revised Pay</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {scaleData.entries.slice(0, 10).map((row, idx: number) => (
-                            <tr
-                              key={idx}
-                              className={`${
-                                idx % 2 === 0
-                                  ? 'bg-white dark:bg-gray-900'
-                                  : 'bg-gray-50 dark:bg-gray-800'
-                              }`}
-                            >
-                              <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-right font-mono text-xs text-gray-800 dark:text-gray-200 whitespace-nowrap">{row.basicPay.toLocaleString('en-IN')}</td>
-                              <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-right font-mono text-xs text-gray-800 dark:text-gray-200 whitespace-nowrap">{row.da.toLocaleString('en-IN')}</td>
-                              <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-right font-mono text-xs text-gray-800 dark:text-gray-200 whitespace-nowrap">{row.ir1.toLocaleString('en-IN')}</td>
-                              <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-right font-mono text-xs text-gray-800 dark:text-gray-200 whitespace-nowrap">{row.ir2.toLocaleString('en-IN')}</td>
-                              <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-right font-mono text-xs text-gray-800 dark:text-gray-200 whitespace-nowrap">{row.totalBenefit.toLocaleString('en-IN')}</td>
-                              <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-right font-mono text-xs font-bold text-blue-700 dark:text-blue-300 whitespace-nowrap">{row.fixation.toLocaleString('en-IN')}</td>
-                              <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-right font-mono text-xs font-bold text-green-700 dark:text-green-300 whitespace-nowrap">{row.revisedPayScale.toLocaleString('en-IN')}</td>
+                  return (
+                    <div key={scaleKey} className="rounded-lg border border-gray-300 dark:border-gray-600 overflow-hidden">
+                      <div className="bg-indigo-500 dark:bg-indigo-700 text-white px-3 py-1.5 text-center font-bold text-sm">
+                        Table {scaleKey}
+                      </div>
+                      <div className="bg-blue-600 dark:bg-blue-800 text-white px-2 py-2 grid grid-cols-2 items-center">
+                        <div>
+                          <p className="text-xs">Existing Scale No: {scaleData.existingScale || scaleKey}</p>
+                          <p className="text-xs">Original: {scaleData.range}</p>
+                        </div>
+                        <div className="text-right">
+                          <p className="text-xs">Revised Scale No: {scaleData.revisedScale}</p>
+                          <p className="text-xs">Revised: {scaleData.revisedRange}</p>
+                        </div>
+                      </div>
+
+                      <div className="overflow-x-auto">
+                        <table className="border-collapse text-xs w-full">
+                          <thead className="bg-gray-200 dark:bg-gray-700">
+                            <tr>
+                              <th className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-semibold text-xs">Basic</th>
+                              <th className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-semibold text-xs">DA</th>
+                              <th className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-semibold text-xs">IR-I</th>
+                              <th className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-semibold text-xs">IR-II</th>
+                              <th className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-semibold text-xs">Benefit</th>
+                              <th className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-semibold text-xs">Fixation</th>
+                              <th className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-semibold text-xs">Revised Pay</th>
                             </tr>
-                          ))}
-                        </tbody>
-                      </table>
+                          </thead>
+                          <tbody>
+                            {displayEntries.map((row, idx: number) => (
+                              <tr
+                                key={idx}
+                                className={`${
+                                  idx % 2 === 0
+                                    ? 'bg-white dark:bg-gray-900'
+                                    : 'bg-gray-50 dark:bg-gray-800'
+                                }`}
+                              >
+                                <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-right font-mono text-xs text-gray-800 dark:text-gray-200 whitespace-nowrap">{row.basicPay.toLocaleString('en-IN')}</td>
+                                <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-right font-mono text-xs text-gray-800 dark:text-gray-200 whitespace-nowrap">{row.da.toLocaleString('en-IN')}</td>
+                                <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-right font-mono text-xs text-gray-800 dark:text-gray-200 whitespace-nowrap">{row.ir1.toLocaleString('en-IN')}</td>
+                                <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-right font-mono text-xs text-gray-800 dark:text-gray-200 whitespace-nowrap">{row.ir2.toLocaleString('en-IN')}</td>
+                                <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-right font-mono text-xs text-gray-800 dark:text-gray-200 whitespace-nowrap">{row.totalBenefit.toLocaleString('en-IN')}</td>
+                                <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-right font-mono text-xs font-bold text-blue-700 dark:text-blue-300 whitespace-nowrap">{row.fixation.toLocaleString('en-IN')}</td>
+                                <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-right font-mono text-xs font-bold text-green-700 dark:text-green-300 whitespace-nowrap">{row.revisedPayScale.toLocaleString('en-IN')}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+
+                      {totalEntries > 5 && (
+                        <button
+                          onClick={() => toggleTableExpanded(scaleKey)}
+                          className="w-full bg-gray-100 dark:bg-gray-800 hover:bg-gray-200 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300 px-4 py-2 text-sm font-semibold transition-colors"
+                        >
+                          {isExpanded ? '▼ Show Less' : `► Show All (${totalEntries} entries)`}
+                        </button>
+                      )}
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
             </div>
           ) : (
-            <p className="text-gray-600 dark:text-gray-400">Loading fixation tables...</p>
+            <p className="text-gray-600 dark:text-gray-400">Tables loading...</p>
           )}
         </div>
 
