@@ -203,7 +203,7 @@ export default function SearchableTable({ sheet }: { sheet: ExcelSheetData }) {
                   {sheet.headers.map((header, idx) => (
                     <th
                       key={header}
-                      className="border-r last:border-r-0 border-gray-300 dark:border-gray-600 px-2 sm:px-3 py-2 text-left font-semibold text-black dark:text-white whitespace-normal break-words overflow-hidden"
+                      className="border-r last:border-r-0 border-gray-300 dark:border-gray-600 px-2 sm:px-3 py-2 text-center font-semibold text-black dark:text-white whitespace-normal break-words overflow-hidden"
                       style={{ minWidth: `${columnWidths[idx]?.minWidth}px`, width: `${columnWidths[idx]?.percentage}%` }}
                     >
                       {header}
