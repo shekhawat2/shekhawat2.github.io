@@ -236,17 +236,40 @@ export default function SixthPayCommissionCalculator() {
               <label htmlFor="basic-pay" className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-2 block">
                 Basic Pay (01.09.2006) <span className="text-red-500">*</span>
               </label>
+              <div className="relative">
+                <span className="absolute left-1 top-1/2 -translate-y-1/2 text-gray-500 dark:text-gray-400 font-medium">₹</span>
               <input
                 id="basic-pay"
-                type="number"
+                type="text"
+                inputMode="numeric"
                 value={basicPay}
-                onChange={(e) => setBasicPay(e.target.value)}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  // allow empty
+                  if (value === "") {
+                    setBasicPay("");
+                    return;
+                  }
+                  
+                  // allow only numbers
+                  if (!/^\d+$/.test(value)) return;
+                  
+                  // allow typing only if it matches beginning of any valid value
+                  if (validBasicPayAmounts?.some(v => v.toString().startsWith(value))) {
+                    setBasicPay(value);
+                  }
+                }}
                 placeholder="Enter basic pay amount"
-                min="0"
-                step="1"
+                list="basic-pay-options"
+                required
                 className="w-full px-4 py-3 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-lg focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 transition-colors"
               />
-              <span className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 dark:text-gray-400 font-medium">₹</span>
+              </div>
+              <datalist id="basic-pay-options">
+                {validBasicPayAmounts?.map((amount) => (
+                  <option key={amount} value={amount} />
+                ))}
+              </datalist>
               {validBasicPayAmounts && validBasicPayAmounts.length > 0 && (
                 <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">
                   Valid amounts: {validBasicPayAmounts.map(a => a.toLocaleString('en-IN')).join(", ")}

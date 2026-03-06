@@ -12,6 +12,7 @@ type PayFixationResult = {
   revisedPay: number;
   revisedScale: string;
   revisedRange: string;
+  personalPay: number;
 };
 
 type FixationTableData = {
@@ -28,6 +29,7 @@ type FixationTableData = {
       total: number;
       fixationBenefits: number;
       revisedPay: number;
+      personalPay: number;
     }>;
   };
 };
@@ -113,6 +115,7 @@ function calculateFixation(scaleNo: string, basicPay: number): PayFixationResult
     revisedPay: match.revisedPay,
     revisedScale: scaleData.revisedScale,
     revisedRange: scaleData.revisedRange,
+    personalPay: match.personalPay,
   };
 }
 
@@ -254,17 +257,40 @@ export default function FifthPayCommissionCalculatorPage() {
               <label htmlFor="basic-pay" className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-2 block">
                 Basic Pay (01.09.1996) <span className="text-red-500">*</span>
               </label>
+              <div className="relative">
+                <span className="absolute left-1 top-1/2 -translate-y-1/2 text-gray-500 dark:text-gray-400 font-medium">₹</span>
               <input
                 id="basic-pay"
-                type="number"
+                type="text"
+                inputMode="numeric"
                 value={basicPay}
-                onChange={(e) => setBasicPay(e.target.value)}
+                onChange={(e) => {
+                  const value = e.target.value;
+                  // allow empty
+                  if (value === "") {
+                    setBasicPay("");
+                    return;
+                  }
+                  
+                  // allow only numbers
+                  if (!/^\d+$/.test(value)) return;
+                  
+                  // allow typing only if it matches beginning of any valid value
+                  if (validBasicPayAmounts?.some(v => v.toString().startsWith(value))) {
+                    setBasicPay(value);
+                  }
+                }}
                 placeholder="Enter basic pay amount"
-                step="1"
+                list="basic-pay-options"
                 required
                 className="w-full px-4 py-3 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-lg focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 transition-colors"
               />
-              <span className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 dark:text-gray-400 font-medium">₹</span>
+              </div>
+              <datalist id="basic-pay-options">
+                {validBasicPayAmounts?.map((amount) => (
+                  <option key={amount} value={amount} />
+                ))}
+              </datalist>
               {validBasicPayAmounts && validBasicPayAmounts.length > 0 && (
                 <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">
                   Valid amounts: {validBasicPayAmounts.map(a => a.toLocaleString('en-IN')).join(", ")}
@@ -288,10 +314,15 @@ export default function FifthPayCommissionCalculatorPage() {
               <div className="rounded-xl bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-950 dark:to-emerald-950 border-2 border-green-500 p-6 sm:p-8 shadow-lg">
                 <p className="text-gray-600 dark:text-gray-300 font-medium mb-2">REVISED BASIC PAY</p>
                 <h2 className="text-4xl sm:text-5xl font-bold text-green-700 dark:text-green-300">
-                  {formatCurrency(calculation.result.revisedPay)}
+                  {formatCurrency(calculation.result.revisedPay)} {calculation.result.personalPay !== 0 && (
+                  <span className="ml-2 text-3xl text-gray-700 dark:text-gray-200">
+                    + {formatCurrency(calculation.result.personalPay)}
+                    <span className="font-semibold">(Personal Pay)</span>
+                  </span>
+                )}
                 </h2>
                 <p className="text-gray-600 dark:text-gray-300 mt-3">
-                  Pay Scale No. <span className="font-bold text-gray-900 dark:text-gray-50">{calculation.result.revisedScale}</span> | Pay Fixation Benefits: <span className="font-bold text-gray-900 dark:text-gray-50">{formatCurrency(calculation.result.fixationBenefits)}</span>
+                  Revised Pay Scale No. <span className="font-bold text-gray-900 dark:text-gray-50">{calculation.result.revisedScale}</span> | Pay Fixation Benefits: <span className="font-bold text-gray-900 dark:text-gray-50">{formatCurrency(calculation.result.fixationBenefits)}</span>
                 </p>
                 <p className="text-gray-600 dark:text-gray-300 mt-1">
                   Revised Range: <span className="font-bold text-gray-900 dark:text-gray-50">{calculation.result.revisedRange}</span>
@@ -369,6 +400,12 @@ export default function FifthPayCommissionCalculatorPage() {
                     <span>Fixation Done at:</span>
                     <span className="text-green-700 dark:text-green-300">{formatCurrency(calculation.result.revisedPay)}</span>
                   </div>
+                  {calculation.result.personalPay !== 0 && (
+                  <div className="border-t border-amber-300 dark:border-amber-600 pt-2 mt-2 flex justify-between font-bold text-base">
+                    <span>Personal Pay (Difference of Total Amount before Fixation and Revised Pay):</span>
+                    <span className="text-green-700 dark:text-green-300">{formatCurrency(calculation.result.personalPay)}</span>
+                  </div>
+                )}
                 </div>
               </div>
 
@@ -484,7 +521,14 @@ export default function FifthPayCommissionCalculatorPage() {
                                 <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-mono text-xs text-gray-800 dark:text-gray-200 whitespace-nowrap">{row.ir2.toLocaleString('en-IN')}</td>
                                 <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-mono text-xs font-bold text-blue-700 dark:text-blue-300 whitespace-nowrap">{row.fixationBenefits.toLocaleString('en-IN')}</td>
                                 <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-mono text-xs text-gray-800 dark:text-gray-200 whitespace-nowrap">{row.total.toLocaleString('en-IN')}</td>
-                                <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-mono text-xs font-bold text-green-700 dark:text-green-300 whitespace-nowrap">{row.revisedPay.toLocaleString('en-IN')}</td>
+                                <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-mono text-xs font-bold text-green-700 dark:text-green-300 whitespace-nowrap">
+                                  {row.revisedPay.toLocaleString('en-IN')}
+                                  {row.personalPay !== 0 && (
+                                    <span className="ml-1 text-yellow-700 dark:text-yellow-300">
+                                      + {row.personalPay.toLocaleString('en-IN')}
+                                      </span>
+                                    )}
+                                    </td>
                               </tr>
                             ))}
                           </tbody>
