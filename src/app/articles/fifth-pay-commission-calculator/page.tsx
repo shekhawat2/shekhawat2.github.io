@@ -244,7 +244,7 @@ export default function FifthPayCommissionCalculatorPage() {
                 {scalesLoaded ? (
                   availableScales.map((key) => (
                     <option key={key} value={key}>
-                      Existing Scale {SCALE_INFO[key]?.existingScale} (Table {key}) ({SCALE_INFO[key]?.range})
+                      Existing Scale {SCALE_INFO[key]?.existingScale} ({SCALE_INFO[key]?.range})
                     </option>
                   ))
                 ) : (

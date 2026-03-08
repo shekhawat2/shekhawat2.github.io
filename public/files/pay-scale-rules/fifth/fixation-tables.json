@@ -3126,7 +3126,7 @@
   "13": {
     "range": "2000-60-2300-75-3200-100-3500",
     "existingScale": "15",
-    "revisedScale": "13",
+    "revisedScale": "12",
     "revisedRange": "6500-200-10500",
     "entries": [
       {
@@ -3562,7 +3562,7 @@
   "15": {
     "range": "2500-75-2800-100-4000-125-4250",
     "existingScale": "17",
-    "revisedScale": "15",
+    "revisedScale": "14",
     "revisedRange": "9000-300-14400",
     "entries": [
       {
