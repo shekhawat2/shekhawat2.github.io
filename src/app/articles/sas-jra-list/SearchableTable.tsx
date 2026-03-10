@@ -85,7 +85,11 @@ export default function SearchableTable({ sheet }: { sheet: ExcelSheetData }) {
       return searchableRows;
     }
 
-    return searchableRows.filter((row) => row.searchable.includes(searchQuery));
+    // Split query into keywords and filter rows that match ALL keywords (AND logic)
+    const keywords = searchQuery.split(/\s+/).filter((k) => k.length > 0);
+    return searchableRows.filter((row) =>
+      keywords.every((keyword) => row.searchable.includes(keyword))
+    );
   }, [searchQuery, searchableRows]);
 
   const handleSearchChange = useCallback(
