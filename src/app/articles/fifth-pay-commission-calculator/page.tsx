@@ -275,10 +275,8 @@ export default function FifthPayCommissionCalculatorPage() {
                   // allow only numbers
                   if (!/^\d+$/.test(value)) return;
                   
-                  // allow typing only if it matches beginning of any valid value
-                  if (validBasicPayAmounts?.some(v => v.toString().startsWith(value))) {
-                    setBasicPay(value);
-                  }
+                  // allow any numeric input - validation happens in calculation
+                  setBasicPay(value);
                 }}
                 placeholder="Enter basic pay amount"
                 list="basic-pay-options"
