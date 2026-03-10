@@ -220,7 +220,7 @@ export default function SixthPayCommissionCalculator() {
                     const existingScale = tableData.existingScale || key;
                     return (
                       <option key={key} value={key}>
-                        Existing Scale {existingScale} ({tableData.range})
+                        Existing Scale {existingScale} (Table {key}: {tableData.range})
                       </option>
                     );
                   })
