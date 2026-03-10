@@ -205,7 +205,7 @@ export default function SixthPayCommissionCalculator() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
             <div>
               <label htmlFor="scale-no" className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-2 block">
-                Pay Scale/Table No. <span className="text-red-500">*</span>
+                Existing Pay Scale No. <span className="text-red-500">*</span>
               </label>
               <select
                 id="scale-no"
@@ -213,13 +213,14 @@ export default function SixthPayCommissionCalculator() {
                 onChange={(e) => setScaleNo(e.target.value)}
                 className="w-full px-4 py-3 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-lg focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 transition-colors"
               >
-                <option value="">-- Select Table --</option>
+                <option value="">-- Select Scale --</option>
                 {scalesLoaded ? (
                   availableScales.map((key) => {
                     const tableData = fixationTables[key];
+                    const existingScale = tableData.existingScale || key;
                     return (
                       <option key={key} value={key}>
-                        Table {key}: {tableData.range}
+                        Existing Scale {existingScale} ({tableData.range})
                       </option>
                     );
                   })
