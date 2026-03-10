@@ -41,6 +41,25 @@ type FixationData = {
   };
 };
 
+// Module-level cache for fixation data
+let fixationDataCache: FixationData | null = null;
+
+async function loadFixationData() {
+  if (fixationDataCache) {
+    return fixationDataCache;
+  }
+  
+  try {
+    const response = await fetch('/files/pay-scale-rules/seventh/fixation-tables.json');
+    const data: FixationData = await response.json();
+    fixationDataCache = data;
+    return data;
+  } catch (error) {
+    console.error('Failed to load fixation data:', error);
+    return null;
+  }
+}
+
 function formatCurrency(num: number): string {
   return new Intl.NumberFormat('en-IN', {
     style: 'currency',
@@ -96,23 +115,15 @@ export default function SeventhPayCommissionCalculator() {
   const [gradePay, setGradePay] = useState("");
   const [showFormula, setShowFormula] = useState(false);
   const [fixationData, setFixationData] = useState<FixationData | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [dataLoaded, setDataLoaded] = useState(false);
   const [matrixTableVisible, setMatrixTableVisible] = useState(false);
   const matrixTableRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    async function loadFixationData() {
-      try {
-        const response = await fetch('/files/pay-scale-rules/seventh/fixation-tables.json');
-        const data: FixationData = await response.json();
-        setFixationData(data);
-      } catch (error) {
-        console.error('Failed to load fixation data:', error);
-      } finally {
-        setIsLoading(false);
-      }
-    }
-    loadFixationData();
+    loadFixationData().then((data) => {
+      setFixationData(data);
+      setDataLoaded(true);
+    });
   }, []);
 
   // Intersection Observer for lazy loading Pay Matrix table
@@ -144,18 +155,25 @@ export default function SeventhPayCommissionCalculator() {
     };
   }, []);
 
-  const selectedScaleConfig = useMemo(
-    () => fixationData?.payScales.find((item) => item.scale === payScale) ?? null,
-    [payScale, fixationData],
-  );
-
-  const gradePayOptions = useMemo(() => {
-    if (!selectedScaleConfig) return [] as number[];
-    return selectedScaleConfig.gradePayMappings
-      .map((m) => m.gradePay)
-      .filter((value, index, self) => self.indexOf(value) === index)
-      .sort((a, b) => a - b);
-  }, [selectedScaleConfig]);
+  const scaleGradePayOptions = useMemo(() => {
+    if (!fixationData) return [] as Array<{ scale: string; gradePay: number; label: string }>;
+    const options: Array<{ scale: string; gradePay: number; label: string }> = [];
+    
+    for (const scaleConfig of fixationData.payScales) {
+      for (const mapping of scaleConfig.gradePayMappings) {
+        options.push({
+          scale: scaleConfig.scale,
+          gradePay: mapping.gradePay,
+          label: `${scaleConfig.scale} (GP: ₹${mapping.gradePay})`
+        });
+      }
+    }
+    
+    return options.sort((a, b) => {
+      if (a.gradePay !== b.gradePay) return a.gradePay - b.gradePay;
+      return a.scale.localeCompare(b.scale);
+    });
+  }, [fixationData]);
 
   const calculation = useMemo(() => {
     if (!basicPay || !payScale || !gradePay || !fixationData) {
@@ -227,21 +245,6 @@ export default function SeventhPayCommissionCalculator() {
 
   return (
     <article className="prose prose-sm sm:prose-base prose-slate dark:prose-invert max-w-4xl mx-auto">
-      {isLoading ? (
-        <div className="flex items-center justify-center min-h-[400px]">
-          <div className="text-center">
-            <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
-            <p className="mt-4 text-gray-600 dark:text-gray-400">Loading calculator data...</p>
-          </div>
-        </div>
-      ) : !fixationData ? (
-        <div className="flex items-center justify-center min-h-[400px]">
-          <div className="text-center">
-            <p className="text-red-600 dark:text-red-400 font-semibold">Failed to load calculator data</p>
-            <p className="mt-2 text-gray-600 dark:text-gray-400">Please refresh the page to try again</p>
-          </div>
-        </div>
-      ) : (
       <div className="space-y-6">
         <div>
           <h1>Seventh Pay Commission Pay Fixation Calculator</h1>
@@ -262,49 +265,33 @@ export default function SeventhPayCommissionCalculator() {
 
         <div className="not-prose space-y-4">
           <h3 className="text-xl font-bold mb-4 text-gray-900 dark:text-gray-50">Pay Details as on 01.01.2016</h3>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
             <div>
-              <label htmlFor="pay-scale" className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-2 block">
-                Existing Pay Scale <span className="text-red-500">*</span>
+              <label htmlFor="pay-scale-grade" className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-2 block">
+                Pay Scale & Grade Pay <span className="text-red-500">*</span>
               </label>
               <select
-                id="pay-scale"
-                value={payScale}
+                id="pay-scale-grade"
+                value={payScale && gradePay ? `${payScale}|${gradePay}` : ""}
                 onChange={(e) => {
-                  setPayScale(e.target.value);
-                  setGradePay("");
+                  const [scale, grade] = e.target.value.split("|");
+                  setPayScale(scale);
+                  setGradePay(grade);
                 }}
                 className="w-full px-4 py-3 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-lg focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 transition-colors"
               >
-                <option value="">Select pay scale</option>
-                {fixationData.payScales.map((item) => (
-                  <option key={item.scale} value={item.scale}>
-                    {item.scale} ({item.name})
-                  </option>
-                ))}
+                <option value="">Select pay scale and grade pay</option>
+                {dataLoaded && fixationData ? (
+                  scaleGradePayOptions.map((option, idx) => (
+                    <option key={`${option.scale}|${option.gradePay}|${idx}`} value={`${option.scale}|${option.gradePay}`}>
+                      {option.label}
+                    </option>
+                  ))
+                ) : (
+                  <option disabled>Loading scales...</option>
+                )}
               </select>
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">Select pre-revised pay scale from rules data</p>
-            </div>
-
-            <div className="relative">
-              <label htmlFor="grade-pay" className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-2 block">
-                Existing Grade Pay <span className="text-red-500">*</span>
-              </label>
-              <select
-                id="grade-pay"
-                value={gradePay}
-                onChange={(e) => setGradePay(e.target.value)}
-                disabled={!payScale}
-                className="w-full px-4 py-3 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-lg focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 transition-colors"
-              >
-                <option value="">{payScale ? "Select grade pay" : "Select pay scale first"}</option>
-                {gradePayOptions.map((option) => (
-                  <option key={option} value={option}>
-                    {option}
-                  </option>
-                ))}
-              </select>
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">Select grade pay available for selected pay scale</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">Select pre-revised pay scale and grade pay from rules data</p>
             </div>
 
             <div className="relative">
@@ -477,7 +464,7 @@ export default function SeventhPayCommissionCalculator() {
         </div>
 
         {/* Pay Matrix Table */}
-        {fixationData && (
+        {dataLoaded && fixationData && (
           <div className="not-prose mt-8" ref={matrixTableRef}>
             <h2 className="text-xl font-bold mb-2 text-gray-900 dark:text-gray-50">Pay Matrix (Schedule-I Part B)</h2>
             <p className="text-xs text-gray-600 dark:text-gray-400 mb-2">
@@ -572,7 +559,6 @@ export default function SeventhPayCommissionCalculator() {
           </p>
         </div>
       </div>
-      )}
     </article>
   );
 }
