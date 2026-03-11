@@ -23,9 +23,17 @@ const ARTICLES_MANIFEST = [
     type: 'mdx',
   },
   {
+    slug: 'pension-rules',
+    title: 'Pension Rules',
+    order: 3,
+    hidden: false,
+    showOnHomepage: true,
+    type: 'page',
+  },
+  {
     slug: 'service-length-calculator',
     title: 'Service Length Calculator',
-    order: 3,
+    order: 4,
     hidden: false,
     showOnHomepage: true,
     type: 'page',
@@ -33,7 +41,7 @@ const ARTICLES_MANIFEST = [
   {
     slug: 'gratuity-calculator',
     title: 'Gratuity Calculator',
-    order: 4,
+    order: 5,
     hidden: false,
     showOnHomepage: true,
     type: 'page',
@@ -41,7 +49,7 @@ const ARTICLES_MANIFEST = [
   {
     slug: 'sas-jra-list',
     title: 'List of Subordinate Accounts Services Officials (Jr.Accountants)',
-    order: 5,
+    order: 6,
     hidden: false,
     showOnHomepage: true,
     type: 'page',
@@ -49,7 +57,7 @@ const ARTICLES_MANIFEST = [
   {
     slug: 'fifth-pay-commission-calculator',
     title: 'Fifth Pay Commission Calculator',
-    order: 6,
+    order: 7,
     hidden: false,
     showOnHomepage: true,
     type: 'page',
@@ -57,7 +65,7 @@ const ARTICLES_MANIFEST = [
   {
     slug: 'sixth-pay-commission-calculator',
     title: 'Sixth Pay Commission Calculator',
-    order: 7,
+    order: 8,
     hidden: false,
     showOnHomepage: true,
     type: 'page',
@@ -65,7 +73,7 @@ const ARTICLES_MANIFEST = [
   {
     slug: 'seventh-pay-commission-calculator',
     title: 'Seventh Pay Commission Calculator',
-    order: 8,
+    order: 9,
     hidden: false,
     showOnHomepage: true,
     type: 'page',

@@ -5,7 +5,7 @@ import { getAllArticles } from "@/lib/mdx";
 export default function Home() {
   const allArticles = getAllArticles();
 
-  const rulesSlugs = ['rajasthan-travel-allowance-rules', 'rajasthan-joining-time-rules'];
+  const rulesSlugs = ['rajasthan-travel-allowance-rules', 'rajasthan-joining-time-rules', 'pension-rules'];
   const toolsSlugs = ['gratuity-calculator', 'service-length-calculator'];
   const payFixationSlugs = ['fifth-pay-commission-calculator', 'sixth-pay-commission-calculator', 'seventh-pay-commission-calculator'];
   const sasSlugs = ['sas-jra-list'];
