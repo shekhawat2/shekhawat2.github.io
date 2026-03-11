@@ -12,6 +12,13 @@ type GratuityResult = {
   isCapped: boolean;
 };
 
+type PensionResult = {
+  monthlyPension: number;
+  familyPension: number;
+  pensionFactor: number;
+  minimumApplied: boolean;
+};
+
 type ServiceLength = {
   years: number;
   months: number;
@@ -19,6 +26,8 @@ type ServiceLength = {
 };
 
 const MAX_GRATUITY = 2500000; // Rs. 25,00,000 (w.e.f. 01-04-2024, Order F.12(4)FD/Rules/2024)
+const FULL_PENSION_SERVICE_YEARS = 25; // w.e.f. 01-04-2023
+const MIN_MONTHLY_PENSION = 8850; // latest reference in available 7th PC framework
 
 function parseLocalDate(value: string): Date | null {
   if (!value) {
@@ -168,6 +177,23 @@ function calculateGratuity(
     beforeCap,
     cappedAmount,
     isCapped
+  };
+}
+
+function calculatePensionEstimate(emoluments: number, serviceLength: ServiceLength): PensionResult {
+  const totalServiceYears =
+    serviceLength.years + serviceLength.months / 12 + serviceLength.days / 365;
+  const pensionFactor = Math.min(totalServiceYears / FULL_PENSION_SERVICE_YEARS, 1);
+
+  const fullPension = emoluments * 0.5;
+  const pensionBeforeMinimum = fullPension * pensionFactor;
+  const monthlyPension = Math.max(pensionBeforeMinimum, MIN_MONTHLY_PENSION);
+
+  return {
+    monthlyPension,
+    familyPension: emoluments * 0.3,
+    pensionFactor,
+    minimumApplied: monthlyPension > pensionBeforeMinimum
   };
 }
 
@@ -323,7 +349,8 @@ export default function GratuityCalculatorPage() {
     }
 
     const result = calculateGratuity(basicPayNum, daNum, npaNum, specialPayNum, serviceLength, gratuityType === "death");
-    return { error: "", result, serviceLength };
+    const pensionEstimate = calculatePensionEstimate(result.emoluments, serviceLength);
+    return { error: "", result, serviceLength, pensionEstimate };
   }, [inputMode, joiningDateInput, retirementDateInput, serviceYears, serviceMonths, serviceDays, basicPay, daPercentage, npa, specialPay, gratuityType]);
 
   return (
@@ -668,7 +695,7 @@ export default function GratuityCalculatorPage() {
                 )}
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="rounded-lg bg-white dark:bg-gray-900 p-4 border border-green-200 dark:border-green-800">
                   <p className="text-xs font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400 mb-2">
                     Total Emoluments
@@ -691,6 +718,29 @@ export default function GratuityCalculatorPage() {
                   <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
                     {calculation.result.sixMonthlyPeriods} completed six-monthly periods
                   </p>
+                </div>
+
+                <div className="rounded-lg bg-white dark:bg-gray-900 p-4 border border-green-200 dark:border-green-800">
+                  <p className="text-xs font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400 mb-2">
+                    {gratuityType === "retirement" ? "Estimated Monthly Pension" : "Estimated Family Pension"}
+                  </p>
+                  <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-300">
+                    {formatCurrency(
+                      gratuityType === "retirement"
+                        ? calculation.pensionEstimate.monthlyPension
+                        : calculation.pensionEstimate.familyPension
+                    )}
+                  </p>
+                  <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
+                    {gratuityType === "retirement"
+                      ? `${Math.round(calculation.pensionEstimate.pensionFactor * 100)}% of full pension (full after ${FULL_PENSION_SERVICE_YEARS} years)`
+                      : "Base family pension at 30% of emoluments"}
+                  </p>
+                  {gratuityType === "retirement" && calculation.pensionEstimate.minimumApplied && (
+                    <p className="text-xs text-orange-600 dark:text-orange-400 mt-1">
+                      Minimum pension floor applied: {formatCurrency(MIN_MONTHLY_PENSION)}
+                    </p>
+                  )}
                 </div>
               </div>
             </div>

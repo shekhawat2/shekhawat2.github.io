@@ -323,6 +323,25 @@ export default function PensionRulesPage() {
         नीचे सूची से आप किसी भी दस्तावेज को सीधे देख या डाउनलोड कर सकते हैं।
       </p>
 
+      <section className="mb-8 rounded-xl border border-sky-200 dark:border-sky-900 bg-gradient-to-br from-sky-50 to-indigo-50 dark:from-sky-950/40 dark:to-slate-900 p-4 sm:p-6">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h3 className="text-base sm:text-lg font-bold text-sky-900 dark:text-sky-200">
+              Pension and Gratuity Calculator
+            </h3>
+            <p className="text-sm sm:text-base text-slate-700 dark:text-slate-300 mt-1">
+              Gratuity के साथ-साथ अनुमानित मासिक Pension/Family Pension की गणना करने के लिए कैलकुलेटर खोलें।
+            </p>
+          </div>
+          <a
+            href="/articles/gratuity-calculator"
+            className="inline-flex items-center justify-center px-4 py-2 rounded-md text-sm font-semibold text-white bg-sky-600 hover:bg-sky-700 whitespace-nowrap"
+          >
+            Open Calculator
+          </a>
+        </div>
+      </section>
+
       <section className="mb-8 rounded-xl border border-emerald-200 dark:border-emerald-900 bg-gradient-to-br from-emerald-50 to-lime-50 dark:from-emerald-950/40 dark:to-slate-900 p-4 sm:p-6">
         <h3 className="text-lg sm:text-xl font-bold text-emerald-900 dark:text-emerald-200 mb-3">
           मुख्य पेंशन प्रावधान (Core Pension Rules)
