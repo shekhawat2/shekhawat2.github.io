@@ -18,7 +18,7 @@ type ServiceLength = {
   days: number;
 };
 
-const MAX_GRATUITY = 2000000; // Rs. 20,00,000
+const MAX_GRATUITY = 2500000; // Rs. 25,00,000 (w.e.f. 01-04-2024, Order F.12(4)FD/Rules/2024)
 
 function parseLocalDate(value: string): Date | null {
   if (!value) {
@@ -172,8 +172,12 @@ function calculateGratuity(
 }
 
 export default function GratuityCalculatorPage() {
+  const [inputMode, setInputMode] = useState<"dates" | "service">("dates");
   const [joiningDateInput, setJoiningDateInput] = useState("");
   const [retirementDateInput, setRetirementDateInput] = useState(getTodayInInputFormat());
+  const [serviceYears, setServiceYears] = useState("");
+  const [serviceMonths, setServiceMonths] = useState("");
+  const [serviceDays, setServiceDays] = useState("");
   const [basicPay, setBasicPay] = useState("");
   const [daPercentage, setDaPercentage] = useState("");
   const [npa, setNpa] = useState("");
@@ -265,29 +269,6 @@ export default function GratuityCalculatorPage() {
   };
 
   const calculation = useMemo(() => {
-    const isValidFormat = (dateStr: string) => {
-      if (dateStr.length !== 10) return false;
-      const parts = dateStr.split("/");
-      if (parts.length !== 3) return false;
-      const [day, month, year] = parts;
-      return day.length === 2 && month.length === 2 && year.length === 4;
-    };
-
-    if (!isValidFormat(joiningDateInput) || !isValidFormat(retirementDateInput)) {
-      return { error: "Please enter both dates in DD/MM/YYYY format.", result: null };
-    }
-
-    const joiningDate = parseLocalDate(joiningDateInput);
-    const retirementDate = parseLocalDate(retirementDateInput);
-
-    if (!joiningDate || !retirementDate) {
-      return { error: "Please enter valid dates.", result: null };
-    }
-
-    if (retirementDate < joiningDate) {
-      return { error: "Retirement date cannot be earlier than joining date.", result: null };
-    }
-
     const basicPayNum = parseFloat(basicPay) || 0;
     const daPercentageNum = parseFloat(daPercentage) || 0;
     const daNum = (basicPayNum * daPercentageNum) / 100;
@@ -298,23 +279,64 @@ export default function GratuityCalculatorPage() {
       return { error: "Please enter a valid basic pay amount.", result: null };
     }
 
-    const serviceLength = getServiceLength(joiningDate, retirementDate);
-    const result = calculateGratuity(basicPayNum, daNum, npaNum, specialPayNum, serviceLength, gratuityType === "death");
+    let serviceLength: ServiceLength;
 
+    if (inputMode === "service") {
+      const y = parseInt(serviceYears) || 0;
+      const m = parseInt(serviceMonths) || 0;
+      const d = parseInt(serviceDays) || 0;
+      if (y === 0 && m === 0 && d === 0) {
+        return { error: "Please enter the service length.", result: null };
+      }
+      if (m > 11) {
+        return { error: "Months must be between 0 and 11.", result: null };
+      }
+      if (d > 30) {
+        return { error: "Days must be between 0 and 30.", result: null };
+      }
+      serviceLength = { years: y, months: m, days: d };
+    } else {
+      const isValidFormat = (dateStr: string) => {
+        if (dateStr.length !== 10) return false;
+        const parts = dateStr.split("/");
+        if (parts.length !== 3) return false;
+        const [day, month, year] = parts;
+        return day.length === 2 && month.length === 2 && year.length === 4;
+      };
+
+      if (!isValidFormat(joiningDateInput) || !isValidFormat(retirementDateInput)) {
+        return { error: "Please enter both dates in DD/MM/YYYY format.", result: null };
+      }
+
+      const joiningDate = parseLocalDate(joiningDateInput);
+      const retirementDate = parseLocalDate(retirementDateInput);
+
+      if (!joiningDate || !retirementDate) {
+        return { error: "Please enter valid dates.", result: null };
+      }
+
+      if (retirementDate < joiningDate) {
+        return { error: "Retirement date cannot be earlier than joining date.", result: null };
+      }
+
+      serviceLength = getServiceLength(joiningDate, retirementDate);
+    }
+
+    const result = calculateGratuity(basicPayNum, daNum, npaNum, specialPayNum, serviceLength, gratuityType === "death");
     return { error: "", result, serviceLength };
-  }, [joiningDateInput, retirementDateInput, basicPay, daPercentage, npa, specialPay, gratuityType]);
+  }, [inputMode, joiningDateInput, retirementDateInput, serviceYears, serviceMonths, serviceDays, basicPay, daPercentage, npa, specialPay, gratuityType]);
 
   return (
     <article className="max-w-4xl mx-auto">
       <div className="mb-8">
         <h1 className="text-4xl font-bold mb-3">Gratuity Calculator</h1>
         <p className="text-lg text-gray-600 dark:text-gray-400">
-          Calculate retirement or death gratuity as per Rajasthan Civil Services (Pension) Amendment Rules, 2017.
+          Calculate retirement or death gratuity as per Rajasthan Civil Services (Pension) Rules, 1996 (as amended up to 2024).
         </p>
       </div>
 
       {/* Gratuity Type Selection */}
-      <div className="not-prose mb-8">
+      <div className="not-prose pt-12 mb-8">
         <label className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-3 block">
           Gratuity Type
         </label>
@@ -342,8 +364,35 @@ export default function GratuityCalculatorPage() {
         </div>
       </div>
 
-      {/* Date Inputs */}
+      {/* Input Mode Toggle */}
       <div className="not-prose mb-8">
+        <div className="inline-flex rounded-lg border border-gray-200 dark:border-gray-700 p-1 bg-gray-100 dark:bg-gray-800">
+          <button
+            onClick={() => setInputMode("dates")}
+            className={`px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 ${
+              inputMode === "dates"
+                ? "bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 shadow-sm"
+                : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
+            }`}
+          >
+            Enter Dates
+          </button>
+          <button
+            onClick={() => setInputMode("service")}
+            className={`px-4 py-2 rounded-md text-sm font-medium transition-all duration-200 ${
+              inputMode === "service"
+                ? "bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 shadow-sm"
+                : "text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200"
+            }`}
+          >
+            Enter Service Length
+          </button>
+        </div>
+      </div>
+
+      {/* Date Inputs */}
+      {inputMode === "dates" && (
+      <div className="not-prose pt-8 mb-8">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
           <div className="relative">
             <div className="relative group">
@@ -450,6 +499,64 @@ export default function GratuityCalculatorPage() {
           </div>
         </div>
       </div>
+      )}
+
+      {/* Service Length Inputs */}
+      {inputMode === "service" && (
+      <div className="not-prose mb-8">
+        <div className="grid grid-cols-3 gap-4">
+          <div className="relative">
+            <label htmlFor="service-years" className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-2 block">
+              Years
+            </label>
+            <input
+              id="service-years"
+              type="number"
+              value={serviceYears}
+              onChange={(e) => setServiceYears(e.target.value)}
+              placeholder="0"
+              min="0"
+              max="50"
+              step="1"
+              className="w-full px-4 py-3 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-lg focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 transition-colors"
+            />
+          </div>
+          <div className="relative">
+            <label htmlFor="service-months" className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-2 block">
+              Months <span className="text-xs font-normal">(0–11)</span>
+            </label>
+            <input
+              id="service-months"
+              type="number"
+              value={serviceMonths}
+              onChange={(e) => setServiceMonths(e.target.value)}
+              placeholder="0"
+              min="0"
+              max="11"
+              step="1"
+              className="w-full px-4 py-3 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-lg focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 transition-colors"
+            />
+          </div>
+          <div className="relative">
+            <label htmlFor="service-days" className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-2 block">
+              Days <span className="text-xs font-normal">(0–30)</span>
+            </label>
+            <input
+              id="service-days"
+              type="number"
+              value={serviceDays}
+              onChange={(e) => setServiceDays(e.target.value)}
+              placeholder="0"
+              min="0"
+              max="30"
+              step="1"
+              className="w-full px-4 py-3 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-lg focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 transition-colors"
+            />
+          </div>
+        </div>
+        <p className="text-xs text-gray-500 dark:text-gray-500 mt-3">Total qualifying service length</p>
+      </div>
+      )}
 
       {/* Emoluments Inputs */}
       <div className="not-prose mb-8">
@@ -676,7 +783,7 @@ export default function GratuityCalculatorPage() {
               <li className="text-base">5 साल की qualifying service पूर्ण करने पर मिलती है</li>
               <li className="text-base">सूत्र: <span className="font-mono bg-amber-100 dark:bg-amber-800 px-2 py-1 rounded">Emoluments ÷ 4 × छह माह की अवधि</span></li>
               <li className="text-base">अधिकतम: 16.5 × Emoluments</li>
-              <li className="text-base">समग्र सीमा: ₹20,00,000</li>
+              <li className="text-base">समग्र सीमा: ₹25,00,000 <span className="text-xs text-amber-600 dark:text-amber-400">(w.e.f. 01-04-2024)</span></li>
             </ul>
           </div>
 
@@ -688,7 +795,7 @@ export default function GratuityCalculatorPage() {
               <li>• 5 से 11 साल: <span className="font-bold">12 × Emoluments</span></li>
               <li>• 11 से 20 साल: <span className="font-bold">20 × Emoluments</span></li>
               <li>• 20 साल या अधिक: <span className="font-bold">0.5 × Emoluments × छह माह की अवधि (अधिकतम 33)</span></li>
-              <li className="pt-2 border-t border-amber-200 dark:border-amber-700 font-bold">• समग्र सीमा: ₹20,00,000</li>
+              <li className="pt-2 border-t border-amber-200 dark:border-amber-700 font-bold">• समग्र सीमा: ₹25,00,000 <span className="text-xs font-normal text-amber-600 dark:text-amber-400">(w.e.f. 01-04-2024)</span></li>
             </ul>
           </div>
 
@@ -704,9 +811,31 @@ export default function GratuityCalculatorPage() {
 
           <div className="rounded-lg bg-white dark:bg-amber-900 p-4 border border-amber-200 dark:border-amber-700">
             <h4 className="font-bold text-lg mb-3">📖 नियम संदर्भ:</h4>
-            <p className="text-sm">
-              यह कैलकुलेटर <span className="font-bold">Rajasthan Civil Services (Pension) Amendment Rules, 2017</span> (Notification No. F.12(6)FD(Rules)/2017, dated 30th October, 2017) के अनुसार बनाया गया है।
+            <p className="text-sm mb-2">
+              यह कैलकुलेटर <span className="font-bold">Rajasthan Civil Services (Pension) Rules, 1996</span> के अनुसार बनाया गया है। Gratuity के नियम मुख्यतः इन आदेशों पर आधारित हैं:
             </p>
+            <ul className="text-sm space-y-1.5 list-none">
+              <li>
+                •{" "}
+                <a href="/files/pensionrules/20250401_14394.pdf" target="_blank" rel="noopener noreferrer" className="font-bold underline text-amber-700 dark:text-amber-300 hover:text-amber-900 dark:hover:text-amber-100">Corrigendum F.12(4)FD/Rules/2024</a>
+                {" "}(दिनांक 03-04-2025) — Order No. F.12(4)FD/Rules/2024 दिनांक 01-04-2024 की Notification में Order संख्या का शुद्धिपत्र
+              </li>
+              <li>
+                •{" "}
+                <a href="/files/pensionrules/20240401_14032.pdf" target="_blank" rel="noopener noreferrer" className="font-bold underline text-amber-700 dark:text-amber-300 hover:text-amber-900 dark:hover:text-amber-100">Order No. F.12(4)FD/Rules/2024</a>
+                {" "}(दिनांक 01-04-2024) — सीमा बढ़ाकर ₹25,00,000 की गई
+              </li>
+              <li>
+                •{" "}
+                <a href="/files/pensionrules/20220311_12722.pdf" target="_blank" rel="noopener noreferrer" className="font-bold underline text-amber-700 dark:text-amber-300 hover:text-amber-900 dark:hover:text-amber-100">Order No. F.12(6)FD(Rules)/2017</a>
+                {" "}(दिनांक 11-03-2022) — जनवरी 2020–जून 2021 के बीच सेवानिवृत्त कर्मचारियों के लिए Gratuity/अवकाश नकदीकरण हेतु अनुमानित DA दरें
+              </li>
+              <li>
+                •{" "}
+                <a href="/files/gratuity/F-RULES-7065-30102017.pdf" target="_blank" rel="noopener noreferrer" className="font-bold underline text-amber-700 dark:text-amber-300 hover:text-amber-900 dark:hover:text-amber-100">Order No. F.12(6)FD(Rules)/2017</a>
+                {" "}(दिनांक 30-10-2017) — Gratuity की सीमा ₹20,00,000 निर्धारित
+              </li>
+            </ul>
           </div>
         </div>
       </div>
