@@ -300,6 +300,13 @@ export default function PensionRulesPage() {
   const pensionCirculars = getPensionCirculars();
   const mainRule = pensionCirculars.find((item) => isMainPensionRule(item.fileName));
   const amendmentCirculars = pensionCirculars.filter((item) => !isMainPensionRule(item.fileName));
+  const amendmentUptoDate = mainRule
+    ? (extractPagesText(
+        path.join(process.cwd(), "public/files/pensionrules", mainRule.fileName),
+        1,
+        1
+      ).match(/AMENDED\s+UPTO\s+([^\n\r)]+)/i)?.[1] || "").trim() || "-"
+    : "-";
   const latestCirculars = amendmentCirculars.slice(0, 5);
   const circularsByYear = groupByYear(amendmentCirculars);
   const mostMentionedTopic = [...importantData.highlights].sort((a, b) => b.totalMatches - a.totalMatches)[0];
@@ -374,17 +381,20 @@ export default function PensionRulesPage() {
           <p className="text-sm sm:text-base text-slate-700 dark:text-slate-300 mb-4">
             Rajasthan Civil Services (Pension) Rules - मुख्य संहिता
           </p>
-          <div className="flex flex-col gap-3 border border-cyan-200 dark:border-cyan-800 rounded-lg px-3 sm:px-4 py-3 bg-white/90 dark:bg-slate-900/60">
+          <div className="flex flex-col gap-2 border border-cyan-200 dark:border-cyan-800 rounded-lg px-3 sm:px-4 py-3 bg-white/90 dark:bg-slate-900/60">
             <p className="text-sm sm:text-base font-semibold text-slate-900 dark:text-slate-100 break-words">
               {mainRule.summary || mainRule.title}
             </p>
-            <div className="flex flex-row items-end justify-between gap-3">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
               <div className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 space-y-1">
                 <p>
-                  <strong>Order:</strong> {mainRule.order || "-"}
+                  <strong>Amendment Upto Date:</strong> {amendmentUptoDate}
                 </p>
                 <p>
                   <strong>Date:</strong> {mainRule.date || "-"}
+                </p>
+                <p className="break-all">
+                  <strong>File:</strong> {mainRule.fileName}
                 </p>
               </div>
               <div className="flex flex-shrink-0 gap-2 sm:gap-3">
@@ -405,9 +415,6 @@ export default function PensionRulesPage() {
                 </a>
               </div>
             </div>
-            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 break-all">
-              <strong>File:</strong> {mainRule.fileName}
-            </p>
           </div>
         </section>
       ) : null}

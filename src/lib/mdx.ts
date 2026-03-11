@@ -40,7 +40,7 @@ const ARTICLES_MANIFEST = [
   },
   {
     slug: 'gratuity-calculator',
-    title: 'Gratuity Calculator',
+    title: 'Gratuity and Pension Calculator',
     order: 5,
     hidden: false,
     showOnHomepage: true,

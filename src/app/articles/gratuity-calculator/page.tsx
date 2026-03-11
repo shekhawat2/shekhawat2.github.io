@@ -356,9 +356,9 @@ export default function GratuityCalculatorPage() {
   return (
     <article className="max-w-4xl mx-auto">
       <div className="mb-8">
-        <h1 className="text-4xl font-bold mb-3">Gratuity Calculator</h1>
+        <h1 className="text-4xl font-bold mb-3">Gratuity and Pension Calculator</h1>
         <p className="text-lg text-gray-600 dark:text-gray-400">
-          Calculate retirement or death gratuity as per Rajasthan Civil Services (Pension) Rules, 1996 (as amended up to 2024).
+          Calculate retirement/death gratuity and estimated monthly pension or family pension as per Rajasthan Civil Services (Pension) Rules, 1996 (latest available amendments).
         </p>
       </div>
 
@@ -882,7 +882,7 @@ export default function GratuityCalculatorPage() {
               </li>
               <li>
                 •{" "}
-                <a href="/files/gratuity/F-RULES-7065-30102017.pdf" target="_blank" rel="noopener noreferrer" className="font-bold underline text-amber-700 dark:text-amber-300 hover:text-amber-900 dark:hover:text-amber-100">Order No. F.12(6)FD(Rules)/2017</a>
+                <a href="/files/pensionrules/20171030_F-RULES-7065-30102017.pdf" target="_blank" rel="noopener noreferrer" className="font-bold underline text-amber-700 dark:text-amber-300 hover:text-amber-900 dark:hover:text-amber-100">Order No. F.12(6)FD(Rules)/2017</a>
                 {" "}(दिनांक 30-10-2017) — Gratuity की सीमा ₹20,00,000 निर्धारित
               </li>
             </ul>
