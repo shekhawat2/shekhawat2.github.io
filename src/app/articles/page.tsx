@@ -25,7 +25,7 @@ export default function MdxIndexPage() {
               <span className="text-blue-400 dark:text-blue-300 w-6 text-right flex-shrink-0">{index + 1}.</span>
               <Link
                 href={`/articles/${article.slug}`}
-                className="text-blue-700 dark:text-blue-200 hover:underline font-medium"
+                className="inline-block rounded-sm px-0.5 font-semibold text-blue-700 dark:text-blue-200 underline-offset-4 transition hover:underline hover:decoration-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60"
               >
                 {article.title}
               </Link>
@@ -43,7 +43,7 @@ export default function MdxIndexPage() {
               <span className="text-emerald-400 dark:text-emerald-300 w-6 text-right flex-shrink-0">{index + 1}.</span>
               <Link
                 href={`/articles/${article.slug}`}
-                className="text-emerald-700 dark:text-emerald-200 hover:underline font-medium"
+                className="inline-block rounded-sm px-0.5 font-semibold text-emerald-700 dark:text-emerald-200 underline-offset-4 transition hover:underline hover:decoration-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"
               >
                 {article.title}
               </Link>
@@ -61,7 +61,7 @@ export default function MdxIndexPage() {
               <span className="text-purple-400 dark:text-purple-300 w-6 text-right flex-shrink-0">{index + 1}.</span>
               <Link
                 href={`/articles/${article.slug}`}
-                className="text-purple-700 dark:text-purple-200 hover:underline font-medium"
+                className="inline-block rounded-sm px-0.5 font-semibold text-purple-700 dark:text-purple-200 underline-offset-4 transition hover:underline hover:decoration-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400/60"
               >
                 {article.title}
               </Link>
@@ -79,7 +79,7 @@ export default function MdxIndexPage() {
               <span className="text-amber-500 dark:text-amber-300 w-6 text-right flex-shrink-0">{index + 1}.</span>
               <Link
                 href={`/articles/${article.slug}`}
-                className="text-amber-700 dark:text-amber-200 hover:underline font-medium"
+                className="inline-block rounded-sm px-0.5 font-semibold text-amber-700 dark:text-amber-200 underline-offset-4 transition hover:underline hover:decoration-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/60"
               >
                 {article.title}
               </Link>

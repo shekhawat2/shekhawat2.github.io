@@ -8,7 +8,7 @@ const MDX_DIR = path.join(process.cwd(), 'src/app/articles');
 const ARTICLES_MANIFEST = [
   {
     slug: 'rajasthan-travel-allowance-rules',
-    title: 'TA Rules',
+    title: 'Rajasthan Travel Allowance Rules, 1971',
     order: 1,
     hidden: false,
     showOnHomepage: true,
@@ -16,7 +16,7 @@ const ARTICLES_MANIFEST = [
   },
   {
     slug: 'rajasthan-joining-time-rules',
-    title: 'Joining Time Rules',
+    title: 'Rajasthan Civil Services (Joining Time) Rules, 1981',
     order: 2,
     hidden: false,
     showOnHomepage: true,
@@ -24,7 +24,7 @@ const ARTICLES_MANIFEST = [
   },
   {
     slug: 'pension-rules',
-    title: 'Pension Rules',
+    title: 'Rajasthan Civil Services (Pension) Rules, 1996',
     order: 3,
     hidden: false,
     showOnHomepage: true,
