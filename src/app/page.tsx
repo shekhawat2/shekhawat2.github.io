@@ -35,7 +35,7 @@ export default function Home() {
             <div className="px-6 pb-6 space-y-6">
               {/* Rules Section */}
               <section className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900 dark:to-blue-800 rounded-lg shadow-lg border border-blue-200 dark:border-blue-700 overflow-hidden">
-                <h2 className="text-2xl font-bold mb-0 px-6 py-4 text-blue-900 dark:text-blue-100 bg-blue-200 dark:bg-blue-950">Rules</h2>
+                <h2 className="text-2xl font-bold mb-0 px-6 py-4 text-blue-900 dark:text-blue-100 bg-blue-200 dark:bg-blue-950">Rules (नियम)</h2>
                 <ul className="text-left max-w-none grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-0 px-6 py-4">
                   {rulesArticles.map((article, index) => (
                     <li key={article.slug} className="text-lg mb-2 flex gap-2 items-start">
@@ -44,7 +44,7 @@ export default function Home() {
                         href={`/articles/${article.slug}`}
                         className="inline-block rounded-sm px-0.5 font-semibold text-blue-700 dark:text-blue-200 underline-offset-4 transition hover:underline hover:decoration-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/60"
                       >
-                        {article.title}
+                        {article.title}{'titleHindi' in article && article.titleHindi ? ` (${article.titleHindi})` : ''}
                       </Link>
                     </li>
                   ))}
@@ -53,7 +53,7 @@ export default function Home() {
 
               {/* Tools Section */}
               <section className="bg-gradient-to-br from-emerald-50 to-emerald-100 dark:from-emerald-900 dark:to-emerald-800 rounded-lg shadow-lg border border-emerald-200 dark:border-emerald-700 overflow-hidden">
-                <h2 className="text-2xl font-bold mb-0 px-6 py-4 text-emerald-900 dark:text-emerald-100 bg-emerald-200 dark:bg-emerald-950">Tools</h2>
+                <h2 className="text-2xl font-bold mb-0 px-6 py-4 text-emerald-900 dark:text-emerald-100 bg-emerald-200 dark:bg-emerald-950">Tools (उपकरण)</h2>
                 <ul className="text-left max-w-none grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-0 px-6 py-4">
                   {toolsArticles.map((article, index) => (
                     <li key={article.slug} className="text-lg mb-2 flex gap-2 items-start">
@@ -62,7 +62,7 @@ export default function Home() {
                         href={`/articles/${article.slug}`}
                         className="inline-block rounded-sm px-0.5 font-semibold text-emerald-700 dark:text-emerald-200 underline-offset-4 transition hover:underline hover:decoration-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"
                       >
-                        {article.title}
+                        {article.title}{'titleHindi' in article && article.titleHindi ? ` (${article.titleHindi})` : ''}
                       </Link>
                     </li>
                   ))}
@@ -71,7 +71,7 @@ export default function Home() {
 
               {/* Pay Fixation Calculators Section */}
               <section className="bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900 dark:to-purple-800 rounded-lg shadow-lg border border-purple-200 dark:border-purple-700 overflow-hidden">
-                <h2 className="text-2xl font-bold mb-0 px-6 py-4 text-purple-900 dark:text-purple-100 bg-purple-200 dark:bg-purple-950">Pay Fixation Calculators</h2>
+                <h2 className="text-2xl font-bold mb-0 px-6 py-4 text-purple-900 dark:text-purple-100 bg-purple-200 dark:bg-purple-950">Pay Fixation Calculators (वेतन निर्धारण कैलकुलेटर)</h2>
                 <ul className="text-left max-w-none grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-0 px-6 py-4">
                   {payFixationCalculators.map((article, index) => (
                     <li key={article.slug} className="text-lg mb-2 flex gap-2 items-start">
@@ -80,7 +80,7 @@ export default function Home() {
                         href={`/articles/${article.slug}`}
                         className="inline-block rounded-sm px-0.5 font-semibold text-purple-700 dark:text-purple-200 underline-offset-4 transition hover:underline hover:decoration-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400/60"
                       >
-                        {article.title}
+                        {article.title}{'titleHindi' in article && article.titleHindi ? ` (${article.titleHindi})` : ''}
                       </Link>
                     </li>
                   ))}
@@ -89,7 +89,7 @@ export default function Home() {
 
               {/* SAS Section */}
               <section className="bg-gradient-to-br from-amber-50 to-amber-100 dark:from-amber-900 dark:to-amber-800 rounded-lg shadow-lg border border-amber-200 dark:border-amber-700 overflow-hidden">
-                <h2 className="text-2xl font-bold mb-0 px-6 py-4 text-amber-900 dark:text-amber-100 bg-amber-200 dark:bg-amber-950">SAS List</h2>
+                <h2 className="text-2xl font-bold mb-0 px-6 py-4 text-amber-900 dark:text-amber-100 bg-amber-200 dark:bg-amber-950">SAS List (एसएएस सूची)</h2>
                 <ul className="text-left max-w-none grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-0 px-6 py-4">
                   {sasArticles.map((article, index) => (
                     <li key={article.slug} className="text-lg mb-2 flex gap-2 items-start">
@@ -98,10 +98,26 @@ export default function Home() {
                         href={`/articles/${article.slug}`}
                         className="inline-block rounded-sm px-0.5 font-semibold text-amber-700 dark:text-amber-200 underline-offset-4 transition hover:underline hover:decoration-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/60"
                       >
-                        {article.title}
+                        {article.title}{'titleHindi' in article && article.titleHindi ? ` (${article.titleHindi})` : ''}
                       </Link>
                     </li>
                   ))}
+                </ul>
+              </section>
+
+              {/* Guidelines Section */}
+              <section className="bg-gradient-to-br from-teal-50 to-teal-100 dark:from-teal-900 dark:to-teal-800 rounded-lg shadow-lg border border-teal-200 dark:border-teal-700 overflow-hidden">
+                <h2 className="text-2xl font-bold mb-0 px-6 py-4 text-teal-900 dark:text-teal-100 bg-teal-200 dark:bg-teal-950">Guidelines (दिशानिर्देश)</h2>
+                <ul className="text-left max-w-none grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-0 px-6 py-4">
+                  <li className="text-lg mb-2 flex gap-2 items-start">
+                    <span className="text-teal-500 dark:text-teal-300 w-6 text-right flex-shrink-0">1.</span>
+                    <Link
+                      href="/guidelines"
+                      className="inline-block rounded-sm px-0.5 font-semibold text-teal-700 dark:text-teal-200 underline-offset-4 transition hover:underline hover:decoration-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400/60"
+                    >
+                      Samagra Shiksha Guidelines 2025-26 (समग्र शिक्षा दिशानिर्देश 2025-26)
+                    </Link>
+                  </li>
                 </ul>
               </section>
             </div>

@@ -9,6 +9,7 @@ const ARTICLES_MANIFEST = [
   {
     slug: 'rajasthan-travel-allowance-rules',
     title: 'Rajasthan Travel Allowance Rules, 1971',
+    titleHindi: 'राजस्थान यात्रा भत्ता नियम, 1971',
     order: 1,
     hidden: false,
     showOnHomepage: true,
@@ -17,6 +18,7 @@ const ARTICLES_MANIFEST = [
   {
     slug: 'rajasthan-joining-time-rules',
     title: 'Rajasthan Civil Services (Joining Time) Rules, 1981',
+    titleHindi: 'राजस्थान सिविल सेवा (कार्यग्रहण काल) नियम, 1981',
     order: 2,
     hidden: false,
     showOnHomepage: true,
@@ -25,6 +27,7 @@ const ARTICLES_MANIFEST = [
   {
     slug: 'pension-rules',
     title: 'Rajasthan Civil Services (Pension) Rules, 1996',
+    titleHindi: 'राजस्थान सिविल सेवा (पेंशन) नियम, 1996',
     order: 3,
     hidden: false,
     showOnHomepage: true,
@@ -33,6 +36,7 @@ const ARTICLES_MANIFEST = [
   {
     slug: 'service-length-calculator',
     title: 'Service Length Calculator',
+    titleHindi: 'सेवा अवधि कैलकुलेटर',
     order: 4,
     hidden: false,
     showOnHomepage: true,
@@ -41,6 +45,7 @@ const ARTICLES_MANIFEST = [
   {
     slug: 'gratuity-calculator',
     title: 'Gratuity and Pension Calculator',
+    titleHindi: 'उपदान एवं पेंशन कैलकुलेटर',
     order: 5,
     hidden: false,
     showOnHomepage: true,
@@ -49,6 +54,7 @@ const ARTICLES_MANIFEST = [
   {
     slug: 'sas-jra-list',
     title: 'List of Subordinate Accounts Services Officials (Jr.Accountants)',
+    titleHindi: 'अधीनस्थ लेखा सेवा अधिकारियों की सूची (कनिष्ठ लेखाकार)',
     order: 6,
     hidden: false,
     showOnHomepage: true,
@@ -57,6 +63,7 @@ const ARTICLES_MANIFEST = [
   {
     slug: 'fifth-pay-commission-calculator',
     title: 'Fifth Pay Commission Calculator',
+    titleHindi: 'पाँचवाँ वेतन आयोग कैलकुलेटर',
     order: 7,
     hidden: false,
     showOnHomepage: true,
@@ -65,6 +72,7 @@ const ARTICLES_MANIFEST = [
   {
     slug: 'sixth-pay-commission-calculator',
     title: 'Sixth Pay Commission Calculator',
+    titleHindi: 'छठा वेतन आयोग कैलकुलेटर',
     order: 8,
     hidden: false,
     showOnHomepage: true,
@@ -73,6 +81,7 @@ const ARTICLES_MANIFEST = [
   {
     slug: 'seventh-pay-commission-calculator',
     title: 'Seventh Pay Commission Calculator',
+    titleHindi: 'सातवाँ वेतन आयोग कैलकुलेटर',
     order: 9,
     hidden: false,
     showOnHomepage: true,
