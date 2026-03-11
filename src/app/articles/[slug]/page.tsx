@@ -63,7 +63,7 @@ export default async function Page({
   };
 
   return (
-    <article className="prose max-w-none">
+    <article className="max-w-none w-full">
       <h1 className="text-3xl font-bold mb-6">{data.title || slug}</h1>
       <MDXRemote source={content} options={{ mdxOptions: { remarkPlugins: [remarkGfm] } }} components={components} />
     </article>
