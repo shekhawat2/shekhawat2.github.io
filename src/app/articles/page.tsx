@@ -34,6 +34,22 @@ export default function MdxIndexPage() {
         </ul>
       </section>
 
+      {/* Guidelines Section */}
+      <section className="bg-gradient-to-br from-teal-50 to-teal-100 dark:from-teal-900 dark:to-teal-800 rounded-lg shadow-lg border border-teal-200 dark:border-teal-700 overflow-hidden">
+        <h2 className="text-2xl font-bold mb-0 px-6 py-4 text-teal-900 dark:text-teal-100 bg-teal-200 dark:bg-teal-950">Guidelines (दिशानिर्देश)</h2>
+        <ul className="text-left max-w-none grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-0 px-6 py-4">
+          <li className="text-lg mb-2 flex gap-2 items-start">
+            <span className="text-teal-500 dark:text-teal-300 w-6 text-right flex-shrink-0">1.</span>
+            <Link
+              href="/guidelines"
+              className="inline-block rounded-sm px-0.5 font-semibold text-teal-700 dark:text-teal-200 underline-offset-4 transition hover:underline hover:decoration-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400/60"
+            >
+              Samagra Shiksha Guidelines 2025-26 (समग्र शिक्षा दिशानिर्देश 2025-26)
+            </Link>
+          </li>
+        </ul>
+      </section>
+
       {/* Tools Section */}
       <section className="bg-gradient-to-br from-emerald-50 to-emerald-100 dark:from-emerald-900 dark:to-emerald-800 rounded-lg shadow-lg border border-emerald-200 dark:border-emerald-700 overflow-hidden">
         <h2 className="text-2xl font-bold mb-0 px-6 py-4 text-emerald-900 dark:text-emerald-100 bg-emerald-200 dark:bg-emerald-950">Tools (उपकरण)</h2>
@@ -88,21 +104,6 @@ export default function MdxIndexPage() {
         </ul>
       </section>
 
-      {/* Guidelines Section */}
-      <section className="bg-gradient-to-br from-teal-50 to-teal-100 dark:from-teal-900 dark:to-teal-800 rounded-lg shadow-lg border border-teal-200 dark:border-teal-700 overflow-hidden">
-        <h2 className="text-2xl font-bold mb-0 px-6 py-4 text-teal-900 dark:text-teal-100 bg-teal-200 dark:bg-teal-950">Guidelines (दिशानिर्देश)</h2>
-        <ul className="text-left max-w-none grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-0 px-6 py-4">
-          <li className="text-lg mb-2 flex gap-2 items-start">
-            <span className="text-teal-500 dark:text-teal-300 w-6 text-right flex-shrink-0">1.</span>
-            <Link
-              href="/guidelines"
-              className="inline-block rounded-sm px-0.5 font-semibold text-teal-700 dark:text-teal-200 underline-offset-4 transition hover:underline hover:decoration-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400/60"
-            >
-              Samagra Shiksha Guidelines 2025-26 (समग्र शिक्षा दिशानिर्देश 2025-26)
-            </Link>
-          </li>
-        </ul>
-      </section>
     </div>
   );  
 }
