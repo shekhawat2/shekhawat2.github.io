@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { execSync } from "child_process";
+import Link from "next/link";
 import importantData from "@/lib/pensionImportantData.json";
 import amendmentsData from "@/lib/pensionAmendmentsData.json";
 
@@ -340,12 +341,12 @@ export default function PensionRulesPage() {
               Gratuity के साथ-साथ अनुमानित मासिक Pension/Family Pension की गणना करने के लिए कैलकुलेटर खोलें।
             </p>
           </div>
-          <a
+          <Link
             href="/articles/gratuity-calculator"
             className="inline-flex items-center justify-center px-4 py-2 rounded-md text-sm font-semibold text-white bg-sky-600 hover:bg-sky-700 whitespace-nowrap"
           >
             Open Calculator
-          </a>
+          </Link>
         </div>
       </section>
 

@@ -16,6 +16,24 @@ export default function SearchableTable({ sheet }: { sheet: ExcelSheetData }) {
   const tableRef = useRef<HTMLDivElement>(null);
   const loadMoreIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
+  const startGradualLoading = useCallback(() => {
+    if (loadMoreIntervalRef.current) return;
+
+    loadMoreIntervalRef.current = setInterval(() => {
+      setDisplayCount((prev) => {
+        const newCount = prev + 150;
+        if (newCount >= sheet.rows.length) {
+          if (loadMoreIntervalRef.current) {
+            clearInterval(loadMoreIntervalRef.current);
+            loadMoreIntervalRef.current = null;
+          }
+          return sheet.rows.length;
+        }
+        return newCount;
+      });
+    }, 300);
+  }, [sheet.rows.length]);
+
   // Intersection Observer for lazy loading table and gradual row loading
   useEffect(() => {
     let observer: IntersectionObserver | null = null;
@@ -46,25 +64,7 @@ export default function SearchableTable({ sheet }: { sheet: ExcelSheetData }) {
       if (observer) observer.disconnect();
       if (loadMoreIntervalRef.current) clearInterval(loadMoreIntervalRef.current);
     };
-  }, []);
-
-  const startGradualLoading = useCallback(() => {
-    if (loadMoreIntervalRef.current) return;
-
-    loadMoreIntervalRef.current = setInterval(() => {
-      setDisplayCount((prev) => {
-        const newCount = prev + 150;
-        if (newCount >= sheet.rows.length) {
-          if (loadMoreIntervalRef.current) {
-            clearInterval(loadMoreIntervalRef.current);
-            loadMoreIntervalRef.current = null;
-          }
-          return sheet.rows.length;
-        }
-        return newCount;
-      });
-    }, 300);
-  }, [sheet.rows.length]);
+  }, [startGradualLoading]);
 
   // Pre-compute searchable content for each row once
   const searchableRows = useMemo(
