@@ -44,37 +44,24 @@ function getServiceLength(startDate: Date, endDate: Date): ServiceLength {
   const millisecondsInDay = 1000 * 60 * 60 * 24;
   const totalDays = Math.floor((end.getTime() - start.getTime()) / millisecondsInDay) + 1;
 
-  if (start.getFullYear() === end.getFullYear() && start.getMonth() === end.getMonth()) {
-    return { years: 0, months: 0, days: totalDays, totalDays };
+  // Inclusive service counting: include both joining and end dates.
+  const endInclusive = new Date(end);
+  endInclusive.setDate(endInclusive.getDate() + 1);
+
+  let years = endInclusive.getFullYear() - start.getFullYear();
+  let months = endInclusive.getMonth() - start.getMonth();
+  let days = endInclusive.getDate() - start.getDate();
+
+  if (days < 0) {
+    months -= 1;
+    const previousMonthDays = new Date(endInclusive.getFullYear(), endInclusive.getMonth(), 0).getDate();
+    days += previousMonthDays;
   }
 
-  const daysInStartMonth = new Date(start.getFullYear(), start.getMonth() + 1, 0).getDate();
-  const daysInEndMonth = new Date(end.getFullYear(), end.getMonth() + 1, 0).getDate();
-
-  let days = daysInStartMonth - start.getDate() + 1;
-  let totalMonths = 0;
-
-  const monthCursor = new Date(start.getFullYear(), start.getMonth() + 1, 1);
-  const endMonthStart = new Date(end.getFullYear(), end.getMonth(), 1);
-
-  while (monthCursor < endMonthStart) {
-    totalMonths += 1;
-    monthCursor.setMonth(monthCursor.getMonth() + 1);
+  if (months < 0) {
+    years -= 1;
+    months += 12;
   }
-
-  if (end.getDate() === daysInEndMonth) {
-    totalMonths += 1;
-  } else {
-    days += end.getDate();
-  }
-
-  if (start.getDate() === 1 && days >= daysInStartMonth) {
-    days -= daysInStartMonth;
-    totalMonths += 1;
-  }
-
-  const years = Math.floor(totalMonths / 12);
-  const months = totalMonths % 12;
 
   return { years, months, days, totalDays };
 }
@@ -223,25 +210,24 @@ export default function LengthOfServicePage() {
     const result = getServiceLength(joiningDate, retirementDate);
     
     // Generate breakdown
-    const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-    const daysInStartMonth = new Date(joiningDate.getFullYear(), joiningDate.getMonth() + 1, 0).getDate();
-    const daysInEndMonth = new Date(retirementDate.getFullYear(), retirementDate.getMonth() + 1, 0).getDate();
-    const remainingDaysInStartMonth = daysInStartMonth - joiningDate.getDate() + 1;
-    
-    // Calculate actual days in end month for display
-    const isEndMonthComplete = retirementDate.getDate() === daysInEndMonth;
-    const endMonthDays = isEndMonthComplete ? 0 : retirementDate.getDate();
+    const formatDisplayDate = (date: Date) =>
+      date.toLocaleDateString("en-GB", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+      });
+
+    const afterYears = new Date(joiningDate.getFullYear(), joiningDate.getMonth(), joiningDate.getDate());
+    afterYears.setFullYear(afterYears.getFullYear() + result.years);
+
+    const afterMonths = new Date(afterYears.getFullYear(), afterYears.getMonth(), afterYears.getDate());
+    afterMonths.setMonth(afterMonths.getMonth() + result.months);
     
     const breakdown = {
-      startMonth: monthNames[joiningDate.getMonth()],
-      startYear: joiningDate.getFullYear(),
-      endMonth: monthNames[retirementDate.getMonth()],
-      endYear: retirementDate.getFullYear(),
-      remainingDaysInStartMonth,
-      daysInStartMonth,
-      startDay: joiningDate.getDate(),
-      endMonthDays,
-      isEndMonthComplete,
+      joiningDate: formatDisplayDate(joiningDate),
+      retirementDate: formatDisplayDate(retirementDate),
+      afterYears: formatDisplayDate(afterYears),
+      afterMonths: formatDisplayDate(afterMonths),
     };
 
     return { error: "", result, breakdown };
@@ -394,35 +380,25 @@ export default function LengthOfServicePage() {
                 {calculation.breakdown && (
                   <div className="space-y-2 text-sm text-gray-700 dark:text-gray-300">
                     <p>
-                      <span className="font-medium">Remaining days in {calculation.breakdown.startMonth} {calculation.breakdown.startYear}:</span>
+                      <span className="font-medium">Step 1 - Years first:</span>
                       <br />
-                      {calculation.breakdown.daysInStartMonth} - {calculation.breakdown.startDay} + 1 = <span className="font-bold text-blue-600 dark:text-blue-300">{calculation.breakdown.remainingDaysInStartMonth} days</span>
+                      From <span className="font-semibold">{calculation.breakdown.joiningDate}</span> to <span className="font-semibold">{calculation.breakdown.afterYears}</span> = <span className="font-bold text-blue-600 dark:text-blue-300">{calculation.result.years} {calculation.result.years === 1 ? 'year' : 'years'}</span>
                     </p>
                     <p>
-                      <span className="font-medium">Full years and months in between:</span>
+                      <span className="font-medium">Step 2 - Then months:</span>
                       <br />
-                      <span className="font-bold text-blue-600 dark:text-blue-300">{calculation.result.years} {calculation.result.years === 1 ? 'year' : 'years'} {calculation.result.months} {calculation.result.months === 1 ? 'month' : 'months'}</span>
+                      From <span className="font-semibold">{calculation.breakdown.afterYears}</span> to <span className="font-semibold">{calculation.breakdown.afterMonths}</span> = <span className="font-bold text-blue-600 dark:text-blue-300">{calculation.result.months} {calculation.result.months === 1 ? 'month' : 'months'}</span>
                     </p>
                     <p>
-                      <span className="font-medium">Days in {calculation.breakdown.endMonth} {calculation.breakdown.endYear}:</span>
+                      <span className="font-medium">Step 3 - Finally days:</span>
                       <br />
-                      {calculation.breakdown.isEndMonthComplete ? (
-                        <span className="font-bold text-blue-600 dark:text-blue-300">Full month (counted above)</span>
-                      ) : (
-                        <span className="font-bold text-blue-600 dark:text-blue-300">{calculation.breakdown.endMonthDays} {calculation.breakdown.endMonthDays === 1 ? 'day' : 'days'}</span>
-                      )}
+                      From <span className="font-semibold">{calculation.breakdown.afterMonths}</span> to <span className="font-semibold">{calculation.breakdown.retirementDate}</span> = <span className="font-bold text-blue-600 dark:text-blue-300">{calculation.result.days} {calculation.result.days === 1 ? 'day' : 'days'}</span>
                     </p>
                     <hr className="border-gray-200 dark:border-gray-700 my-2" />
                     <p>
-                      <span className="font-medium">Total leftover days:</span>
+                      <span className="font-medium">Final result:</span>
                       <br />
-                      {calculation.breakdown.isEndMonthComplete ? (
-                        <span className="font-bold text-blue-600 dark:text-blue-300">{calculation.result.days} {calculation.result.days === 1 ? 'day' : 'days'}</span>
-                      ) : (
-                        <>
-                          {calculation.breakdown.remainingDaysInStartMonth} + {calculation.breakdown.endMonthDays} = <span className="font-bold text-blue-600 dark:text-blue-300">{calculation.result.days} {calculation.result.days === 1 ? 'day' : 'days'}</span>
-                        </>
-                      )}
+                      <span className="font-bold text-blue-600 dark:text-blue-300">{calculation.result.years}y {calculation.result.months}m {calculation.result.days}d</span>
                     </p>
                   </div>
                 )}
@@ -446,9 +422,9 @@ export default function LengthOfServicePage() {
               सेवा की अवधि को <span className="font-semibold">साल, महीने और दिन</span> के रूप में मापा जाता है। इसकी गणना इस प्रकार होती है:
             </p>
             <ol className="space-y-2 list-decimal list-inside">
-              <li className="text-base">नियुक्ति वाले महीने के शेष दिन गिनें</li>
-              <li className="text-base">बीच के सभी पूरे महीने जोड़ें</li>
-              <li className="text-base">सेवा निवृत्ति वाले माह के दिन जोड़ें (यदि पूरा महीना न हो तो केवल निर्धारित तारीख तक के दिन)</li>
+              <li className="text-base">पहले पूरे साल गिनें</li>
+              <li className="text-base">फिर बचे हुए पूरे महीने गिनें</li>
+              <li className="text-base">अंत में शेष दिन गिनें</li>
             </ol>
           </div>
 
@@ -466,13 +442,13 @@ export default function LengthOfServicePage() {
                 <span className="font-semibold">गणना:</span>
               </p>
               <ul className="list-disc list-inside text-sm space-y-1 ml-2">
-                <li>जनवरी में शेष दिन: 31 - 15 + 1 = <span className="font-semibold">17 दिन</span></li>
-                <li>बीच के महीने: Feb 2015 से Jan 2025 = <span className="font-semibold">10 साल (120 महीने)</span></li>
-                <li>फरवरी 2025 पूरा महीना है (28 तारीख तक) = <span className="font-semibold">1 महीना</span></li>
+                <li>पहले पूरे साल: 15 जनवरी 2015 से 15 जनवरी 2025 = <span className="font-semibold">10 साल</span></li>
+                <li>फिर पूरे महीने: 15 जनवरी 2025 से 15 फरवरी 2025 = <span className="font-semibold">1 महीना</span></li>
+                <li>अंत में शेष दिन: 15 फरवरी 2025 से 28 फरवरी 2025 = <span className="font-semibold">14 दिन</span></li>
               </ul>
             </div>
             <p className="text-base font-semibold bg-green-100 dark:bg-green-900 px-3 py-2 rounded text-green-900 dark:text-green-100">
-              ✓ परिणाम: 10 साल, 1 महीना, 17 दिन
+              ✓ परिणाम: 10 साल, 1 महीना, 14 दिन
             </p>
           </div>
 
