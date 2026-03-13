@@ -572,26 +572,6 @@ export default function RajasthanServiceRulesPage() {
               <li key={point}>{point}</li>
             ))}
           </ul>
-          <div className="mt-4 rounded-md border border-fuchsia-100 dark:border-fuchsia-900 bg-fuchsia-50/70 dark:bg-fuchsia-950/30 p-2.5 sm:p-3">
-            <p className="text-xs sm:text-sm font-semibold text-fuchsia-900 dark:text-fuchsia-200 mb-2">
-              संदर्भित महत्वपूर्ण आदेश
-            </p>
-            <ul className="space-y-2 text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-6">
-              {importantFacts.map((item) => (
-                <li key={`fact-${item.fileName}`}>
-                  <a
-                    href={item.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-semibold underline decoration-fuchsia-300 underline-offset-2 hover:text-fuchsia-700 dark:hover:text-fuchsia-300"
-                  >
-                    {item.title}
-                  </a>
-                  {item.date ? ` (${item.date})` : ""} - {getMukhyaBindu(item)}
-                </li>
-              ))}
-            </ul>
-          </div>
         </div>
       </section>
 
