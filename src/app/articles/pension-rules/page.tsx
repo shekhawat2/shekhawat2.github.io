@@ -188,7 +188,7 @@ function extractPagesText(absoluteFilePath: string, from: number, to: number): s
 }
 
 function buildCircularData(fileName: string): PensionCircular {
-  const href = `/files/pensionrules/${encodeURIComponent(fileName)}`;
+  const href = `/files/rules/pension-rules/${encodeURIComponent(fileName)}`;
   const fallbackTitle = toReadableTitle(fileName);
 
   // Use static curated data if available
@@ -208,7 +208,7 @@ function buildCircularData(fileName: string): PensionCircular {
   }
 
   // Fallback: auto-extract from PDF
-  const absoluteFilePath = path.join(process.cwd(), "public/files/pensionrules", fileName);
+  const absoluteFilePath = path.join(process.cwd(), "public/files/rules/pension-rules", fileName);
   const firstPageText = extractPagesText(absoluteFilePath, 1, 1);
   const firstTwoPagesText = extractPagesText(absoluteFilePath, 1, 2) || firstPageText;
   const lines = firstTwoPagesText
@@ -252,7 +252,7 @@ function buildCircularData(fileName: string): PensionCircular {
 }
 
 function getPensionFiles(): PensionFile[] {
-  const pensionRulesDirectory = path.join(process.cwd(), "public/files/pensionrules");
+  const pensionRulesDirectory = path.join(process.cwd(), "public/files/rules/pension-rules");
 
   if (!fs.existsSync(pensionRulesDirectory)) {
     return [];
@@ -264,7 +264,7 @@ function getPensionFiles(): PensionFile[] {
     .sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" }))
     .map((fileName) => ({
       fileName,
-      href: `/files/pensionrules/${encodeURIComponent(fileName)}`,
+      href: `/files/rules/pension-rules/${encodeURIComponent(fileName)}`,
       title: toReadableTitle(fileName),
     }));
 }
@@ -303,7 +303,7 @@ export default function PensionRulesPage() {
   const amendmentCirculars = pensionCirculars.filter((item) => !isMainPensionRule(item.fileName));
   const amendmentUptoDate = mainRule
     ? (extractPagesText(
-        path.join(process.cwd(), "public/files/pensionrules", mainRule.fileName),
+        path.join(process.cwd(), "public/files/rules/pension-rules", mainRule.fileName),
         1,
         1
       ).match(/AMENDED\s+UPTO\s+([^\n\r)]+)/i)?.[1] || "").trim() || "-"

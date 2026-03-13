@@ -873,22 +873,22 @@ export default function GratuityCalculatorPage() {
             <ul className="text-sm space-y-1.5 list-none">
               <li>
                 •{" "}
-                <a href="/files/pensionrules/20250401_14394.pdf" target="_blank" rel="noopener noreferrer" className="font-bold underline text-amber-700 dark:text-amber-300 hover:text-amber-900 dark:hover:text-amber-100">Corrigendum F.12(4)FD/Rules/2024</a>
+                <a href="/files/rules/pension-rules/20250401_14394.pdf" target="_blank" rel="noopener noreferrer" className="font-bold underline text-amber-700 dark:text-amber-300 hover:text-amber-900 dark:hover:text-amber-100">Corrigendum F.12(4)FD/Rules/2024</a>
                 {" "}(दिनांक 03-04-2025) — Order No. F.12(4)FD/Rules/2024 दिनांक 01-04-2024 की Notification में Order संख्या का शुद्धिपत्र
               </li>
               <li>
                 •{" "}
-                <a href="/files/pensionrules/20240401_14032.pdf" target="_blank" rel="noopener noreferrer" className="font-bold underline text-amber-700 dark:text-amber-300 hover:text-amber-900 dark:hover:text-amber-100">Order No. F.12(4)FD/Rules/2024</a>
+                <a href="/files/rules/pension-rules/20240401_14032.pdf" target="_blank" rel="noopener noreferrer" className="font-bold underline text-amber-700 dark:text-amber-300 hover:text-amber-900 dark:hover:text-amber-100">Order No. F.12(4)FD/Rules/2024</a>
                 {" "}(दिनांक 01-04-2024) — सीमा बढ़ाकर ₹25,00,000 की गई
               </li>
               <li>
                 •{" "}
-                <a href="/files/pensionrules/20220311_12722.pdf" target="_blank" rel="noopener noreferrer" className="font-bold underline text-amber-700 dark:text-amber-300 hover:text-amber-900 dark:hover:text-amber-100">Order No. F.12(6)FD(Rules)/2017</a>
+                <a href="/files/rules/pension-rules/20220311_12722.pdf" target="_blank" rel="noopener noreferrer" className="font-bold underline text-amber-700 dark:text-amber-300 hover:text-amber-900 dark:hover:text-amber-100">Order No. F.12(6)FD(Rules)/2017</a>
                 {" "}(दिनांक 11-03-2022) — जनवरी 2020–जून 2021 के बीच सेवानिवृत्त कर्मचारियों के लिए Gratuity/अवकाश नकदीकरण हेतु अनुमानित DA दरें
               </li>
               <li>
                 •{" "}
-                <a href="/files/pensionrules/20171030_F-RULES-7065-30102017.pdf" target="_blank" rel="noopener noreferrer" className="font-bold underline text-amber-700 dark:text-amber-300 hover:text-amber-900 dark:hover:text-amber-100">Order No. F.12(6)FD(Rules)/2017</a>
+                <a href="/files/rules/pension-rules/20171030_F-RULES-7065-30102017.pdf" target="_blank" rel="noopener noreferrer" className="font-bold underline text-amber-700 dark:text-amber-300 hover:text-amber-900 dark:hover:text-amber-100">Order No. F.12(6)FD(Rules)/2017</a>
                 {" "}(दिनांक 30-10-2017) — Gratuity की सीमा ₹20,00,000 निर्धारित
               </li>
             </ul>

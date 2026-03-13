@@ -35,7 +35,7 @@ async function loadFixationTables() {
   }
   
   try {
-    const response = await fetch('/files/pay-scale-rules/sixth/fixation-tables.json');
+    const response = await fetch('/files/rules/pay-scale-rules/sixth/fixation-tables.json');
     fixationTables = await response.json();
   } catch (error) {
     console.error('Failed to load fixation tables:', error);
@@ -193,7 +193,7 @@ export default function SixthPayCommissionCalculator() {
         <div className="not-prose rounded-xl bg-blue-50 dark:bg-blue-950 border-l-4 border-blue-500 p-5 shadow-md">
           <p className="text-blue-900 dark:text-blue-100 font-medium text-base">
             ℹ️ This calculator is based on the {" "}
-            <a href="/files/pay-scale-rules/sixth/RCS_RevisedPayRules2008.pdf" className="font-bold underline">
+            <a href="/files/rules/pay-scale-rules/sixth/RCS_RevisedPayRules2008.pdf" className="font-bold underline">
               Rajasthan Civil Services (Revised Pay Rules) 2008
             </a>
             {" "} - Schedule III (Fixation of Pay in Running Pay Band and Grade Pay)
