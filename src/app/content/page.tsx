@@ -10,68 +10,84 @@ export default function ContentPage() {
   const formatsFiles = formatsNames.filter((file) => file.endsWith(".pdf"));
 
   return (
-    <div className="flex-grow p-8 sm:p-20 items-center">
-      <h1 className="text-3xl font-bold mb-8">Available Books</h1>
+    <div className="flex-grow p-8 sm:p-20">
+      <h1 className="mb-8 text-center bg-gradient-to-r from-blue-600 via-indigo-500 to-violet-500 bg-clip-text text-3xl font-extrabold text-transparent dark:from-blue-300 dark:via-indigo-200 dark:to-violet-300 sm:text-4xl">
+        Content Library
+      </h1>
 
-      <ul className="space-y-4 pb-8">
-        {pdfFiles.map((file, index) => (
-          <li
-            key={index}
-            className="flex items-center justify-between gap-4 border p-4 rounded-lg shadow-md"
-          >
-            <span className="text-base font-medium break-words max-w-[60%]">
-              {file.replace(/\.pdf$/, '')}
-            </span>
-            <div className="flex gap-2">
-              <a
-                href={`/files/books/${file}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="px-3 py-1 text-white bg-blue-600 hover:bg-blue-700 rounded-md text-xs"
+      <section className="mb-8 rounded-2xl border border-blue-200 bg-gradient-to-br from-blue-50 via-white to-indigo-50 p-6 shadow-lg shadow-blue-100 dark:border-blue-900/70 dark:from-blue-950 dark:via-slate-950 dark:to-indigo-950 dark:shadow-black/30">
+        <h2 className="mb-4 text-2xl font-bold text-blue-700 dark:text-blue-300">Books (पुस्तकें)</h2>
+        {pdfFiles.length === 0 ? (
+          <p className="text-slate-500 dark:text-slate-400">No books available.</p>
+        ) : (
+          <ul className="space-y-4">
+            {pdfFiles.map((file, index) => (
+              <li
+                key={index}
+                className="flex items-center justify-between gap-4 rounded-xl border border-blue-100 bg-white p-4 shadow-sm dark:border-blue-900/60 dark:bg-slate-900/90"
               >
-                View
-              </a>
-              <a
-                href={`/files/books/${file}`}
-                download
-                className="px-3 py-1 text-blue-600 border border-blue-600 hover:bg-blue-50 rounded-md text-xs"
+                <span className="max-w-[60%] break-words text-base font-medium text-slate-800 dark:text-slate-100">
+                  {file.replace(/\.pdf$/, '')}
+                </span>
+                <div className="flex gap-2">
+                  <a
+                    href={`/files/books/${file}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="rounded-md bg-blue-600 px-3 py-1 text-xs text-white hover:bg-blue-700 dark:bg-blue-500 dark:hover:bg-blue-400"
+                  >
+                    View
+                  </a>
+                  <a
+                    href={`/files/books/${file}`}
+                    download
+                    className="rounded-md border border-blue-600 px-3 py-1 text-xs text-blue-700 hover:bg-blue-50 dark:border-blue-400 dark:text-blue-200 dark:hover:bg-blue-950/60"
+                  >
+                    Download
+                  </a>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="rounded-2xl border border-violet-200 bg-gradient-to-br from-violet-50 via-white to-purple-50 p-6 shadow-lg shadow-violet-100 dark:border-violet-900/70 dark:from-violet-950 dark:via-slate-950 dark:to-purple-950 dark:shadow-black/30">
+        <h2 className="mb-4 text-2xl font-bold text-violet-700 dark:text-violet-300">Formats (प्रारूप)</h2>
+        {formatsFiles.length === 0 ? (
+          <p className="text-slate-500 dark:text-slate-400">No formats available.</p>
+        ) : (
+          <ul className="space-y-4">
+            {formatsFiles.map((file, index) => (
+              <li
+                key={index}
+                className="flex items-center justify-between gap-4 rounded-xl border border-violet-100 bg-white p-4 shadow-sm dark:border-violet-900/60 dark:bg-slate-900/90"
               >
-                Download
-              </a>
-            </div>
-          </li>
-        ))}
-      </ul>
-      <h1 className="text-3xl font-bold mb-8">Available formats</h1>
-      <ul className="space-y-4">
-        {formatsFiles.map((file, index) => (
-          <li
-            key={index}
-            className="flex items-center justify-between gap-4 border p-4 rounded-lg shadow-md"
-          >
-            <span className="text-base font-medium break-words max-w-[60%]">
-              {file.replace(/\.pdf$/, '')}
-            </span>
-            <div className="flex gap-2">
-              <a
-                href={`/files/formats/${file}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="px-3 py-1 text-white bg-blue-600 hover:bg-blue-700 rounded-md text-xs"
-              >
-                View
-              </a>
-              <a
-                href={`/files/formats/${file}`}
-                download
-                className="px-3 py-1 text-blue-600 border border-blue-600 hover:bg-blue-50 rounded-md text-xs"
-              >
-                Download
-              </a>
-            </div>
-          </li>
-        ))}
-      </ul>
+                <span className="max-w-[60%] break-words text-base font-medium text-slate-800 dark:text-slate-100">
+                  {file.replace(/\.pdf$/, '')}
+                </span>
+                <div className="flex gap-2">
+                  <a
+                    href={`/files/formats/${file}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="rounded-md bg-violet-600 px-3 py-1 text-xs text-white hover:bg-violet-700 dark:bg-violet-500 dark:hover:bg-violet-400"
+                  >
+                    View
+                  </a>
+                  <a
+                    href={`/files/formats/${file}`}
+                    download
+                    className="rounded-md border border-violet-600 px-3 py-1 text-xs text-violet-700 hover:bg-violet-50 dark:border-violet-400 dark:text-violet-200 dark:hover:bg-violet-950/60"
+                  >
+                    Download
+                  </a>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }
