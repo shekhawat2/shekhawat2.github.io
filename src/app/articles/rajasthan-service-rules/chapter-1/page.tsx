@@ -1,17 +1,27 @@
 import Link from "next/link";
 
+type ChapterAmendment = {
+  title: string;
+  detail: string;
+  source: string;
+  href?: string;
+  year: number;
+};
+
 const chapterRelatedAmendments = [
   {
     title: "नियम 2(iii) का प्रतिस्थापन",
     detail:
       "नियम 2 के संविदा-नियुक्ति संबंधी भाग को Finance Department Notification No. F.1(42)FD(Gr.-2)/89 दिनांक 15-02-1990 से प्रतिस्थापित किया गया, जिससे संविदा सेवा और नियमित नियुक्ति की स्थिति अधिक स्पष्ट हुई।",
     source: "RSR अध्याय-I के फुटनोट (मुख्य नियम-पुस्तक में उपलब्ध)",
+    year: 1990,
   },
   {
     title: "वर्कमेन/औद्योगिक कार्मिक संबंधी अपवाद",
     detail:
       "नियम 2 के दूसरे प्रावधान में औद्योगिक कर्मचारियों और Factories Act, 1948 के तहत leave-with-wages व्यवस्था से संबंधित अपवाद Finance Department Circular/Notification No. F.1(84)FD(Rules)/71 दिनांक 17-01-1972 से जोड़े/स्पष्ट किए गए।",
     source: "RSR अध्याय-I के नोट/इंस्ट्रक्शन (मुख्य नियम-पुस्तक में उपलब्ध)",
+    year: 1972,
   },
   {
     title: "2007 का वेब-अपलोड परिपत्र (सूचनात्मक)",
@@ -19,8 +29,21 @@ const chapterRelatedAmendments = [
       "Circular No. F.4(1)FD(Rules)/2001 दिनांक 14-09-2007 में 31-05-2007 तक संशोधित RSR पुस्तिका के FD वेबसाइट पर अपलोड की सूचना दी गई। यह अध्याय-I का substantive rule amendment नहीं है, बल्कि प्रकाशन/प्रसारण सूचना है।",
     source: "/files/rules/rajasthan-service-rules/20070914_F4(1)2001-19-14.09.07.pdf",
     href: "/files/rules/rajasthan-service-rules/20070914_F4(1)2001-19-14.09.07.pdf",
+    year: 2007,
   },
-];
+] as const satisfies ReadonlyArray<ChapterAmendment>;
+
+const amendmentsByYear = chapterRelatedAmendments.reduce<Record<string, ChapterAmendment[]>>(
+  (acc, item) => {
+    const key = String(item.year);
+    if (!acc[key]) acc[key] = [];
+    acc[key].push(item);
+    return acc;
+  },
+  {}
+);
+
+const amendmentYears = Object.keys(amendmentsByYear).sort((a, b) => Number(b) - Number(a));
 
 export default function RajasthanServiceRulesChapter1Page() {
   return (
@@ -133,36 +156,45 @@ export default function RajasthanServiceRulesChapter1Page() {
           और अन्य अध्यायों (leave, deputation, HoD powers, pay, आदि) से संबंधित हैं।
         </p>
 
-        <ul className="space-y-3">
-          {chapterRelatedAmendments.map((item) => (
-            <li
-              key={item.title}
-              className="rounded-lg border border-violet-200 dark:border-violet-800 bg-white/90 dark:bg-slate-900/60 p-3 sm:p-4"
-            >
-              <h4 className="text-sm sm:text-base font-semibold text-slate-900 dark:text-slate-100 mb-1">
-                {item.title}
+        <div className="space-y-5">
+          {amendmentYears.map((year) => (
+            <div key={year}>
+              <h4 className="text-sm sm:text-base font-bold text-violet-900 dark:text-violet-200 mb-2">
+                वर्ष {year}
               </h4>
-              <p className="text-sm sm:text-base leading-7 text-slate-700 dark:text-slate-300 mb-2">
-                {item.detail}
-              </p>
-              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
-                <strong>स्रोत:</strong>{" "}
-                {item.href ? (
-                  <a
-                    href={item.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="underline decoration-violet-300 underline-offset-2 hover:text-violet-700 dark:hover:text-violet-300"
+              <ul className="space-y-3">
+                {amendmentsByYear[year].map((item) => (
+                  <li
+                    key={`${year}-${item.title}`}
+                    className="rounded-lg border border-violet-200 dark:border-violet-800 bg-white/90 dark:bg-slate-900/60 p-3 sm:p-4"
                   >
-                    {item.source}
-                  </a>
-                ) : (
-                  item.source
-                )}
-              </p>
-            </li>
+                    <h5 className="text-sm sm:text-base font-semibold text-slate-900 dark:text-slate-100 mb-1">
+                      {item.title}
+                    </h5>
+                    <p className="text-sm sm:text-base leading-7 text-slate-700 dark:text-slate-300 mb-2">
+                      {item.detail}
+                    </p>
+                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+                      <strong>स्रोत:</strong>{" "}
+                      {item.href ? (
+                        <a
+                          href={item.href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="underline decoration-violet-300 underline-offset-2 hover:text-violet-700 dark:hover:text-violet-300"
+                        >
+                          {item.source}
+                        </a>
+                      ) : (
+                        item.source
+                      )}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </div>
           ))}
-        </ul>
+        </div>
       </section>
 
       <section className="mb-8 rounded-xl border border-amber-200 dark:border-amber-900 bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-950/40 dark:to-slate-900 p-4 sm:p-6">
