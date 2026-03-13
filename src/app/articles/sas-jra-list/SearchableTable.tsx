@@ -136,7 +136,7 @@ export default function SearchableTable({ sheet }: { sheet: ExcelSheetData }) {
         return { percentage: 1, minWidth: 5 };
       }
       if (headerLower.includes('dateofpresentposting')) {
-        return { percentage: 1, minWidth: 0 };
+        return { percentage: 1, minWidth: 1 };
       }
       if (headerLower.includes('presentpost')) {
         return { percentage: 40, minWidth: 200 };
@@ -145,7 +145,7 @@ export default function SearchableTable({ sheet }: { sheet: ExcelSheetData }) {
         return { percentage: 1, minWidth: 5 };
       }
       // Default for other columns
-      return { percentage: 0, minWidth: 20 };
+      return { percentage: 1, minWidth: 20 };
     });
   }, [sheet.headers]);
 
@@ -162,7 +162,7 @@ export default function SearchableTable({ sheet }: { sheet: ExcelSheetData }) {
           {sheet.headers.map((header, idx) => (
             <td
               key={`${row.index}-${header}`}
-              className="border-r border-orange-100 px-2 py-1.5 align-top break-words overflow-hidden text-slate-900 last:border-r-0 dark:border-orange-900/60 dark:text-slate-100 sm:px-3"
+              className="border-r border-orange-100 px-1.5 py-1 align-top break-words overflow-hidden text-slate-900 last:border-r-0 dark:border-orange-900/60 dark:text-slate-100 sm:px-3 sm:py-1.5"
               style={{ minWidth: `${columnWidths[idx]?.minWidth}px`, width: `${columnWidths[idx]?.percentage}%` }}
             >
               {row.original[header] || "-"}
@@ -176,9 +176,9 @@ export default function SearchableTable({ sheet }: { sheet: ExcelSheetData }) {
   const hasMore = displayCount < filteredRows.length;
 
   return (
-    <section className="not-prose rounded-2xl border border-orange-200 bg-gradient-to-br from-orange-50 via-white to-amber-50 p-5 shadow-lg shadow-orange-100 dark:border-orange-900/70 dark:from-orange-950 dark:via-slate-950 dark:to-amber-950 dark:shadow-black/30 sm:p-6">
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <h2 className="text-xl font-bold text-orange-700 dark:text-orange-300">{sheet.name}</h2>
+    <section className="not-prose rounded-xl border border-orange-200 bg-gradient-to-br from-orange-50 via-white to-amber-50 p-3 shadow-lg shadow-orange-100 dark:border-orange-900/70 dark:from-orange-950 dark:via-slate-950 dark:to-amber-950 dark:shadow-black/30 sm:rounded-2xl sm:p-6">
+      <div className="mb-3 flex items-center justify-between gap-2 sm:mb-4 sm:gap-3">
+        <h2 className="text-base font-bold text-orange-700 dark:text-orange-300 sm:text-xl">{sheet.name}</h2>
         <span className="rounded-full border border-orange-200 bg-orange-100 px-3 py-1 text-xs font-semibold text-orange-700 dark:border-orange-900/70 dark:bg-orange-950/70 dark:text-orange-200">
           {sheet.rows.length} rows
         </span>
@@ -190,7 +190,7 @@ export default function SearchableTable({ sheet }: { sheet: ExcelSheetData }) {
           placeholder="Search by name, link no, post, mobile..."
           value={searchInput}
           onChange={handleSearchChange}
-          className="w-full rounded-xl border border-orange-200 bg-white px-4 py-2.5 text-slate-900 placeholder-slate-500 shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-orange-500 dark:border-orange-900/70 dark:bg-slate-900 dark:text-slate-100 dark:placeholder-slate-400"
+          className="w-full rounded-xl border border-orange-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-500 shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-orange-500 dark:border-orange-900/70 dark:bg-slate-900 dark:text-slate-100 dark:placeholder-slate-400 sm:px-4 sm:py-2.5 sm:text-base"
         />
         <p className="text-xs text-slate-500 dark:text-slate-400">
           {resultText}
@@ -208,13 +208,13 @@ export default function SearchableTable({ sheet }: { sheet: ExcelSheetData }) {
       ) : tableVisible ? (
         <>
           <div className="overflow-x-auto rounded-xl border border-orange-200 bg-white shadow-sm dark:border-orange-900/70 dark:bg-slate-900/90" ref={tableRef}>
-            <table className="border-collapse w-full text-xs sm:text-sm" style={{ tableLayout: 'auto' }}>
+            <table className="w-full border-collapse text-[11px] sm:text-sm" style={{ tableLayout: 'auto' }}>
               <thead className="sticky top-0 z-10 bg-orange-100/90 backdrop-blur dark:bg-orange-950/80">
                 <tr className="border-b border-orange-200 dark:border-orange-900/70">
                   {sheet.headers.map((header, idx) => (
                     <th
                       key={header}
-                      className="border-r border-orange-200 px-2 py-2 text-center font-semibold whitespace-normal break-words overflow-hidden text-slate-900 last:border-r-0 dark:border-orange-900/70 dark:text-slate-100 sm:px-3"
+                      className="border-r border-orange-200 px-1.5 py-1.5 text-center font-semibold whitespace-normal break-words overflow-hidden text-slate-900 last:border-r-0 dark:border-orange-900/70 dark:text-slate-100 sm:px-3 sm:py-2"
                       style={{ minWidth: `${columnWidths[idx]?.minWidth}px`, width: `${columnWidths[idx]?.percentage}%` }}
                     >
                       {header}
