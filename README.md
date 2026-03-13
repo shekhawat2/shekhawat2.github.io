@@ -34,6 +34,19 @@ Then open:
 - `/admin/login` to sign in
 - `/admin/feedback` to view submissions
 
+## Feedback Storage on Vercel
+
+This app stores feedback in Vercel KV/Redis when deployed.
+
+Configure these environment variables in Vercel (added automatically if you install KV/Redis integration):
+
+```bash
+KV_REST_API_URL=...
+KV_REST_API_TOKEN=...
+```
+
+Without these variables, production feedback submit/delete/highlight actions cannot persist data.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

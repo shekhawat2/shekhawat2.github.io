@@ -59,7 +59,17 @@ export async function POST(req: Request) {
     message,
   };
 
-  await addFeedbackRecord(record);
+  try {
+    await addFeedbackRecord(record);
+  } catch {
+    return NextResponse.json(
+      {
+        error:
+          "Feedback storage is not configured for production yet. Please contact admin.",
+      },
+      { status: 500 }
+    );
+  }
 
   return NextResponse.json({ ok: true }, { status: 201 });
 }

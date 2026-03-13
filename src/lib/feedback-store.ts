@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { kv } from "@vercel/kv";
 
 export type FeedbackType = "suggestion" | "issue" | "appreciation" | "other";
 
@@ -15,7 +16,12 @@ export type FeedbackRecord = {
 
 const FEEDBACK_FILE_PATH = path.join(process.cwd(), "data", "feedback-submissions.json");
 const FEEDBACK_DIR_PATH = path.join(process.cwd(), "data");
+const FEEDBACK_KV_KEY = "feedback-submissions";
 const ALLOWED_TYPES: FeedbackType[] = ["suggestion", "issue", "appreciation", "other"];
+
+function isKvConfigured(): boolean {
+  return Boolean(process.env.KV_REST_API_URL && process.env.KV_REST_API_TOKEN);
+}
 
 function normalizeFeedbackRecord(item: unknown): FeedbackRecord | null {
   if (!item || typeof item !== "object") {
@@ -37,6 +43,22 @@ function normalizeFeedbackRecord(item: unknown): FeedbackRecord | null {
 }
 
 export async function readFeedbackList(): Promise<FeedbackRecord[]> {
+  if (isKvConfigured()) {
+    try {
+      const parsed = await kv.get<unknown>(FEEDBACK_KV_KEY);
+      if (!Array.isArray(parsed)) {
+        return [];
+      }
+
+      return parsed
+        .map((item) => normalizeFeedbackRecord(item))
+        .filter((item): item is FeedbackRecord => item !== null)
+        .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+    } catch {
+      // Fall through to local file fallback.
+    }
+  }
+
   try {
     const raw = await readFile(FEEDBACK_FILE_PATH, "utf-8");
     const parsed = JSON.parse(raw);
@@ -55,6 +77,17 @@ export async function readFeedbackList(): Promise<FeedbackRecord[]> {
 }
 
 export async function writeFeedbackList(list: FeedbackRecord[]): Promise<void> {
+  if (isKvConfigured()) {
+    await kv.set(FEEDBACK_KV_KEY, list);
+    return;
+  }
+
+  if (process.env.VERCEL) {
+    throw new Error(
+      "Feedback storage is not configured on Vercel. Add a Redis/KV integration and KV_* env vars."
+    );
+  }
+
   await mkdir(FEEDBACK_DIR_PATH, { recursive: true });
   await writeFile(FEEDBACK_FILE_PATH, JSON.stringify(list, null, 2), "utf-8");
 }

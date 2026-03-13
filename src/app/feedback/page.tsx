@@ -82,8 +82,14 @@ export default function FeedbackPage() {
       });
 
       if (!res.ok) {
-        const data = (await res.json()) as { error?: string };
-        setError(data.error ?? "Unable to submit feedback right now.");
+        let apiError = "Unable to submit feedback right now.";
+        try {
+          const data = (await res.json()) as { error?: string };
+          apiError = data.error ?? apiError;
+        } catch {
+          // Keep fallback message if response is not JSON.
+        }
+        setError(apiError);
         return;
       }
 

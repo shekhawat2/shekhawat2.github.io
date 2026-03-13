@@ -10,6 +10,7 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "@vercel/kv": "^3.0.0",
     "@videojs/http-streaming": "^3.17.2",
     "ajv": "^8.18.0",
     "framer-motion": "^12.7.4",
