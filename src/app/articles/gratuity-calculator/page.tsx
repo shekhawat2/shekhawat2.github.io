@@ -59,24 +59,40 @@ function getServiceLength(startDate: Date, endDate: Date): ServiceLength {
   const start = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
   const end = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate());
 
-  // Inclusive service counting: include both joining and end dates.
-  const endInclusive = new Date(end);
-  endInclusive.setDate(endInclusive.getDate() + 1);
+  const millisecondsInDay = 1000 * 60 * 60 * 24;
+  const totalDays = Math.floor((end.getTime() - start.getTime()) / millisecondsInDay) + 1;
 
-  let years = endInclusive.getFullYear() - start.getFullYear();
-  let months = endInclusive.getMonth() - start.getMonth();
-  let days = endInclusive.getDate() - start.getDate();
-
-  if (days < 0) {
-    months -= 1;
-    const previousMonthDays = new Date(endInclusive.getFullYear(), endInclusive.getMonth(), 0).getDate();
-    days += previousMonthDays;
+  if (start.getFullYear() === end.getFullYear() && start.getMonth() === end.getMonth()) {
+    return { years: 0, months: 0, days: totalDays };
   }
 
-  if (months < 0) {
-    years -= 1;
-    months += 12;
+  const daysInStartMonth = new Date(start.getFullYear(), start.getMonth() + 1, 0).getDate();
+  const daysInEndMonth = new Date(end.getFullYear(), end.getMonth() + 1, 0).getDate();
+
+  let days = daysInStartMonth - start.getDate() + 1;
+  let totalMonths = 0;
+
+  const monthCursor = new Date(start.getFullYear(), start.getMonth() + 1, 1);
+  const endMonthStart = new Date(end.getFullYear(), end.getMonth(), 1);
+
+  while (monthCursor < endMonthStart) {
+    totalMonths += 1;
+    monthCursor.setMonth(monthCursor.getMonth() + 1);
   }
+
+  if (end.getDate() === daysInEndMonth) {
+    totalMonths += 1;
+  } else {
+    days += end.getDate();
+  }
+
+  if (start.getDate() === 1 && days >= daysInStartMonth) {
+    days -= daysInStartMonth;
+    totalMonths += 1;
+  }
+
+  const years = Math.floor(totalMonths / 12);
+  const months = totalMonths % 12;
 
   return { years, months, days };
 }
