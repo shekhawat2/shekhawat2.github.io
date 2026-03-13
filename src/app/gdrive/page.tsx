@@ -51,12 +51,12 @@ export default async function GdrivePage() {
             {driveFiles.map((file) => (
               <li
                 key={file.id}
-                className="flex items-center justify-between gap-4 rounded-xl border border-teal-100 bg-white p-4 shadow-sm dark:border-teal-900/60 dark:bg-slate-900/90"
+                className="flex flex-col gap-3 rounded-xl border border-teal-100 bg-white p-4 shadow-sm dark:border-teal-900/60 dark:bg-slate-900/90 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
               >
-                <span className="max-w-[60%] break-words text-base font-medium text-slate-800 dark:text-slate-100">
+                <span className="w-full min-w-0 break-words text-base font-medium text-slate-800 dark:text-slate-100 sm:max-w-[65%]">
                   {file.name}
                 </span>
-                <div className="flex gap-2">
+                <div className="flex w-full shrink-0 justify-end gap-2 sm:w-auto">
                   <a
                     href={file.webViewLink}
                     target="_blank"
