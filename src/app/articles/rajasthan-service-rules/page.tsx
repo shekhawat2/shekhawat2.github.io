@@ -362,8 +362,34 @@ export default function RajasthanServiceRulesPage() {
   const mainRule = circulars.find((item) => isMainServiceRule(item.fileName));
   const amendmentCirculars = circulars.filter((item) => !isMainServiceRule(item.fileName));
   const latestCirculars = amendmentCirculars.slice(0, 5);
+  const importantFactFiles = [
+    "20251013_14672.pdf",
+    "20230726_12733.pdf",
+    "20230313_14417.pdf",
+    "20221901_10459.pdf",
+    "20211012_10229.pdf",
+  ];
+  const importantFacts = importantFactFiles
+    .map((fileName) => amendmentCirculars.find((item) => item.fileName === fileName))
+    .filter((item): item is RuleCircular => Boolean(item));
   const circularsByYear = groupByYear(amendmentCirculars);
+  const mostRecentOrder = latestCirculars[0];
   const newestYear = amendmentCirculars.find((item) => item.year > 0)?.year ?? "-";
+  const latestSnapshot = [
+    "2025 के आदेश में स्पष्ट किया गया कि विभागाध्यक्ष और उससे ऊपर के रिक्त पद 6 माह से अधिक खाली रहने पर भी अतिरिक्त कार्यभार भत्ता देय हो सकता है।",
+    "2023 के स्पष्टीकरण के अनुसार विभाग या नियुक्ति प्राधिकारी के नियंत्रण वाले मंडलों, निगमों और स्वायत्त संस्थानों में पदस्थापना सामान्यतः प्रतिनियुक्ति नहीं मानी जाएगी।",
+    "कार्य प्रभारित कार्मिकों के मामलों में ऊँचे वेतन स्तर का संरक्षण 2023 के आदेशों का मुख्य बिंदु है।",
+    "अध्ययन अवकाश और असाधारण अवकाश के लिए पात्रता, आयु-सीमा और बंधपत्र की शर्तें 2022 संशोधन से अधिक स्पष्ट हुई हैं।",
+    "पेंशन नियम 1996 के नियम 7(4) में 2021 संशोधन से अंतरिम पेंशन के साथ अंतरिम सेवानिवृत्ति उपादान का भी आधार बना।",
+  ];
+  const mustKnowPoints = [
+    "सेवा पुस्तिका, जन्मतिथि, नियुक्ति आदेश, पदोन्नति आदेश और अवकाश प्रविष्टियाँ समय-समय पर अद्यतन रखें, क्योंकि अधिकांश सेवा-विषयक दावे इन्हीं रिकॉर्ड पर निर्भर करते हैं।",
+    "प्रतिनियुक्ति, अतिरिक्त प्रभार, अध्ययन अवकाश, प्रतीक्षा पदस्थापन या विशेष वेतन जैसे मामलों में केवल सारांश पर नहीं, संबंधित मूल PDF आदेश की शर्तें अवश्य देखें।",
+    "कार्य प्रभारित, संविदा से नियमितीकरण, या विभागीय सेवा नियमों में लाए गए कर्मचारियों के मामलों में वेतन संरक्षण और पदोन्नति आदेश अलग से सत्यापित करें।",
+    "विभागाध्यक्ष श्रेणी, प्रशासनिक स्वीकृति शक्तियाँ और अवकाश स्वीकृति अधिकार समय-समय पर बदलते रहे हैं; पुरानी प्रविष्टियों पर भरोसा करने से पहले नवीनतम संशोधन देखें।",
+    "अध्ययन अवकाश, असाधारण अवकाश, चुनाव ड्यूटी या चिकित्सा परिचर्या संबंधी मामलों में पात्रता शर्तें अलग-अलग नियमों में बंटी हुई हैं; संबंधित आदेश संख्या नोट करके ही कार्यवाही करें।",
+    "यदि किसी आदेश में तिथि, आदेश संख्या या प्रभावी दिनांक विवादित लगे तो वर्षवार सूची से मूल PDF खोलकर अंतिम पंक्ति और प्रतिस्थापित नियम-पाठ अवश्य मिलान करें।",
+  ];
   const years = Object.keys(circularsByYear).sort((a, b) => {
     if (a === "Undated") return 1;
     if (b === "Undated") return -1;
@@ -380,26 +406,25 @@ export default function RajasthanServiceRulesPage() {
       </h2>
       <p className="mb-8 text-base sm:text-lg leading-7">
         इस पेज पर Rajasthan Service Rules से संबंधित उपलब्ध PDF आदेश/परिपत्र एक ही जगह दिए गए हैं।
-        सभी दस्तावेज फाइल-दर-फाइल पढ़कर heading, date, order और summary के साथ सूचीबद्ध किए गए हैं ताकि आप
-        सीधे देख या डाउनलोड कर सकें।
+        नीचे सूची से आप किसी भी दस्तावेज को सीधे देख या डाउनलोड कर सकते हैं।
       </p>
 
       <section className="mb-8 rounded-xl border border-emerald-200 dark:border-emerald-900 bg-gradient-to-br from-emerald-50 to-lime-50 dark:from-emerald-950/40 dark:to-slate-900 p-4 sm:p-6">
         <h3 className="text-lg sm:text-xl font-bold text-emerald-900 dark:text-emerald-200 mb-3">
-          मुख्य बिंदु और त्वरित सार
+          मुख्य सेवा प्रावधान (Core Service Rules)
         </h3>
         <ul className="space-y-2 text-sm sm:text-base leading-7">
           <li>
-            मुख्य संहिता (RSR) और इसके संशोधन आदेश अलग-अलग PDF में उपलब्ध हैं; नीचे वर्षवार सूची दी गई है।
+            राजस्थान सेवा नियम, 1951 के अंतर्गत सेवा शर्तें, अवकाश, प्रतिनियुक्ति, वेतन संरक्षण, विभागाध्यक्ष शक्तियाँ, सेवा पुस्तिका और प्रशासनिक प्रक्रिया की मूल संरचना निर्धारित होती है।
           </li>
           <li>
-            प्रत्येक प्रविष्टि में आदेश संख्या, दिनांक और संक्षिप्त सार मूल PDF पाठ तथा OCR सत्यापन के बाद तैयार किए गए हैं।
+            समय-समय पर जारी संशोधन आदेश मुख्य रूप से: पदस्थापन प्रतीक्षा, प्रतिनियुक्ति, अध्ययन अवकाश, असाधारण अवकाश, विभागाध्यक्ष सूची, अतिरिक्त कार्यभार, तथा वेतन संबंधी स्पष्टीकरणों से जुड़े हैं।
           </li>
           <li>
-            जहां दिनांक स्पष्ट नहीं मिलती, फाइल को &quot;अदिनांकित&quot; समूह में रखा जाता है ताकि कोई आदेश छूटे नहीं।
+            प्रत्येक प्रविष्टि में आदेश संख्या, दिनांक और संक्षिप्त सार मूल PDF पाठ तथा OCR सत्यापन के बाद तैयार किए गए हैं, ताकि नवीनतम संशोधन जल्दी समझे जा सकें।
           </li>
           <li>
-            आधिकारिक उपयोग से पहले किसी भी मामले में संबंधित मूल PDF आदेश की शर्तें अवश्य सत्यापित करें।
+            आधिकारिक उपयोग से पहले किसी भी मामले में संबंधित मूल PDF आदेश की शर्तें अवश्य सत्यापित करें, क्योंकि कई आदेश पुराने नियम-पाठ को प्रतिस्थापित करते हैं।
           </li>
         </ul>
       </section>
@@ -407,7 +432,7 @@ export default function RajasthanServiceRulesPage() {
       {mainRule ? (
         <section className="mb-8 rounded-xl border border-cyan-200 dark:border-cyan-900 bg-gradient-to-br from-cyan-50 to-blue-50 dark:from-cyan-950/40 dark:to-slate-900 p-4 sm:p-6">
           <h3 className="text-lg sm:text-xl font-bold text-cyan-900 dark:text-cyan-200 mb-3">
-            मुख्य सेवा नियम पुस्तिका
+            मुख्य सेवा नियम डाउनलोड करें
           </h3>
           <p className="text-sm sm:text-base text-slate-700 dark:text-slate-300 mb-4">
             Rajasthan Service Rules - मुख्य संहिता
@@ -419,13 +444,13 @@ export default function RajasthanServiceRulesPage() {
             <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
               <div className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 space-y-1">
                 <p>
-                  <strong>दिनांक:</strong> {mainRule.date || "-"}
+                  <strong>Amendment Upto Date:</strong> {mainRule.date || "-"}
                 </p>
                 <p>
-                  <strong>आदेश:</strong> {mainRule.order || "-"}
+                  <strong>Date:</strong> {mainRule.date || "-"}
                 </p>
                 <p className="break-all">
-                  <strong>फाइल:</strong> {mainRule.fileName}
+                  <strong>File:</strong> {mainRule.fileName}
                 </p>
               </div>
               <div className="flex flex-shrink-0 gap-2 sm:gap-3">
@@ -453,49 +478,118 @@ export default function RajasthanServiceRulesPage() {
       <section className="mb-8 rounded-xl border border-violet-200 dark:border-violet-900 bg-gradient-to-br from-violet-50 to-fuchsia-50 dark:from-violet-950/40 dark:to-slate-900 p-4 sm:p-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
           <h3 className="text-lg sm:text-xl font-bold text-violet-900 dark:text-violet-200">
-            नवीनतम अपडेट और सारांश
+            Latest Updates + Important Facts
           </h3>
           <span className="text-xs sm:text-sm font-medium px-2 py-1 rounded-md border border-violet-300 dark:border-violet-700 text-violet-800 dark:text-violet-300 w-fit">
-            नवीनतम {latestCirculars.length} आदेश
+            Latest {latestCirculars.length} orders
           </span>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div className="rounded-lg border border-violet-200 dark:border-violet-800 bg-white/90 dark:bg-slate-900/60 p-3 sm:p-4">
             <h4 className="text-sm sm:text-base font-bold text-violet-900 dark:text-violet-200 mb-3">
-              नवीनतम संशोधन
+              नवीनतम नियम/आदेश
             </h4>
             <ul className="space-y-3">
               {latestCirculars.map((item) => (
                 <li key={item.fileName} className="rounded-md border border-violet-100 dark:border-violet-900 bg-violet-50/70 dark:bg-violet-950/30 p-2.5">
                   <p className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 break-words">
-                    {displayHeading(item)}
+                    <a
+                      href={item.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline decoration-violet-300 underline-offset-2 hover:text-violet-700 dark:hover:text-violet-300"
+                    >
+                      {displayHeading(item)}
+                    </a>
                   </p>
                   <p className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-300 mt-1">
-                    <strong>दिनांक:</strong> {item.date || "-"} | <strong>आदेश:</strong> {item.order || "-"}
+                    <strong>Date:</strong> {item.date || "-"} | <strong>Order:</strong>{" "}
+                    {item.order ? (
+                      <a
+                        href={item.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="underline decoration-violet-300 underline-offset-2 hover:text-violet-700 dark:hover:text-violet-300"
+                      >
+                        {item.order}
+                      </a>
+                    ) : (
+                      "-"
+                    )}
                   </p>
                 </li>
               ))}
             </ul>
           </div>
 
-          <div className="rounded-lg border border-fuchsia-200 dark:border-fuchsia-800 bg-white/90 dark:bg-slate-900/60 p-3 sm:p-4">
-            <h4 className="text-sm sm:text-base font-bold text-fuchsia-900 dark:text-fuchsia-200 mb-3">
-              डेटा कवरेज
-            </h4>
+          <div className="space-y-4">
+            <div className="rounded-lg border border-fuchsia-200 dark:border-fuchsia-800 bg-white/90 dark:bg-slate-900/60 p-3 sm:p-4">
+              <h4 className="text-sm sm:text-base font-bold text-fuchsia-900 dark:text-fuchsia-200 mb-3">
+                महत्वपूर्ण तथ्य (Rules + Data)
+              </h4>
+              <ul className="space-y-2 text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-6">
+                <li>
+                  <strong>कुल संशोधन आदेश:</strong> {amendmentCirculars.length}
+                </li>
+                <li>
+                  <strong>नवीनतम संशोधन वर्ष:</strong> {newestYear}
+                </li>
+                <li>
+                  <strong>Full PDF files:</strong> {circulars.length}
+                </li>
+                <li>
+                  <strong>Important linked facts:</strong> {importantFacts.length}
+                </li>
+                <li>
+                  <strong>Most recent order:</strong> {mostRecentOrder?.date || "-"}
+                  {mostRecentOrder ? ` (${mostRecentOrder.title})` : ""}
+                </li>
+                <li>
+                  <strong>अदिनांकित फाइलें:</strong> {circularsByYear.Undated?.length || 0}
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-4 rounded-lg border border-indigo-200 dark:border-indigo-800 bg-white/90 dark:bg-slate-900/60 p-3 sm:p-4">
+          <h4 className="text-sm sm:text-base font-bold text-indigo-900 dark:text-indigo-200 mb-3">
+            कर्मचारियों के लिए जरूरी Key Points (Must Know)
+          </h4>
+          <div className="mb-3 rounded-md border border-indigo-100 dark:border-indigo-900 bg-indigo-50/70 dark:bg-indigo-950/30 p-2.5 sm:p-3">
+            <p className="text-xs sm:text-sm font-semibold text-indigo-900 dark:text-indigo-200 mb-1">
+              Latest Rules Snapshot (नवीनतम उपलब्ध डेटा के आधार पर)
+            </p>
+            <ul className="space-y-1 text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-6">
+              {latestSnapshot.map((point) => (
+                <li key={point}>{point}</li>
+              ))}
+            </ul>
+          </div>
+          <ul className="space-y-2 text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-6">
+            {mustKnowPoints.map((point) => (
+              <li key={point}>{point}</li>
+            ))}
+          </ul>
+          <div className="mt-4 rounded-md border border-fuchsia-100 dark:border-fuchsia-900 bg-fuchsia-50/70 dark:bg-fuchsia-950/30 p-2.5 sm:p-3">
+            <p className="text-xs sm:text-sm font-semibold text-fuchsia-900 dark:text-fuchsia-200 mb-2">
+              संदर्भित महत्वपूर्ण आदेश
+            </p>
             <ul className="space-y-2 text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-6">
-              <li>
-                <strong>कुल PDF फाइलें:</strong> {circulars.length}
-              </li>
-              <li>
-                <strong>संशोधन आदेश:</strong> {amendmentCirculars.length}
-              </li>
-              <li>
-                <strong>नवीनतम संशोधन वर्ष:</strong> {newestYear}
-              </li>
-              <li>
-                <strong>अदिनांकित फाइलें:</strong> {circularsByYear.Undated?.length || 0}
-              </li>
+              {importantFacts.map((item) => (
+                <li key={`fact-${item.fileName}`}>
+                  <a
+                    href={item.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-semibold underline decoration-fuchsia-300 underline-offset-2 hover:text-fuchsia-700 dark:hover:text-fuchsia-300"
+                  >
+                    {item.title}
+                  </a>
+                  {item.date ? ` (${item.date})` : ""} - {getMukhyaBindu(item)}
+                </li>
+              ))}
             </ul>
           </div>
         </div>
@@ -504,10 +598,10 @@ export default function RajasthanServiceRulesPage() {
       <section className="mb-8 rounded-xl border border-indigo-200 dark:border-indigo-900 bg-gradient-to-br from-indigo-50 to-sky-50 dark:from-indigo-950/40 dark:to-slate-900 p-4 sm:p-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
           <h3 className="text-lg sm:text-xl font-bold text-indigo-900 dark:text-indigo-200">
-            वर्षवार संशोधन सूची
+            वित्त विभाग संशोधन (Auto-read from PDFs)
           </h3>
           <span className="text-xs sm:text-sm font-medium px-2 py-1 rounded-md border border-indigo-300 dark:border-indigo-700 text-indigo-800 dark:text-indigo-300 w-fit">
-            कुल संशोधन: {amendmentCirculars.length}
+            Parsed circulars: {amendmentCirculars.length}
           </span>
         </div>
 
@@ -518,7 +612,7 @@ export default function RajasthanServiceRulesPage() {
             return (
               <div key={year}>
                 <h4 className={`text-base sm:text-lg font-bold mb-3 ${theme.heading}`}>
-                  {year === "Undated" ? "अदिनांकित आदेश" : `वर्ष ${year}`}
+                  {year === "Undated" ? "Undated Circulars" : `वर्ष ${year}`}
                 </h4>
                 <ul className="space-y-3">
                   {circularsByYear[year].map((item, index) => (
@@ -536,10 +630,10 @@ export default function RajasthanServiceRulesPage() {
                         <div className="flex flex-row items-end justify-between gap-3">
                           <div className="space-y-1">
                             <p>
-                              <strong>आदेश:</strong> {item.order || "-"}
+                              <strong>Order:</strong> {item.order || "-"}
                             </p>
                             <p>
-                              <strong>दिनांक:</strong> {item.date || "-"}
+                              <strong>Date:</strong> {item.date || "-"}
                             </p>
                           </div>
                           <div className="flex flex-shrink-0 gap-2 sm:gap-3">
@@ -561,7 +655,7 @@ export default function RajasthanServiceRulesPage() {
                           </div>
                         </div>
                         <p className="break-all">
-                          <strong>फाइल:</strong> {item.fileName}
+                          <strong>File:</strong> {item.fileName}
                         </p>
                       </div>
                     </li>
