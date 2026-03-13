@@ -20,6 +20,20 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Admin Feedback Access
+
+To enable the protected admin feedback page, set these environment variables:
+
+```bash
+ADMIN_PASSWORD=your-strong-password
+ADMIN_SESSION_SALT=any-random-long-secret
+```
+
+Then open:
+
+- `/admin/login` to sign in
+- `/admin/feedback` to view submissions
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

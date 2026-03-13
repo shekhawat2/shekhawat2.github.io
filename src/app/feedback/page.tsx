@@ -1,0 +1,145 @@
+"use client";
+
+import { FormEvent, useState } from "react";
+
+type FeedbackType = "suggestion" | "issue" | "appreciation" | "other";
+
+export default function FeedbackPage() {
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [type, setType] = useState<FeedbackType>("suggestion");
+  const [message, setMessage] = useState("");
+  const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+
+    setError("");
+    setSubmitted(false);
+    setSubmitting(true);
+
+    try {
+      const res = await fetch("/api/feedback", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          name,
+          email,
+          type,
+          message,
+          website: "",
+        }),
+      });
+
+      if (!res.ok) {
+        const data = (await res.json()) as { error?: string };
+        setError(data.error ?? "Unable to submit feedback right now.");
+        return;
+      }
+
+      setName("");
+      setEmail("");
+      setType("suggestion");
+      setMessage("");
+      setSubmitted(true);
+    } catch {
+      setError("Network error. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <div className="flex-grow p-8 sm:p-20">
+      <h1 className="mb-8 text-center bg-gradient-to-r from-amber-600 via-orange-500 to-rose-500 bg-clip-text text-3xl font-extrabold text-transparent dark:from-amber-300 dark:via-orange-200 dark:to-rose-300 sm:text-4xl">
+        Feedback & Suggestions
+      </h1>
+
+      <section className="mx-auto max-w-3xl rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 via-white to-orange-50 p-6 shadow-lg shadow-amber-100 dark:border-amber-900/70 dark:from-amber-950 dark:via-slate-950 dark:to-orange-950 dark:shadow-black/30">
+        <p className="mb-5 text-sm text-slate-600 dark:text-slate-400">
+          Share your suggestions, report issues, or request new features. Your feedback is submitted directly on this website.
+        </p>
+
+        <form className="space-y-4" onSubmit={handleSubmit}>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <label className="space-y-1">
+              <span className="text-sm font-semibold text-amber-700 dark:text-amber-300">Name</span>
+              <input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Your name"
+                className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-slate-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-500 dark:border-amber-900/70 dark:bg-slate-900 dark:text-slate-100"
+              />
+            </label>
+
+            <label className="space-y-1">
+              <span className="text-sm font-semibold text-amber-700 dark:text-amber-300">Email (optional)</span>
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
+                className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-slate-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-500 dark:border-amber-900/70 dark:bg-slate-900 dark:text-slate-100"
+              />
+            </label>
+          </div>
+
+          <label className="space-y-1 block">
+            <span className="text-sm font-semibold text-amber-700 dark:text-amber-300">Type</span>
+            <select
+              value={type}
+              onChange={(e) => setType(e.target.value as FeedbackType)}
+              className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-slate-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-500 dark:border-amber-900/70 dark:bg-slate-900 dark:text-slate-100"
+            >
+              <option value="suggestion">Suggestion</option>
+              <option value="issue">Issue / Bug</option>
+              <option value="appreciation">Appreciation</option>
+              <option value="other">Other</option>
+            </select>
+          </label>
+
+          <label className="space-y-1 block">
+            <span className="text-sm font-semibold text-amber-700 dark:text-amber-300">Message</span>
+            <textarea
+              required
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              rows={6}
+              placeholder="Write your feedback or suggestion..."
+              className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-slate-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-500 dark:border-amber-900/70 dark:bg-slate-900 dark:text-slate-100"
+            />
+          </label>
+
+          <div className="flex items-center justify-between gap-3">
+            <button
+              type="submit"
+              disabled={submitting}
+              className="rounded-md bg-amber-600 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-700 dark:bg-amber-500 dark:hover:bg-amber-400"
+            >
+              {submitting ? "Submitting..." : "Submit Feedback"}
+            </button>
+            <span className="text-xs text-slate-500 dark:text-slate-400">
+              We read every genuine response.
+            </span>
+          </div>
+
+          {error && (
+            <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:border-rose-900/70 dark:bg-rose-950/40 dark:text-rose-300">
+              {error}
+            </p>
+          )}
+
+          {submitted && (
+            <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700 dark:border-emerald-900/70 dark:bg-emerald-950/40 dark:text-emerald-300">
+              Thank you. Your feedback has been submitted successfully.
+            </p>
+          )}
+        </form>
+      </section>
+    </div>
+  );
+}

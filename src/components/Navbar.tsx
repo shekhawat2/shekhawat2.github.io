@@ -5,6 +5,7 @@ const links = [
   { href: "/articles", label: "Articles" },
   { href: "/content", label: "Content" },
   { href: "/gdrive", label: "Gdrive" },
+  { href: "/feedback", label: "Feedback" },
   { href: "/about", label: "About" },
 ];
 
