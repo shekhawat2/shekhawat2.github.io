@@ -91,6 +91,12 @@ function getServiceLength(startDate: Date, endDate: Date): ServiceLength {
     totalMonths += 1;
   }
 
+  if (days >= 30) {
+    const extraMonthsFromDays = Math.floor(days / 30);
+    totalMonths += extraMonthsFromDays;
+    days = days % 30;
+  }
+
   const years = Math.floor(totalMonths / 12);
   const months = totalMonths % 12;
 

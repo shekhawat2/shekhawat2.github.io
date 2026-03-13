@@ -73,6 +73,12 @@ function getServiceLength(startDate: Date, endDate: Date): ServiceLength {
     totalMonths += 1;
   }
 
+  if (days >= 30) {
+    const extraMonthsFromDays = Math.floor(days / 30);
+    totalMonths += extraMonthsFromDays;
+    days = days % 30;
+  }
+
   const years = Math.floor(totalMonths / 12);
   const months = totalMonths % 12;
 
@@ -231,6 +237,12 @@ export default function LengthOfServicePage() {
     // Calculate actual days in end month for display
     const isEndMonthComplete = retirementDate.getDate() === daysInEndMonth;
     const endMonthDays = isEndMonthComplete ? 0 : retirementDate.getDate();
+
+    let rawLeftoverDays = remainingDaysInStartMonth + (isEndMonthComplete ? 0 : endMonthDays);
+    if (joiningDate.getDate() === 1 && rawLeftoverDays >= daysInStartMonth) {
+      rawLeftoverDays -= daysInStartMonth;
+    }
+    const convertedMonthFromDays = rawLeftoverDays >= 30;
     
     const breakdown = {
       startMonth: monthNames[joiningDate.getMonth()],
@@ -242,6 +254,8 @@ export default function LengthOfServicePage() {
       startDay: joiningDate.getDate(),
       endMonthDays,
       isEndMonthComplete,
+      rawLeftoverDays,
+      convertedMonthFromDays,
     };
 
     return { error: "", result, breakdown };
@@ -416,7 +430,11 @@ export default function LengthOfServicePage() {
                     <p>
                       <span className="font-medium">Total leftover days:</span>
                       <br />
-                      {calculation.breakdown.isEndMonthComplete ? (
+                      {calculation.breakdown.convertedMonthFromDays ? (
+                        <>
+                          {calculation.breakdown.rawLeftoverDays} days = 30 days + {calculation.result.days} {calculation.result.days === 1 ? 'day' : 'days'} (1 month counted above)
+                        </>
+                      ) : calculation.breakdown.isEndMonthComplete ? (
                         <span className="font-bold text-blue-600 dark:text-blue-300">{calculation.result.days} {calculation.result.days === 1 ? 'day' : 'days'}</span>
                       ) : (
                         <>
