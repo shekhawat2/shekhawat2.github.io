@@ -155,6 +155,40 @@ function withDateInHeading(heading: string, date: string): string {
   return `${heading} (${date})`;
 }
 
+function displayHeading(item: RuleCircular): string {
+  const base = (item.summary || "").trim();
+  const safeBase =
+    !base || hasOcrNoise(base) || !isReadableText(base) ? item.title : base;
+  return withDateInHeading(safeBase, item.date);
+}
+
+function hasOcrNoise(value: string): boolean {
+  const text = value.trim();
+  if (!text) return true;
+  const noisyChars = (text.match(/[|{}~^@]/g) || []).length;
+  const total = text.length;
+  if (noisyChars / total > 0.04) return true;
+  if (/\b(?:fete|feat|fara|ware)\b/i.test(text)) return true;
+  return false;
+}
+
+function getMukhyaBindu(item: RuleCircular): string {
+  const primary = (item.shortInfo || "").trim();
+  if (isReadableText(primary) && !hasOcrNoise(primary)) {
+    return primary;
+  }
+
+  const fallbackParts: string[] = [];
+  if (item.order) fallbackParts.push(`आदेश: ${item.order}`);
+  if (item.date) fallbackParts.push(`दिनांक: ${item.date}`);
+
+  if (fallbackParts.length > 0) {
+    return fallbackParts.join(" | ");
+  }
+
+  return item.title;
+}
+
 function isMainServiceRule(fileName: string): boolean {
   return /rsrrules\.pdf$/i.test(fileName);
 }
@@ -380,7 +414,7 @@ export default function RajasthanServiceRulesPage() {
           </p>
           <div className="flex flex-col gap-2 border border-cyan-200 dark:border-cyan-800 rounded-lg px-3 sm:px-4 py-3 bg-white/90 dark:bg-slate-900/60">
             <p className="text-sm sm:text-base font-semibold text-slate-900 dark:text-slate-100 break-words">
-              {withDateInHeading(mainRule.summary || mainRule.title, mainRule.date)}
+              {displayHeading(mainRule)}
             </p>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
               <div className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 space-y-1">
@@ -435,7 +469,7 @@ export default function RajasthanServiceRulesPage() {
               {latestCirculars.map((item) => (
                 <li key={item.fileName} className="rounded-md border border-violet-100 dark:border-violet-900 bg-violet-50/70 dark:bg-violet-950/30 p-2.5">
                   <p className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 break-words">
-                    {withDateInHeading(item.summary || item.title, item.date)}
+                    {displayHeading(item)}
                   </p>
                   <p className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-300 mt-1">
                     <strong>Date:</strong> {item.date || "-"} | <strong>Order:</strong> {item.order || "-"}
@@ -493,10 +527,10 @@ export default function RajasthanServiceRulesPage() {
                       className={`flex flex-col gap-2 border rounded-lg px-3 sm:px-4 py-3 ${theme.card}`}
                     >
                       <p className="text-sm sm:text-base font-semibold text-slate-900 dark:text-slate-100 break-words">
-                        {withDateInHeading(item.summary || item.title, item.date)}
+                        {displayHeading(item)}
                       </p>
                       <div className={`rounded-md border px-2.5 py-2 text-xs sm:text-sm ${theme.infoBox}`}>
-                        <strong>मुख्य बिंदु:</strong> {item.shortInfo || item.summary || item.title}
+                        <strong>मुख्य बिंदु:</strong> {getMukhyaBindu(item)}
                       </div>
                       <div className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 space-y-1">
                         <div className="flex flex-row items-end justify-between gap-3">
