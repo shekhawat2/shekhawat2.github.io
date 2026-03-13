@@ -1,8 +1,10 @@
 import GdriveFilesList from "@/components/GdriveFilesList";
+import { getGdriveFiles } from "@/lib/gdrive-files";
 
 export const revalidate = 0;
 export const dynamic = "force-dynamic";
-export default function GdrivePage() {
+export default async function GdrivePage() {
+  const initialFiles = await getGdriveFiles();
 
   return (
     <div className="flex-grow p-4 sm:p-20">
@@ -12,7 +14,7 @@ export default function GdrivePage() {
 
       <section className="rounded-2xl border border-teal-200 bg-gradient-to-br from-teal-50 via-white to-cyan-50 p-4 shadow-lg shadow-teal-100 dark:border-teal-900/70 dark:from-teal-950 dark:via-slate-950 dark:to-cyan-950 dark:shadow-black/30 sm:p-6">
         <h2 className="mb-3 text-xl font-bold text-teal-700 dark:text-teal-300 sm:mb-4 sm:text-2xl">Available Files</h2>
-        <GdriveFilesList />
+        <GdriveFilesList initialFiles={initialFiles} />
       </section>
     </div>
   );

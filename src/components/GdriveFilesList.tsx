@@ -1,24 +1,23 @@
 "use client";
 
 import { useEffect, useState } from "react";
-
-interface DriveFile {
-  id: string;
-  name: string;
-  webViewLink: string;
-  mimeType: string;
-}
+import type { DriveFile } from "@/lib/gdrive-files";
 
 const CACHE_KEY = "gdrive-files-cache-v1";
+const CACHE_MAX_AGE_MS = 10 * 60 * 1000;
 
 type CachedData = {
   files: DriveFile[];
   savedAt: number;
 };
 
-export default function GdriveFilesList() {
-  const [files, setFiles] = useState<DriveFile[]>([]);
-  const [loading, setLoading] = useState(true);
+type GdriveFilesListProps = {
+  initialFiles?: DriveFile[];
+};
+
+export default function GdriveFilesList({ initialFiles = [] }: GdriveFilesListProps) {
+  const [files, setFiles] = useState<DriveFile[]>(initialFiles);
+  const [loading, setLoading] = useState(initialFiles.length === 0);
 
   useEffect(() => {
     let active = true;
@@ -28,18 +27,30 @@ export default function GdriveFilesList() {
       const raw = sessionStorage.getItem(CACHE_KEY);
       if (raw) {
         const cached = JSON.parse(raw) as CachedData;
-        if (Array.isArray(cached.files) && cached.files.length > 0) {
+        const isFresh = Date.now() - (cached.savedAt ?? 0) < CACHE_MAX_AGE_MS;
+        if (isFresh && Array.isArray(cached.files) && cached.files.length > 0) {
           setFiles(cached.files);
           setLoading(false);
         }
+      }
+
+      if (initialFiles.length > 0) {
+        const payload: CachedData = {
+          files: initialFiles,
+          savedAt: Date.now(),
+        };
+        sessionStorage.setItem(CACHE_KEY, JSON.stringify(payload));
       }
     } catch {
       // Ignore cache parse errors and continue with network fetch.
     }
 
     async function load() {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 8000);
+
       try {
-        const res = await fetch("/api/gdrive-files", { cache: "no-store" });
+        const res = await fetch("/api/gdrive-files", { signal: controller.signal });
         if (!res.ok) {
           return;
         }
@@ -59,7 +70,10 @@ export default function GdriveFilesList() {
             // Ignore storage write errors.
           }
         }
+      } catch {
+        // Keep showing cached data (if any) when network errors occur.
       } finally {
+        clearTimeout(timeout);
         if (active) {
           setLoading(false);
         }
@@ -71,7 +85,7 @@ export default function GdriveFilesList() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [initialFiles]);
 
   if (loading) {
     return (
