@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import matter from 'gray-matter';
+import { cache } from 'react';
 
 const MDX_DIR = path.join(process.cwd(), 'src/app/articles');
 
@@ -113,23 +114,31 @@ const ARTICLES_MANIFEST = [
   },
 ];
 
-export function getAllArticles() {
-  return ARTICLES_MANIFEST.map(item => {
-    if (item.type === 'mdx') {
-      const filePath = path.join(MDX_DIR, `${item.slug}.mdx`);
-      if (fs.existsSync(filePath)) {
-        const fileContent = fs.readFileSync(filePath, 'utf-8');
-        const { data } = matter(fileContent);
-        return {
-          ...item,
-          title: data.title || item.title,
-        };
-      }
-    }
-    return item;
-  }).sort((a, b) => a.order - b.order);
-}
+const readMdxTitle = cache((slug: string, fallbackTitle: string) => {
+  const filePath = path.join(MDX_DIR, `${slug}.mdx`);
 
-export function getHomepageArticles() {
-  return getAllArticles().filter(article => article.showOnHomepage);
-}
+  if (!fs.existsSync(filePath)) {
+    return fallbackTitle;
+  }
+
+  const fileContent = fs.readFileSync(filePath, 'utf-8');
+  const { data } = matter(fileContent);
+  return (data.title as string | undefined) || fallbackTitle;
+});
+
+export const getAllArticles = cache(() => {
+  return ARTICLES_MANIFEST.map((item) => {
+    if (item.type !== 'mdx') {
+      return item;
+    }
+
+    return {
+      ...item,
+      title: readMdxTitle(item.slug, item.title),
+    };
+  }).sort((a, b) => a.order - b.order);
+});
+
+export const getHomepageArticles = cache(() => {
+  return getAllArticles().filter((article) => article.showOnHomepage);
+});

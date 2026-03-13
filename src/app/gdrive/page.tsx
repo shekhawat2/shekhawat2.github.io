@@ -1,7 +1,3 @@
-"use client";
-
-import { useEffect, useState } from "react";
-
 interface DriveFile {
   id: string;
   name: string;
@@ -9,25 +5,32 @@ interface DriveFile {
   mimeType: string;
 }
 
-export default function GdrivePage() {
-  const [driveFiles, setDriveFiles] = useState<DriveFile[]>([]);
-  const [loading, setLoading] = useState(true);
+export const revalidate = 900;
 
-  useEffect(() => {
-    async function fetchFiles() {
-      const folderId = "13vw9Eu6maUy7eYXwV435K9_xOV4VZzg9";
-      const apiKey = "AIzaSyA3gXvb7c2ea6Pyk-7u4YUinKbOzI5t12M";
+async function getDriveFiles(): Promise<DriveFile[]> {
+  const folderId = process.env.GOOGLE_DRIVE_FOLDER_ID ?? "13vw9Eu6maUy7eYXwV435K9_xOV4VZzg9";
+  const apiKey = process.env.GOOGLE_DRIVE_API_KEY ?? "AIzaSyA3gXvb7c2ea6Pyk-7u4YUinKbOzI5t12M";
 
-      const res = await fetch(
-        `https://www.googleapis.com/drive/v3/files?q='${folderId}'+in+parents&fields=files(id,name,mimeType,webViewLink)&key=${apiKey}`
-      );
-      const data = await res.json();
-      setDriveFiles(data.files || []);
-      setLoading(false);
-    }
+  const params = new URLSearchParams({
+    q: `'${folderId}' in parents`,
+    fields: "files(id,name,mimeType,webViewLink)",
+    key: apiKey,
+  });
 
-    fetchFiles();
-  }, []);
+  const res = await fetch(`https://www.googleapis.com/drive/v3/files?${params.toString()}`, {
+    next: { revalidate },
+  });
+
+  if (!res.ok) {
+    return [];
+  }
+
+  const data = (await res.json()) as { files?: DriveFile[] };
+  return data.files ?? [];
+}
+
+export default async function GdrivePage() {
+  const driveFiles = await getDriveFiles();
 
   return (
     <div className="flex-grow p-8 sm:p-20">
@@ -38,9 +41,7 @@ export default function GdrivePage() {
       <section className="rounded-2xl border border-teal-200 bg-gradient-to-br from-teal-50 via-white to-cyan-50 p-6 shadow-lg shadow-teal-100 dark:border-teal-900/70 dark:from-teal-950 dark:via-slate-950 dark:to-cyan-950 dark:shadow-black/30">
         <h2 className="mb-4 text-2xl font-bold text-teal-700 dark:text-teal-300">Available Files</h2>
 
-        {loading ? (
-          <p className="text-slate-500 dark:text-slate-400">Loading files…</p>
-        ) : driveFiles.length === 0 ? (
+        {driveFiles.length === 0 ? (
           <p className="text-slate-500 dark:text-slate-400">No files found.</p>
         ) : (
           <ul className="space-y-4">

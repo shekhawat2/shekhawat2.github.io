@@ -1,13 +1,20 @@
-import fs from "fs";
+import { readdir } from "node:fs/promises";
 import path from "path";
 
-export default function ContentPage() {
+export default async function ContentPage() {
   const filesDirectory = path.join(process.cwd(), "public/files/books");
   const formatsDirectory = path.join(process.cwd(), "public/files/formats");
-  const fileNames = fs.readdirSync(filesDirectory);
-  const formatsNames = fs.readdirSync(formatsDirectory);
-  const pdfFiles = fileNames.filter((file) => file.endsWith(".pdf"));
-  const formatsFiles = formatsNames.filter((file) => file.endsWith(".pdf"));
+  const [fileNames, formatsNames] = await Promise.all([
+    readdir(filesDirectory),
+    readdir(formatsDirectory),
+  ]);
+
+  const pdfFiles = fileNames
+    .filter((file) => file.endsWith(".pdf"))
+    .sort((a, b) => a.localeCompare(b));
+  const formatsFiles = formatsNames
+    .filter((file) => file.endsWith(".pdf"))
+    .sort((a, b) => a.localeCompare(b));
 
   return (
     <div className="flex-grow p-8 sm:p-20">
@@ -21,9 +28,9 @@ export default function ContentPage() {
           <p className="text-slate-500 dark:text-slate-400">No books available.</p>
         ) : (
           <ul className="space-y-4">
-            {pdfFiles.map((file, index) => (
+            {pdfFiles.map((file) => (
               <li
-                key={index}
+                key={file}
                 className="flex items-center justify-between gap-4 rounded-xl border border-blue-100 bg-white p-4 shadow-sm dark:border-blue-900/60 dark:bg-slate-900/90"
               >
                 <span className="max-w-[60%] break-words text-base font-medium text-slate-800 dark:text-slate-100">
@@ -58,9 +65,9 @@ export default function ContentPage() {
           <p className="text-slate-500 dark:text-slate-400">No formats available.</p>
         ) : (
           <ul className="space-y-4">
-            {formatsFiles.map((file, index) => (
+            {formatsFiles.map((file) => (
               <li
-                key={index}
+                key={file}
                 className="flex items-center justify-between gap-4 rounded-xl border border-violet-100 bg-white p-4 shadow-sm dark:border-violet-900/60 dark:bg-slate-900/90"
               >
                 <span className="max-w-[60%] break-words text-base font-medium text-slate-800 dark:text-slate-100">
