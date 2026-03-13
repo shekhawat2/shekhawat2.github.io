@@ -106,7 +106,7 @@ export default function FeedbackPage() {
   }
 
   return (
-    <div className="flex-grow p-8 sm:p-20">
+    <div className="flex-grow p-4 sm:p-20">
       <h1 className="mb-8 text-center bg-gradient-to-r from-amber-600 via-orange-500 to-rose-500 bg-clip-text text-3xl font-extrabold text-transparent dark:from-amber-300 dark:via-orange-200 dark:to-rose-300 sm:text-4xl">
         Feedback & Suggestions
       </h1>

@@ -6,7 +6,7 @@ export default function Home() {
   const { rules, tools, payFixation, sas } = getArticleSections();
 
   return (
-    <div className="flex min-h-screen flex-col items-center px-4 py-6 sm:px-8 md:px-12 lg:px-16 sm:py-32">
+    <div className="flex min-h-screen flex-col items-center p-4 sm:p-20">
       <main className="flex w-full max-w-7xl flex-col items-center gap-5 sm:gap-8">
         <Image
           className="dark:invert"

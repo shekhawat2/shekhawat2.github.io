@@ -13,7 +13,7 @@ export default function GuidelinesPage() {
   const previousFormatsFiles = previousFormatsNames.filter((file) => file.endsWith(".pdf"));
 
   return (
-    <div className="flex-grow p-8 sm:p-20">
+    <div className="flex-grow p-4 sm:p-20">
       <h1 className="mb-8 text-center bg-gradient-to-r from-orange-600 via-amber-500 to-red-500 bg-clip-text text-3xl font-extrabold text-transparent dark:from-orange-300 dark:via-amber-200 dark:to-rose-300 sm:text-4xl">
         Samagra Shiksha SNA Guidelines
       </h1>
