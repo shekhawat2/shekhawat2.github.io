@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { execSync } from "child_process";
+import Link from "next/link";
 import serviceRulesData from "@/lib/rajasthanServiceRulesData.json";
 
 type RuleCircular = {
@@ -427,6 +428,49 @@ export default function RajasthanServiceRulesPage() {
             आधिकारिक उपयोग से पहले किसी भी मामले में संबंधित मूल PDF आदेश की शर्तें अवश्य सत्यापित करें, क्योंकि कई आदेश पुराने नियम-पाठ को प्रतिस्थापित करते हैं।
           </li>
         </ul>
+      </section>
+
+      <section className="mb-8 rounded-xl border border-sky-200 dark:border-sky-900 bg-gradient-to-br from-sky-50 to-indigo-50 dark:from-sky-950/40 dark:to-slate-900 p-4 sm:p-6">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div>
+            <h3 className="text-base sm:text-lg font-bold text-sky-900 dark:text-sky-200">
+              अध्यायवार अध्ययन (Chapter-wise)
+            </h3>
+            <p className="text-sm sm:text-base text-slate-700 dark:text-slate-300 mt-1">
+              RSR के अध्यायों को अलग-अलग सरल पेज में पढ़ने के लिए नीचे से शुरू करें।
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-4 rounded-lg border border-sky-200 dark:border-sky-800 bg-white/90 dark:bg-slate-900/60 p-3 sm:p-4">
+          <h4 className="text-sm sm:text-base font-bold text-sky-900 dark:text-sky-200 mb-2">
+            Chapter 1 Quick Summary
+          </h4>
+          <div className="flex items-start justify-between gap-4">
+            <ul className="flex-1 space-y-1 text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-6">
+              <li>
+                Chapter I पूरे RSR की लागूता तय करता है और Rule 1 तथा Rule 2 इसका आधार हैं।
+              </li>
+              <li>
+                Rule 1 नियमों का नाम और प्रभावी तिथि 01-04-1951 स्पष्ट करता है।
+              </li>
+              <li>
+                Rule 2 में सामान्य लागूता के साथ deputation, High Court, RPSC, All India Services और work-charged categories के अपवाद बताए गए हैं।
+              </li>
+              <li>
+                Chapter I में उपलब्ध परिवर्तन मुख्यतः footnote/clarification प्रकृति के हैं; 14-09-2007 का परिपत्र RSR पुस्तिका के वेब-अपलोड की सूचनात्मक सूचना है।
+              </li>
+            </ul>
+            <div className="flex-shrink-0">
+              <Link
+                href="/articles/rajasthan-service-rules/chapter-1"
+                className="inline-flex items-center justify-center px-4 py-2 rounded-md text-sm font-semibold text-white bg-sky-600 hover:bg-sky-700 whitespace-nowrap"
+              >
+                Open Chapter 1
+              </Link>
+            </div>
+          </div>
+        </div>
       </section>
 
       {mainRule ? (
