@@ -1,8 +1,5 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import path from "node:path";
 import { NextResponse } from "next/server";
-
-type FeedbackType = "suggestion" | "issue" | "appreciation" | "other";
+import { addFeedbackRecord, type FeedbackType } from "@/lib/feedback-store";
 
 type FeedbackPayload = {
   name?: string;
@@ -10,15 +7,6 @@ type FeedbackPayload = {
   type?: FeedbackType;
   message?: string;
   website?: string;
-};
-
-type FeedbackRecord = {
-  id: string;
-  createdAt: string;
-  name: string;
-  email: string;
-  type: FeedbackType;
-  message: string;
 };
 
 const ALLOWED_TYPES: FeedbackType[] = ["suggestion", "issue", "appreciation", "other"];
@@ -31,16 +19,6 @@ function cleanText(value: unknown, maxLength: number): string {
 function isValidEmail(email: string): boolean {
   if (!email) return true;
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-}
-
-async function readFeedbackList(filePath: string): Promise<FeedbackRecord[]> {
-  try {
-    const raw = await readFile(filePath, "utf-8");
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
 }
 
 export async function POST(req: Request) {
@@ -72,7 +50,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Please enter a valid email address." }, { status: 400 });
   }
 
-  const record: FeedbackRecord = {
+  const record = {
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     createdAt: new Date().toISOString(),
     name,
@@ -81,13 +59,7 @@ export async function POST(req: Request) {
     message,
   };
 
-  const dataDir = path.join(process.cwd(), "data");
-  const filePath = path.join(dataDir, "feedback-submissions.json");
-
-  await mkdir(dataDir, { recursive: true });
-  const existing = await readFeedbackList(filePath);
-  existing.push(record);
-  await writeFile(filePath, JSON.stringify(existing, null, 2), "utf-8");
+  await addFeedbackRecord(record);
 
   return NextResponse.json({ ok: true }, { status: 201 });
 }
