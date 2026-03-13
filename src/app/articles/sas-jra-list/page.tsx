@@ -23,14 +23,22 @@ export default async function SaSJRAListPage() {
   }));
 
   return (
-    <article className="max-w-none">
-      <h1 className="text-3xl font-bold mb-2">List of Subordinate Accounts Services Officials (Jr.Accountants) </h1>
-      <p className="text-sm text-gray-600 dark:text-gray-400 mb-8 break-all">
-        Source file: {EXCEL_RELATIVE_PATH}
+    <article className="mx-auto w-full max-w-none p-4 sm:p-8">
+      <h1 className="mb-3 bg-gradient-to-r from-orange-600 via-amber-500 to-red-500 bg-clip-text text-3xl font-extrabold text-transparent dark:from-orange-300 dark:via-amber-200 dark:to-rose-300 sm:text-4xl">
+        SAS Officials List (Jr. Accountants)
+      </h1>
+      <p className="mb-2 text-sm text-slate-600 dark:text-slate-400">
+        Search and explore the Rajasthan Subordinate Accounts Service list from the official workbook.
+      </p>
+      <p className="mb-8 inline-flex max-w-full items-center rounded-full border border-orange-200 bg-orange-50 px-3 py-1 text-xs font-medium text-orange-700 dark:border-orange-900/70 dark:bg-orange-950/60 dark:text-orange-200">
+        <span className="mr-2 text-orange-500 dark:text-orange-300">Source:</span>
+        <span className="break-all">{EXCEL_RELATIVE_PATH}</span>
       </p>
 
       {cleanSheets.length === 0 ? (
-        <p className="text-gray-600 dark:text-gray-400">No sheets found in the Excel file.</p>
+        <p className="rounded-xl border border-slate-200 bg-white p-4 text-slate-600 shadow-sm dark:border-slate-800 dark:bg-slate-900/80 dark:text-slate-400">
+          No sheets found in the Excel file.
+        </p>
       ) : (
         <div className="space-y-10">
           {cleanSheets.map((sheet) => (

@@ -157,12 +157,12 @@ export default function SearchableTable({ sheet }: { sheet: ExcelSheetData }) {
       visibleRows.map((row) => (
         <tr
           key={row.index}
-          className="border-b last:border-b-0 border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-900 transition-colors"
+          className="border-b border-orange-100 transition-colors last:border-b-0 hover:bg-orange-50/60 dark:border-orange-900/60 dark:hover:bg-orange-950/30"
         >
           {sheet.headers.map((header, idx) => (
             <td
               key={`${row.index}-${header}`}
-              className="border-r last:border-r-0 border-gray-300 dark:border-gray-600 px-2 sm:px-3 py-1.5 text-black dark:text-white align-top break-words overflow-hidden"
+              className="border-r border-orange-100 px-2 py-1.5 align-top break-words overflow-hidden text-slate-900 last:border-r-0 dark:border-orange-900/60 dark:text-slate-100 sm:px-3"
               style={{ minWidth: `${columnWidths[idx]?.minWidth}px`, width: `${columnWidths[idx]?.percentage}%` }}
             >
               {row.original[header] || "-"}
@@ -176,38 +176,45 @@ export default function SearchableTable({ sheet }: { sheet: ExcelSheetData }) {
   const hasMore = displayCount < filteredRows.length;
 
   return (
-    <section className="not-prose">
+    <section className="not-prose rounded-2xl border border-orange-200 bg-gradient-to-br from-orange-50 via-white to-amber-50 p-5 shadow-lg shadow-orange-100 dark:border-orange-900/70 dark:from-orange-950 dark:via-slate-950 dark:to-amber-950 dark:shadow-black/30 sm:p-6">
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <h2 className="text-xl font-bold text-orange-700 dark:text-orange-300">{sheet.name}</h2>
+        <span className="rounded-full border border-orange-200 bg-orange-100 px-3 py-1 text-xs font-semibold text-orange-700 dark:border-orange-900/70 dark:bg-orange-950/70 dark:text-orange-200">
+          {sheet.rows.length} rows
+        </span>
+      </div>
+
       <div className="mb-4 flex flex-col gap-2">
         <input
           type="text"
-          placeholder="Search..."
+          placeholder="Search by name, link no, post, mobile..."
           value={searchInput}
           onChange={handleSearchChange}
-          className="w-full px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-900 text-black dark:text-white placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors"
+          className="w-full rounded-xl border border-orange-200 bg-white px-4 py-2.5 text-slate-900 placeholder-slate-500 shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-orange-500 dark:border-orange-900/70 dark:bg-slate-900 dark:text-slate-100 dark:placeholder-slate-400"
         />
-        <p className="text-xs text-gray-500 dark:text-gray-400">
+        <p className="text-xs text-slate-500 dark:text-slate-400">
           {resultText}
         </p>
       </div>
 
       {sheet.rows.length === 0 || sheet.headers.length === 0 ? (
-        <p className="text-gray-600 dark:text-gray-400">
+        <p className="rounded-xl border border-slate-200 bg-white p-4 text-slate-600 dark:border-slate-800 dark:bg-slate-900/80 dark:text-slate-400">
           No tabular data found in this sheet.
         </p>
       ) : filteredRows.length === 0 ? (
-        <p className="text-gray-600 dark:text-gray-400">
+        <p className="rounded-xl border border-slate-200 bg-white p-4 text-slate-600 dark:border-slate-800 dark:bg-slate-900/80 dark:text-slate-400">
           No results found for &quot;{searchInput}&quot;
         </p>
       ) : tableVisible ? (
         <>
-          <div className="overflow-x-auto border border-gray-300 dark:border-gray-600 rounded-lg" ref={tableRef}>
+          <div className="overflow-x-auto rounded-xl border border-orange-200 bg-white shadow-sm dark:border-orange-900/70 dark:bg-slate-900/90" ref={tableRef}>
             <table className="border-collapse w-full text-xs sm:text-sm" style={{ tableLayout: 'auto' }}>
-              <thead className="bg-gray-100 dark:bg-gray-800 sticky top-0 z-10">
-                <tr className="border-b border-gray-300 dark:border-gray-600">
+              <thead className="sticky top-0 z-10 bg-orange-100/90 backdrop-blur dark:bg-orange-950/80">
+                <tr className="border-b border-orange-200 dark:border-orange-900/70">
                   {sheet.headers.map((header, idx) => (
                     <th
                       key={header}
-                      className="border-r last:border-r-0 border-gray-300 dark:border-gray-600 px-2 sm:px-3 py-2 text-center font-semibold text-black dark:text-white whitespace-normal break-words overflow-hidden"
+                      className="border-r border-orange-200 px-2 py-2 text-center font-semibold whitespace-normal break-words overflow-hidden text-slate-900 last:border-r-0 dark:border-orange-900/70 dark:text-slate-100 sm:px-3"
                       style={{ minWidth: `${columnWidths[idx]?.minWidth}px`, width: `${columnWidths[idx]?.percentage}%` }}
                     >
                       {header}
@@ -221,15 +228,15 @@ export default function SearchableTable({ sheet }: { sheet: ExcelSheetData }) {
             </table>
           </div>
           {hasMore && (
-            <p className="mt-2 text-xs text-gray-500 dark:text-gray-400 flex items-center gap-1">
-              <span className="inline-block w-2 h-2 bg-blue-500 rounded-full animate-pulse"></span>
+            <p className="mt-3 flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
+              <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-orange-500"></span>
               Loading more rows... ({displayCount} / {filteredRows.length})
             </p>
           )}
         </>
       ) : (
-        <div className="border border-gray-300 dark:border-gray-600 rounded-lg p-4 bg-gray-50 dark:bg-gray-900" ref={tableRef}>
-          <p className="text-gray-600 dark:text-gray-400">Table loading...</p>
+        <div className="rounded-xl border border-orange-200 bg-white p-4 dark:border-orange-900/70 dark:bg-slate-900/80" ref={tableRef}>
+          <p className="text-slate-600 dark:text-slate-400">Table loading...</p>
         </div>
       )}
     </section>
