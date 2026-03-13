@@ -13,6 +13,11 @@ export type SearchItem = {
   content: string;
 };
 
+export type SearchEngine = {
+  items: SearchItem[];
+  tokenToItemIndexes: Map<string, number[]>;
+};
+
 type DriveFile = {
   id: string;
   name: string;
@@ -27,6 +32,15 @@ function normalizeText(input: string): string {
     .replace(/[>#*_~|\-]+/g, " ")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+function tokenize(input: string): string[] {
+  return input
+    .toLowerCase()
+    .replace(/[^a-z0-9\u0900-\u097F\s]/g, " ")
+    .split(/\s+/)
+    .filter((token) => token.length >= 2)
+    .slice(0, 300);
 }
 
 function listPdfItems(dirPath: string, hrefPrefix: string): SearchItem[] {
@@ -127,5 +141,34 @@ export const getSearchIndex = cache(async (): Promise<SearchItem[]> => {
 
   items.push(...(await getDriveSearchItems()));
 
-  return items;
+  // Keep the first occurrence of title+href to avoid duplicate search entries.
+  const seen = new Set<string>();
+  return items.filter((item) => {
+    const key = `${item.href}::${item.title}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+});
+
+export const getSearchEngine = cache(async (): Promise<SearchEngine> => {
+  const items = await getSearchIndex();
+  const tokenToItemIndexes = new Map<string, number[]>();
+
+  items.forEach((item, index) => {
+    const uniqueTokens = new Set(tokenize(`${item.title} ${item.content}`));
+    for (const token of uniqueTokens) {
+      const list = tokenToItemIndexes.get(token);
+      if (!list) {
+        tokenToItemIndexes.set(token, [index]);
+      } else {
+        list.push(index);
+      }
+    }
+  });
+
+  return {
+    items,
+    tokenToItemIndexes,
+  };
 });

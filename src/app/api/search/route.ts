@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getSearchIndex } from "@/lib/search-index";
+import { getSearchEngine } from "@/lib/search-index";
 
 export const revalidate = 3600;
 
@@ -29,10 +29,18 @@ export async function GET(req: Request) {
   }
 
   const queryTokens = q.toLowerCase().split(/\s+/).filter(Boolean);
-  const index = await getSearchIndex();
+  const { items, tokenToItemIndexes } = await getSearchEngine();
 
-  const matches = index
-    .map((item) => {
+  const candidateIndexes = new Set<number>();
+  for (const token of queryTokens) {
+    const candidates = tokenToItemIndexes.get(token);
+    if (!candidates) continue;
+    for (const idx of candidates) candidateIndexes.add(idx);
+  }
+
+  const matches = Array.from(candidateIndexes)
+    .map((idx) => {
+      const item = items[idx];
       const haystack = `${item.title} ${item.content}`.toLowerCase();
       const score = queryTokens.reduce((acc, token) => {
         if (item.title.toLowerCase().includes(token)) return acc + 4;

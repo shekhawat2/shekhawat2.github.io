@@ -3,6 +3,15 @@ import path from 'path';
 import matter from 'gray-matter';
 import { cache } from 'react';
 
+type ArticleItem = ReturnType<typeof getAllArticles>[number];
+
+export type ArticleSections = {
+  rules: ArticleItem[];
+  tools: ArticleItem[];
+  payFixation: ArticleItem[];
+  sas: ArticleItem[];
+};
+
 const MDX_DIR = path.join(process.cwd(), 'src/app/articles');
 
 // Articles manifest with metadata for ordering and visibility
@@ -141,4 +150,37 @@ export const getAllArticles = cache(() => {
 
 export const getHomepageArticles = cache(() => {
   return getAllArticles().filter((article) => article.showOnHomepage);
+});
+
+const RULES_SLUGS = new Set([
+  'rajasthan-travel-allowance-rules',
+  'rajasthan-joining-time-rules',
+  'pension-rules',
+]);
+const TOOLS_SLUGS = new Set(['gratuity-calculator', 'service-length-calculator']);
+const PAY_FIXATION_SLUGS = new Set([
+  'fifth-pay-commission-calculator',
+  'sixth-pay-commission-calculator',
+  'seventh-pay-commission-calculator',
+]);
+const SAS_SLUGS = new Set(['sas-jra-list']);
+
+export const getArticleSections = cache((): ArticleSections => {
+  const sections: ArticleSections = {
+    rules: [],
+    tools: [],
+    payFixation: [],
+    sas: [],
+  };
+
+  for (const article of getAllArticles()) {
+    if (article.hidden) continue;
+
+    if (RULES_SLUGS.has(article.slug)) sections.rules.push(article);
+    if (TOOLS_SLUGS.has(article.slug)) sections.tools.push(article);
+    if (PAY_FIXATION_SLUGS.has(article.slug)) sections.payFixation.push(article);
+    if (SAS_SLUGS.has(article.slug)) sections.sas.push(article);
+  }
+
+  return sections;
 });
