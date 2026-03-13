@@ -1,10 +1,12 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 
 type FeedbackType = "suggestion" | "issue" | "appreciation" | "other";
 
 export default function FeedbackPage() {
+  const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [type, setType] = useState<FeedbackType>("suggestion");
@@ -12,6 +14,50 @@ export default function FeedbackPage() {
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [isAdminChecking, setIsAdminChecking] = useState(true);
+  const [isAdminConfigured, setIsAdminConfigured] = useState(false);
+  const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+
+    async function checkAdminStatus() {
+      try {
+        const res = await fetch("/api/admin/status", { cache: "no-store" });
+        if (!res.ok) {
+          return;
+        }
+
+        const data = (await res.json()) as {
+          configured?: boolean;
+          authenticated?: boolean;
+        };
+
+        if (!active) return;
+        setIsAdminConfigured(Boolean(data.configured));
+        setIsAdminAuthenticated(Boolean(data.authenticated));
+      } finally {
+        if (active) {
+          setIsAdminChecking(false);
+        }
+      }
+    }
+
+    checkAdminStatus();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  function handleAdminAccess() {
+    if (isAdminAuthenticated) {
+      router.push("/admin/feedback");
+      return;
+    }
+
+    router.push("/admin/login");
+  }
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -58,6 +104,23 @@ export default function FeedbackPage() {
       <h1 className="mb-8 text-center bg-gradient-to-r from-amber-600 via-orange-500 to-rose-500 bg-clip-text text-3xl font-extrabold text-transparent dark:from-amber-300 dark:via-orange-200 dark:to-rose-300 sm:text-4xl">
         Feedback & Suggestions
       </h1>
+
+      <div className="mx-auto mb-4 flex max-w-3xl justify-end">
+        <button
+          type="button"
+          onClick={handleAdminAccess}
+          disabled={isAdminChecking || !isAdminConfigured}
+          className="rounded-md border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-amber-700 hover:bg-amber-50 disabled:cursor-not-allowed disabled:opacity-70 dark:border-amber-700 dark:bg-slate-900 dark:text-amber-300 dark:hover:bg-amber-950/40"
+        >
+          {isAdminChecking
+            ? "Checking admin..."
+            : isAdminConfigured
+              ? isAdminAuthenticated
+                ? "Open Admin Inbox"
+                : "Admin Login"
+              : "Admin Not Configured"}
+        </button>
+      </div>
 
       <section className="mx-auto max-w-3xl rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 via-white to-orange-50 p-6 shadow-lg shadow-amber-100 dark:border-amber-900/70 dark:from-amber-950 dark:via-slate-950 dark:to-orange-950 dark:shadow-black/30">
         <p className="mb-5 text-sm text-slate-600 dark:text-slate-400">
