@@ -5,7 +5,7 @@ export default function AboutPage() {
         About
       </h1>
 
-      <div className="mx-auto max-w-2xl space-y-6">
+      <div className="w-full space-y-6">
         <section className="rounded-2xl border border-rose-200 bg-gradient-to-br from-rose-50 via-white to-pink-50 p-6 shadow-lg shadow-rose-100 dark:border-rose-900/70 dark:from-rose-950 dark:via-slate-950 dark:to-pink-950 dark:shadow-black/30">
           <h2 className="mb-4 text-2xl font-bold text-rose-700 dark:text-rose-300">Professional Information</h2>
           <ul className="space-y-3">

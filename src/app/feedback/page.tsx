@@ -111,7 +111,7 @@ export default function FeedbackPage() {
         Feedback & Suggestions
       </h1>
 
-      <div className="mx-auto mb-4 flex max-w-3xl justify-end">
+      <div className="mb-4 flex w-full justify-end">
         <button
           type="button"
           onClick={handleAdminAccess}
@@ -128,7 +128,7 @@ export default function FeedbackPage() {
         </button>
       </div>
 
-      <section className="mx-auto max-w-3xl rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 via-white to-orange-50 p-6 shadow-lg shadow-amber-100 dark:border-amber-900/70 dark:from-amber-950 dark:via-slate-950 dark:to-orange-950 dark:shadow-black/30">
+      <section className="w-full rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 via-white to-orange-50 p-6 shadow-lg shadow-amber-100 dark:border-amber-900/70 dark:from-amber-950 dark:via-slate-950 dark:to-orange-950 dark:shadow-black/30">
         <p className="mb-5 text-sm text-slate-600 dark:text-slate-400">
           Share your suggestions, report issues, or request new features. Your feedback is submitted directly on this website.
         </p>

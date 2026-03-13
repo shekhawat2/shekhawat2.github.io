@@ -42,7 +42,7 @@ export default function AdminLoginPage() {
         Admin Login
       </h1>
 
-      <section className="mx-auto max-w-lg rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-50 via-white to-slate-100 p-6 shadow-lg shadow-slate-100 dark:border-slate-800 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 dark:shadow-black/30">
+      <section className="w-full rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-50 via-white to-slate-100 p-6 shadow-lg shadow-slate-100 dark:border-slate-800 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 dark:shadow-black/30">
         <p className="mb-5 text-sm text-slate-600 dark:text-slate-400">
           Enter admin password to access feedback submissions.
         </p>
