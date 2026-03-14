@@ -1,7 +1,7 @@
 export default function AboutPage() {
   return (
     <div className="flex-grow p-2">
-      <h1 className="mb-8 text-center bg-gradient-to-r from-rose-600 via-pink-500 to-fuchsia-500 bg-clip-text text-3xl font-extrabold text-transparent dark:from-rose-300 dark:via-pink-200 dark:to-fuchsia-300 sm:text-4xl max-[900px]:landscape:text-3xl">
+      <h1 className="mb-8 text-center bg-gradient-to-r from-rose-600 via-pink-500 to-fuchsia-500 bg-clip-text text-3xl font-extrabold text-transparent dark:from-rose-300 dark:via-pink-200 dark:to-fuchsia-300 sm:text-4xl max-[1024px]:landscape:text-3xl">
         About
       </h1>
 

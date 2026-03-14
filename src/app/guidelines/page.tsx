@@ -14,7 +14,7 @@ export default function GuidelinesPage() {
 
   return (
     <div className="flex-grow p-2">
-      <h1 className="mb-8 text-center bg-gradient-to-r from-orange-600 via-amber-500 to-red-500 bg-clip-text text-3xl font-extrabold text-transparent dark:from-orange-300 dark:via-amber-200 dark:to-rose-300 sm:text-4xl">
+      <h1 className="mb-8 text-center bg-gradient-to-r from-orange-600 via-amber-500 to-red-500 bg-clip-text text-3xl font-extrabold text-transparent dark:from-orange-300 dark:via-amber-200 dark:to-rose-300 sm:text-4xl max-[1024px]:landscape:text-3xl">
         Samagra Shiksha SNA Guidelines
       </h1>
 

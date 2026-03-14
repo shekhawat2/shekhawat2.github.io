@@ -38,7 +38,7 @@ export default function AdminLoginPage() {
 
   return (
     <div className="flex-grow p-2">
-      <h1 className="mb-8 text-center bg-gradient-to-r from-slate-700 via-slate-500 to-slate-700 bg-clip-text text-3xl font-extrabold text-transparent dark:from-slate-200 dark:via-slate-300 dark:to-slate-200 sm:text-4xl">
+      <h1 className="mb-8 text-center bg-gradient-to-r from-slate-700 via-slate-500 to-slate-700 bg-clip-text text-3xl font-extrabold text-transparent dark:from-slate-200 dark:via-slate-300 dark:to-slate-200 sm:text-4xl max-[1024px]:landscape:text-3xl">
         Admin Login
       </h1>
 
