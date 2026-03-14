@@ -30,7 +30,7 @@ export default function LastUpdated({ timestamp }: LastUpdatedProps) {
   if (!mounted || !formattedTime) return null;
 
   return (
-    <div className="text-xs text-gray-500 text-center mt-1">
+    <div className="text-xs text-gray-500 text-center mt-0">
       Last updated: {formattedTime}
     </div>
   );
