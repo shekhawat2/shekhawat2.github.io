@@ -23,7 +23,7 @@ export default async function SaSJRAListPage() {
   }));
 
   return (
-    <article className="-mx-4 w-[calc(100%+2rem)] max-w-none px-2 py-3 sm:mx-auto sm:w-full sm:p-8">
+    <article className="-mx-4 w-[calc(100%+2rem)] max-w-none px-0 py-3 sm:mx-auto sm:w-full sm:p-8 max-[900px]:landscape:-mx-[4.75rem] max-[900px]:landscape:w-[calc(100%+9.5rem)] max-[900px]:landscape:px-0 max-[900px]:landscape:py-3">
       <h1 className="mb-3 bg-gradient-to-r from-orange-600 via-amber-500 to-red-500 bg-clip-text text-3xl font-extrabold text-transparent dark:from-orange-300 dark:via-amber-200 dark:to-rose-300 sm:text-4xl">
         SAS Officials List (Jr. Accountants)
       </h1>
