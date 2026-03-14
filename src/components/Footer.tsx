@@ -20,7 +20,7 @@ export default function Footer() {
     >
       <LastUpdated timestamp={timestamp} />
       <Link
-        className="flex items-center gap-2 px-4"
+        className="flex items-center gap-2 px-4 -mt-0.5"
         href="https://shekhawat2.github.io"
         target="_blank"
         rel="noopener noreferrer"
