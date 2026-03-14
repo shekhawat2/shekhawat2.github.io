@@ -178,7 +178,7 @@ export default function SearchableTable({ sheet }: { sheet: ExcelSheetData }) {
   return (
     <section className="not-prose rounded-lg border border-orange-200 bg-gradient-to-br from-orange-50 via-white to-amber-50 p-3 px-1 py-3 shadow-lg shadow-orange-100 dark:border-orange-900/70 dark:from-orange-950 dark:via-slate-950 dark:to-amber-950 dark:shadow-black/30 mx-1">
       <div className="mb-3 flex items-center justify-between gap-2 sm:mb-4 sm:gap-3">
-        <h2 className="text-base font-bold text-orange-700 dark:text-orange-300 sm:text-xl">{sheet.name}</h2>
+        <h2 className="text-base font-bold text-orange-700 dark:text-orange-300 sm:text-xl max-[900px]:landscape:text-base">{sheet.name}</h2>
         <span className="rounded-full border border-orange-200 bg-orange-100 px-3 py-1 text-xs font-semibold text-orange-700 dark:border-orange-900/70 dark:bg-orange-950/70 dark:text-orange-200">
           {sheet.rows.length} rows
         </span>
@@ -190,7 +190,7 @@ export default function SearchableTable({ sheet }: { sheet: ExcelSheetData }) {
           placeholder="Search by name, link no, post, mobile..."
           value={searchInput}
           onChange={handleSearchChange}
-          className="w-full rounded-xl border border-orange-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-500 shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-orange-500 dark:border-orange-900/70 dark:bg-slate-900 dark:text-slate-100 dark:placeholder-slate-400 sm:px-4 sm:py-2.5 sm:text-base"
+          className="w-full rounded-xl border border-orange-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-500 shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-orange-500 dark:border-orange-900/70 dark:bg-slate-900 dark:text-slate-100 dark:placeholder-slate-400 sm:px-4 sm:py-2.5 sm:text-base max-[900px]:landscape:text-sm"
         />
         <p className="text-xs text-slate-500 dark:text-slate-400">
           {resultText}
@@ -208,7 +208,7 @@ export default function SearchableTable({ sheet }: { sheet: ExcelSheetData }) {
       ) : tableVisible ? (
         <>
           <div className="overflow-x-auto rounded-xl border border-orange-200 bg-white shadow-sm dark:border-orange-900/70 dark:bg-slate-900/90" ref={tableRef}>
-            <table className="w-full border-collapse text-[11px] sm:text-sm" style={{ tableLayout: 'auto' }}>
+            <table className="w-full border-collapse text-[11px] sm:text-sm max-[900px]:landscape:text-[11px]" style={{ tableLayout: 'auto' }}>
               <thead className="sticky top-0 z-10 bg-orange-100/90 backdrop-blur dark:bg-orange-950/80">
                 <tr className="border-b border-orange-200 dark:border-orange-900/70">
                   {sheet.headers.map((header, idx) => (
