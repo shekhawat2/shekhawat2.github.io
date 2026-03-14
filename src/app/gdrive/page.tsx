@@ -7,7 +7,7 @@ export default async function GdrivePage() {
   const initialFiles = await getGdriveFiles();
 
   return (
-    <div className="flex-grow p-4 sm:p-20">
+    <div className="flex-grow p-2">
       <h1 className="mb-5 text-center bg-gradient-to-r from-emerald-600 via-teal-500 to-cyan-500 bg-clip-text text-2xl font-extrabold text-transparent dark:from-emerald-300 dark:via-teal-200 dark:to-cyan-300 sm:mb-8 sm:text-4xl">
         Google Drive Files
       </h1>

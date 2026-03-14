@@ -17,7 +17,7 @@ export default async function ContentPage() {
     .sort((a, b) => a.localeCompare(b));
 
   return (
-    <div className="flex-grow p-4 sm:p-20">
+    <div className="flex-grow p-2">
       <h1 className="mb-5 text-center bg-gradient-to-r from-blue-600 via-indigo-500 to-violet-500 bg-clip-text text-2xl font-extrabold text-transparent dark:from-blue-300 dark:via-indigo-200 dark:to-violet-300 sm:mb-8 sm:text-4xl">
         Content Library
       </h1>
