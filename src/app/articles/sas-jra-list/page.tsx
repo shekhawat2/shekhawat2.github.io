@@ -24,7 +24,7 @@ export default async function SaSJRAListPage() {
 
   return (
     <article className="w-full max-w-none px-0 py-3">
-      <h1 className="mb-3 bg-gradient-to-r from-orange-600 via-amber-500 to-red-500 bg-clip-text text-3xl font-extrabold text-transparent dark:from-orange-300 dark:via-amber-200 dark:to-rose-300 sm:text-4xl max-[900px]:landscape:text-3xl">
+      <h1 className="mb-3 bg-gradient-to-r from-orange-600 via-amber-500 to-red-500 bg-clip-text text-3xl font-extrabold text-transparent dark:from-orange-300 dark:via-amber-200 dark:to-rose-300 sm:text-4xl max-[1024px]:landscape:text-3xl">
         SAS Officials List (Jr. Accountants)
       </h1>
       <p className="mb-2 text-sm text-slate-600 dark:text-slate-400">
