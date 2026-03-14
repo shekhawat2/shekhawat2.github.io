@@ -66,23 +66,23 @@ const amendmentYears = Object.keys(amendmentsByYear).sort((a, b) => Number(b) - 
 export default function RajasthanServiceRulesChapter2Page() {
   return (
     <article className="max-w-none w-full">
-      <h1 className="text-3xl sm:text-4xl font-extrabold mb-2 text-blue-800 dark:text-blue-300">
+      <h1 className="text-3xl sm:text-4xl max-[1024px]:landscape:text-3xl font-extrabold mb-2 text-blue-800 dark:text-blue-300">
         राजस्थान सेवा नियम - अध्याय 2
       </h1>
-      <h2 className="text-xl sm:text-2xl font-bold mb-3 text-slate-700 dark:text-slate-200">
+      <h2 className="text-xl sm:text-2xl max-[1024px]:landscape:text-xl font-bold mb-3 text-slate-700 dark:text-slate-200">
         Chapter II - Definitions
       </h2>
-      <p className="mb-8 text-base sm:text-lg leading-7">
+      <p className="mb-8 text-base sm:text-lg max-[1024px]:landscape:text-base leading-7">
         यह पेज RSR के अध्याय-II (Definitions) का नियम-आधारित सार प्रस्तुत करता है।
         Chapter II पूरे RSR की भाषा और व्याख्या का आधार बनता है, इसलिए यहां दिए गए
         शब्दार्थ अन्य अध्यायों पर भी सीधा प्रभाव डालते हैं।
       </p>
 
       <section className="mb-8 rounded-xl border border-cyan-200 dark:border-cyan-900 bg-gradient-to-br from-cyan-50 to-blue-50 dark:from-cyan-950/40 dark:to-slate-900 p-4 sm:p-6">
-        <h3 className="text-lg sm:text-xl font-bold text-cyan-900 dark:text-cyan-200 mb-3">
+        <h3 className="text-lg sm:text-xl max-[1024px]:landscape:text-lg font-bold text-cyan-900 dark:text-cyan-200 mb-3">
           अध्याय 2 का मूल दायरा
         </h3>
-        <ul className="space-y-2 text-sm sm:text-base leading-7">
+        <ul className="space-y-2 text-sm sm:text-base max-[1024px]:landscape:text-sm leading-7">
           <li>
             Chapter II की शुरुआत Rule 7 से होती है, जिसमें कहा गया है कि इस अध्याय में दी गई परिभाषाएं संदर्भानुसार पूरे नियमों में लागू होंगी।
           </li>
@@ -99,16 +99,16 @@ export default function RajasthanServiceRulesChapter2Page() {
       </section>
 
       <section className="mb-8 rounded-xl border border-emerald-200 dark:border-emerald-900 bg-gradient-to-br from-emerald-50 to-lime-50 dark:from-emerald-950/40 dark:to-slate-900 p-4 sm:p-6">
-        <h3 className="text-lg sm:text-xl font-bold text-emerald-900 dark:text-emerald-200 mb-3">
+        <h3 className="text-lg sm:text-xl max-[1024px]:landscape:text-lg font-bold text-emerald-900 dark:text-emerald-200 mb-3">
           Rule-wise व्याख्या (Chapter II)
         </h3>
 
         <div className="space-y-4">
           <div className="rounded-lg border border-emerald-200 dark:border-emerald-800 bg-white/90 dark:bg-slate-900/60 p-3 sm:p-4">
-            <h4 className="text-base sm:text-lg font-semibold text-slate-900 dark:text-slate-100 mb-2">
+            <h4 className="text-base sm:text-lg max-[1024px]:landscape:text-base font-semibold text-slate-900 dark:text-slate-100 mb-2">
               Rule 7 - Definitions का आधार नियम
             </h4>
-            <p className="text-sm sm:text-base leading-7 text-slate-700 dark:text-slate-300">
+            <p className="text-sm sm:text-base max-[1024px]:landscape:text-sm leading-7 text-slate-700 dark:text-slate-300">
               Rule 7 यह स्थापित करता है कि Chapter II की terms, जब तक संदर्भ विपरीत न हो,
               पूरे RSR में उसी अर्थ में पढ़ी जाएंगी। इसलिए service administration में किसी भी
               term का interpretation पहले Chapter II की definition से जांचा जाना चाहिए।
@@ -116,10 +116,10 @@ export default function RajasthanServiceRulesChapter2Page() {
           </div>
 
           <div className="rounded-lg border border-emerald-200 dark:border-emerald-800 bg-white/90 dark:bg-slate-900/60 p-3 sm:p-4">
-            <h4 className="text-base sm:text-lg font-semibold text-slate-900 dark:text-slate-100 mb-2">
+            <h4 className="text-base sm:text-lg max-[1024px]:landscape:text-base font-semibold text-slate-900 dark:text-slate-100 mb-2">
               प्रमुख परिभाषाएं: Age, Cadre, Competent Authority, Duty
             </h4>
-            <ul className="space-y-2 text-sm sm:text-base leading-7 text-slate-700 dark:text-slate-300">
+            <ul className="space-y-2 text-sm sm:text-base max-[1024px]:landscape:text-sm leading-7 text-slate-700 dark:text-slate-300">
               <li>
                 <strong>Age:</strong> retirement/reversion/leave cessation की cutoff समझने के लिए मूल परिभाषा।
               </li>
@@ -138,10 +138,10 @@ export default function RajasthanServiceRulesChapter2Page() {
       </section>
 
       <section className="mb-8 rounded-xl border border-violet-200 dark:border-violet-900 bg-gradient-to-br from-violet-50 to-fuchsia-50 dark:from-violet-950/40 dark:to-slate-900 p-4 sm:p-6">
-        <h3 className="text-lg sm:text-xl font-bold text-violet-900 dark:text-violet-200 mb-3">
+        <h3 className="text-lg sm:text-xl max-[1024px]:landscape:text-lg font-bold text-violet-900 dark:text-violet-200 mb-3">
           अध्याय 2 से संबंधित संशोधन (वर्षवार)
         </h3>
-        <p className="text-sm sm:text-base leading-7 text-slate-700 dark:text-slate-300 mb-4">
+        <p className="text-sm sm:text-base max-[1024px]:landscape:text-sm leading-7 text-slate-700 dark:text-slate-300 mb-4">
           नीचे दी गई प्रविष्टियां उन आदेशों का year-wise चयन हैं जो Chapter II की definitions,
           Rule 7/8/8A family, classification या definition-driven interpretation पर प्रत्यक्ष प्रभाव डालते हैं।
         </p>
@@ -149,7 +149,7 @@ export default function RajasthanServiceRulesChapter2Page() {
         <div className="space-y-5">
           {amendmentYears.map((year) => (
             <div key={year}>
-              <h4 className="text-sm sm:text-base font-bold text-violet-900 dark:text-violet-200 mb-2">
+              <h4 className="text-sm sm:text-base max-[1024px]:landscape:text-sm font-bold text-violet-900 dark:text-violet-200 mb-2">
                 वर्ष {year}
               </h4>
               <ul className="space-y-3">
@@ -158,13 +158,13 @@ export default function RajasthanServiceRulesChapter2Page() {
                     key={`${year}-${item.title}`}
                     className="rounded-lg border border-violet-200 dark:border-violet-800 bg-white/90 dark:bg-slate-900/60 p-3 sm:p-4"
                   >
-                    <h5 className="text-sm sm:text-base font-semibold text-slate-900 dark:text-slate-100 mb-1">
+                    <h5 className="text-sm sm:text-base max-[1024px]:landscape:text-sm font-semibold text-slate-900 dark:text-slate-100 mb-1">
                       {item.title}
                     </h5>
-                    <p className="text-sm sm:text-base leading-7 text-slate-700 dark:text-slate-300 mb-2">
+                    <p className="text-sm sm:text-base max-[1024px]:landscape:text-sm leading-7 text-slate-700 dark:text-slate-300 mb-2">
                       {item.detail}
                     </p>
-                    <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400">
+                    <p className="text-xs sm:text-sm max-[1024px]:landscape:text-xs text-slate-600 dark:text-slate-400">
                       <strong>स्रोत:</strong>{" "}
                       {item.href ? (
                         <a
@@ -188,7 +188,7 @@ export default function RajasthanServiceRulesChapter2Page() {
       </section>
 
       <section className="mb-8 rounded-xl border border-amber-200 dark:border-amber-900 bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-950/40 dark:to-slate-900 p-4 sm:p-6">
-        <h3 className="text-lg sm:text-xl font-bold text-amber-900 dark:text-amber-200 mb-3">
+        <h3 className="text-lg sm:text-xl max-[1024px]:landscape:text-lg font-bold text-amber-900 dark:text-amber-200 mb-3">
           मूल PDF संदर्भ
         </h3>
         <div className="flex flex-wrap gap-3">
@@ -213,7 +213,7 @@ export default function RajasthanServiceRulesChapter2Page() {
       <div className="mt-2">
         <Link
           href="/articles/rajasthan-service-rules"
-          className="text-sm sm:text-base font-semibold text-blue-700 dark:text-blue-300 underline underline-offset-2"
+          className="text-sm sm:text-base max-[1024px]:landscape:text-sm font-semibold text-blue-700 dark:text-blue-300 underline underline-offset-2"
         >
           Back to Rajasthan Service Rules
         </Link>

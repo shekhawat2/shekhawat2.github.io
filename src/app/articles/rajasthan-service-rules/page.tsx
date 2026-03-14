@@ -399,22 +399,22 @@ export default function RajasthanServiceRulesPage() {
 
   return (
     <article className="max-w-none w-full">
-      <h1 className="text-3xl sm:text-4xl font-extrabold mb-2 text-blue-800 dark:text-blue-300">
+      <h1 className="text-3xl sm:text-4xl max-[1024px]:landscape:text-3xl font-extrabold mb-2 text-blue-800 dark:text-blue-300">
         राजस्थान सेवा नियम
       </h1>
-      <h2 className="text-xl sm:text-2xl font-bold mb-3 text-slate-700 dark:text-slate-200">
+      <h2 className="text-xl sm:text-2xl max-[1024px]:landscape:text-xl font-bold mb-3 text-slate-700 dark:text-slate-200">
         Rajasthan Service Rules
       </h2>
-      <p className="mb-8 text-base sm:text-lg leading-7">
+      <p className="mb-8 text-base sm:text-lg max-[1024px]:landscape:text-base leading-7">
         इस पेज पर Rajasthan Service Rules से संबंधित उपलब्ध PDF आदेश/परिपत्र एक ही जगह दिए गए हैं।
         नीचे सूची से आप किसी भी दस्तावेज को सीधे देख या डाउनलोड कर सकते हैं।
       </p>
 
       <section className="mb-8 rounded-xl border border-emerald-200 dark:border-emerald-900 bg-gradient-to-br from-emerald-50 to-lime-50 dark:from-emerald-950/40 dark:to-slate-900 p-4 sm:p-6">
-        <h3 className="text-lg sm:text-xl font-bold text-emerald-900 dark:text-emerald-200 mb-3">
+        <h3 className="text-lg sm:text-xl max-[1024px]:landscape:text-lg font-bold text-emerald-900 dark:text-emerald-200 mb-3">
           मुख्य सेवा प्रावधान (Core Service Rules)
         </h3>
-        <ul className="space-y-2 text-sm sm:text-base leading-7">
+        <ul className="space-y-2 text-sm sm:text-base max-[1024px]:landscape:text-sm leading-7">
           <li>
             राजस्थान सेवा नियम, 1951 के अंतर्गत सेवा शर्तें, अवकाश, प्रतिनियुक्ति, वेतन संरक्षण, विभागाध्यक्ष शक्तियाँ, सेवा पुस्तिका और प्रशासनिक प्रक्रिया की मूल संरचना निर्धारित होती है।
           </li>
@@ -433,21 +433,21 @@ export default function RajasthanServiceRulesPage() {
       <section className="mb-8 rounded-xl border border-sky-200 dark:border-sky-900 bg-gradient-to-br from-sky-50 to-indigo-50 dark:from-sky-950/40 dark:to-slate-900 p-4 sm:p-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div>
-            <h3 className="text-base sm:text-lg font-bold text-sky-900 dark:text-sky-200">
+            <h3 className="text-base sm:text-lg max-[1024px]:landscape:text-base font-bold text-sky-900 dark:text-sky-200">
               अध्यायवार अध्ययन (Chapter-wise)
             </h3>
-            <p className="text-sm sm:text-base text-slate-700 dark:text-slate-300 mt-1">
+            <p className="text-sm sm:text-base max-[1024px]:landscape:text-sm text-slate-700 dark:text-slate-300 mt-1">
               RSR के अध्यायों को अलग-अलग सरल पेज में पढ़ने के लिए नीचे से शुरू करें।
             </p>
           </div>
         </div>
 
         <div className="mt-4 rounded-lg border border-sky-200 dark:border-sky-800 bg-white/90 dark:bg-slate-900/60 p-3 sm:p-4">
-          <h4 className="text-sm sm:text-base font-bold text-sky-900 dark:text-sky-200 mb-2">
+          <h4 className="text-sm sm:text-base max-[1024px]:landscape:text-sm font-bold text-sky-900 dark:text-sky-200 mb-2">
             Chapter 1 Quick Summary
           </h4>
           <div className="flex items-start justify-between gap-4">
-            <ul className="flex-1 space-y-1 text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-6">
+            <ul className="flex-1 space-y-1 text-xs sm:text-sm max-[1024px]:landscape:text-xs text-slate-700 dark:text-slate-300 leading-6">
               <li>
                 Chapter I पूरे RSR की लागूता तय करता है और Rule 1 तथा Rule 2 इसका आधार हैं।
               </li>
@@ -473,11 +473,11 @@ export default function RajasthanServiceRulesPage() {
         </div>
 
         <div className="mt-4 rounded-lg border border-sky-200 dark:border-sky-800 bg-white/90 dark:bg-slate-900/60 p-3 sm:p-4">
-          <h4 className="text-sm sm:text-base font-bold text-sky-900 dark:text-sky-200 mb-2">
+          <h4 className="text-sm sm:text-base max-[1024px]:landscape:text-sm font-bold text-sky-900 dark:text-sky-200 mb-2">
             अध्याय 2 - त्वरित सारांश
           </h4>
           <div className="flex items-start justify-between gap-4">
-            <ul className="flex-1 space-y-1 text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-6">
+            <ul className="flex-1 space-y-1 text-xs sm:text-sm max-[1024px]:landscape:text-xs text-slate-700 dark:text-slate-300 leading-6">
               <li>
                 Chapter II में RSR में प्रयुक्त प्रमुख शब्दों की परिभाषाएं दी गई हैं; यही परिभाषाएं आगे के नियमों की व्याख्या तय करती हैं।
               </li>
@@ -505,18 +505,18 @@ export default function RajasthanServiceRulesPage() {
 
       {mainRule ? (
         <section className="mb-8 rounded-xl border border-cyan-200 dark:border-cyan-900 bg-gradient-to-br from-cyan-50 to-blue-50 dark:from-cyan-950/40 dark:to-slate-900 p-4 sm:p-6">
-          <h3 className="text-lg sm:text-xl font-bold text-cyan-900 dark:text-cyan-200 mb-3">
+          <h3 className="text-lg sm:text-xl max-[1024px]:landscape:text-lg font-bold text-cyan-900 dark:text-cyan-200 mb-3">
             मुख्य सेवा नियम डाउनलोड करें
           </h3>
-          <p className="text-sm sm:text-base text-slate-700 dark:text-slate-300 mb-4">
+          <p className="text-sm sm:text-base max-[1024px]:landscape:text-sm text-slate-700 dark:text-slate-300 mb-4">
             Rajasthan Service Rules - मुख्य संहिता
           </p>
           <div className="flex flex-col gap-2 border border-cyan-200 dark:border-cyan-800 rounded-lg px-3 sm:px-4 py-3 bg-white/90 dark:bg-slate-900/60">
-            <p className="text-sm sm:text-base font-semibold text-slate-900 dark:text-slate-100 break-words">
+            <p className="text-sm sm:text-base max-[1024px]:landscape:text-sm font-semibold text-slate-900 dark:text-slate-100 break-words">
               {displayHeading(mainRule)}
             </p>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-              <div className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 space-y-1">
+              <div className="text-xs sm:text-sm max-[1024px]:landscape:text-xs text-slate-600 dark:text-slate-300 space-y-1">
                 <p>
                   <strong>Amendment Upto Date:</strong> {mainRule.date || "-"}
                 </p>
@@ -532,14 +532,14 @@ export default function RajasthanServiceRulesPage() {
                   href={mainRule.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-3 py-1.5 text-white bg-cyan-600 hover:bg-cyan-700 rounded-md text-xs sm:text-sm whitespace-nowrap"
+                  className="px-3 py-1.5 text-white bg-cyan-600 hover:bg-cyan-700 rounded-md text-xs sm:text-sm max-[1024px]:landscape:text-xs whitespace-nowrap"
                 >
                   View
                 </a>
                 <a
                   href={mainRule.href}
                   download
-                  className="px-3 py-1.5 text-cyan-700 dark:text-cyan-300 border border-cyan-600 dark:border-cyan-500 hover:bg-cyan-50 dark:hover:bg-cyan-900/40 rounded-md text-xs sm:text-sm whitespace-nowrap"
+                  className="px-3 py-1.5 text-cyan-700 dark:text-cyan-300 border border-cyan-600 dark:border-cyan-500 hover:bg-cyan-50 dark:hover:bg-cyan-900/40 rounded-md text-xs sm:text-sm max-[1024px]:landscape:text-xs whitespace-nowrap"
                 >
                   Download
                 </a>
@@ -551,23 +551,23 @@ export default function RajasthanServiceRulesPage() {
 
       <section className="mb-8 rounded-xl border border-violet-200 dark:border-violet-900 bg-gradient-to-br from-violet-50 to-fuchsia-50 dark:from-violet-950/40 dark:to-slate-900 p-4 sm:p-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
-          <h3 className="text-lg sm:text-xl font-bold text-violet-900 dark:text-violet-200">
+          <h3 className="text-lg sm:text-xl max-[1024px]:landscape:text-lg font-bold text-violet-900 dark:text-violet-200">
             Latest Updates + Important Facts
           </h3>
-          <span className="text-xs sm:text-sm font-medium px-2 py-1 rounded-md border border-violet-300 dark:border-violet-700 text-violet-800 dark:text-violet-300 w-fit">
+          <span className="text-xs sm:text-sm max-[1024px]:landscape:text-xs font-medium px-2 py-1 rounded-md border border-violet-300 dark:border-violet-700 text-violet-800 dark:text-violet-300 w-fit">
             Latest {latestCirculars.length} orders
           </span>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div className="rounded-lg border border-violet-200 dark:border-violet-800 bg-white/90 dark:bg-slate-900/60 p-3 sm:p-4">
-            <h4 className="text-sm sm:text-base font-bold text-violet-900 dark:text-violet-200 mb-3">
+            <h4 className="text-sm sm:text-base max-[1024px]:landscape:text-sm font-bold text-violet-900 dark:text-violet-200 mb-3">
               नवीनतम नियम/आदेश
             </h4>
             <ul className="space-y-3">
               {latestCirculars.map((item) => (
                 <li key={item.fileName} className="rounded-md border border-violet-100 dark:border-violet-900 bg-violet-50/70 dark:bg-violet-950/30 p-2.5">
-                  <p className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 break-words">
+                  <p className="text-xs sm:text-sm max-[1024px]:landscape:text-xs font-semibold text-slate-900 dark:text-slate-100 break-words">
                     <a
                       href={item.href}
                       target="_blank"
@@ -577,7 +577,7 @@ export default function RajasthanServiceRulesPage() {
                       {displayHeading(item)}
                     </a>
                   </p>
-                  <p className="text-[11px] sm:text-xs text-slate-600 dark:text-slate-300 mt-1">
+                  <p className="text-[11px] sm:text-xs max-[1024px]:landscape:text-[11px] text-slate-600 dark:text-slate-300 mt-1">
                     <strong>Date:</strong> {item.date || "-"} | <strong>Order:</strong>{" "}
                     {item.order ? (
                       <a
@@ -599,10 +599,10 @@ export default function RajasthanServiceRulesPage() {
 
           <div className="space-y-4">
             <div className="rounded-lg border border-fuchsia-200 dark:border-fuchsia-800 bg-white/90 dark:bg-slate-900/60 p-3 sm:p-4">
-              <h4 className="text-sm sm:text-base font-bold text-fuchsia-900 dark:text-fuchsia-200 mb-3">
+              <h4 className="text-sm sm:text-base max-[1024px]:landscape:text-sm font-bold text-fuchsia-900 dark:text-fuchsia-200 mb-3">
                 महत्वपूर्ण तथ्य (Rules + Data)
               </h4>
-              <ul className="space-y-2 text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-6">
+              <ul className="space-y-2 text-xs sm:text-sm max-[1024px]:landscape:text-xs text-slate-700 dark:text-slate-300 leading-6">
                 <li>
                   <strong>कुल संशोधन आदेश:</strong> {amendmentCirculars.length}
                 </li>
@@ -628,20 +628,20 @@ export default function RajasthanServiceRulesPage() {
         </div>
 
         <div className="mt-4 rounded-lg border border-indigo-200 dark:border-indigo-800 bg-white/90 dark:bg-slate-900/60 p-3 sm:p-4">
-          <h4 className="text-sm sm:text-base font-bold text-indigo-900 dark:text-indigo-200 mb-3">
+          <h4 className="text-sm sm:text-base max-[1024px]:landscape:text-sm font-bold text-indigo-900 dark:text-indigo-200 mb-3">
             कर्मचारियों के लिए जरूरी Key Points (Must Know)
           </h4>
           <div className="mb-3 rounded-md border border-indigo-100 dark:border-indigo-900 bg-indigo-50/70 dark:bg-indigo-950/30 p-2.5 sm:p-3">
-            <p className="text-xs sm:text-sm font-semibold text-indigo-900 dark:text-indigo-200 mb-1">
+            <p className="text-xs sm:text-sm max-[1024px]:landscape:text-xs font-semibold text-indigo-900 dark:text-indigo-200 mb-1">
               Latest Rules Snapshot (नवीनतम उपलब्ध डेटा के आधार पर)
             </p>
-            <ul className="space-y-1 text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-6">
+            <ul className="space-y-1 text-xs sm:text-sm max-[1024px]:landscape:text-xs text-slate-700 dark:text-slate-300 leading-6">
               {latestSnapshot.map((point) => (
                 <li key={point}>{point}</li>
               ))}
             </ul>
           </div>
-          <ul className="space-y-2 text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-6">
+          <ul className="space-y-2 text-xs sm:text-sm max-[1024px]:landscape:text-xs text-slate-700 dark:text-slate-300 leading-6">
             {mustKnowPoints.map((point) => (
               <li key={point}>{point}</li>
             ))}
@@ -651,10 +651,10 @@ export default function RajasthanServiceRulesPage() {
 
       <section className="mb-8 rounded-xl border border-indigo-200 dark:border-indigo-900 bg-gradient-to-br from-indigo-50 to-sky-50 dark:from-indigo-950/40 dark:to-slate-900 p-4 sm:p-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
-          <h3 className="text-lg sm:text-xl font-bold text-indigo-900 dark:text-indigo-200">
+          <h3 className="text-lg sm:text-xl max-[1024px]:landscape:text-lg font-bold text-indigo-900 dark:text-indigo-200">
             वित्त विभाग संशोधन (Auto-read from PDFs)
           </h3>
-          <span className="text-xs sm:text-sm font-medium px-2 py-1 rounded-md border border-indigo-300 dark:border-indigo-700 text-indigo-800 dark:text-indigo-300 w-fit">
+          <span className="text-xs sm:text-sm max-[1024px]:landscape:text-xs font-medium px-2 py-1 rounded-md border border-indigo-300 dark:border-indigo-700 text-indigo-800 dark:text-indigo-300 w-fit">
             Parsed circulars: {amendmentCirculars.length}
           </span>
         </div>
@@ -665,7 +665,7 @@ export default function RajasthanServiceRulesPage() {
 
             return (
               <div key={year}>
-                <h4 className={`text-base sm:text-lg font-bold mb-3 ${theme.heading}`}>
+                <h4 className={`text-base sm:text-lg max-[1024px]:landscape:text-base font-bold mb-3 ${theme.heading}`}>
                   {year === "Undated" ? "Undated Circulars" : `वर्ष ${year}`}
                 </h4>
                 <ul className="space-y-3">
@@ -674,13 +674,13 @@ export default function RajasthanServiceRulesPage() {
                       key={`${item.fileName}-${index}`}
                       className={`flex flex-col gap-2 border rounded-lg px-3 sm:px-4 py-3 ${theme.card}`}
                     >
-                      <p className="text-sm sm:text-base font-semibold text-slate-900 dark:text-slate-100 break-words">
+                      <p className="text-sm sm:text-base max-[1024px]:landscape:text-sm font-semibold text-slate-900 dark:text-slate-100 break-words">
                         {displayHeading(item)}
                       </p>
-                      <div className={`rounded-md border px-2.5 py-2 text-xs sm:text-sm ${theme.infoBox}`}>
+                      <div className={`rounded-md border px-2.5 py-2 text-xs sm:text-sm max-[1024px]:landscape:text-xs ${theme.infoBox}`}>
                         <strong>मुख्य बिंदु:</strong> {getMukhyaBindu(item)}
                       </div>
-                      <div className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 space-y-1">
+                      <div className="text-xs sm:text-sm max-[1024px]:landscape:text-xs text-slate-600 dark:text-slate-300 space-y-1">
                         <div className="flex flex-row items-end justify-between gap-3">
                           <div className="space-y-1">
                             <p>
@@ -695,14 +695,14 @@ export default function RajasthanServiceRulesPage() {
                               href={item.href}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className={`px-3 py-1.5 text-white rounded-md text-xs sm:text-sm whitespace-nowrap ${theme.viewBtn}`}
+                              className={`px-3 py-1.5 text-white rounded-md text-xs sm:text-sm max-[1024px]:landscape:text-xs whitespace-nowrap ${theme.viewBtn}`}
                             >
                               View
                             </a>
                             <a
                               href={item.href}
                               download
-                              className={`px-3 py-1.5 border rounded-md text-xs sm:text-sm whitespace-nowrap ${theme.downloadBtn}`}
+                              className={`px-3 py-1.5 border rounded-md text-xs sm:text-sm max-[1024px]:landscape:text-xs whitespace-nowrap ${theme.downloadBtn}`}
                             >
                               Download
                             </a>
