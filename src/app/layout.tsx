@@ -42,7 +42,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <div className="flex flex-col min-h-screen">
             <Navbar />
             <div className="flex-1 overflow-x-hidden overflow-y-auto pb-4">
-              <GestureLayout>{children}</GestureLayout>
+              <div className="w-full px-2">
+                <div className="mx-auto w-full max-w-7xl">
+                  <GestureLayout>{children}</GestureLayout>
+                </div>
+              </div>
             </div>
             <Footer />
           </div>
