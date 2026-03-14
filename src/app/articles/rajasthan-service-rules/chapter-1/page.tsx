@@ -60,26 +60,6 @@ export default function RajasthanServiceRulesChapter1Page() {
         जगह दिए गए हैं।
       </p>
 
-      <section className="mb-8 rounded-xl border border-sky-200 dark:border-sky-900 bg-gradient-to-br from-sky-50 to-indigo-50 dark:from-sky-950/40 dark:to-slate-900 p-4 sm:p-6">
-        <h3 className="text-lg sm:text-xl font-bold text-sky-900 dark:text-sky-200 mb-3">
-          अध्याय 1 - त्वरित सारांश
-        </h3>
-        <ul className="space-y-2 text-sm sm:text-base leading-7">
-          <li>
-            Chapter I पूरे RSR की लागूता का प्रवेश-द्वार है, क्योंकि Rule 1 और Rule 2 से ही यह तय होता है कि नियम किस पर लागू होंगे।
-          </li>
-          <li>
-            Rule 1 नियमों की पहचान और प्रभावी तिथि (01-04-1951) तय करता है।
-          </li>
-          <li>
-            Rule 2 में सामान्य लागूता के साथ-साथ deputation, High Court, RPSC, All India Services, work-charged और special-rule categories के अपवाद निर्धारित हैं।
-          </li>
-          <li>
-            Chapter I में बाद के वर्षों में बड़े पैमाने पर नई policy-type amendments कम हैं; उपलब्ध परिवर्तन प्रायः rule-text footnotes, clarifications और applicability notes के रूप में हैं।
-          </li>
-        </ul>
-      </section>
-
       <section className="mb-8 rounded-xl border border-cyan-200 dark:border-cyan-900 bg-gradient-to-br from-cyan-50 to-blue-50 dark:from-cyan-950/40 dark:to-slate-900 p-4 sm:p-6">
         <h3 className="text-lg sm:text-xl font-bold text-cyan-900 dark:text-cyan-200 mb-3">
           अध्याय 1 का मूल दायरा

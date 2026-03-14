@@ -471,6 +471,36 @@ export default function RajasthanServiceRulesPage() {
             </div>
           </div>
         </div>
+
+        <div className="mt-4 rounded-lg border border-sky-200 dark:border-sky-800 bg-white/90 dark:bg-slate-900/60 p-3 sm:p-4">
+          <h4 className="text-sm sm:text-base font-bold text-sky-900 dark:text-sky-200 mb-2">
+            अध्याय 2 - त्वरित सारांश
+          </h4>
+          <div className="flex items-start justify-between gap-4">
+            <ul className="flex-1 space-y-1 text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-6">
+              <li>
+                Chapter II में RSR में प्रयुक्त प्रमुख शब्दों की परिभाषाएं दी गई हैं; यही परिभाषाएं आगे के नियमों की व्याख्या तय करती हैं।
+              </li>
+              <li>
+                Rule 7 एक umbrella rule है जो बताता है कि Chapter II की definitions पूरे RSR में किस अर्थ में पढ़ी जाएंगी।
+              </li>
+              <li>
+                Age, Cadre, Competent Authority, Duty, Commuted Leave, Class categories जैसे शब्दों की परिभाषा सेवा-निर्णयों में सीधे लागू होती है।
+              </li>
+              <li>
+                Chapter II से जुड़े संशोधन प्रायः परिभाषात्मक स्पष्टता, birth-date determination, cadre/classification, और duty/probation context को refine करते हैं।
+              </li>
+            </ul>
+            <div className="flex-shrink-0">
+              <Link
+                href="/articles/rajasthan-service-rules/chapter-2"
+                className="inline-flex items-center justify-center px-4 py-2 rounded-md text-sm font-semibold text-white bg-sky-600 hover:bg-sky-700 whitespace-nowrap"
+              >
+                Open Chapter 2
+              </Link>
+            </div>
+          </div>
+        </div>
       </section>
 
       {mainRule ? (
