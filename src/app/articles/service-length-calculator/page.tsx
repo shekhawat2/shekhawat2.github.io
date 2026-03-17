@@ -262,7 +262,7 @@ export default function LengthOfServicePage() {
   }, [joiningDateInput, retirementDateInput]);
 
   return (
-    <article className="max-w-2xl mx-auto px-2 sm:px-0">
+    <article className="max-w-4xl mx-auto px-2 sm:px-0">
       <div className="mb-8">
         <h1 className="text-4xl font-bold mb-3">Service Length Calculator</h1>
         <p className="text-lg text-gray-600 dark:text-gray-400">
