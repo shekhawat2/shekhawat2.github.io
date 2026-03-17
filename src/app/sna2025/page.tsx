@@ -2,12 +2,21 @@ import fs from "fs";
 import path from "path";
 
 export default function SnaPage() {
-  const filesDirectory = path.join(process.cwd(), "public/files/SNA/SNA202526/KTPSanctions");
-  const formatsDirectory = path.join(process.cwd(), "public/files/SNA/SNA202526/Guidelines");
-  const fileNames = fs.readdirSync(filesDirectory);
-  const formatsNames = fs.readdirSync(formatsDirectory);
-  const pdfFiles = fileNames.filter((file) => file.endsWith(".pdf"));
-  const formatsFiles = formatsNames.filter((file) => file.endsWith(".pdf"));
+  const ktpDirectory = path.join(process.cwd(), "public/files/SNA/SNA202526/KTPSanctions");
+  const adpcDirectory = path.join(process.cwd(), "public/files/SNA/SNA202526/ADPCJaipurSanctions");
+  const guidelinesDirectory = path.join(process.cwd(), "public/files/SNA/SNA202526/Guidelines");
+
+  const getPdfFiles = (directory: string) => {
+    if (!fs.existsSync(directory)) {
+      return [];
+    }
+
+    return fs.readdirSync(directory).filter((file) => file.endsWith(".pdf"));
+  };
+
+  const pdfFiles = getPdfFiles(ktpDirectory);
+  const adpcFiles = getPdfFiles(adpcDirectory);
+  const formatsFiles = getPdfFiles(guidelinesDirectory);
 
   return (
     <div className="flex-grow p-2">
@@ -48,6 +57,45 @@ export default function SnaPage() {
             </li>
           ))}
         </ul>
+      </section>
+
+      <section className="mb-8 rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 via-white to-teal-50 p-6 shadow-lg shadow-emerald-100 dark:border-emerald-900/70 dark:bg-gradient-to-br dark:from-emerald-950 dark:via-slate-950 dark:to-teal-950 dark:shadow-black/30">
+        <h2 className="mb-4 text-2xl font-bold text-emerald-700 dark:text-emerald-300">
+          ADPC Jaipur Sanction
+        </h2>
+        {adpcFiles.length === 0 ? (
+          <p className="text-sm text-slate-600 dark:text-slate-300">No files available yet.</p>
+        ) : (
+          <ul className="space-y-4">
+            {adpcFiles.map((file, index) => (
+              <li
+                key={index}
+                className="flex items-center justify-between gap-4 rounded-xl border border-emerald-100 bg-white p-4 shadow-sm dark:border-emerald-900/60 dark:bg-slate-900/90"
+              >
+                <span className="max-w-[60%] break-words text-base font-medium text-slate-800 dark:text-slate-100">
+                  {file.replace(/\.pdf$/, '')}
+                </span>
+                <div className="flex gap-2">
+                  <a
+                    href={`/files/SNA/SNA202526/ADPCJaipurSanctions/${file}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="rounded-md bg-emerald-600 px-3 py-1 text-xs text-white hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-400"
+                  >
+                    View
+                  </a>
+                  <a
+                    href={`/files/SNA/SNA202526/ADPCJaipurSanctions/${file}`}
+                    download
+                    className="rounded-md border border-emerald-600 px-3 py-1 text-xs text-emerald-700 hover:bg-emerald-50 dark:border-emerald-400 dark:text-emerald-200 dark:hover:bg-emerald-950/60"
+                  >
+                    Download
+                  </a>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       <section className="rounded-2xl border border-sky-200 bg-gradient-to-br from-sky-50 via-white to-cyan-50 p-6 shadow-lg shadow-sky-100 dark:border-sky-900/70 dark:bg-gradient-to-br dark:from-sky-950 dark:via-slate-950 dark:to-cyan-950 dark:shadow-black/30">
