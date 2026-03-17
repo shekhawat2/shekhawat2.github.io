@@ -5,6 +5,7 @@ export default function SnaPage() {
   const ktpDirectory = path.join(process.cwd(), "public/files/SNA/SNA202526/KTPSanctions");
   const adpcDirectory = path.join(process.cwd(), "public/files/SNA/SNA202526/ADPCJaipurSanctions");
   const guidelinesDirectory = path.join(process.cwd(), "public/files/SNA/SNA202526/Guidelines");
+  const previousGuidelinesDirectory = path.join(process.cwd(), "public/files/SNA/SNA202425/Guidelines");
 
   const getPdfFiles = (directory: string) => {
     if (!fs.existsSync(directory)) {
@@ -17,6 +18,7 @@ export default function SnaPage() {
   const pdfFiles = getPdfFiles(ktpDirectory);
   const adpcFiles = getPdfFiles(adpcDirectory);
   const formatsFiles = getPdfFiles(guidelinesDirectory);
+  const previousFormatsFiles = getPdfFiles(previousGuidelinesDirectory);
 
   return (
     <div className="flex-grow p-2">
@@ -98,8 +100,8 @@ export default function SnaPage() {
         )}
       </section>
 
-      <section className="rounded-2xl border border-sky-200 bg-gradient-to-br from-sky-50 via-white to-cyan-50 p-6 shadow-lg shadow-sky-100 dark:border-sky-900/70 dark:bg-gradient-to-br dark:from-sky-950 dark:via-slate-950 dark:to-cyan-950 dark:shadow-black/30">
-        <h2 className="mb-4 text-2xl font-bold text-sky-700 dark:text-sky-300">Guidelines</h2>
+      <section className="mb-8 rounded-2xl border border-sky-200 bg-gradient-to-br from-sky-50 via-white to-cyan-50 p-6 shadow-lg shadow-sky-100 dark:border-sky-900/70 dark:bg-gradient-to-br dark:from-sky-950 dark:via-slate-950 dark:to-cyan-950 dark:shadow-black/30">
+        <h2 className="mb-4 text-2xl font-bold text-sky-700 dark:text-sky-300">Guidelines 2025-26</h2>
         <ul className="space-y-4">
           {formatsFiles.map((file, index) => (
             <li
@@ -122,6 +124,39 @@ export default function SnaPage() {
                   href={`/files/SNA/SNA202526/Guidelines/${file}`}
                   download
                   className="rounded-md border border-sky-600 px-3 py-1 text-xs text-sky-700 hover:bg-sky-50 dark:border-sky-400 dark:text-sky-200 dark:hover:bg-sky-950/60"
+                >
+                  Download
+                </a>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="rounded-2xl border border-indigo-200 bg-gradient-to-br from-indigo-50 via-white to-blue-50 p-6 shadow-lg shadow-indigo-100 dark:border-indigo-900/70 dark:bg-gradient-to-br dark:from-indigo-950 dark:via-slate-950 dark:to-blue-950 dark:shadow-black/30">
+        <h2 className="mb-4 text-2xl font-bold text-indigo-700 dark:text-indigo-300">Guidelines 2024-25</h2>
+        <ul className="space-y-4">
+          {previousFormatsFiles.map((file, index) => (
+            <li
+              key={index}
+              className="flex items-center justify-between gap-4 rounded-xl border border-indigo-100 bg-white p-4 shadow-sm dark:border-indigo-900/60 dark:bg-slate-900/90"
+            >
+              <span className="max-w-[60%] break-words text-base font-medium text-slate-800 dark:text-slate-100">
+                {file.replace(/\.pdf$/, '')}
+              </span>
+              <div className="flex gap-2">
+                <a
+                  href={`/files/SNA/SNA202425/Guidelines/${file}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-md bg-indigo-600 px-3 py-1 text-xs text-white hover:bg-indigo-700 dark:bg-indigo-500 dark:hover:bg-indigo-400"
+                >
+                  View
+                </a>
+                <a
+                  href={`/files/SNA/SNA202425/Guidelines/${file}`}
+                  download
+                  className="rounded-md border border-indigo-600 px-3 py-1 text-xs text-indigo-700 hover:bg-indigo-50 dark:border-indigo-400 dark:text-indigo-200 dark:hover:bg-indigo-950/60"
                 >
                   Download
                 </a>
