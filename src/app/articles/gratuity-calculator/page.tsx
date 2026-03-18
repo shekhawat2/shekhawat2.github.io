@@ -206,6 +206,7 @@ function calculatePensionEstimate(emoluments: number, serviceLength: ServiceLeng
 export default function GratuityCalculatorPage() {
   const [inputMode, setInputMode] = useState<"dates" | "service">("dates");
   const [joiningDateInput, setJoiningDateInput] = useState("");
+  const [joiningTime, setJoiningTime] = useState<"before-noon" | "after-noon">("before-noon");
   const [retirementDateInput, setRetirementDateInput] = useState(getTodayInInputFormat());
   const [serviceYears, setServiceYears] = useState("");
   const [serviceMonths, setServiceMonths] = useState("");
@@ -351,13 +352,25 @@ export default function GratuityCalculatorPage() {
         return { error: "Retirement date cannot be earlier than joining date.", result: null };
       }
 
-      serviceLength = getServiceLength(joiningDate, retirementDate);
+      const effectiveJoiningDate = new Date(joiningDate.getFullYear(), joiningDate.getMonth(), joiningDate.getDate());
+      if (joiningTime === "after-noon") {
+        effectiveJoiningDate.setDate(effectiveJoiningDate.getDate() + 1);
+      }
+
+      if (retirementDate < effectiveJoiningDate) {
+        return {
+          error: "With 'After Noon' joining, retirement/death date must be on or after the next day.",
+          result: null,
+        };
+      }
+
+      serviceLength = getServiceLength(effectiveJoiningDate, retirementDate);
     }
 
     const result = calculateGratuity(basicPayNum, daNum, npaNum, specialPayNum, serviceLength, gratuityType === "death");
     const pensionEstimate = calculatePensionEstimate(result.emoluments, serviceLength);
     return { error: "", result, serviceLength, pensionEstimate };
-  }, [inputMode, joiningDateInput, retirementDateInput, serviceYears, serviceMonths, serviceDays, basicPay, daPercentage, npa, specialPay, gratuityType]);
+  }, [inputMode, joiningDateInput, joiningTime, retirementDateInput, serviceYears, serviceMonths, serviceDays, basicPay, daPercentage, npa, specialPay, gratuityType]);
 
   return (
     <article className="max-w-4xl mx-auto">
@@ -426,7 +439,7 @@ export default function GratuityCalculatorPage() {
       {/* Date Inputs */}
       {inputMode === "dates" && (
       <div className="not-prose pt-8 mb-8">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-8">
           <div className="relative">
             <div className="relative group">
               <input
@@ -476,6 +489,36 @@ export default function GratuityCalculatorPage() {
             ) : (
               <p className="text-xs text-gray-500 dark:text-gray-500 mt-2">Date of appointment in service</p>
             )}
+          </div>
+
+          <div className="relative">
+            <div className="relative group">
+              <label
+                htmlFor="joining-time"
+                className="absolute left-0 -top-6 text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400"
+              >
+                Joining Time
+              </label>
+              <select
+                id="joining-time"
+                value={joiningTime}
+                onChange={(event) => setJoiningTime(event.target.value as "before-noon" | "after-noon")}
+                className="w-full px-3 py-3 pr-8 bg-white dark:bg-gray-900 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-lg focus:outline-none transition-colors duration-300 focus:border-cyan-600 dark:focus:border-cyan-400 appearance-none"
+                style={{ colorScheme: "light dark" }}
+              >
+                <option value="before-noon" className="bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100">Before Noon</option>
+                <option value="after-noon" className="bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100">After Noon</option>
+              </select>
+              <div className="pointer-events-none absolute right-0 bottom-4 text-gray-500 dark:text-gray-400">
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                </svg>
+              </div>
+              <div className="absolute bottom-0 left-0 h-0.5 bg-gradient-to-r from-cyan-600 to-cyan-400 dark:from-cyan-400 dark:to-cyan-300 w-0 group-focus-within:w-full transition-[width] duration-300"></div>
+            </div>
+            <p className="text-xs text-gray-500 dark:text-gray-500 mt-2">
+              If after noon is selected, joining date is excluded from service length
+            </p>
           </div>
 
           <div className="relative">

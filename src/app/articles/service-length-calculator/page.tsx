@@ -119,6 +119,7 @@ function formatDateInput(value: string, previousValue?: string): string {
 
 export default function LengthOfServicePage() {
   const [joiningDateInput, setJoiningDateInput] = useState("");
+  const [joiningTime, setJoiningTime] = useState<"before-noon" | "after-noon">("before-noon");
   const [retirementDateInput, setRetirementDateInput] = useState(getTodayInInputFormat());
   const [joiningDateError, setJoiningDateError] = useState("");
   const [retirementDateError, setRetirementDateError] = useState("");
@@ -226,32 +227,49 @@ export default function LengthOfServicePage() {
       return { error: "Retirement date cannot be earlier than joining date.", result: null as ServiceLength | null, breakdown: null };
     }
 
-    const result = getServiceLength(joiningDate, retirementDate);
+    const effectiveJoiningDate = new Date(joiningDate.getFullYear(), joiningDate.getMonth(), joiningDate.getDate());
+    if (joiningTime === "after-noon") {
+      effectiveJoiningDate.setDate(effectiveJoiningDate.getDate() + 1);
+    }
+
+    if (retirementDate < effectiveJoiningDate) {
+      return {
+        error: "With 'After Noon' joining, retirement/end date must be on or after the next day.",
+        result: null as ServiceLength | null,
+        breakdown: null,
+      };
+    }
+
+    const result = getServiceLength(effectiveJoiningDate, retirementDate);
     
     // Generate breakdown
     const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-    const daysInStartMonth = new Date(joiningDate.getFullYear(), joiningDate.getMonth() + 1, 0).getDate();
+    const daysInStartMonth = new Date(effectiveJoiningDate.getFullYear(), effectiveJoiningDate.getMonth() + 1, 0).getDate();
     const daysInEndMonth = new Date(retirementDate.getFullYear(), retirementDate.getMonth() + 1, 0).getDate();
-    const remainingDaysInStartMonth = daysInStartMonth - joiningDate.getDate() + 1;
+    const remainingDaysInStartMonth = daysInStartMonth - effectiveJoiningDate.getDate() + 1;
     
     // Calculate actual days in end month for display
     const isEndMonthComplete = retirementDate.getDate() === daysInEndMonth;
     const endMonthDays = isEndMonthComplete ? 0 : retirementDate.getDate();
 
     let rawLeftoverDays = remainingDaysInStartMonth + (isEndMonthComplete ? 0 : endMonthDays);
-    if (joiningDate.getDate() === 1 && rawLeftoverDays >= daysInStartMonth) {
+    if (effectiveJoiningDate.getDate() === 1 && rawLeftoverDays >= daysInStartMonth) {
       rawLeftoverDays -= daysInStartMonth;
     }
     const convertedMonthFromDays = rawLeftoverDays >= 30;
     
     const breakdown = {
-      startMonth: monthNames[joiningDate.getMonth()],
-      startYear: joiningDate.getFullYear(),
+      startMonth: monthNames[effectiveJoiningDate.getMonth()],
+      startYear: effectiveJoiningDate.getFullYear(),
       endMonth: monthNames[retirementDate.getMonth()],
       endYear: retirementDate.getFullYear(),
       remainingDaysInStartMonth,
       daysInStartMonth,
-      startDay: joiningDate.getDate(),
+      startDay: effectiveJoiningDate.getDate(),
+      originalStartDay: joiningDate.getDate(),
+      originalStartMonth: monthNames[joiningDate.getMonth()],
+      originalStartYear: joiningDate.getFullYear(),
+      excludedJoiningDay: joiningTime === "after-noon",
       endMonthDays,
       isEndMonthComplete,
       rawLeftoverDays,
@@ -259,7 +277,7 @@ export default function LengthOfServicePage() {
     };
 
     return { error: "", result, breakdown };
-  }, [joiningDateInput, retirementDateInput]);
+  }, [joiningDateInput, joiningTime, retirementDateInput]);
 
   return (
     <article className="max-w-4xl mx-auto px-2 sm:px-0">
@@ -271,7 +289,7 @@ export default function LengthOfServicePage() {
       </div>
 
       <div className="not-prose mb-8">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-8">
           {/* Date of Joining Input */}
           <div className="relative">
             <div className="relative group">
@@ -322,6 +340,37 @@ export default function LengthOfServicePage() {
             ) : (
               <p className="text-xs text-gray-500 dark:text-gray-500 mt-2">When the employee joined the organization</p>
             )}
+          </div>
+
+          {/* Joining Time Input */}
+          <div className="relative">
+            <div className="relative group">
+              <label
+                htmlFor="joining-time"
+                className="absolute left-0 -top-6 text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400"
+              >
+                Joining Time
+              </label>
+              <select
+                id="joining-time"
+                value={joiningTime}
+                onChange={(event) => setJoiningTime(event.target.value as "before-noon" | "after-noon")}
+                className="w-full px-3 py-3 pr-8 bg-white dark:bg-gray-900 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-lg focus:outline-none transition-colors duration-300 focus:border-cyan-600 dark:focus:border-cyan-400 appearance-none"
+                style={{ colorScheme: "light dark" }}
+              >
+                <option value="before-noon" className="bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100">Before Noon</option>
+                <option value="after-noon" className="bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100">After Noon</option>
+              </select>
+              <div className="pointer-events-none absolute right-0 bottom-4 text-gray-500 dark:text-gray-400">
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                </svg>
+              </div>
+              <div className="absolute bottom-0 left-0 h-0.5 bg-gradient-to-r from-cyan-600 to-cyan-400 dark:from-cyan-400 dark:to-cyan-300 w-0 group-focus-within:w-full transition-[width] duration-300"></div>
+            </div>
+            <p className="text-xs text-gray-500 dark:text-gray-500 mt-2">
+              If after noon is selected, joining date is excluded from service length
+            </p>
           </div>
 
           {/* Retirement / End Date Input */}
@@ -410,6 +459,12 @@ export default function LengthOfServicePage() {
                     <p>
                       <span className="font-medium">Remaining days in {calculation.breakdown.startMonth} {calculation.breakdown.startYear}:</span>
                       <br />
+                      {calculation.breakdown.excludedJoiningDay && (
+                        <>
+                          Original joining date {calculation.breakdown.originalStartDay} {calculation.breakdown.originalStartMonth} {calculation.breakdown.originalStartYear} excluded (after noon), effective start date is day {calculation.breakdown.startDay}.
+                          <br />
+                        </>
+                      )}
                       {calculation.breakdown.daysInStartMonth} - {calculation.breakdown.startDay} + 1 = <span className="font-bold text-blue-600 dark:text-blue-300">{calculation.breakdown.remainingDaysInStartMonth} days</span>
                     </p>
                     <p>
@@ -498,6 +553,7 @@ export default function LengthOfServicePage() {
             <h4 className="font-bold text-lg mb-3">💡 याद रखने वाली बातें:</h4>
             <ul className="space-y-2 list-disc list-inside">
               <li className="text-base">नियुक्ति की तारीख और सेवा निवृत्ति की तारीख <span className="font-semibold">दोनों शामिल</span> होती हैं</li>
+              <li className="text-base">यदि जॉइनिंग समय <span className="font-semibold">दोपहर बाद (After Noon)</span> चुना जाता है, तो जॉइनिंग का दिन सेवा अवधि में शामिल नहीं होगा</li>
               <li className="text-base">परिणाम <span className="font-semibold">Y (साल), M (महीना), D (दिन)</span> के रूप में दिया जाता है</li>
               <li className="text-base">यह कैलकुलेटर सही और तेजी से परिणाम देता है</li>
             </ul>
