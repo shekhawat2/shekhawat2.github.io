@@ -107,6 +107,15 @@ const ARTICLES_MANIFEST = [
     type: 'page',
   },
   {
+    slug: 'pay-fixation-increment-calculator',
+    title: 'Automatic Pay Fixation and Increment Calculator',
+    titleHindi: 'स्वचालित वेतन निर्धारण एवं वेतनवृद्धि कैलकुलेटर',
+    order: 11,
+    hidden: false,
+    showOnHomepage: true,
+    type: 'page',
+  },
+  {
     slug: 'rajasthan-finance-rules',
     title: 'Finance Rules',
     order: 100,
@@ -172,6 +181,7 @@ const PAY_FIXATION_SLUGS = new Set([
   'fifth-pay-commission-calculator',
   'sixth-pay-commission-calculator',
   'seventh-pay-commission-calculator',
+  'pay-fixation-increment-calculator',
 ]);
 const SAS_SLUGS = new Set(['sas-jra-list']);
 
