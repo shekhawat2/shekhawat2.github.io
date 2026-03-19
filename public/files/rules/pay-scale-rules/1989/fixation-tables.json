@@ -1,0 +1,759 @@
+{
+  "1": {
+    "existingScale": "1",
+    "range": "700-865",
+    "revisedScale": "1",
+    "revisedRange": "750-940",
+    "entries": [
+      {
+        "basicPay": 700,
+        "da": 0,
+        "ir1": 0,
+        "ir2": 0,
+        "total": 0,
+        "fixationBenefits": 0,
+        "revisedPay": 750,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 865,
+        "da": 0,
+        "ir1": 0,
+        "ir2": 0,
+        "total": 0,
+        "fixationBenefits": 0,
+        "revisedPay": 940,
+        "personalPay": 0
+      }
+    ],
+    "confidence": "medium",
+    "dataType": "mapping"
+  },
+  "2": {
+    "existingScale": "2",
+    "range": "710-910",
+    "revisedScale": "2",
+    "revisedRange": "775-1025",
+    "entries": [
+      {
+        "basicPay": 710,
+        "da": 0,
+        "ir1": 0,
+        "ir2": 0,
+        "total": 0,
+        "fixationBenefits": 0,
+        "revisedPay": 775,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 910,
+        "da": 0,
+        "ir1": 0,
+        "ir2": 0,
+        "total": 0,
+        "fixationBenefits": 0,
+        "revisedPay": 1025,
+        "personalPay": 0
+      }
+    ],
+    "confidence": "medium",
+    "dataType": "mapping"
+  },
+  "3": {
+    "existingScale": "3",
+    "range": "720-1000",
+    "revisedScale": "3",
+    "revisedRange": "800-1250",
+    "entries": [
+      {
+        "basicPay": 720,
+        "da": 0,
+        "ir1": 0,
+        "ir2": 0,
+        "total": 0,
+        "fixationBenefits": 0,
+        "revisedPay": 800,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1000,
+        "da": 0,
+        "ir1": 0,
+        "ir2": 0,
+        "total": 0,
+        "fixationBenefits": 0,
+        "revisedPay": 1250,
+        "personalPay": 0
+      }
+    ],
+    "dataType": "mapping"
+  },
+  "4": {
+    "existingScale": "4",
+    "range": "760-1350",
+    "revisedScale": "4",
+    "revisedRange": "825-1350",
+    "entries": [
+      {
+        "basicPay": 760,
+        "da": 0,
+        "ir1": 0,
+        "ir2": 0,
+        "total": 0,
+        "fixationBenefits": 0,
+        "revisedPay": 825,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1350,
+        "da": 0,
+        "ir1": 0,
+        "ir2": 0,
+        "total": 0,
+        "fixationBenefits": 0,
+        "revisedPay": 1350,
+        "personalPay": 0
+      }
+    ],
+    "dataType": "mapping"
+  },
+  "5": {
+    "existingScale": "5",
+    "range": "820-1520",
+    "revisedScale": "5",
+    "revisedRange": "910-1530",
+    "entries": [
+      {
+        "basicPay": 820,
+        "da": 0,
+        "ir1": 0,
+        "ir2": 0,
+        "total": 0,
+        "fixationBenefits": 0,
+        "revisedPay": 910,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1520,
+        "da": 0,
+        "ir1": 0,
+        "ir2": 0,
+        "total": 0,
+        "fixationBenefits": 0,
+        "revisedPay": 1530,
+        "personalPay": 0
+      }
+    ],
+    "dataType": "mapping"
+  },
+  "6": {
+    "existingScale": "6",
+    "range": "880-1680",
+    "revisedScale": "6",
+    "revisedRange": "950-1680",
+    "entries": [
+      {
+        "basicPay": 880,
+        "da": 0,
+        "ir1": 0,
+        "ir2": 0,
+        "total": 0,
+        "fixationBenefits": 0,
+        "revisedPay": 950,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1680,
+        "da": 0,
+        "ir1": 0,
+        "ir2": 0,
+        "total": 0,
+        "fixationBenefits": 0,
+        "revisedPay": 1680,
+        "personalPay": 0
+      }
+    ],
+    "dataType": "mapping"
+  },
+  "7": {
+    "existingScale": "7",
+    "range": "895-1720",
+    "revisedScale": "7",
+    "revisedRange": "975-1720",
+    "entries": [
+      {
+        "basicPay": 895,
+        "da": 0,
+        "ir1": 0,
+        "ir2": 0,
+        "total": 0,
+        "fixationBenefits": 0,
+        "revisedPay": 975,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1720,
+        "da": 0,
+        "ir1": 0,
+        "ir2": 0,
+        "total": 0,
+        "fixationBenefits": 0,
+        "revisedPay": 1720,
+        "personalPay": 0
+      }
+    ],
+    "dataType": "mapping"
+  },
+  "8": {
+    "existingScale": "8",
+    "range": "925-1800",
+    "revisedScale": "8",
+    "revisedRange": "1025-1800",
+    "entries": [
+      {
+        "basicPay": 925,
+        "da": 0,
+        "ir1": 0,
+        "ir2": 0,
+        "total": 0,
+        "fixationBenefits": 0,
+        "revisedPay": 1025,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1800,
+        "da": 0,
+        "ir1": 0,
+        "ir2": 0,
+        "total": 0,
+        "fixationBenefits": 0,
+        "revisedPay": 1800,
+        "personalPay": 0
+      }
+    ],
+    "dataType": "mapping"
+  },
+  "9": {
+    "existingScale": "9",
+    "range": "1120-2050",
+    "revisedScale": "9",
+    "revisedRange": "1200-2050",
+    "entries": [
+      {
+        "basicPay": 1120,
+        "da": 0,
+        "ir1": 0,
+        "ir2": 0,
+        "total": 0,
+        "fixationBenefits": 0,
+        "revisedPay": 1200,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 2050,
+        "da": 0,
+        "ir1": 0,
+        "ir2": 0,
+        "total": 0,
+        "fixationBenefits": 0,
+        "revisedPay": 2050,
+        "personalPay": 0
+      }
+    ],
+    "dataType": "mapping"
+  },
+  "10": {
+    "existingScale": "10",
+    "range": "1140-2250",
+    "revisedScale": "10",
+    "revisedRange": "1400-2300",
+    "entries": [
+      {
+        "basicPay": 1140,
+        "da": 0,
+        "ir1": 0,
+        "ir2": 0,
+        "total": 0,
+        "fixationBenefits": 0,
+        "revisedPay": 1400,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 2250,
+        "da": 0,
+        "ir1": 0,
+        "ir2": 0,
+        "total": 0,
+        "fixationBenefits": 0,
+        "revisedPay": 2300,
+        "personalPay": 0
+      }
+    ],
+    "dataType": "mapping"
+  },
+  "11": {
+    "existingScale": "11",
+    "range": "1160-2360",
+    "revisedScale": "11",
+    "revisedRange": "1400-2360",
+    "entries": [
+      {
+        "basicPay": 1160,
+        "da": 0,
+        "ir1": 0,
+        "ir2": 0,
+        "total": 0,
+        "fixationBenefits": 0,
+        "revisedPay": 1400,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 2360,
+        "da": 0,
+        "ir1": 0,
+        "ir2": 0,
+        "total": 0,
+        "fixationBenefits": 0,
+        "revisedPay": 2360,
+        "personalPay": 0
+      }
+    ],
+    "dataType": "mapping"
+  },
+  "12": {
+    "existingScale": "12",
+    "range": "1200-2420",
+    "revisedScale": "12",
+    "revisedRange": "1400-2600",
+    "entries": [
+      {
+        "basicPay": 1200,
+        "da": 0,
+        "ir1": 0,
+        "ir2": 0,
+        "total": 0,
+        "fixationBenefits": 0,
+        "revisedPay": 1400,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 2420,
+        "da": 0,
+        "ir1": 0,
+        "ir2": 0,
+        "total": 0,
+        "fixationBenefits": 0,
+        "revisedPay": 2600,
+        "personalPay": 0
+      }
+    ],
+    "dataType": "mapping"
+  },
+  "13": {
+    "existingScale": "13",
+    "range": "1400-2825",
+    "revisedScale": "13",
+    "revisedRange": "1640-2900",
+    "entries": [
+      {
+        "basicPay": 1400,
+        "da": 0,
+        "ir1": 0,
+        "ir2": 0,
+        "total": 0,
+        "fixationBenefits": 0,
+        "revisedPay": 1640,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 2825,
+        "da": 0,
+        "ir1": 0,
+        "ir2": 0,
+        "total": 0,
+        "fixationBenefits": 0,
+        "revisedPay": 2900,
+        "personalPay": 0
+      }
+    ],
+    "dataType": "mapping"
+  },
+  "14": {
+    "existingScale": "14",
+    "range": "1490-3050",
+    "revisedScale": "14",
+    "revisedRange": "2000-3200",
+    "entries": [
+      {
+        "basicPay": 1490,
+        "da": 0,
+        "ir1": 0,
+        "ir2": 0,
+        "total": 0,
+        "fixationBenefits": 0,
+        "revisedPay": 2000,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 3050,
+        "da": 0,
+        "ir1": 0,
+        "ir2": 0,
+        "total": 0,
+        "fixationBenefits": 0,
+        "revisedPay": 3200,
+        "personalPay": 0
+      }
+    ],
+    "dataType": "mapping"
+  },
+  "15": {
+    "existingScale": "15",
+    "range": "1550-3250",
+    "revisedScale": "15",
+    "revisedRange": "2000-3500",
+    "entries": [
+      {
+        "basicPay": 1550,
+        "da": 0,
+        "ir1": 0,
+        "ir2": 0,
+        "total": 0,
+        "fixationBenefits": 0,
+        "revisedPay": 2000,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 3250,
+        "da": 0,
+        "ir1": 0,
+        "ir2": 0,
+        "total": 0,
+        "fixationBenefits": 0,
+        "revisedPay": 3500,
+        "personalPay": 0
+      }
+    ],
+    "dataType": "mapping"
+  },
+  "16": {
+    "existingScale": "16",
+    "range": "1720-3350",
+    "revisedScale": "16",
+    "revisedRange": "2200-4000",
+    "entries": [
+      {
+        "basicPay": 1720,
+        "da": 0,
+        "ir1": 0,
+        "ir2": 0,
+        "total": 0,
+        "fixationBenefits": 0,
+        "revisedPay": 2200,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 3350,
+        "da": 0,
+        "ir1": 0,
+        "ir2": 0,
+        "total": 0,
+        "fixationBenefits": 0,
+        "revisedPay": 4000,
+        "personalPay": 0
+      }
+    ],
+    "dataType": "mapping"
+  },
+  "17": {
+    "existingScale": "17",
+    "range": "2100-3550",
+    "revisedScale": "17",
+    "revisedRange": "2500-4250",
+    "entries": [
+      {
+        "basicPay": 2100,
+        "da": 0,
+        "ir1": 0,
+        "ir2": 0,
+        "total": 0,
+        "fixationBenefits": 0,
+        "revisedPay": 2500,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 3550,
+        "da": 0,
+        "ir1": 0,
+        "ir2": 0,
+        "total": 0,
+        "fixationBenefits": 0,
+        "revisedPay": 4250,
+        "personalPay": 0
+      }
+    ],
+    "dataType": "mapping"
+  },
+  "18": {
+    "existingScale": "18",
+    "range": "2200-3775",
+    "revisedScale": "18",
+    "revisedRange": "2650-4500",
+    "entries": [
+      {
+        "basicPay": 2200,
+        "da": 0,
+        "ir1": 0,
+        "ir2": 0,
+        "total": 0,
+        "fixationBenefits": 0,
+        "revisedPay": 2650,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 3775,
+        "da": 0,
+        "ir1": 0,
+        "ir2": 0,
+        "total": 0,
+        "fixationBenefits": 0,
+        "revisedPay": 4500,
+        "personalPay": 0
+      }
+    ],
+    "dataType": "mapping"
+  },
+  "19": {
+    "existingScale": "19",
+    "range": "2540-3900",
+    "revisedScale": "19",
+    "revisedRange": "3000-4500",
+    "entries": [
+      {
+        "basicPay": 2540,
+        "da": 0,
+        "ir1": 0,
+        "ir2": 0,
+        "total": 0,
+        "fixationBenefits": 0,
+        "revisedPay": 3000,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 3900,
+        "da": 0,
+        "ir1": 0,
+        "ir2": 0,
+        "total": 0,
+        "fixationBenefits": 0,
+        "revisedPay": 4500,
+        "personalPay": 0
+      }
+    ],
+    "dataType": "mapping"
+  },
+  "20": {
+    "existingScale": "20",
+    "range": "2600-4150",
+    "revisedScale": "20",
+    "revisedRange": "3200-4625",
+    "entries": [
+      {
+        "basicPay": 2600,
+        "da": 0,
+        "ir1": 0,
+        "ir2": 0,
+        "total": 0,
+        "fixationBenefits": 0,
+        "revisedPay": 3200,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 4150,
+        "da": 0,
+        "ir1": 0,
+        "ir2": 0,
+        "total": 0,
+        "fixationBenefits": 0,
+        "revisedPay": 4625,
+        "personalPay": 0
+      }
+    ],
+    "dataType": "mapping"
+  },
+  "21": {
+    "existingScale": "21",
+    "range": "2200-3775",
+    "revisedScale": "21",
+    "revisedRange": "3000-5000",
+    "entries": [
+      {
+        "basicPay": 2200,
+        "da": 0,
+        "ir1": 0,
+        "ir2": 0,
+        "total": 0,
+        "fixationBenefits": 0,
+        "revisedPay": 3000,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 3775,
+        "da": 0,
+        "ir1": 0,
+        "ir2": 0,
+        "total": 0,
+        "fixationBenefits": 0,
+        "revisedPay": 5000,
+        "personalPay": 0
+      }
+    ],
+    "confidence": "low",
+    "dataType": "mapping"
+  },
+  "22": {
+    "existingScale": "22",
+    "range": "2750-4700",
+    "revisedScale": "22",
+    "revisedRange": "3450-5000",
+    "entries": [
+      {
+        "basicPay": 2750,
+        "da": 0,
+        "ir1": 0,
+        "ir2": 0,
+        "total": 0,
+        "fixationBenefits": 0,
+        "revisedPay": 3450,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 4700,
+        "da": 0,
+        "ir1": 0,
+        "ir2": 0,
+        "total": 0,
+        "fixationBenefits": 0,
+        "revisedPay": 5000,
+        "personalPay": 0
+      }
+    ],
+    "dataType": "mapping"
+  },
+  "23": {
+    "existingScale": "23",
+    "range": "2975-4700",
+    "revisedScale": "23",
+    "revisedRange": "3700-5000",
+    "entries": [
+      {
+        "basicPay": 2975,
+        "da": 0,
+        "ir1": 0,
+        "ir2": 0,
+        "total": 0,
+        "fixationBenefits": 0,
+        "revisedPay": 3700,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 4700,
+        "da": 0,
+        "ir1": 0,
+        "ir2": 0,
+        "total": 0,
+        "fixationBenefits": 0,
+        "revisedPay": 5000,
+        "personalPay": 0
+      }
+    ],
+    "dataType": "mapping"
+  },
+  "24": {
+    "existingScale": "24",
+    "range": "3350-5000",
+    "revisedScale": "24",
+    "revisedRange": "4100-5300",
+    "entries": [
+      {
+        "basicPay": 3350,
+        "da": 0,
+        "ir1": 0,
+        "ir2": 0,
+        "total": 0,
+        "fixationBenefits": 0,
+        "revisedPay": 4100,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 5000,
+        "da": 0,
+        "ir1": 0,
+        "ir2": 0,
+        "total": 0,
+        "fixationBenefits": 0,
+        "revisedPay": 5300,
+        "personalPay": 0
+      }
+    ],
+    "dataType": "mapping"
+  },
+  "25": {
+    "existingScale": "25",
+    "range": "3900-5300",
+    "revisedScale": "25",
+    "revisedRange": "4500-5700",
+    "entries": [
+      {
+        "basicPay": 3900,
+        "da": 0,
+        "ir1": 0,
+        "ir2": 0,
+        "total": 0,
+        "fixationBenefits": 0,
+        "revisedPay": 4500,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 5300,
+        "da": 0,
+        "ir1": 0,
+        "ir2": 0,
+        "total": 0,
+        "fixationBenefits": 0,
+        "revisedPay": 5700,
+        "personalPay": 0
+      }
+    ],
+    "dataType": "mapping"
+  },
+  "26": {
+    "existingScale": "26",
+    "range": "4275-5500",
+    "revisedScale": "26",
+    "revisedRange": "5100-6300",
+    "entries": [
+      {
+        "basicPay": 4275,
+        "da": 0,
+        "ir1": 0,
+        "ir2": 0,
+        "total": 0,
+        "fixationBenefits": 0,
+        "revisedPay": 5100,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 5500,
+        "da": 0,
+        "ir1": 0,
+        "ir2": 0,
+        "total": 0,
+        "fixationBenefits": 0,
+        "revisedPay": 6300,
+        "personalPay": 0
+      }
+    ],
+    "dataType": "mapping"
+  }
+}
