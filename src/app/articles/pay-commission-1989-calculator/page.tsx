@@ -4,9 +4,6 @@ import { useMemo, useState, useEffect, useRef, useCallback } from "react";
 
 type PayFixationResult = {
   basicPay: number;
-  da: number;
-  ir1: number;
-  ir2: number;
   total: number;
   fixationBenefits: number;
   revisedPay: number;
@@ -26,9 +23,6 @@ type FixationTableData = {
     confidence?: "low" | "medium" | "high";
     entries: Array<{
       basicPay: number;
-      da: number;
-      ir1: number;
-      ir2: number;
       total: number;
       fixationBenefits: number;
       revisedPay: number;
@@ -115,9 +109,6 @@ function calculateFixation(scaleNo: string, basicPay: number): PayFixationResult
 
   return {
     basicPay: match.basicPay,
-    da: match.da,
-    ir1: match.ir1,
-    ir2: match.ir2,
     total: match.total,
     fixationBenefits: match.fixationBenefits,
     revisedPay: match.revisedPay,
@@ -218,9 +209,6 @@ export default function PayCommission1989CalculatorPage() {
         error: null,
         result: {
           basicPay: !Number.isNaN(basicPayNum) && basicPayNum > 0 ? basicPayNum : rangeStart,
-          da: 0,
-          ir1: 0,
-          ir2: 0,
           total: 0,
           fixationBenefits: 0,
           revisedPay: revisedRangeStart,
@@ -406,27 +394,9 @@ export default function PayCommission1989CalculatorPage() {
                 </div>
 
                 <div className="rounded-lg bg-white dark:bg-gray-900 p-4 border border-gray-200 dark:border-gray-700">
-                  <p className="text-sm text-gray-600 dark:text-gray-400 font-semibold uppercase mb-1">D.A.</p>
-                  <p className="text-2xl font-bold text-gray-900 dark:text-gray-50">{formatCurrency(calculation.result.da)}</p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">Dearness Allowance</p>
-                </div>
-
-                <div className="rounded-lg bg-white dark:bg-gray-900 p-4 border border-gray-200 dark:border-gray-700">
-                  <p className="text-sm text-gray-600 dark:text-gray-400 font-semibold uppercase mb-1">Interim Relief - I</p>
-                  <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">{formatCurrency(calculation.result.ir1)}</p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">₹100</p>
-                </div>
-
-                <div className="rounded-lg bg-white dark:bg-gray-900 p-4 border border-gray-200 dark:border-gray-700">
-                  <p className="text-sm text-gray-600 dark:text-gray-400 font-semibold uppercase mb-1">Interim Relief - II</p>
-                  <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">{formatCurrency(calculation.result.ir2)}</p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">@ 10% of Total (min ₹100)</p>
-                </div>
-
-                <div className="rounded-lg bg-white dark:bg-gray-900 p-4 border border-gray-200 dark:border-gray-700">
                   <p className="text-sm text-gray-600 dark:text-gray-400 font-semibold uppercase mb-1">Fixation Benefit</p>
                   <p className="text-2xl font-bold text-purple-600 dark:text-purple-400">{formatCurrency(calculation.result.fixationBenefits)}</p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">@ 40% of Basic Pay (min ₹100)</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">As per official 1989 fixation table</p>
                 </div>
 
                 <div className="rounded-lg bg-white dark:bg-gray-900 p-4 border border-gray-200 dark:border-gray-700">
@@ -447,19 +417,7 @@ export default function PayCommission1989CalculatorPage() {
                     <span className="font-semibold">{formatCurrency(calculation.result.basicPay)}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>+ D.A.:</span>
-                    <span className="font-semibold">{formatCurrency(calculation.result.da)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>+ Interim Relief-I @ ₹100:</span>
-                    <span className="font-semibold">{formatCurrency(calculation.result.ir1)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>+ Interim Relief-II @ 10% of Basic Pay (min ₹100):</span>
-                    <span className="font-semibold">{formatCurrency(calculation.result.ir2)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>+ Fixation Benefits @ 40% of Basic Pay:</span>
+                    <span>+ Fixation Benefit:</span>
                     <span className="font-semibold">{formatCurrency(calculation.result.fixationBenefits)}</span>
                   </div>
                   <div className="border-t border-amber-300 dark:border-amber-600 pt-2 mt-2 flex justify-between font-bold text-base">
@@ -588,9 +546,6 @@ export default function PayCommission1989CalculatorPage() {
                           <thead className="bg-gray-200 dark:bg-gray-700">
                             <tr>
                               <th className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-semibold text-xs">Basic</th>
-                              <th className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-semibold text-xs">DA</th>
-                              <th className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-semibold text-xs">IR-I</th>
-                              <th className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-semibold text-xs">IR-II</th>
                               <th className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-semibold text-xs">Fixation</th>
                               <th className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-semibold text-xs">Total</th>
                               <th className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-semibold text-xs">Revised Pay</th>
@@ -607,9 +562,6 @@ export default function PayCommission1989CalculatorPage() {
                                 }`}
                               >
                                 <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-mono text-xs text-gray-800 dark:text-gray-200 whitespace-nowrap">{row.basicPay.toLocaleString('en-IN')}</td>
-                                <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-mono text-xs text-gray-800 dark:text-gray-200 whitespace-nowrap">{row.da.toLocaleString('en-IN')}</td>
-                                <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-mono text-xs text-gray-800 dark:text-gray-200 whitespace-nowrap">{row.ir1.toLocaleString('en-IN')}</td>
-                                <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-mono text-xs text-gray-800 dark:text-gray-200 whitespace-nowrap">{row.ir2.toLocaleString('en-IN')}</td>
                                 <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-mono text-xs font-bold text-blue-700 dark:text-blue-300 whitespace-nowrap">{row.fixationBenefits.toLocaleString('en-IN')}</td>
                                 <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-mono text-xs text-gray-800 dark:text-gray-200 whitespace-nowrap">{row.total.toLocaleString('en-IN')}</td>
                                 <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-mono text-xs font-bold text-green-700 dark:text-green-300 whitespace-nowrap">
