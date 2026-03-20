@@ -1,13 +1,25 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 
-type Commission = "fifth" | "sixth" | "seventh";
+type Commission = "pay1989" | "fifth" | "sixth" | "seventh";
+
+type Pay1989Scale = {
+  existingScale?: string;
+  range: string;
+  revisedScale: string;
+  revisedRange: string;
+  entries: Array<{
+    basicPay: number;
+    revisedPay: number;
+  }>;
+};
 
 type FifthScale = {
   range: string;
   revisedRange: string;
   entries: Array<{
+    basicPay: number;
     revisedPay: number;
   }>;
 };
@@ -59,6 +71,11 @@ type CalculationOutput = {
   timeline: TimelineEntry[];
   transitionDate?: Date;
   transitionText?: string;
+  orderContext?: {
+    revisionEffectiveDate: Date;
+    orderDate: Date;
+    timeline: TimelineEntry[];
+  };
 };
 
 type SixthFixationCandidate = {
@@ -68,10 +85,18 @@ type SixthFixationCandidate = {
   gradePay: number;
 };
 
+type Pay1989RevisedOption = {
+  key: string;
+  revisedScale: string;
+  revisedRange: string;
+};
+
 const FIFTH_START = new Date(1996, 8, 1);
+const FIFTH_ORDER_DATE = new Date(1998, 1, 17);
 const SIXTH_START = new Date(2006, 0, 1);
 const SEVENTH_START = new Date(2016, 0, 1);
 
+let pay1989TablesCache: Record<string, Pay1989Scale> | null = null;
 let fifthTablesCache: Record<string, FifthScale> | null = null;
 let sixthTablesCache: Record<string, SixthScale> | null = null;
 let seventhDataCache: SeventhFixationData | null = null;
@@ -91,6 +116,95 @@ function parseInputDate(value: string): Date | null {
   }
 
   return dt;
+}
+
+function parseDisplayDate(value: string): Date | null {
+  if (!value) return null;
+
+  const [day, month, year] = value.split("/").map(Number);
+  if (!year || !month || !day) return null;
+
+  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+
+  const parsedDate = new Date(year, month - 1, day);
+  if (
+    parsedDate.getFullYear() !== year ||
+    parsedDate.getMonth() !== month - 1 ||
+    parsedDate.getDate() !== day
+  ) {
+    return null;
+  }
+
+  return parsedDate;
+}
+
+function isoToDisplayDate(value: string): string {
+  const date = parseInputDate(value);
+  if (!date) return "";
+
+  const day = String(date.getDate()).padStart(2, "0");
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const year = date.getFullYear();
+  return `${day}/${month}/${year}`;
+}
+
+function dateToIso(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function formatDateInput(value: string, previousValue?: string): string {
+  const numbers = value.replace(/\D/g, "").slice(0, 8);
+  const isDeleting = value.length < (previousValue?.length || 0);
+
+  if (numbers.length > 4) {
+    return `${numbers.slice(0, 2)}/${numbers.slice(2, 4)}/${numbers.slice(4)}`;
+  }
+
+  if (numbers.length === 4) {
+    return isDeleting
+      ? `${numbers.slice(0, 2)}/${numbers.slice(2)}`
+      : `${numbers.slice(0, 2)}/${numbers.slice(2)}/`;
+  }
+
+  if (numbers.length > 2) {
+    return `${numbers.slice(0, 2)}/${numbers.slice(2)}`;
+  }
+
+  if (numbers.length === 2) {
+    return isDeleting ? numbers : `${numbers}/`;
+  }
+
+  return numbers;
+}
+
+function validateDisplayDate(value: string): string {
+  if (!value) return "Joining date is required.";
+
+  const parts = value.split("/");
+  if (parts.length !== 3) return "Use format DD/MM/YYYY";
+
+  const [dayStr, monthStr, yearStr] = parts;
+  if (dayStr.length !== 2) return "Day (DD) must be 2 characters";
+  if (monthStr.length !== 2) return "Month (MM) must be 2 characters";
+  if (yearStr.length !== 4) return "Year (YYYY) must be 4 characters";
+
+  const day = Number(dayStr);
+  const month = Number(monthStr);
+  const year = Number(yearStr);
+
+  if (day < 1) return "Day must be at least 01";
+  if (month < 1 || month > 12) return "Month must be between 01 and 12";
+
+  const daysInMonth = new Date(year, month, 0).getDate();
+  if (day > daysInMonth) {
+    return `Day must be between 01 and ${daysInMonth}`;
+  }
+
+  if (!parseDisplayDate(value)) return "Invalid date";
+  return "";
 }
 
 function formatCurrency(value: number): string {
@@ -155,15 +269,28 @@ function getJulyIncrementEligibilityDate(entryDate: Date): Date {
 }
 
 function resolveStartingCommission(joiningDate: Date): Commission {
+  if (joiningDate < FIFTH_START) return "pay1989";
   if (joiningDate < SIXTH_START) return "fifth";
   if (joiningDate < SEVENTH_START) return "sixth";
   return "seventh";
 }
 
 function getNextCommissionDate(commission: Commission): Date | null {
+  if (commission === "pay1989") return FIFTH_START;
   if (commission === "fifth") return SIXTH_START;
   if (commission === "sixth") return SEVENTH_START;
   return null;
+}
+
+function getNext1989Basic(sortedBasics: number[], currentBasic: number): number {
+  const idx = sortedBasics.findIndex((v) => v === currentBasic);
+  if (idx === -1) {
+    return sortedBasics[0];
+  }
+  if (idx >= sortedBasics.length - 1) {
+    return sortedBasics[idx];
+  }
+  return sortedBasics[idx + 1];
 }
 
 function getNextFifthBasic(sortedBasics: number[], currentBasic: number): number {
@@ -316,43 +443,102 @@ function applySixthToSeventhFixation(
   };
 }
 
+function apply1989ToFifthFixation(
+  pay1989Basic: number,
+  pay1989RevisedScale: string,
+  pay1989RevisedRange: string,
+  fifthTables: Record<string, FifthScale>
+): {
+  basic: number;
+  fifthScaleNo: string;
+  selectionMode: "map-existing-scale" | "map-range" | "fallback-first-table";
+} | null {
+  const mappedScaleNo = pay1989RevisedScale;
+  const mappedByScale = mappedScaleNo ? fifthTables[mappedScaleNo] : undefined;
+
+  const byRange = Object.keys(fifthTables)
+    .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+    .find((scaleNo) => fifthTables[scaleNo]?.range === pay1989RevisedRange);
+
+  const fallbackScaleNo = Object.keys(fifthTables).sort((a, b) => Number(a) - Number(b))[0];
+
+  const selectedScaleNo = mappedByScale
+    ? mappedScaleNo
+    : byRange
+      ? byRange
+      : fallbackScaleNo;
+
+  const selected = fifthTables[selectedScaleNo];
+  if (!selected?.entries?.length) return null;
+
+  const sorted = [...selected.entries].sort((a, b) => a.basicPay - b.basicPay);
+  const matched = sorted
+    .filter((row) => row.basicPay <= pay1989Basic)
+    .at(-1) ?? sorted[0];
+
+  if (!matched) return null;
+
+  return {
+    basic: matched.revisedPay,
+    fifthScaleNo: selectedScaleNo,
+    selectionMode: mappedByScale
+      ? "map-existing-scale"
+      : byRange
+        ? "map-range"
+        : "fallback-first-table",
+  };
+}
+
 async function loadAllData() {
-  if (fifthTablesCache && sixthTablesCache && seventhDataCache) {
+  if (pay1989TablesCache && fifthTablesCache && sixthTablesCache && seventhDataCache) {
     return {
+      pay1989Tables: pay1989TablesCache,
       fifthTables: fifthTablesCache,
       sixthTables: sixthTablesCache,
       seventhData: seventhDataCache,
     };
   }
 
-  const [fifthRes, sixthRes, seventhRes] = await Promise.all([
+  const [pay1989Res, fifthRes, sixthRes, seventhRes] = await Promise.all([
+    fetch("/files/rules/pay-scale-rules/1989/fixation-tables.json"),
     fetch("/files/rules/pay-scale-rules/fifth/fixation-tables.json"),
     fetch("/files/rules/pay-scale-rules/sixth/fixation-tables.json"),
     fetch("/files/rules/pay-scale-rules/seventh/fixation-tables.json"),
   ]);
 
-  const [fifthTables, sixthTables, seventhData] = await Promise.all([
+  const [pay1989Tables, fifthTables, sixthTables, seventhData] = await Promise.all([
+    pay1989Res.json() as Promise<Record<string, Pay1989Scale>>,
     fifthRes.json() as Promise<Record<string, FifthScale>>,
     sixthRes.json() as Promise<Record<string, SixthScale>>,
     seventhRes.json() as Promise<SeventhFixationData>,
   ]);
 
+  pay1989TablesCache = pay1989Tables;
   fifthTablesCache = fifthTables;
   sixthTablesCache = sixthTables;
   seventhDataCache = seventhData;
 
-  return { fifthTables, sixthTables, seventhData };
+  return { pay1989Tables, fifthTables, sixthTables, seventhData };
 }
 
 export default function PayFixationIncrementCalculatorPage() {
+  const defaultJoiningDate = "2005-07-15";
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
+  const [pay1989Tables, setPay1989Tables] = useState<Record<string, Pay1989Scale>>({});
   const [fifthTables, setFifthTables] = useState<Record<string, FifthScale>>({});
   const [sixthTables, setSixthTables] = useState<Record<string, SixthScale>>({});
   const [seventhData, setSeventhData] = useState<SeventhFixationData | null>(null);
 
-  const [joiningDate, setJoiningDate] = useState("2005-07-15");
+  const [joiningDate, setJoiningDate] = useState(defaultJoiningDate);
+  const [joiningDateInput, setJoiningDateInput] = useState(isoToDisplayDate(defaultJoiningDate));
+  const [joiningDateError, setJoiningDateError] = useState("");
+  const joiningInputRef = useRef<HTMLInputElement>(null);
+  const joiningDatePickerRef = useRef<HTMLInputElement>(null);
+
+  const [pay1989RevisedKey, setPay1989RevisedKey] = useState("");
+  const [pay1989Basic, setPay1989Basic] = useState("750");
 
   const [fifthScaleNo, setFifthScaleNo] = useState("1");
   const [fifthBasic, setFifthBasic] = useState("2550");
@@ -363,10 +549,19 @@ export default function PayFixationIncrementCalculatorPage() {
 
   useEffect(() => {
     loadAllData()
-      .then(({ fifthTables: f, sixthTables: s, seventhData: sv }) => {
+      .then(({ pay1989Tables: p89, fifthTables: f, sixthTables: s, seventhData: sv }) => {
+        setPay1989Tables(p89);
         setFifthTables(f);
         setSixthTables(s);
         setSeventhData(sv);
+
+        const p89Keys = Object.keys(p89).sort((a, b) => Number(a) - Number(b));
+        if (p89Keys.length) {
+          const first = p89[p89Keys[0]];
+          if (first) {
+            setPay1989RevisedKey(`${first.revisedScale}||${first.revisedRange}`);
+          }
+        }
 
         const fifthKeys = Object.keys(f).sort((a, b) => Number(a) - Number(b));
         if (fifthKeys.length) {
@@ -385,6 +580,67 @@ export default function PayFixationIncrementCalculatorPage() {
     () => Object.keys(fifthTables).sort((a, b) => Number(a) - Number(b)),
     [fifthTables]
   );
+
+  const pay1989RevisedOptions = useMemo(
+    () => {
+      const unique = new Map<string, Pay1989RevisedOption>();
+
+      for (const table of Object.values(pay1989Tables)) {
+        const key = `${table.revisedScale}||${table.revisedRange}`;
+        if (!unique.has(key)) {
+          unique.set(key, {
+            key,
+            revisedScale: String(table.revisedScale),
+            revisedRange: table.revisedRange,
+          });
+        }
+      }
+
+      return Array.from(unique.values()).sort((a, b) => {
+        const cmp = a.revisedScale.localeCompare(b.revisedScale, undefined, {
+          numeric: true,
+          sensitivity: "base",
+        });
+        if (cmp !== 0) return cmp;
+        return a.revisedRange.localeCompare(b.revisedRange, undefined, {
+          numeric: true,
+          sensitivity: "base",
+        });
+      });
+    },
+    [pay1989Tables]
+  );
+
+  const selectedPay1989Revised = useMemo(
+    () => pay1989RevisedOptions.find((opt) => opt.key === pay1989RevisedKey) ?? null,
+    [pay1989RevisedKey, pay1989RevisedOptions]
+  );
+
+  useEffect(() => {
+    if (!pay1989RevisedOptions.length) return;
+    if (!pay1989RevisedKey || !pay1989RevisedOptions.some((opt) => opt.key === pay1989RevisedKey)) {
+      setPay1989RevisedKey(pay1989RevisedOptions[0].key);
+    }
+  }, [pay1989RevisedOptions, pay1989RevisedKey]);
+
+  const pay1989Basics = useMemo(() => {
+    if (!selectedPay1989Revised) return [] as number[];
+
+    const basicsSet = new Set<number>();
+    for (const table of Object.values(pay1989Tables)) {
+      if (
+        String(table.revisedScale) === selectedPay1989Revised.revisedScale &&
+        table.revisedRange === selectedPay1989Revised.revisedRange
+      ) {
+        for (const row of table.entries) {
+          basicsSet.add(row.revisedPay);
+        }
+      }
+    }
+
+    const basics = Array.from(basicsSet);
+    return basics.sort((a, b) => a - b);
+  }, [selectedPay1989Revised, pay1989Tables]);
 
   const fifthBasics = useMemo(() => {
     const table = fifthTables[fifthScaleNo];
@@ -407,6 +663,41 @@ export default function PayFixationIncrementCalculatorPage() {
       setSixthTableOverride("");
     }
   }, [fifthToSixthCandidates, sixthTableOverride]);
+
+  const handleJoiningDateInputChange = (rawValue: string) => {
+    const previousValue = joiningDateInput;
+    const cursorPosition = joiningInputRef.current?.selectionStart ?? rawValue.length;
+    const formatted = formatDateInput(rawValue, previousValue);
+
+    setJoiningDateInput(formatted);
+    setTimeout(() => {
+      if (!joiningInputRef.current) return;
+      const diff = formatted.length - rawValue.length;
+      const nextCursor = Math.max(0, Math.min(cursorPosition + diff, formatted.length));
+      joiningInputRef.current.setSelectionRange(nextCursor, nextCursor);
+    }, 0);
+
+    const validationError = validateDisplayDate(formatted);
+    setJoiningDateError(validationError);
+
+    const parsed = parseDisplayDate(formatted);
+    if (parsed) {
+      const iso = dateToIso(parsed);
+      setJoiningDate(iso);
+    }
+  };
+
+  const handleJoiningDateBlur = () => {
+    const validationError = validateDisplayDate(joiningDateInput);
+    setJoiningDateError(validationError);
+
+    const parsed = parseDisplayDate(joiningDateInput);
+    if (parsed) {
+      const iso = dateToIso(parsed);
+      setJoiningDate(iso);
+      setJoiningDateInput(isoToDisplayDate(iso));
+    }
+  };
 
   const startCommission = useMemo(() => {
     const dt = parseInputDate(joiningDate);
@@ -432,19 +723,29 @@ export default function PayFixationIncrementCalculatorPage() {
       };
     }
 
-    if (join < FIFTH_START) {
-      return {
-        error: "This tool currently supports joining date from 01-09-1996 onward.",
-        result: null as CalculationOutput | null,
-      };
-    }
-
     const commission = resolveStartingCommission(join);
     const transitionDate = getNextCommissionDate(commission);
+    const selectedRevised = selectedPay1989Revised;
 
     let state: PayState;
 
-    if (commission === "fifth") {
+    if (commission === "pay1989") {
+      if (!selectedRevised) {
+        return {
+          error: "Please select a valid 1989 revised scale.",
+          result: null as CalculationOutput | null,
+        };
+      }
+
+      const basic = Number(pay1989Basic);
+      if (!Number.isFinite(basic) || basic <= 0 || !pay1989Basics.includes(basic)) {
+        return {
+          error: "Select a valid 1989 revised basic pay.",
+          result: null as CalculationOutput | null,
+        };
+      }
+      state = { commission: "pay1989", basic };
+    } else if (commission === "fifth") {
       const basic = Number(fifthBasic);
       if (!Number.isFinite(basic) || basic <= 0 || !fifthBasics.includes(basic)) {
         return {
@@ -511,6 +812,123 @@ export default function PayFixationIncrementCalculatorPage() {
     }
 
     let cursor = new Date(join.getFullYear(), join.getMonth(), join.getDate());
+
+    if (commission === "pay1989") {
+      while (cursor < transitionDate) {
+        const inc = nextAnniversaryDate(join, cursor);
+        if (inc >= transitionDate) break;
+
+        cursor = inc;
+        state = {
+          commission: "pay1989",
+          basic: getNext1989Basic(pay1989Basics, state.basic),
+        };
+
+        timeline.push({
+          date: formatDate(cursor),
+          event: "Annual increment",
+          commission: "1989",
+          basic: state.basic,
+        });
+      }
+
+      if (isSameDay(transitionDate, FIFTH_START)) {
+        if (!selectedRevised) {
+          return {
+            error: "Please select a valid 1989 revised scale.",
+            result: null as CalculationOutput | null,
+          };
+        }
+
+        const preFixation1989Basic = state.basic;
+
+        const fixed = apply1989ToFifthFixation(
+          state.basic,
+          selectedRevised.revisedScale,
+          selectedRevised.revisedRange,
+          fifthTables
+        );
+        if (!fixed) {
+          return {
+            error: "Automatic 1989 to Fifth fixation failed.",
+            result: null as CalculationOutput | null,
+          };
+        }
+
+        state = {
+          commission: "fifth",
+          basic: fixed.basic,
+        };
+
+        timeline.push({
+          date: formatDate(transitionDate),
+          event:
+            fixed.selectionMode === "map-existing-scale"
+              ? `Automatic fixation to Fifth CPC (Scale ${fixed.fifthScaleNo}, mapped by revised scale)`
+              : fixed.selectionMode === "map-range"
+                ? `Automatic fixation to Fifth CPC (Scale ${fixed.fifthScaleNo}, mapped by revised range)`
+                : `Automatic fixation to Fifth CPC (Scale ${fixed.fifthScaleNo}, fallback mapping)`,
+          commission: "FIFTH",
+          basic: state.basic,
+        });
+
+        // For 1989-origin cases, show a counterfactual progression (kept in collapsible UI)
+        // assuming Fifth revision had not been given till 17-02-1998.
+        const hiddenTimeline: TimelineEntry[] = [
+          {
+            date: formatDate(transitionDate),
+            event: "Counterfactual basic if revision not yet granted",
+            commission: "1989",
+            basic: preFixation1989Basic,
+          },
+        ];
+
+        let hiddenCursor = new Date(transitionDate.getFullYear(), transitionDate.getMonth(), transitionDate.getDate());
+        let hiddenState: PayState = {
+          commission: "pay1989",
+          basic: preFixation1989Basic,
+        };
+
+        while (hiddenCursor < FIFTH_ORDER_DATE) {
+          const inc = nextAnniversaryDate(join, hiddenCursor);
+          if (inc > FIFTH_ORDER_DATE) break;
+
+          hiddenCursor = inc;
+          hiddenState = {
+            commission: "pay1989",
+            basic: getNext1989Basic(pay1989Basics, hiddenState.basic),
+          };
+
+          hiddenTimeline.push({
+            date: formatDate(hiddenCursor),
+            event: "1989 annual increment",
+            commission: "1989",
+            basic: hiddenState.basic,
+          });
+        }
+
+        const finalAsOnOrderDate: PayState = {
+          commission: "fifth",
+          basic: hiddenState.basic,
+        };
+
+        return {
+          error: null,
+          result: {
+            finalState: finalAsOnOrderDate,
+            timeline,
+            transitionDate: FIFTH_ORDER_DATE,
+            transitionText:
+              "For 1989 cases, pay is revised from 01-09-1996 and shown up to order date 17-02-1998.",
+            orderContext: {
+              revisionEffectiveDate: transitionDate,
+              orderDate: FIFTH_ORDER_DATE,
+              timeline: hiddenTimeline,
+            },
+          },
+        };
+      }
+    }
 
     if (commission === "fifth") {
       while (cursor < transitionDate) {
@@ -660,6 +1078,9 @@ export default function PayFixationIncrementCalculatorPage() {
       },
     };
   }, [
+    pay1989Basic,
+    pay1989Basics,
+    selectedPay1989Revised,
     fifthBasic,
     fifthBasics,
     fifthScaleNo,
@@ -687,6 +1108,7 @@ export default function PayFixationIncrementCalculatorPage() {
         <div className="not-prose rounded-xl bg-blue-50 dark:bg-blue-950 border-l-4 border-blue-500 p-5 shadow-md text-sm sm:text-base text-blue-900 dark:text-blue-100">
           Initial commission is automatic:
           <ul className="list-disc pl-5 mt-2">
+            <li>Before 01-09-1996: 1989 Pay Rules</li>
             <li>Before 01-01-2006: Fifth CPC</li>
             <li>01-01-2006 to 31-12-2015: Sixth CPC</li>
             <li>From 01-01-2016: Seventh CPC</li>
@@ -696,17 +1118,63 @@ export default function PayFixationIncrementCalculatorPage() {
         <section className="not-prose rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-4 sm:p-6 space-y-4">
           <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100">Input</h2>
 
-          <div>
-            <label htmlFor="joining-date" className="text-sm font-semibold text-gray-700 dark:text-gray-300">
-              Joining Date
-            </label>
-            <input
-              id="joining-date"
-              type="date"
-              value={joiningDate}
-              onChange={(e) => setJoiningDate(e.target.value)}
-              className="mt-1 w-full sm:w-72 rounded-lg border-2 border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-2 text-gray-900 dark:text-gray-100"
-            />
+          <div className="sm:w-[34rem]">
+            <div className="flex flex-col sm:flex-row sm:items-end gap-2 sm:gap-4">
+              <label
+                htmlFor="joining-date"
+                className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 sm:min-w-32 sm:pb-4"
+              >
+                Joining Date
+              </label>
+
+              <div className="relative group flex-1">
+                <input
+                  id="joining-date"
+                  ref={joiningInputRef}
+                  type="text"
+                  inputMode="numeric"
+                  placeholder="DD/MM/YYYY"
+                  maxLength={10}
+                  value={joiningDateInput}
+                  onChange={(e) => handleJoiningDateInputChange(e.target.value)}
+                  onBlur={handleJoiningDateBlur}
+                  onFocus={() => setJoiningDateError("")}
+                  className="w-full px-0 py-4 pr-10 bg-transparent border-b-2 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 font-medium text-lg focus:outline-none transition-[border-color,border-width] duration-300 focus:border-blue-600 dark:focus:border-blue-400 focus:border-b-4"
+                />
+                <input
+                  ref={joiningDatePickerRef}
+                  type="date"
+                  value={joiningDate}
+                  onChange={(e) => {
+                    const iso = e.target.value;
+                    setJoiningDate(iso);
+                    setJoiningDateInput(isoToDisplayDate(iso));
+                    setJoiningDateError(validateDisplayDate(isoToDisplayDate(iso)));
+                  }}
+                  className="absolute opacity-0 w-0 h-0 pointer-events-none"
+                  tabIndex={-1}
+                  aria-hidden="true"
+                  style={{ colorScheme: "light dark" }}
+                />
+                <button
+                  type="button"
+                  onClick={() => joiningDatePickerRef.current?.showPicker?.()}
+                  className="absolute right-0 bottom-4 text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+                  aria-label="Open calendar"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  </svg>
+                </button>
+                <div className="absolute bottom-0 left-0 h-0.5 bg-gradient-to-r from-blue-600 to-blue-400 dark:from-blue-400 dark:to-blue-300 w-0 group-focus-within:w-full transition-[width] duration-300"></div>
+              </div>
+            </div>
+
+            {joiningDateError ? (
+              <p className="text-xs text-red-600 dark:text-red-400 mt-2 font-medium sm:ml-36">{joiningDateError}</p>
+            ) : (
+              <p className="text-xs text-gray-500 dark:text-gray-500 mt-2 sm:ml-36">Enter date in DD/MM/YYYY format</p>
+            )}
           </div>
 
           {startCommission && (
@@ -779,6 +1247,45 @@ export default function PayFixationIncrementCalculatorPage() {
                   </select>
                 </div>
               )}
+            </div>
+          )}
+
+          {startCommission === "pay1989" && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-lg bg-sky-50 dark:bg-sky-950 border border-sky-200 dark:border-sky-800">
+              <div>
+                <label htmlFor="p89-scale" className="text-sm font-semibold text-sky-900 dark:text-sky-200">
+                  1989 Scale No.
+                </label>
+                <select
+                  id="p89-scale"
+                  value={pay1989RevisedKey}
+                  onChange={(e) => setPay1989RevisedKey(e.target.value)}
+                  className="mt-1 w-full rounded-lg border-2 border-sky-300 dark:border-sky-700 bg-white dark:bg-gray-800 px-3 py-2 text-gray-900 dark:text-gray-100"
+                >
+                  {pay1989RevisedOptions.map((opt) => (
+                    <option key={opt.key} value={opt.key}>
+                      Revised Scale {opt.revisedScale} ({opt.revisedRange})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="p89-basic" className="text-sm font-semibold text-sky-900 dark:text-sky-200">
+                  Starting 1989 Revised Basic
+                </label>
+                <select
+                  id="p89-basic"
+                  value={pay1989Basic}
+                  onChange={(e) => setPay1989Basic(e.target.value)}
+                  className="mt-1 w-full rounded-lg border-2 border-sky-300 dark:border-sky-700 bg-white dark:bg-gray-800 px-3 py-2 text-gray-900 dark:text-gray-100"
+                >
+                  {pay1989Basics.map((basic) => (
+                    <option key={basic} value={basic}>
+                      {formatCurrency(basic)}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
           )}
 
@@ -866,21 +1373,66 @@ export default function PayFixationIncrementCalculatorPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {calculation.result.timeline.map((row, idx) => (
-                      <tr key={`${row.date}-${row.event}-${idx}`} className="odd:bg-white even:bg-gray-50 dark:odd:bg-gray-900 dark:even:bg-gray-800/40">
-                        <td className="border-b border-gray-100 dark:border-gray-800 px-3 py-2">{row.date}</td>
-                        <td className="border-b border-gray-100 dark:border-gray-800 px-3 py-2">{row.event}</td>
-                        <td className="border-b border-gray-100 dark:border-gray-800 px-3 py-2">{row.commission}</td>
-                        <td className="border-b border-gray-100 dark:border-gray-800 px-3 py-2 text-right">{formatCurrency(row.basic)}</td>
-                        <td className="border-b border-gray-100 dark:border-gray-800 px-3 py-2 text-right">
-                          {row.gradePay ? formatCurrency(row.gradePay) : "-"}
-                        </td>
-                        <td className="border-b border-gray-100 dark:border-gray-800 px-3 py-2">{row.level ?? "-"}</td>
-                        <td className="border-b border-gray-100 dark:border-gray-800 px-3 py-2 text-right">
-                          {row.total ? formatCurrency(row.total) : "-"}
-                        </td>
-                      </tr>
-                    ))}
+                    {calculation.result.timeline.map((row, idx) => {
+                      const showInlineOrderBlock =
+                        Boolean(calculation.result!.orderContext) &&
+                        row.date === formatDate(calculation.result!.orderContext!.revisionEffectiveDate);
+
+                      return (
+                        <Fragment key={`${row.date}-${row.event}-${idx}`}>
+                          {showInlineOrderBlock && calculation.result!.orderContext && (
+                            <tr>
+                              <td colSpan={7} className="border-b border-gray-100 dark:border-gray-800 px-3 py-2 bg-indigo-50/60 dark:bg-indigo-950/30">
+                                <details>
+                                  <summary className="cursor-pointer text-sm font-semibold text-indigo-900 dark:text-indigo-200">
+                                    01-09-1996 to 17-02-1998 (Retrospective progression)
+                                  </summary>
+                                  <p className="mt-2 text-xs text-indigo-900 dark:text-indigo-200">
+                                    Order date: {formatDate(calculation.result!.orderContext!.orderDate)} | Effective from: {formatDate(calculation.result!.orderContext!.revisionEffectiveDate)}
+                                  </p>
+                                  <div className="mt-2 overflow-x-auto rounded border border-indigo-200 dark:border-indigo-800 bg-white/80 dark:bg-black/20">
+                                    <table className="w-full min-w-[620px] border-collapse text-xs">
+                                      <thead className="bg-indigo-100 dark:bg-indigo-900/50">
+                                        <tr>
+                                          <th className="border-b border-indigo-200 dark:border-indigo-800 px-2 py-1 text-left">Date</th>
+                                          <th className="border-b border-indigo-200 dark:border-indigo-800 px-2 py-1 text-left">Event</th>
+                                          <th className="border-b border-indigo-200 dark:border-indigo-800 px-2 py-1 text-left">Commission</th>
+                                          <th className="border-b border-indigo-200 dark:border-indigo-800 px-2 py-1 text-right">Basic</th>
+                                        </tr>
+                                      </thead>
+                                      <tbody>
+                                        {calculation.result!.orderContext!.timeline.map((hiddenRow, hiddenIdx) => (
+                                          <tr key={`${hiddenRow.date}-${hiddenRow.event}-inline-${hiddenIdx}`}>
+                                            <td className="border-b border-indigo-100 dark:border-indigo-900 px-2 py-1">{hiddenRow.date}</td>
+                                            <td className="border-b border-indigo-100 dark:border-indigo-900 px-2 py-1">{hiddenRow.event}</td>
+                                            <td className="border-b border-indigo-100 dark:border-indigo-900 px-2 py-1">{hiddenRow.commission}</td>
+                                            <td className="border-b border-indigo-100 dark:border-indigo-900 px-2 py-1 text-right">{formatCurrency(hiddenRow.basic)}</td>
+                                          </tr>
+                                        ))}
+                                      </tbody>
+                                    </table>
+                                  </div>
+                                </details>
+                              </td>
+                            </tr>
+                          )}
+
+                          <tr className="odd:bg-white even:bg-gray-50 dark:odd:bg-gray-900 dark:even:bg-gray-800/40">
+                            <td className="border-b border-gray-100 dark:border-gray-800 px-3 py-2">{row.date}</td>
+                            <td className="border-b border-gray-100 dark:border-gray-800 px-3 py-2">{row.event}</td>
+                            <td className="border-b border-gray-100 dark:border-gray-800 px-3 py-2">{row.commission}</td>
+                            <td className="border-b border-gray-100 dark:border-gray-800 px-3 py-2 text-right">{formatCurrency(row.basic)}</td>
+                            <td className="border-b border-gray-100 dark:border-gray-800 px-3 py-2 text-right">
+                              {row.gradePay ? formatCurrency(row.gradePay) : "-"}
+                            </td>
+                            <td className="border-b border-gray-100 dark:border-gray-800 px-3 py-2">{row.level ?? "-"}</td>
+                            <td className="border-b border-gray-100 dark:border-gray-800 px-3 py-2 text-right">
+                              {row.total ? formatCurrency(row.total) : "-"}
+                            </td>
+                          </tr>
+                        </Fragment>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
