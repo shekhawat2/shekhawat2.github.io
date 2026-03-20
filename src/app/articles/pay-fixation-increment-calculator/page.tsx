@@ -126,6 +126,23 @@ type PostPayFixation = {
   };
 };
 
+type RetrospectiveTimelineSource = "pay1989-pre-fifth-order" | "fifth-pre-sixth-order";
+
+type OrderRuleConfig = {
+  fifthRevisedOrder: {
+    orderDate: Date;
+    effectiveDate: Date;
+    eventPrefix: string;
+  };
+  retrospectiveContexts: Array<{
+    id: string;
+    title: string;
+    revisionEffectiveDate: Date;
+    orderDate: Date;
+    timelineSource: RetrospectiveTimelineSource;
+  }>;
+};
+
 const OTHER_POST_ID = "other";
 type QualificationMode = "none" | string;
 
@@ -135,6 +152,30 @@ const FIFTH_REVISED_ORDER_EFFECTIVE_DATE = new Date(1998, 6, 1);
 const SIXTH_START = new Date(2006, 0, 1);
 const SIXTH_ORDER_DATE = new Date(2008, 8, 12);
 const SEVENTH_START = new Date(2016, 0, 1);
+
+const ORDER_RULES: OrderRuleConfig = {
+  fifthRevisedOrder: {
+    orderDate: new Date(1998, 7, 7),
+    effectiveDate: FIFTH_REVISED_ORDER_EFFECTIVE_DATE,
+    eventPrefix: "Pay revised as per order",
+  },
+  retrospectiveContexts: [
+    {
+      id: "fifth-retrospective",
+      title: "01-09-1996 to 17-02-1998 (Retrospective progression)",
+      revisionEffectiveDate: FIFTH_START,
+      orderDate: FIFTH_ORDER_DATE,
+      timelineSource: "pay1989-pre-fifth-order",
+    },
+    {
+      id: "sixth-retrospective",
+      title: "01-01-2006 to 12-09-2008 (Retrospective progression)",
+      revisionEffectiveDate: SIXTH_START,
+      orderDate: SIXTH_ORDER_DATE,
+      timelineSource: "fifth-pre-sixth-order",
+    },
+  ],
+};
 
 let pay1989TablesCache: Record<string, Pay1989Scale> | null = null;
 let fifthTablesCache: Record<string, FifthScale> | null = null;
@@ -376,6 +417,77 @@ function getNextScaleNo(currentScaleNo: string, availableScales: string[]): stri
   const idx = sorted.indexOf(currentScaleNo);
   if (idx === -1 || idx >= sorted.length - 1) return currentScaleNo;
   return sorted[idx + 1];
+}
+
+function getFifthRevisedScaleNo(
+  selectedPost: PostPayFixation | null,
+  currentFifthScaleNo: string,
+  fifthTables: Record<string, FifthScale>
+): string | undefined {
+  return (
+    selectedPost?.["fifth-1"]?.scaleNo ??
+    ((currentFifthScaleNo === "9" || selectedPost?.fifth?.scaleNo === "9") && fifthTables["9A"]
+      ? "9A"
+      : undefined)
+  );
+}
+
+function applyFifthRevisedOrderIfEligible(params: {
+  currentDate: Date;
+  cutoffDate: Date;
+  state: PayState;
+  currentFifthScaleNo: string;
+  fifthRevisedScaleNo?: string;
+  alreadyApplied: boolean;
+  fifthTables: Record<string, FifthScale>;
+}): {
+  currentDate: Date;
+  state: PayState;
+  currentFifthScaleNo: string;
+  applied: boolean;
+  timelineEntry?: TimelineEntry;
+} {
+  const {
+    currentDate,
+    cutoffDate,
+    state,
+    currentFifthScaleNo,
+    fifthRevisedScaleNo,
+    alreadyApplied,
+    fifthTables,
+  } = params;
+
+  if (alreadyApplied || !fifthRevisedScaleNo || !fifthTables[fifthRevisedScaleNo]) {
+    return { currentDate, state, currentFifthScaleNo, applied: alreadyApplied };
+  }
+
+  const effectiveDate = ORDER_RULES.fifthRevisedOrder.effectiveDate;
+  if (effectiveDate < currentDate || effectiveDate >= cutoffDate) {
+    return { currentDate, state, currentFifthScaleNo, applied: alreadyApplied };
+  }
+
+  const updatedDate = new Date(effectiveDate.getFullYear(), effectiveDate.getMonth(), effectiveDate.getDate());
+  const revisedBasics = getFifthBasicsForScale(fifthTables, fifthRevisedScaleNo);
+  const revisedBasic = getFirstBasicAtOrAbove(revisedBasics, state.basic);
+  const updatedState: PayState = {
+    commission: "fifth",
+    basic: revisedBasic,
+  };
+
+  const timelineEntry: TimelineEntry = {
+    date: formatDate(updatedDate),
+    event: `${ORDER_RULES.fifthRevisedOrder.eventPrefix} dated ${formatDate(ORDER_RULES.fifthRevisedOrder.orderDate)} (effective ${formatDate(ORDER_RULES.fifthRevisedOrder.effectiveDate)}) to Scale ${fifthRevisedScaleNo}, revised pay ${extractRangeLabel(fifthTables[fifthRevisedScaleNo]?.revisedRange)}`,
+    commission: "FIFTH",
+    basic: updatedState.basic,
+  };
+
+  return {
+    currentDate: updatedDate,
+    state: updatedState,
+    currentFifthScaleNo: fifthRevisedScaleNo,
+    applied: true,
+    timelineEntry,
+  };
 }
 
 function computeAcpMilestones(joiningDate: Date): Array<{ years: number; date: Date }> {
@@ -1008,12 +1120,6 @@ export default function PayFixationIncrementCalculatorPage() {
     let currentFifthScaleNo = fifthScaleNo;
     const fifthScaleNos = sortScaleIds(Object.keys(fifthTables));
     const sixthGradePaySteps = getSixthGradePaySteps(sixthTables);
-    const fifthRevisedScaleNo =
-      selectedPost?.["fifth-1"]?.scaleNo ??
-      ((currentFifthScaleNo === "9" || selectedPost?.fifth?.scaleNo === "9") && fifthTables["9A"]
-        ? "9A"
-        : undefined);
-    const hasFifthRevisedScale = Boolean(fifthRevisedScaleNo && fifthTables[fifthRevisedScaleNo]);
     let fifthRevisedOrderApplied = false;
 
     const startingEvent =
@@ -1328,32 +1434,25 @@ export default function PayFixationIncrementCalculatorPage() {
 
         let runningDate = new Date(FIFTH_ORDER_DATE.getFullYear(), FIFTH_ORDER_DATE.getMonth(), FIFTH_ORDER_DATE.getDate());
 
-        if (
-          !fifthRevisedOrderApplied &&
-          hasFifthRevisedScale &&
-          FIFTH_REVISED_ORDER_EFFECTIVE_DATE >= runningDate &&
-          FIFTH_REVISED_ORDER_EFFECTIVE_DATE < SIXTH_START
-        ) {
-          runningDate = new Date(
-            FIFTH_REVISED_ORDER_EFFECTIVE_DATE.getFullYear(),
-            FIFTH_REVISED_ORDER_EFFECTIVE_DATE.getMonth(),
-            FIFTH_REVISED_ORDER_EFFECTIVE_DATE.getDate()
-          );
-          currentFifthScaleNo = fifthRevisedScaleNo as string;
-          const revisedBasics = getFifthBasicsForScale(fifthTables, currentFifthScaleNo);
-          const revisedBasic = getFirstBasicAtOrAbove(revisedBasics, state.basic);
-          state = {
-            commission: "fifth",
-            basic: revisedBasic,
-          };
-          fifthRevisedOrderApplied = true;
-
-          timeline.push({
-            date: formatDate(runningDate),
-            event: `Pay revised as per order dated 07-08-1998 (effective 01-07-1998) to Scale ${currentFifthScaleNo}, revised pay ${extractRangeLabel(fifthTables[currentFifthScaleNo]?.revisedRange)}`,
-            commission: "FIFTH",
-            basic: state.basic,
+        {
+          const fifthRevisedScaleNo = getFifthRevisedScaleNo(selectedPost, currentFifthScaleNo, fifthTables);
+          const revisedOrderResult = applyFifthRevisedOrderIfEligible({
+            currentDate: runningDate,
+            cutoffDate: SIXTH_START,
+            state,
+            currentFifthScaleNo,
+            fifthRevisedScaleNo,
+            alreadyApplied: fifthRevisedOrderApplied,
+            fifthTables,
           });
+
+          runningDate = revisedOrderResult.currentDate;
+          state = revisedOrderResult.state;
+          currentFifthScaleNo = revisedOrderResult.currentFifthScaleNo;
+          fifthRevisedOrderApplied = revisedOrderResult.applied;
+          if (revisedOrderResult.timelineEntry) {
+            timeline.push(revisedOrderResult.timelineEntry);
+          }
         }
 
         while (runningDate < SIXTH_START) {
@@ -1636,54 +1735,43 @@ export default function PayFixationIncrementCalculatorPage() {
             transitionDate: SEVENTH_START,
             transitionText:
               "For 1989 cases, counterfactual 1989 progression is shown till 17-02-1998, then Fifth, Sixth and Seventh progression is calculated automatically.",
-            orderContexts: [
-              {
-                id: "fifth-retrospective",
-                title: "01-09-1996 to 17-02-1998 (Retrospective progression)",
-                revisionEffectiveDate: transitionDate,
-                orderDate: FIFTH_ORDER_DATE,
-                timeline: hiddenTimeline,
-              },
-              {
-                id: "sixth-retrospective",
-                title: "01-01-2006 to 12-09-2008 (Retrospective progression)",
-                revisionEffectiveDate: SIXTH_START,
-                orderDate: SIXTH_ORDER_DATE,
-                timeline: sixthHiddenTimeline,
-              },
-            ],
+            orderContexts: ORDER_RULES.retrospectiveContexts
+              .map((ctx) => ({
+                id: ctx.id,
+                title: ctx.title,
+                revisionEffectiveDate: ctx.revisionEffectiveDate,
+                orderDate: ctx.orderDate,
+                timeline:
+                  ctx.timelineSource === "pay1989-pre-fifth-order"
+                    ? hiddenTimeline
+                    : sixthHiddenTimeline,
+              }))
+              .filter((ctx) => ctx.timeline.length > 0),
           },
         };
       }
     }
 
     if (commission === "fifth") {
-      if (
-        !fifthRevisedOrderApplied &&
-        hasFifthRevisedScale &&
-        FIFTH_REVISED_ORDER_EFFECTIVE_DATE >= cursor &&
-        FIFTH_REVISED_ORDER_EFFECTIVE_DATE < transitionDate
-      ) {
-        cursor = new Date(
-          FIFTH_REVISED_ORDER_EFFECTIVE_DATE.getFullYear(),
-          FIFTH_REVISED_ORDER_EFFECTIVE_DATE.getMonth(),
-          FIFTH_REVISED_ORDER_EFFECTIVE_DATE.getDate()
-        );
-        currentFifthScaleNo = fifthRevisedScaleNo as string;
-        const revisedBasics = getFifthBasicsForScale(fifthTables, currentFifthScaleNo);
-        const revisedBasic = getFirstBasicAtOrAbove(revisedBasics, state.basic);
-        state = {
-          commission: "fifth",
-          basic: revisedBasic,
-        };
-        fifthRevisedOrderApplied = true;
-
-        timeline.push({
-          date: formatDate(cursor),
-          event: `Pay revised as per order dated 07-08-1998 (effective 01-07-1998) to Scale ${currentFifthScaleNo}, revised pay ${extractRangeLabel(fifthTables[currentFifthScaleNo]?.revisedRange)}`,
-          commission: "FIFTH",
-          basic: state.basic,
+      {
+        const fifthRevisedScaleNo = getFifthRevisedScaleNo(selectedPost, currentFifthScaleNo, fifthTables);
+        const revisedOrderResult = applyFifthRevisedOrderIfEligible({
+          currentDate: cursor,
+          cutoffDate: transitionDate,
+          state,
+          currentFifthScaleNo,
+          fifthRevisedScaleNo,
+          alreadyApplied: fifthRevisedOrderApplied,
+          fifthTables,
         });
+
+        cursor = revisedOrderResult.currentDate;
+        state = revisedOrderResult.state;
+        currentFifthScaleNo = revisedOrderResult.currentFifthScaleNo;
+        fifthRevisedOrderApplied = revisedOrderResult.applied;
+        if (revisedOrderResult.timelineEntry) {
+          timeline.push(revisedOrderResult.timelineEntry);
+        }
       }
 
       while (cursor < transitionDate) {
