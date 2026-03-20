@@ -5026,5 +5026,97 @@
         "personalPay": 0
       }
     ]
+  },
+  "9A": {
+    "range": "4500-125-7000",
+    "existingScale": "9A",
+    "revisedScale": "9A",
+    "revisedRange": "4500-125-7000",
+    "entries": [
+      {
+        "basicPay": 4500,
+        "revisedPay": 4500
+      },
+      {
+        "basicPay": 4625,
+        "revisedPay": 4625
+      },
+      {
+        "basicPay": 4750,
+        "revisedPay": 4750
+      },
+      {
+        "basicPay": 4875,
+        "revisedPay": 4875
+      },
+      {
+        "basicPay": 5000,
+        "revisedPay": 5000
+      },
+      {
+        "basicPay": 5125,
+        "revisedPay": 5125
+      },
+      {
+        "basicPay": 5250,
+        "revisedPay": 5250
+      },
+      {
+        "basicPay": 5375,
+        "revisedPay": 5375
+      },
+      {
+        "basicPay": 5500,
+        "revisedPay": 5500
+      },
+      {
+        "basicPay": 5625,
+        "revisedPay": 5625
+      },
+      {
+        "basicPay": 5750,
+        "revisedPay": 5750
+      },
+      {
+        "basicPay": 5875,
+        "revisedPay": 5875
+      },
+      {
+        "basicPay": 6000,
+        "revisedPay": 6000
+      },
+      {
+        "basicPay": 6125,
+        "revisedPay": 6125
+      },
+      {
+        "basicPay": 6250,
+        "revisedPay": 6250
+      },
+      {
+        "basicPay": 6375,
+        "revisedPay": 6375
+      },
+      {
+        "basicPay": 6500,
+        "revisedPay": 6500
+      },
+      {
+        "basicPay": 6625,
+        "revisedPay": 6625
+      },
+      {
+        "basicPay": 6750,
+        "revisedPay": 6750
+      },
+      {
+        "basicPay": 6875,
+        "revisedPay": 6875
+      },
+      {
+        "basicPay": 7000,
+        "revisedPay": 7000
+      }
+    ]
   }
 }

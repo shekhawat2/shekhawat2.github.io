@@ -50,3 +50,18 @@ body {
   min-height: 100vh;
   position: relative;
 }
+
+/* Keep date entry field stable when browser autofills. */
+.date-entry-input {
+  line-height: 1.25;
+}
+
+.date-entry-input:-webkit-autofill,
+.date-entry-input:-webkit-autofill:hover,
+.date-entry-input:-webkit-autofill:focus,
+.date-entry-input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px transparent inset !important;
+  -webkit-text-fill-color: inherit !important;
+  caret-color: inherit;
+  transition: background-color 9999s ease-in-out 0s;
+}

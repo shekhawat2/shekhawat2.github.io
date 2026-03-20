@@ -1,39 +1,5 @@
 [
   {
-    "id": "l1-clerk",
-    "name": "Lower Division Clerk (LDC)",
-    "pay1989": {
-      "revisedScale": "6",
-      "revisedRange": "950-1680"
-    },
-    "fifth": {
-      "scaleNo": "6"
-    },
-    "sixth": {
-      "gradePay": 1900
-    },
-    "seventh": {
-      "level": "L-2"
-    }
-  },
-  {
-    "id": "udc-assistant",
-    "name": "Upper Division Clerk / Assistant",
-    "pay1989": {
-      "revisedScale": "9",
-      "revisedRange": "1200-2050"
-    },
-    "fifth": {
-      "scaleNo": "9"
-    },
-    "sixth": {
-      "gradePay": 2400
-    },
-    "seventh": {
-      "level": "L-5"
-    }
-  },
-  {
     "id": "teacher-grade3",
     "name": "Teacher Grade III",
     "pay1989": {
@@ -41,7 +7,25 @@
       "revisedRange": "1200-2050"
     },
     "fifth": {
-      "scaleNo": "10"
+      "scaleNo": "9"
+    },
+    "fifth-1": {
+      "scaleNo": "9A"
+    },
+    "qualification1989": {
+      "options": [
+        {
+          "id": "bed-entry",
+          "label": "B.Ed/Shiksha Shastri at entry (start at 1260)",
+          "entryBasicFloor": 1260
+        },
+        {
+          "id": "bed-in-service",
+          "label": "B.Ed/Shiksha Shastri acquired in service (one advance increment)",
+          "advanceIncrement": true,
+          "advanceIncrementEvent": "Advance increment for B.Ed/Shiksha Shastri acquired in service"
+        }
+      ]
     },
     "sixth": {
       "gradePay": 3200
@@ -54,34 +38,32 @@
     "id": "teacher-grade2",
     "name": "Teacher Grade II",
     "pay1989": {
-      "revisedScale": "11",
+      "revisedScale": "12",
       "revisedRange": "1400-2600"
     },
     "fifth": {
       "scaleNo": "11"
+    },
+    "qualification1989": {
+      "options": [
+        {
+          "id": "med-entry",
+          "label": "M.Ed at entry (start at 1440)",
+          "entryBasicFloor": 1440
+        },
+        {
+          "id": "med-in-service",
+          "label": "M.Ed acquired in service (one advance increment)",
+          "advanceIncrement": true,
+          "advanceIncrementEvent": "Advance increment for M.Ed acquired in service"
+        }
+      ]
     },
     "sixth": {
       "gradePay": 4200
     },
     "seventh": {
       "level": "L-11"
-    }
-  },
-  {
-    "id": "headmaster-principal",
-    "name": "Headmaster / Principal",
-    "pay1989": {
-      "revisedScale": "13",
-      "revisedRange": "1640-2900"
-    },
-    "fifth": {
-      "scaleNo": "13"
-    },
-    "sixth": {
-      "gradePay": 4800
-    },
-    "seventh": {
-      "level": "L-12"
     }
   }
 ]
