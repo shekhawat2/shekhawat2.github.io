@@ -1,0 +1,87 @@
+[
+  {
+    "id": "l1-clerk",
+    "name": "Lower Division Clerk (LDC)",
+    "pay1989": {
+      "revisedScale": "6",
+      "revisedRange": "950-1680"
+    },
+    "fifth": {
+      "scaleNo": "6"
+    },
+    "sixth": {
+      "gradePay": 1900
+    },
+    "seventh": {
+      "level": "L-2"
+    }
+  },
+  {
+    "id": "udc-assistant",
+    "name": "Upper Division Clerk / Assistant",
+    "pay1989": {
+      "revisedScale": "9",
+      "revisedRange": "1200-2050"
+    },
+    "fifth": {
+      "scaleNo": "9"
+    },
+    "sixth": {
+      "gradePay": 2400
+    },
+    "seventh": {
+      "level": "L-5"
+    }
+  },
+  {
+    "id": "teacher-grade3",
+    "name": "Teacher Grade III",
+    "pay1989": {
+      "revisedScale": "9",
+      "revisedRange": "1200-2050"
+    },
+    "fifth": {
+      "scaleNo": "10"
+    },
+    "sixth": {
+      "gradePay": 3200
+    },
+    "seventh": {
+      "level": "L-8"
+    }
+  },
+  {
+    "id": "teacher-grade2",
+    "name": "Teacher Grade II",
+    "pay1989": {
+      "revisedScale": "11",
+      "revisedRange": "1400-2600"
+    },
+    "fifth": {
+      "scaleNo": "11"
+    },
+    "sixth": {
+      "gradePay": 4200
+    },
+    "seventh": {
+      "level": "L-11"
+    }
+  },
+  {
+    "id": "headmaster-principal",
+    "name": "Headmaster / Principal",
+    "pay1989": {
+      "revisedScale": "13",
+      "revisedRange": "1640-2900"
+    },
+    "fifth": {
+      "scaleNo": "13"
+    },
+    "sixth": {
+      "gradePay": 4800
+    },
+    "seventh": {
+      "level": "L-12"
+    }
+  }
+]

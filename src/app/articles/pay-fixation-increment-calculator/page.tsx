@@ -91,6 +91,25 @@ type Pay1989RevisedOption = {
   revisedRange: string;
 };
 
+type PostPayFixation = {
+  id: string;
+  name: string;
+  pay1989?: {
+    revisedScale?: string;
+    revisedRange?: string;
+  };
+  fifth?: {
+    scaleNo?: string;
+  };
+  sixth?: {
+    tableNo?: string;
+    gradePay?: number;
+  };
+  seventh?: {
+    level?: string;
+  };
+};
+
 const FIFTH_START = new Date(1996, 8, 1);
 const FIFTH_ORDER_DATE = new Date(1998, 1, 17);
 const SIXTH_START = new Date(2006, 0, 1);
@@ -100,6 +119,7 @@ let pay1989TablesCache: Record<string, Pay1989Scale> | null = null;
 let fifthTablesCache: Record<string, FifthScale> | null = null;
 let sixthTablesCache: Record<string, SixthScale> | null = null;
 let seventhDataCache: SeventhFixationData | null = null;
+let postPayFixationsCache: PostPayFixation[] | null = null;
 
 function parseInputDate(value: string): Date | null {
   if (!value) return null;
@@ -221,7 +241,7 @@ function extractRangeLabel(rangeText?: string): string {
   if (!nums || nums.length === 0) return rangeText;
   const start = Number(nums[0]);
   const end = Number(nums[nums.length - 1]);
-  return `${start.toLocaleString("en-IN")}-${end.toLocaleString("en-IN")}`;
+  return `${start}-${end}`;
 }
 
 function formatDate(date: Date): string {
@@ -311,6 +331,63 @@ function getNextFifthBasic(sortedBasics: number[], currentBasic: number): number
     return sortedBasics[idx];
   }
   return sortedBasics[idx + 1];
+}
+
+function getFifthBasicsForScale(
+  fifthTables: Record<string, FifthScale>,
+  scaleNo: string
+): number[] {
+  return Array.from(new Set((fifthTables[scaleNo]?.entries ?? []).map((row) => row.revisedPay))).sort(
+    (a, b) => a - b
+  );
+}
+
+function getNextScaleNo(currentScaleNo: string, availableScales: string[]): string {
+  const sorted = [...availableScales].sort((a, b) => Number(a) - Number(b));
+  const idx = sorted.indexOf(currentScaleNo);
+  if (idx === -1 || idx >= sorted.length - 1) return currentScaleNo;
+  return sorted[idx + 1];
+}
+
+function computeAcpMilestones(joiningDate: Date): Array<{ years: number; date: Date }> {
+  return [10, 20, 30].map((years) => ({
+    years,
+    date: new Date(joiningDate.getFullYear() + years, joiningDate.getMonth(), joiningDate.getDate()),
+  }));
+}
+
+function findAcpMilestone(
+  date: Date,
+  milestones: Array<{ years: number; date: Date }>,
+  usedYears: Set<number>
+): number | null {
+  const hit = milestones.find((m) => !usedYears.has(m.years) && isSameDay(m.date, date));
+  return hit ? hit.years : null;
+}
+
+function getPay1989BasicsForOption(
+  pay1989Tables: Record<string, Pay1989Scale>,
+  revisedScale: string,
+  revisedRange: string
+): number[] {
+  const basicsSet = new Set<number>();
+  for (const table of Object.values(pay1989Tables)) {
+    if (String(table.revisedScale) === revisedScale && table.revisedRange === revisedRange) {
+      for (const row of table.entries) basicsSet.add(row.revisedPay);
+    }
+  }
+  return Array.from(basicsSet).sort((a, b) => a - b);
+}
+
+function getSixthGradePaySteps(sixthTables: Record<string, SixthScale>): number[] {
+  const gps = new Set<number>();
+  for (const table of Object.values(sixthTables)) {
+    if (table.gradePay) gps.add(Number(table.gradePay));
+    for (const row of table.entries ?? []) gps.add(row.gradePay);
+  }
+  return Array.from(gps)
+    .filter((gp) => Number.isFinite(gp) && gp > 0)
+    .sort((a, b) => a - b);
 }
 
 function applySixthIncrement(basic: number, gradePay: number): number {
@@ -499,35 +576,45 @@ function apply1989ToFifthFixation(
 }
 
 async function loadAllData() {
-  if (pay1989TablesCache && fifthTablesCache && sixthTablesCache && seventhDataCache) {
+  if (
+    pay1989TablesCache &&
+    fifthTablesCache &&
+    sixthTablesCache &&
+    seventhDataCache &&
+    postPayFixationsCache
+  ) {
     return {
       pay1989Tables: pay1989TablesCache,
       fifthTables: fifthTablesCache,
       sixthTables: sixthTablesCache,
       seventhData: seventhDataCache,
+      postPayFixations: postPayFixationsCache,
     };
   }
 
-  const [pay1989Res, fifthRes, sixthRes, seventhRes] = await Promise.all([
+  const [pay1989Res, fifthRes, sixthRes, seventhRes, postsRes] = await Promise.all([
     fetch("/files/rules/pay-scale-rules/1989/fixation-tables.json"),
     fetch("/files/rules/pay-scale-rules/fifth/fixation-tables.json"),
     fetch("/files/rules/pay-scale-rules/sixth/fixation-tables.json"),
     fetch("/files/rules/pay-scale-rules/seventh/fixation-tables.json"),
+    fetch("/files/rules/pay-scale-rules/post-pay-fixations.json"),
   ]);
 
-  const [pay1989Tables, fifthTables, sixthTables, seventhData] = await Promise.all([
+  const [pay1989Tables, fifthTables, sixthTables, seventhData, postPayFixations] = await Promise.all([
     pay1989Res.json() as Promise<Record<string, Pay1989Scale>>,
     fifthRes.json() as Promise<Record<string, FifthScale>>,
     sixthRes.json() as Promise<Record<string, SixthScale>>,
     seventhRes.json() as Promise<SeventhFixationData>,
+    postsRes.json() as Promise<PostPayFixation[]>,
   ]);
 
   pay1989TablesCache = pay1989Tables;
   fifthTablesCache = fifthTables;
   sixthTablesCache = sixthTables;
   seventhDataCache = seventhData;
+  postPayFixationsCache = postPayFixations;
 
-  return { pay1989Tables, fifthTables, sixthTables, seventhData };
+  return { pay1989Tables, fifthTables, sixthTables, seventhData, postPayFixations };
 }
 
 export default function PayFixationIncrementCalculatorPage() {
@@ -539,10 +626,12 @@ export default function PayFixationIncrementCalculatorPage() {
   const [fifthTables, setFifthTables] = useState<Record<string, FifthScale>>({});
   const [sixthTables, setSixthTables] = useState<Record<string, SixthScale>>({});
   const [seventhData, setSeventhData] = useState<SeventhFixationData | null>(null);
+  const [postPayFixations, setPostPayFixations] = useState<PostPayFixation[]>([]);
 
   const [joiningDate, setJoiningDate] = useState(defaultJoiningDate);
   const [joiningDateInput, setJoiningDateInput] = useState(isoToDisplayDate(defaultJoiningDate));
   const [joiningDateError, setJoiningDateError] = useState("");
+  const [selectedPostId, setSelectedPostId] = useState("");
   const joiningInputRef = useRef<HTMLInputElement>(null);
   const joiningDatePickerRef = useRef<HTMLInputElement>(null);
 
@@ -558,11 +647,16 @@ export default function PayFixationIncrementCalculatorPage() {
 
   useEffect(() => {
     loadAllData()
-      .then(({ pay1989Tables: p89, fifthTables: f, sixthTables: s, seventhData: sv }) => {
+      .then(({ pay1989Tables: p89, fifthTables: f, sixthTables: s, seventhData: sv, postPayFixations: posts }) => {
         setPay1989Tables(p89);
         setFifthTables(f);
         setSixthTables(s);
         setSeventhData(sv);
+        setPostPayFixations(posts);
+
+        if (posts.length) {
+          setSelectedPostId((prev) => (prev && posts.some((p) => p.id === prev) ? prev : posts[0].id));
+        }
 
         const p89Keys = Object.keys(p89).sort((a, b) => Number(a) - Number(b));
         if (p89Keys.length) {
@@ -719,6 +813,50 @@ export default function PayFixationIncrementCalculatorPage() {
     return getNextCommissionDate(startCommission);
   }, [startCommission]);
 
+  const selectedPost = useMemo(
+    () => postPayFixations.find((post) => post.id === selectedPostId) ?? null,
+    [postPayFixations, selectedPostId]
+  );
+
+  useEffect(() => {
+    if (!selectedPost || !startCommission) return;
+
+    if (startCommission === "pay1989") {
+      const revisedScale = selectedPost.pay1989?.revisedScale;
+      const revisedRange = selectedPost.pay1989?.revisedRange;
+      if (revisedScale && revisedRange) {
+        const key = `${revisedScale}||${revisedRange}`;
+        if (pay1989RevisedOptions.some((opt) => opt.key === key)) {
+          setPay1989RevisedKey(key);
+          return;
+        }
+      }
+
+      if (revisedScale) {
+        const matchByScale = pay1989RevisedOptions.find((opt) => opt.revisedScale === revisedScale);
+        if (matchByScale) {
+          setPay1989RevisedKey(matchByScale.key);
+        }
+      }
+      return;
+    }
+
+    if (startCommission === "fifth") {
+      const mappedScale = selectedPost.fifth?.scaleNo;
+      if (mappedScale && fifthTables[mappedScale]) {
+        setFifthScaleNo(mappedScale);
+      }
+      return;
+    }
+
+    if (startCommission === "sixth") {
+      const mappedGp = selectedPost.sixth?.gradePay;
+      if (mappedGp && Number.isFinite(mappedGp)) {
+        setSixthGradePay(String(mappedGp));
+      }
+    }
+  }, [selectedPost, startCommission, pay1989RevisedOptions, fifthTables]);
+
   const calculation = useMemo(() => {
     if (loading || loadError || !seventhData) {
       return { error: loadError, result: null as CalculationOutput | null };
@@ -735,6 +873,8 @@ export default function PayFixationIncrementCalculatorPage() {
     const commission = resolveStartingCommission(join);
     const transitionDate = getNextCommissionDate(commission);
     const selectedRevised = selectedPay1989Revised;
+    const acpMilestones = computeAcpMilestones(join);
+    const usedAcpYears = new Set<number>();
 
     let state: PayState;
 
@@ -797,10 +937,24 @@ export default function PayFixationIncrementCalculatorPage() {
       };
     }
 
+    let currentPay1989Option = selectedRevised;
+    let currentFifthScaleNo = fifthScaleNo;
+    const fifthScaleNos = Object.keys(fifthTables).sort((a, b) => Number(a) - Number(b));
+    const sixthGradePaySteps = getSixthGradePaySteps(sixthTables);
+
+    const startingEvent =
+      commission === "pay1989" && selectedRevised
+        ? `Starting pay (Scale ${selectedRevised.revisedScale}, revised pay ${extractRangeLabel(selectedRevised.revisedRange)})`
+        : commission === "fifth"
+          ? `Starting pay (Scale ${currentFifthScaleNo}, revised pay ${extractRangeLabel(fifthTables[currentFifthScaleNo]?.revisedRange)})`
+          : commission === "sixth"
+            ? `Starting pay (Grade Pay ${state.gradePay ?? 0})`
+            : "Starting pay";
+
     const timeline: TimelineEntry[] = [
       {
         date: formatDate(join),
-        event: "Starting pay",
+        event: startingEvent,
         commission: commission.toUpperCase(),
         basic: state.basic,
         gradePay: state.gradePay,
@@ -828,17 +982,58 @@ export default function PayFixationIncrementCalculatorPage() {
         if (inc >= transitionDate) break;
 
         cursor = inc;
-        state = {
-          commission: "pay1989",
-          basic: getNext1989Basic(pay1989Basics, state.basic),
-        };
+        const acpYear = findAcpMilestone(cursor, acpMilestones, usedAcpYears);
 
-        timeline.push({
-          date: formatDate(cursor),
-          event: "Annual increment",
-          commission: "1989",
-          basic: state.basic,
-        });
+        if (acpYear) {
+          const sourceBasics = currentPay1989Option
+            ? getPay1989BasicsForOption(
+                pay1989Tables,
+                currentPay1989Option.revisedScale,
+                currentPay1989Option.revisedRange
+              )
+            : pay1989Basics;
+          const incremented = getNext1989Basic(sourceBasics, state.basic);
+
+          const currentIdx = pay1989RevisedOptions.findIndex(
+            (opt) => opt.key === currentPay1989Option?.key
+          );
+          const nextOption =
+            currentIdx >= 0 && currentIdx < pay1989RevisedOptions.length - 1
+              ? pay1989RevisedOptions[currentIdx + 1]
+              : currentPay1989Option;
+
+          const targetBasics = nextOption
+            ? getPay1989BasicsForOption(pay1989Tables, nextOption.revisedScale, nextOption.revisedRange)
+            : sourceBasics;
+          const movedBasic = targetBasics.find((v) => v >= incremented) ?? targetBasics[targetBasics.length - 1] ?? incremented;
+
+          currentPay1989Option = nextOption ?? currentPay1989Option;
+          usedAcpYears.add(acpYear);
+
+          state = {
+            commission: "pay1989",
+            basic: movedBasic,
+          };
+
+          timeline.push({
+            date: formatDate(cursor),
+            event: `ACP after ${acpYear} years (Rule 26A: one increment, then next pay scale)`,
+            commission: "1989",
+            basic: state.basic,
+          });
+        } else {
+          state = {
+            commission: "pay1989",
+            basic: getNext1989Basic(pay1989Basics, state.basic),
+          };
+
+          timeline.push({
+            date: formatDate(cursor),
+            event: "Annual increment",
+            commission: "1989",
+            basic: state.basic,
+          });
+        }
       }
 
       if (isSameDay(transitionDate, FIFTH_START)) {
@@ -851,10 +1046,12 @@ export default function PayFixationIncrementCalculatorPage() {
 
         const preFixation1989Basic = state.basic;
 
+        const revisedForFixation = currentPay1989Option ?? selectedRevised;
+
         const fixed = apply1989ToFifthFixation(
           state.basic,
-          selectedRevised.revisedScale,
-          selectedRevised.revisedRange,
+          revisedForFixation.revisedScale,
+          revisedForFixation.revisedRange,
           fifthTables
         );
         if (!fixed) {
@@ -868,6 +1065,7 @@ export default function PayFixationIncrementCalculatorPage() {
           commission: "fifth",
           basic: fixed.basic,
         };
+        currentFifthScaleNo = fixed.fifthScaleNo;
 
         timeline.push({
           date: formatDate(transitionDate),
@@ -916,24 +1114,63 @@ export default function PayFixationIncrementCalculatorPage() {
           });
         }
 
-        const orderDateFixation = apply1989ToFifthFixation(
-          hiddenState.basic,
-          selectedRevised.revisedScale,
-          selectedRevised.revisedRange,
-          fifthTables
-        );
+        const fifthProgressionBasics = getFifthBasicsForScale(fifthTables, currentFifthScaleNo);
 
-        if (!orderDateFixation) {
+        if (!fifthProgressionBasics.length) {
           return {
-            error: "Could not map counterfactual 1989 basic to Fifth scale at order date.",
+            error: "Could not load Fifth progression scale for pre-order increments.",
             result: null as CalculationOutput | null,
           };
         }
 
-        state = {
-          commission: "fifth",
-          basic: orderDateFixation.basic,
-        };
+        let preOrderDate = new Date(transitionDate.getFullYear(), transitionDate.getMonth(), transitionDate.getDate());
+        while (preOrderDate < FIFTH_ORDER_DATE) {
+          const inc = nextAnniversaryDate(join, preOrderDate);
+          if (inc > FIFTH_ORDER_DATE) break;
+
+          preOrderDate = inc;
+          const acpYear = findAcpMilestone(preOrderDate, acpMilestones, usedAcpYears);
+
+          if (acpYear) {
+            const incremented = getNextFifthBasic(
+              getFifthBasicsForScale(fifthTables, currentFifthScaleNo),
+              state.basic
+            );
+            const nextScaleNo = getNextScaleNo(currentFifthScaleNo, fifthScaleNos);
+            const nextScaleBasics = getFifthBasicsForScale(fifthTables, nextScaleNo);
+            const movedBasic = nextScaleBasics.find((v) => v >= incremented) ?? nextScaleBasics[nextScaleBasics.length - 1] ?? incremented;
+
+            currentFifthScaleNo = nextScaleNo;
+            usedAcpYears.add(acpYear);
+
+            state = {
+              commission: "fifth",
+              basic: movedBasic,
+            };
+
+            timeline.push({
+              date: formatDate(preOrderDate),
+              event: `ACP after ${acpYear} years (Rule 26A: one increment, then next pay scale)`,
+              commission: "FIFTH",
+              basic: state.basic,
+            });
+          } else {
+            state = {
+              commission: "fifth",
+              basic: getNextFifthBasic(
+                getFifthBasicsForScale(fifthTables, currentFifthScaleNo),
+                state.basic
+              ),
+            };
+
+            timeline.push({
+              date: formatDate(preOrderDate),
+              event: "Annual increment (pre-order)",
+              commission: "FIFTH",
+              basic: state.basic,
+            });
+          }
+        }
 
         timeline.push({
           date: formatDate(FIFTH_ORDER_DATE),
@@ -942,17 +1179,6 @@ export default function PayFixationIncrementCalculatorPage() {
           basic: state.basic,
         });
 
-        const fifthProgressionBasics = Array.from(
-          new Set((fifthTables[orderDateFixation.fifthScaleNo]?.entries ?? []).map((row) => row.revisedPay))
-        ).sort((a, b) => a - b);
-
-        if (!fifthProgressionBasics.length) {
-          return {
-            error: "Could not load Fifth progression scale for post-order increments.",
-            result: null as CalculationOutput | null,
-          };
-        }
-
         let runningDate = new Date(FIFTH_ORDER_DATE.getFullYear(), FIFTH_ORDER_DATE.getMonth(), FIFTH_ORDER_DATE.getDate());
 
         while (runningDate < SIXTH_START) {
@@ -960,22 +1186,52 @@ export default function PayFixationIncrementCalculatorPage() {
           if (inc >= SIXTH_START) break;
 
           runningDate = inc;
-          state = {
-            commission: "fifth",
-            basic: getNextFifthBasic(fifthProgressionBasics, state.basic),
-          };
+          const acpYear = findAcpMilestone(runningDate, acpMilestones, usedAcpYears);
 
-          timeline.push({
-            date: formatDate(runningDate),
-            event: "Annual increment",
-            commission: "FIFTH",
-            basic: state.basic,
-          });
+          if (acpYear) {
+            const incremented = getNextFifthBasic(
+              getFifthBasicsForScale(fifthTables, currentFifthScaleNo),
+              state.basic
+            );
+            const nextScaleNo = getNextScaleNo(currentFifthScaleNo, fifthScaleNos);
+            const nextScaleBasics = getFifthBasicsForScale(fifthTables, nextScaleNo);
+            const movedBasic = nextScaleBasics.find((v) => v >= incremented) ?? nextScaleBasics[nextScaleBasics.length - 1] ?? incremented;
+
+            currentFifthScaleNo = nextScaleNo;
+            usedAcpYears.add(acpYear);
+
+            state = {
+              commission: "fifth",
+              basic: movedBasic,
+            };
+
+            timeline.push({
+              date: formatDate(runningDate),
+              event: `ACP after ${acpYear} years (Rule 26A: one increment, then next pay scale)`,
+              commission: "FIFTH",
+              basic: state.basic,
+            });
+          } else {
+            state = {
+              commission: "fifth",
+              basic: getNextFifthBasic(
+                getFifthBasicsForScale(fifthTables, currentFifthScaleNo),
+                state.basic
+              ),
+            };
+
+            timeline.push({
+              date: formatDate(runningDate),
+              event: "Annual increment",
+              commission: "FIFTH",
+              basic: state.basic,
+            });
+          }
         }
 
         const fixedToSixth = applyFifthToSixthFixation(
           state.basic,
-          orderDateFixation.fifthScaleNo,
+          currentFifthScaleNo,
           fifthTables,
           sixthTables,
           sixthTableOverride || undefined
@@ -1014,34 +1270,67 @@ export default function PayFixationIncrementCalculatorPage() {
         let sixthFirstDone = false;
 
         while (runningDate < SEVENTH_START) {
-          const incDate = sixthFirstDone
+          const annualIncDate = sixthFirstDone
             ? nextJulyIncrementDate(runningDate)
             : sixthFirstEligible > runningDate
               ? sixthFirstEligible
               : nextJulyIncrementDate(runningDate);
 
+          const nextAcp = acpMilestones
+            .filter((m) => !usedAcpYears.has(m.years) && m.date > runningDate)
+            .sort((a, b) => a.date.getTime() - b.date.getTime())[0];
+
+          const incDate =
+            nextAcp && nextAcp.date < annualIncDate ? nextAcp.date : annualIncDate;
+
           if (incDate >= SEVENTH_START) break;
 
           runningDate = incDate;
           const gp = state.gradePay ?? 0;
-          const nextBasic = applySixthIncrement(state.basic, gp);
-          state = {
-            commission: "sixth",
-            basic: nextBasic,
-            gradePay: gp,
-            total: nextBasic + gp,
-          };
+          const acpYear = findAcpMilestone(runningDate, acpMilestones, usedAcpYears);
 
-          sixthFirstDone = true;
+          if (acpYear) {
+            const incrementedBasic = applySixthIncrement(state.basic, gp);
+            const nextGp = sixthGradePaySteps.find((step) => step > gp) ?? gp;
+            usedAcpYears.add(acpYear);
 
-          timeline.push({
-            date: formatDate(runningDate),
-            event: "Annual increment (3%)",
-            commission: "SIXTH",
-            basic: state.basic,
-            gradePay: state.gradePay,
-            total: state.total,
-          });
+            state = {
+              commission: "sixth",
+              basic: incrementedBasic,
+              gradePay: nextGp,
+              total: incrementedBasic + nextGp,
+            };
+
+            timeline.push({
+              date: formatDate(runningDate),
+              event: `ACP after ${acpYear} years (Rule 26A: one increment, then next grade pay)`,
+              commission: "SIXTH",
+              basic: state.basic,
+              gradePay: state.gradePay,
+              total: state.total,
+            });
+          } else {
+            const nextBasic = applySixthIncrement(state.basic, gp);
+            state = {
+              commission: "sixth",
+              basic: nextBasic,
+              gradePay: gp,
+              total: nextBasic + gp,
+            };
+
+            timeline.push({
+              date: formatDate(runningDate),
+              event: "Annual increment (3%)",
+              commission: "SIXTH",
+              basic: state.basic,
+              gradePay: state.gradePay,
+              total: state.total,
+            });
+          }
+
+          if (isSameDay(runningDate, annualIncDate) || runningDate > annualIncDate) {
+            sixthFirstDone = true;
+          }
         }
 
         const fixedToSeventh = applySixthToSeventhFixation(state.basic, state.gradePay ?? 0, seventhData);
@@ -1092,23 +1381,53 @@ export default function PayFixationIncrementCalculatorPage() {
         if (inc >= transitionDate) break;
 
         cursor = inc;
-        state = {
-          commission: "fifth",
-          basic: getNextFifthBasic(fifthBasics, state.basic),
-        };
+        const acpYear = findAcpMilestone(cursor, acpMilestones, usedAcpYears);
 
-        timeline.push({
-          date: formatDate(cursor),
-          event: "Annual increment",
-          commission: "FIFTH",
-          basic: state.basic,
-        });
+        if (acpYear) {
+          const incremented = getNextFifthBasic(
+            getFifthBasicsForScale(fifthTables, currentFifthScaleNo),
+            state.basic
+          );
+          const nextScaleNo = getNextScaleNo(currentFifthScaleNo, fifthScaleNos);
+          const nextScaleBasics = getFifthBasicsForScale(fifthTables, nextScaleNo);
+          const movedBasic = nextScaleBasics.find((v) => v >= incremented) ?? nextScaleBasics[nextScaleBasics.length - 1] ?? incremented;
+
+          currentFifthScaleNo = nextScaleNo;
+          usedAcpYears.add(acpYear);
+
+          state = {
+            commission: "fifth",
+            basic: movedBasic,
+          };
+
+          timeline.push({
+            date: formatDate(cursor),
+            event: `ACP after ${acpYear} years (Rule 26A: one increment, then next pay scale)`,
+            commission: "FIFTH",
+            basic: state.basic,
+          });
+        } else {
+          state = {
+            commission: "fifth",
+            basic: getNextFifthBasic(
+              getFifthBasicsForScale(fifthTables, currentFifthScaleNo),
+              state.basic
+            ),
+          };
+
+          timeline.push({
+            date: formatDate(cursor),
+            event: "Annual increment",
+            commission: "FIFTH",
+            basic: state.basic,
+          });
+        }
       }
 
       if (isSameDay(transitionDate, SIXTH_START)) {
         const fixed = applyFifthToSixthFixation(
           state.basic,
-          fifthScaleNo,
+          currentFifthScaleNo,
           fifthTables,
           sixthTables,
           sixthTableOverride || undefined
@@ -1158,34 +1477,67 @@ export default function PayFixationIncrementCalculatorPage() {
       let firstDone = false;
 
       while (cursor < transitionDate) {
-        const incDate = firstDone
+        const annualIncDate = firstDone
           ? nextJulyIncrementDate(cursor)
           : firstEligible > cursor
             ? firstEligible
             : nextJulyIncrementDate(cursor);
 
+        const nextAcp = acpMilestones
+          .filter((m) => !usedAcpYears.has(m.years) && m.date > cursor)
+          .sort((a, b) => a.date.getTime() - b.date.getTime())[0];
+
+        const incDate =
+          nextAcp && nextAcp.date < annualIncDate ? nextAcp.date : annualIncDate;
+
         if (incDate >= transitionDate) break;
 
         cursor = incDate;
         const gp = state.gradePay ?? 0;
-        const nextBasic = applySixthIncrement(state.basic, gp);
-        state = {
-          commission: "sixth",
-          basic: nextBasic,
-          gradePay: gp,
-          total: nextBasic + gp,
-        };
+        const acpYear = findAcpMilestone(cursor, acpMilestones, usedAcpYears);
 
-        firstDone = true;
+        if (acpYear) {
+          const incrementedBasic = applySixthIncrement(state.basic, gp);
+          const nextGp = sixthGradePaySteps.find((step) => step > gp) ?? gp;
+          usedAcpYears.add(acpYear);
 
-        timeline.push({
-          date: formatDate(cursor),
-          event: "Annual increment (3%)",
-          commission: "SIXTH",
-          basic: state.basic,
-          gradePay: state.gradePay,
-          total: state.total,
-        });
+          state = {
+            commission: "sixth",
+            basic: incrementedBasic,
+            gradePay: nextGp,
+            total: incrementedBasic + nextGp,
+          };
+
+          timeline.push({
+            date: formatDate(cursor),
+            event: `ACP after ${acpYear} years (Rule 26A: one increment, then next grade pay)`,
+            commission: "SIXTH",
+            basic: state.basic,
+            gradePay: state.gradePay,
+            total: state.total,
+          });
+        } else {
+          const nextBasic = applySixthIncrement(state.basic, gp);
+          state = {
+            commission: "sixth",
+            basic: nextBasic,
+            gradePay: gp,
+            total: nextBasic + gp,
+          };
+
+          timeline.push({
+            date: formatDate(cursor),
+            event: "Annual increment (3%)",
+            commission: "SIXTH",
+            basic: state.basic,
+            gradePay: state.gradePay,
+            total: state.total,
+          });
+        }
+
+        if (isSameDay(cursor, annualIncDate) || cursor > annualIncDate) {
+          firstDone = true;
+        }
       }
 
       if (isSameDay(transitionDate, SEVENTH_START)) {
@@ -1236,6 +1588,7 @@ export default function PayFixationIncrementCalculatorPage() {
   }, [
     pay1989Basic,
     pay1989Basics,
+    pay1989Tables,
     selectedPay1989Revised,
     fifthBasic,
     fifthBasics,
@@ -1249,6 +1602,7 @@ export default function PayFixationIncrementCalculatorPage() {
     sixthGradePay,
     sixthTableOverride,
     sixthTables,
+    pay1989RevisedOptions,
   ]);
 
   return (
@@ -1274,16 +1628,15 @@ export default function PayFixationIncrementCalculatorPage() {
         <section className="not-prose rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-4 sm:p-6 space-y-4">
           <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100">Input</h2>
 
-          <div className="sm:w-[34rem]">
-            <div className="flex flex-col sm:flex-row sm:items-end gap-2 sm:gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 sm:max-w-4xl">
+            <div>
               <label
                 htmlFor="joining-date"
-                className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 sm:min-w-32 sm:pb-4"
+                className="text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400"
               >
                 Joining Date
               </label>
-
-              <div className="relative group flex-1">
+              <div className="relative group mt-1">
                 <input
                   id="joining-date"
                   ref={joiningInputRef}
@@ -1324,17 +1677,48 @@ export default function PayFixationIncrementCalculatorPage() {
                 </button>
                 <div className="absolute bottom-0 left-0 h-0.5 bg-gradient-to-r from-blue-600 to-blue-400 dark:from-blue-400 dark:to-blue-300 w-0 group-focus-within:w-full transition-[width] duration-300"></div>
               </div>
+
+              {joiningDateError ? (
+                <p className="text-xs text-red-600 dark:text-red-400 mt-2 font-medium">{joiningDateError}</p>
+              ) : (
+                <p className="text-xs text-gray-500 dark:text-gray-500 mt-2">Enter date in DD/MM/YYYY format</p>
+              )}
             </div>
 
-            {joiningDateError ? (
-              <p className="text-xs text-red-600 dark:text-red-400 mt-2 font-medium sm:ml-36">{joiningDateError}</p>
-            ) : (
-              <p className="text-xs text-gray-500 dark:text-gray-500 mt-2 sm:ml-36">Enter date in DD/MM/YYYY format</p>
-            )}
+            <div>
+              <label
+                htmlFor="post-select"
+                className="text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400"
+              >
+                Post
+              </label>
+              <select
+                id="post-select"
+                value={selectedPostId}
+                onChange={(e) => setSelectedPostId(e.target.value)}
+                className="mt-1 w-full rounded-lg border-2 border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-3 text-gray-900 dark:text-gray-100"
+              >
+                {!postPayFixations.length ? <option value="">No posts loaded</option> : null}
+                {postPayFixations.map((post) => (
+                  <option key={post.id} value={post.id}>
+                    {post.name}
+                  </option>
+                ))}
+              </select>
+              <p className="text-xs text-gray-500 dark:text-gray-500 mt-2">
+                Shared post mapping source: post-pay-fixations.json
+              </p>
+            </div>
           </div>
 
           {startCommission && (
             <div className="rounded-lg bg-gray-50 dark:bg-gray-800/60 border border-gray-200 dark:border-gray-700 p-3 text-sm text-gray-700 dark:text-gray-300">
+              {selectedPost ? (
+                <>
+                  Selected post: <strong>{selectedPost.name}</strong>
+                  <span> | </span>
+                </>
+              ) : null}
               Auto-selected initial commission: <strong>{startCommission.toUpperCase()}</strong>
               {nextCommissionDate ? ` | Next transition date: ${formatDate(nextCommissionDate)}` : " | No next commission configured"}
             </div>
