@@ -345,27 +345,265 @@
   },
   "6": {
     "existingScale": "6",
-    "range": "820-10-850-15-1000",
-    "revisedScale": "6",
-    "revisedRange": "1400-30-1520",
+    "range": "820-10-850-15-1000-20-1200-25-1400-30-1520",
+    "revisedScale": "5",
+    "revisedRange": "910-20-1150-EB-25-1500-30-1530",
     "entries": [
       {
         "basicPay": 820,
-        "fixationBenefits": 0,
-        "total": 0,
-        "revisedPay": 1400,
+        "fixationBenefits": 50.0,
+        "total": 870.0,
+        "revisedPay": 910,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 830,
+        "fixationBenefits": 50.0,
+        "total": 880.0,
+        "revisedPay": 910,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 840,
+        "fixationBenefits": 50.4,
+        "total": 890.4,
+        "revisedPay": 910,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 850,
+        "fixationBenefits": 51.0,
+        "total": 901.0,
+        "revisedPay": 910,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 865,
+        "fixationBenefits": 51.9,
+        "total": 916.9,
+        "revisedPay": 930,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 880,
+        "fixationBenefits": 52.8,
+        "total": 932.8,
+        "revisedPay": 950,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 895,
+        "fixationBenefits": 53.7,
+        "total": 948.7,
+        "revisedPay": 950,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 910,
+        "fixationBenefits": 54.6,
+        "total": 964.6,
+        "revisedPay": 970,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 925,
+        "fixationBenefits": 55.5,
+        "total": 980.5,
+        "revisedPay": 990,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 940,
+        "fixationBenefits": 56.4,
+        "total": 996.4,
+        "revisedPay": 1010,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 955,
+        "fixationBenefits": 57.3,
+        "total": 1012.3,
+        "revisedPay": 1030,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 970,
+        "fixationBenefits": 58.2,
+        "total": 1028.2,
+        "revisedPay": 1030,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 985,
+        "fixationBenefits": 59.1,
+        "total": 1044.1,
+        "revisedPay": 1050,
         "personalPay": 0
       },
       {
         "basicPay": 1000,
-        "fixationBenefits": 0,
-        "total": 0,
-        "revisedPay": 1520,
+        "fixationBenefits": 60.0,
+        "total": 1060.0,
+        "revisedPay": 1070,
         "personalPay": 0
+      },
+      {
+        "basicPay": 1020,
+        "fixationBenefits": 61.2,
+        "total": 1081.2,
+        "revisedPay": 1090,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1040,
+        "fixationBenefits": 62.4,
+        "total": 1102.4,
+        "revisedPay": 1110,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1060,
+        "fixationBenefits": 63.6,
+        "total": 1123.6,
+        "revisedPay": 1130,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1080,
+        "fixationBenefits": 64.8,
+        "total": 1144.8,
+        "revisedPay": 1150,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1100,
+        "fixationBenefits": 66.0,
+        "total": 1166.0,
+        "revisedPay": 1175,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1120,
+        "fixationBenefits": 67.2,
+        "total": 1187.2,
+        "revisedPay": 1200,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1140,
+        "fixationBenefits": 68.4,
+        "total": 1208.4,
+        "revisedPay": 1225,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1160,
+        "fixationBenefits": 69.6,
+        "total": 1229.6,
+        "revisedPay": 1250,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1180,
+        "fixationBenefits": 70.8,
+        "total": 1250.8,
+        "revisedPay": 1275,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1200,
+        "fixationBenefits": 72.0,
+        "total": 1272.0,
+        "revisedPay": 1275,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1225,
+        "fixationBenefits": 73.5,
+        "total": 1298.5,
+        "revisedPay": 1300,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1250,
+        "fixationBenefits": 75.0,
+        "total": 1325.0,
+        "revisedPay": 1325,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1275,
+        "fixationBenefits": 76.5,
+        "total": 1351.5,
+        "revisedPay": 1375,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1300,
+        "fixationBenefits": 78.0,
+        "total": 1378.0,
+        "revisedPay": 1400,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1325,
+        "fixationBenefits": 79.5,
+        "total": 1404.5,
+        "revisedPay": 1425,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1350,
+        "fixationBenefits": 81.0,
+        "total": 1431.0,
+        "revisedPay": 1450,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1375,
+        "fixationBenefits": 82.5,
+        "total": 1457.5,
+        "revisedPay": 1475,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1400,
+        "fixationBenefits": 84.0,
+        "total": 1484.0,
+        "revisedPay": 1500,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1430,
+        "fixationBenefits": 85.8,
+        "total": 1515.8,
+        "revisedPay": 1530,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1460,
+        "fixationBenefits": 87.6,
+        "total": 1547.6,
+        "revisedPay": 1530,
+        "personalPay": 17.6
+      },
+      {
+        "basicPay": 1490,
+        "fixationBenefits": 89.4,
+        "total": 1579.4,
+        "revisedPay": 1530,
+        "personalPay": 49.4
+      },
+      {
+        "basicPay": 1520,
+        "fixationBenefits": 91.2,
+        "total": 1611.2,
+        "revisedPay": 1530,
+        "personalPay": 81.2
       }
     ],
-    "confidence": "low",
-    "dataType": "mapping"
+    "confidence": "high",
+    "dataType": "fixation"
   },
   "7": {
     "existingScale": "7",
@@ -603,28 +841,252 @@
     "dataType": "fixation"
   },
   "13": {
-    "existingScale": "1",
-    "range": "1200-25-1400-38-1640",
-    "revisedScale": "13",
-    "revisedRange": "9900-60-2250",
+    "existingScale": "11",
+    "range": "1140-20-1200-25-1400-38-1640-40-2000-50-2250",
+    "revisedScale": "10",
+    "revisedRange": "1400-40-1800-EB-50-2300",
     "entries": [
       {
+        "basicPay": 1140,
+        "fixationBenefits": 68.4,
+        "total": 1208.4,
+        "revisedPay": 1400,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1160,
+        "fixationBenefits": 69.6,
+        "total": 1229.6,
+        "revisedPay": 1400,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1180,
+        "fixationBenefits": 70.8,
+        "total": 1250.8,
+        "revisedPay": 1400,
+        "personalPay": 0
+      },
+      {
         "basicPay": 1200,
-        "fixationBenefits": 0,
-        "total": 0,
-        "revisedPay": 9900,
+        "fixationBenefits": 72,
+        "total": 1272,
+        "revisedPay": 1400,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1225,
+        "fixationBenefits": 73.5,
+        "total": 1298.5,
+        "revisedPay": 1400,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1250,
+        "fixationBenefits": 75,
+        "total": 1325,
+        "revisedPay": 1400,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1275,
+        "fixationBenefits": 76.5,
+        "total": 1351.5,
+        "revisedPay": 1400,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1300,
+        "fixationBenefits": 78,
+        "total": 1378,
+        "revisedPay": 1400,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1325,
+        "fixationBenefits": 79.5,
+        "total": 1404.5,
+        "revisedPay": 1440,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1350,
+        "fixationBenefits": 81,
+        "total": 1431,
+        "revisedPay": 1440,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1375,
+        "fixationBenefits": 82.5,
+        "total": 1457.5,
+        "revisedPay": 1480,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1400,
+        "fixationBenefits": 84,
+        "total": 1484,
+        "revisedPay": 1520,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1430,
+        "fixationBenefits": 85.8,
+        "total": 1515.8,
+        "revisedPay": 1520,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1460,
+        "fixationBenefits": 87.6,
+        "total": 1547.6,
+        "revisedPay": 1560,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1490,
+        "fixationBenefits": 89.4,
+        "total": 1579.4,
+        "revisedPay": 1600,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1520,
+        "fixationBenefits": 91.2,
+        "total": 1611.2,
+        "revisedPay": 1640,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1550,
+        "fixationBenefits": 93,
+        "total": 1643,
+        "revisedPay": 1680,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1580,
+        "fixationBenefits": 94.8,
+        "total": 1674.8,
+        "revisedPay": 1680,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1610,
+        "fixationBenefits": 96.6,
+        "total": 1706.6,
+        "revisedPay": 1720,
         "personalPay": 0
       },
       {
         "basicPay": 1640,
-        "fixationBenefits": 0,
-        "total": 0,
+        "fixationBenefits": 98.4,
+        "total": 1738.4,
+        "revisedPay": 1760,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1680,
+        "fixationBenefits": 100,
+        "total": 1780,
+        "revisedPay": 1800,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1720,
+        "fixationBenefits": 100,
+        "total": 1820,
+        "revisedPay": 1850,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1760,
+        "fixationBenefits": 100,
+        "total": 1860,
+        "revisedPay": 1900,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1800,
+        "fixationBenefits": 100,
+        "total": 1900,
+        "revisedPay": 1900,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1840,
+        "fixationBenefits": 100,
+        "total": 1940,
+        "revisedPay": 1950,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1880,
+        "fixationBenefits": 100,
+        "total": 1980,
+        "revisedPay": 2000,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1920,
+        "fixationBenefits": 100,
+        "total": 2020,
+        "revisedPay": 2050,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1960,
+        "fixationBenefits": 100,
+        "total": 2060,
+        "revisedPay": 2100,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 2000,
+        "fixationBenefits": 100,
+        "total": 2100,
+        "revisedPay": 2100,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 2050,
+        "fixationBenefits": 100,
+        "total": 2150,
+        "revisedPay": 2150,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 2100,
+        "fixationBenefits": 100,
+        "total": 2200,
+        "revisedPay": 2200,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 2150,
+        "fixationBenefits": 100,
+        "total": 2250,
         "revisedPay": 2250,
         "personalPay": 0
+      },
+      {
+        "basicPay": 2200,
+        "fixationBenefits": 100,
+        "total": 2300,
+        "revisedPay": 2300,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 2250,
+        "fixationBenefits": 100,
+        "total": 2350,
+        "revisedPay": 2300,
+        "personalPay": 50
       }
     ],
-    "confidence": "low",
-    "dataType": "mapping"
+    "confidence": "high",
+    "dataType": "fixation"
   },
   "14": {
     "existingScale": "14",
@@ -898,51 +1360,485 @@
   },
   "20": {
     "existingScale": "14",
-    "range": "1225-25-1400-30-1640",
-    "revisedScale": "20",
-    "revisedRange": "3200-4625",
+    "range": "1225-25-1400-30-1640-40-2000-50-2300-60-2480",
+    "revisedScale": "13",
+    "revisedRange": "1640-60-2600-EB-75-2900",
     "entries": [
       {
         "basicPay": 1225,
-        "fixationBenefits": 0,
-        "total": 0,
-        "revisedPay": 3200,
+        "fixationBenefits": 73.5,
+        "total": 1298.5,
+        "revisedPay": 1640,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1250,
+        "fixationBenefits": 75,
+        "total": 1325,
+        "revisedPay": 1640,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1275,
+        "fixationBenefits": 76.5,
+        "total": 1351.5,
+        "revisedPay": 1640,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1300,
+        "fixationBenefits": 78,
+        "total": 1378,
+        "revisedPay": 1640,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1325,
+        "fixationBenefits": 79.5,
+        "total": 1404.5,
+        "revisedPay": 1640,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1350,
+        "fixationBenefits": 81,
+        "total": 1431,
+        "revisedPay": 1640,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1375,
+        "fixationBenefits": 82.5,
+        "total": 1457.5,
+        "revisedPay": 1640,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1400,
+        "fixationBenefits": 84,
+        "total": 1484,
+        "revisedPay": 1640,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1430,
+        "fixationBenefits": 85.8,
+        "total": 1515.8,
+        "revisedPay": 1640,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1460,
+        "fixationBenefits": 87.6,
+        "total": 1547.6,
+        "revisedPay": 1640,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1490,
+        "fixationBenefits": 89.4,
+        "total": 1579.4,
+        "revisedPay": 1640,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1520,
+        "fixationBenefits": 91.2,
+        "total": 1611.2,
+        "revisedPay": 1640,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1550,
+        "fixationBenefits": 93,
+        "total": 1643,
+        "revisedPay": 1700,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1580,
+        "fixationBenefits": 94.8,
+        "total": 1674.8,
+        "revisedPay": 1700,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1610,
+        "fixationBenefits": 96.6,
+        "total": 1706.6,
+        "revisedPay": 1760,
         "personalPay": 0
       },
       {
         "basicPay": 1640,
-        "fixationBenefits": 0,
-        "total": 0,
-        "revisedPay": 4625,
+        "fixationBenefits": 98.4,
+        "total": 1738.4,
+        "revisedPay": 1760,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1680,
+        "fixationBenefits": 100,
+        "total": 1780,
+        "revisedPay": 1820,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1720,
+        "fixationBenefits": 100,
+        "total": 1820,
+        "revisedPay": 1820,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1760,
+        "fixationBenefits": 100,
+        "total": 1860,
+        "revisedPay": 1880,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1800,
+        "fixationBenefits": 100,
+        "total": 1900,
+        "revisedPay": 1940,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1840,
+        "fixationBenefits": 100,
+        "total": 1940,
+        "revisedPay": 1940,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1880,
+        "fixationBenefits": 100,
+        "total": 1980,
+        "revisedPay": 2000,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1920,
+        "fixationBenefits": 100,
+        "total": 2020,
+        "revisedPay": 2060,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1960,
+        "fixationBenefits": 100,
+        "total": 2060,
+        "revisedPay": 2060,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 2000,
+        "fixationBenefits": 100,
+        "total": 2100,
+        "revisedPay": 2120,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 2050,
+        "fixationBenefits": 100,
+        "total": 2150,
+        "revisedPay": 2180,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 2100,
+        "fixationBenefits": 100,
+        "total": 2200,
+        "revisedPay": 2240,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 2150,
+        "fixationBenefits": 100,
+        "total": 2250,
+        "revisedPay": 2300,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 2200,
+        "fixationBenefits": 100,
+        "total": 2300,
+        "revisedPay": 2300,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 2250,
+        "fixationBenefits": 100,
+        "total": 2350,
+        "revisedPay": 2360,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 2300,
+        "fixationBenefits": 100,
+        "total": 2400,
+        "revisedPay": 2420,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 2360,
+        "fixationBenefits": 100,
+        "total": 2460,
+        "revisedPay": 2480,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 2420,
+        "fixationBenefits": 100,
+        "total": 2520,
+        "revisedPay": 2540,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 2480,
+        "fixationBenefits": 100,
+        "total": 2580,
+        "revisedPay": 2600,
         "personalPay": 0
       }
     ],
-    "confidence": "low",
-    "dataType": "mapping"
+    "confidence": "high",
+    "dataType": "fixation"
   },
   "21": {
-    "existingScale": "21",
-    "range": "1400-30-1640-40-2008",
+    "existingScale": "15",
+    "range": "1400-30-1640-40-2000-50-2300-60-2600-75-2825",
     "revisedScale": "13",
-    "revisedRange": "2600-75-2825",
+    "revisedRange": "1640-60-2600-EB-75-2900",
     "entries": [
       {
         "basicPay": 1400,
-        "fixationBenefits": 0,
-        "total": 0,
+        "fixationBenefits": 84,
+        "total": 1484,
+        "revisedPay": 1640,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1430,
+        "fixationBenefits": 85.8,
+        "total": 1515.8,
+        "revisedPay": 1640,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1460,
+        "fixationBenefits": 87.6,
+        "total": 1547.6,
+        "revisedPay": 1640,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1490,
+        "fixationBenefits": 89.4,
+        "total": 1579.4,
+        "revisedPay": 1640,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1520,
+        "fixationBenefits": 91.2,
+        "total": 1611.2,
+        "revisedPay": 1640,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1550,
+        "fixationBenefits": 93,
+        "total": 1643,
+        "revisedPay": 1700,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1580,
+        "fixationBenefits": 94.8,
+        "total": 1674.8,
+        "revisedPay": 1700,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1610,
+        "fixationBenefits": 96.6,
+        "total": 1706.6,
+        "revisedPay": 1760,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1640,
+        "fixationBenefits": 98.4,
+        "total": 1738.4,
+        "revisedPay": 1760,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1680,
+        "fixationBenefits": 100,
+        "total": 1780,
+        "revisedPay": 1820,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1720,
+        "fixationBenefits": 100,
+        "total": 1820,
+        "revisedPay": 1820,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1760,
+        "fixationBenefits": 100,
+        "total": 1860,
+        "revisedPay": 1880,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1800,
+        "fixationBenefits": 100,
+        "total": 1900,
+        "revisedPay": 1940,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1840,
+        "fixationBenefits": 100,
+        "total": 1940,
+        "revisedPay": 1940,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1880,
+        "fixationBenefits": 100,
+        "total": 1980,
+        "revisedPay": 2000,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1920,
+        "fixationBenefits": 100,
+        "total": 2020,
+        "revisedPay": 2060,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 1960,
+        "fixationBenefits": 100,
+        "total": 2060,
+        "revisedPay": 2060,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 2000,
+        "fixationBenefits": 100,
+        "total": 2100,
+        "revisedPay": 2120,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 2050,
+        "fixationBenefits": 100,
+        "total": 2150,
+        "revisedPay": 2180,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 2100,
+        "fixationBenefits": 100,
+        "total": 2200,
+        "revisedPay": 2240,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 2150,
+        "fixationBenefits": 100,
+        "total": 2250,
+        "revisedPay": 2300,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 2200,
+        "fixationBenefits": 100,
+        "total": 2300,
+        "revisedPay": 2300,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 2250,
+        "fixationBenefits": 100,
+        "total": 2350,
+        "revisedPay": 2360,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 2300,
+        "fixationBenefits": 100,
+        "total": 2400,
+        "revisedPay": 2420,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 2360,
+        "fixationBenefits": 100,
+        "total": 2460,
+        "revisedPay": 2480,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 2420,
+        "fixationBenefits": 100,
+        "total": 2520,
+        "revisedPay": 2540,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 2480,
+        "fixationBenefits": 100,
+        "total": 2580,
         "revisedPay": 2600,
         "personalPay": 0
       },
       {
-        "basicPay": 2008,
-        "fixationBenefits": 0,
-        "total": 0,
+        "basicPay": 2540,
+        "fixationBenefits": 100,
+        "total": 2640,
+        "revisedPay": 2675,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 2600,
+        "fixationBenefits": 100,
+        "total": 2700,
+        "revisedPay": 2750,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 2675,
+        "fixationBenefits": 100,
+        "total": 2775,
         "revisedPay": 2825,
         "personalPay": 0
+      },
+      {
+        "basicPay": 2750,
+        "fixationBenefits": 100,
+        "total": 2850,
+        "revisedPay": 2900,
+        "personalPay": 0
+      },
+      {
+        "basicPay": 2825,
+        "fixationBenefits": 100,
+        "total": 2925,
+        "revisedPay": 2900,
+        "personalPay": 25
       }
     ],
-    "confidence": "low",
-    "dataType": "mapping"
+    "confidence": "high",
+    "dataType": "fixation"
   },
   "22": {
     "existingScale": "15",
