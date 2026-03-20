@@ -149,7 +149,7 @@ type QualificationMode = "none" | string;
 const FIFTH_START = new Date(1996, 8, 1);
 const FIFTH_ORDER_DATE = new Date(1998, 1, 17);
 const FIFTH_REVISED_ORDER_EFFECTIVE_DATE = new Date(1998, 6, 1);
-const SIXTH_START = new Date(2006, 0, 1);
+const SIXTH_START = new Date(2006, 8, 1);
 const SIXTH_ORDER_DATE = new Date(2008, 8, 12);
 const SEVENTH_START = new Date(2016, 0, 1);
 
@@ -169,7 +169,7 @@ const ORDER_RULES: OrderRuleConfig = {
     },
     {
       id: "sixth-retrospective",
-      title: "01-01-2006 to 12-09-2008 (Retrospective progression)",
+      title: "01-09-2006 to 12-09-2008 (Retrospective progression)",
       revisionEffectiveDate: SIXTH_START,
       orderDate: SIXTH_ORDER_DATE,
       timelineSource: "fifth-pre-sixth-order",
@@ -1210,13 +1210,6 @@ export default function PayFixationIncrementCalculatorPage() {
             basic: rule26AIncremented,
           };
 
-          timeline.push({
-            date: formatDate(cursor),
-            event: "Rule 26A increment (ACP)",
-            commission: "1989",
-            basic: state.basic,
-          });
-
           const currentIdx = pay1989RevisedOptions.findIndex(
             (opt) => opt.key === currentPay1989Option?.key
           );
@@ -1382,13 +1375,6 @@ export default function PayFixationIncrementCalculatorPage() {
               basic: rule26AIncremented,
             };
 
-            timeline.push({
-              date: formatDate(preOrderDate),
-              event: "Rule 26A increment (ACP)",
-              commission: "FIFTH",
-              basic: state.basic,
-            });
-
             const nextScaleNo = getNextScaleNo(currentFifthScaleNo, fifthScaleNos);
             const nextScaleBasics = getFifthBasicsForScale(fifthTables, nextScaleNo);
             const movedBasic = nextScaleBasics.find((v) => v >= rule26AIncremented) ?? nextScaleBasics[nextScaleBasics.length - 1] ?? rule26AIncremented;
@@ -1489,13 +1475,6 @@ export default function PayFixationIncrementCalculatorPage() {
               commission: "fifth",
               basic: rule26AIncremented,
             };
-
-            timeline.push({
-              date: formatDate(runningDate),
-              event: "Rule 26A increment (ACP)",
-              commission: "FIFTH",
-              basic: state.basic,
-            });
 
             const nextScaleNo = getNextScaleNo(currentFifthScaleNo, fifthScaleNos);
             const nextScaleBasics = getFifthBasicsForScale(fifthTables, nextScaleNo);
@@ -1652,15 +1631,6 @@ export default function PayFixationIncrementCalculatorPage() {
               total: rule26AIncrementedBasic + gp,
             };
 
-            timeline.push({
-              date: formatDate(runningDate),
-              event: "Rule 26A increment (ACP)",
-              commission: "SIXTH",
-              basic: state.basic,
-              gradePay: state.gradePay,
-              total: state.total,
-            });
-
             const nextGp = sixthGradePaySteps.find((step) => step > gp) ?? gp;
             usedAcpYears.add(acpYear);
 
@@ -1809,13 +1779,6 @@ export default function PayFixationIncrementCalculatorPage() {
             basic: rule26AIncremented,
           };
 
-          timeline.push({
-            date: formatDate(cursor),
-            event: "Rule 26A increment (ACP)",
-            commission: "FIFTH",
-            basic: state.basic,
-          });
-
           const nextScaleNo = getNextScaleNo(currentFifthScaleNo, fifthScaleNos);
           const nextScaleBasics = getFifthBasicsForScale(fifthTables, nextScaleNo);
           const movedBasic = nextScaleBasics.find((v) => v >= rule26AIncremented) ?? nextScaleBasics[nextScaleBasics.length - 1] ?? rule26AIncremented;
@@ -1950,15 +1913,6 @@ export default function PayFixationIncrementCalculatorPage() {
             gradePay: gp,
             total: rule26AIncrementedBasic + gp,
           };
-
-          timeline.push({
-            date: formatDate(cursor),
-            event: "Rule 26A increment (ACP)",
-            commission: "SIXTH",
-            basic: state.basic,
-            gradePay: state.gradePay,
-            total: state.total,
-          });
 
           const nextGp = sixthGradePaySteps.find((step) => step > gp) ?? gp;
           usedAcpYears.add(acpYear);
