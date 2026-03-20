@@ -1029,7 +1029,7 @@ export default function PayFixationIncrementCalculatorPage() {
       {
         date: formatDate(join),
         event: startingEvent,
-        commission: commission.toUpperCase(),
+        commission: commission === "pay1989" ? "1989" : commission.toUpperCase(),
         basic: state.basic,
         gradePay: state.gradePay,
         total: state.total,
