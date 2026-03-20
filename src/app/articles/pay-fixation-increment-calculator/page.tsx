@@ -215,6 +215,15 @@ function formatCurrency(value: number): string {
   }).format(value);
 }
 
+function extractRangeLabel(rangeText?: string): string {
+  if (!rangeText) return "-";
+  const nums = rangeText.match(/\d+/g);
+  if (!nums || nums.length === 0) return rangeText;
+  const start = Number(nums[0]);
+  const end = Number(nums[nums.length - 1]);
+  return `${start.toLocaleString("en-IN")}-${end.toLocaleString("en-IN")}`;
+}
+
 function formatDate(date: Date): string {
   return date.toLocaleDateString("en-GB", {
     day: "2-digit",
@@ -864,10 +873,10 @@ export default function PayFixationIncrementCalculatorPage() {
           date: formatDate(transitionDate),
           event:
             fixed.selectionMode === "map-existing-scale"
-              ? `Automatic fixation to Fifth CPC (Scale ${fixed.fifthScaleNo}, mapped by revised scale)`
+              ? `Automatic fixation to Fifth CPC (Scale ${fixed.fifthScaleNo}, revised pay ${extractRangeLabel(fifthTables[fixed.fifthScaleNo]?.revisedRange)}, mapped by revised scale)`
               : fixed.selectionMode === "map-range"
-                ? `Automatic fixation to Fifth CPC (Scale ${fixed.fifthScaleNo}, mapped by revised range)`
-                : `Automatic fixation to Fifth CPC (Scale ${fixed.fifthScaleNo}, fallback mapping)`,
+                ? `Automatic fixation to Fifth CPC (Scale ${fixed.fifthScaleNo}, revised pay ${extractRangeLabel(fifthTables[fixed.fifthScaleNo]?.revisedRange)}, mapped by revised range)`
+                : `Automatic fixation to Fifth CPC (Scale ${fixed.fifthScaleNo}, revised pay ${extractRangeLabel(fifthTables[fixed.fifthScaleNo]?.revisedRange)}, fallback mapping)`,
           commission: "FIFTH",
           basic: state.basic,
         });
@@ -907,19 +916,166 @@ export default function PayFixationIncrementCalculatorPage() {
           });
         }
 
-        const finalAsOnOrderDate: PayState = {
+        const orderDateFixation = apply1989ToFifthFixation(
+          hiddenState.basic,
+          selectedRevised.revisedScale,
+          selectedRevised.revisedRange,
+          fifthTables
+        );
+
+        if (!orderDateFixation) {
+          return {
+            error: "Could not map counterfactual 1989 basic to Fifth scale at order date.",
+            result: null as CalculationOutput | null,
+          };
+        }
+
+        state = {
           commission: "fifth",
-          basic: hiddenState.basic,
+          basic: orderDateFixation.basic,
         };
+
+        timeline.push({
+          date: formatDate(FIFTH_ORDER_DATE),
+          event: "Order issued and pay drawn under Fifth CPC",
+          commission: "FIFTH",
+          basic: state.basic,
+        });
+
+        const fifthProgressionBasics = Array.from(
+          new Set((fifthTables[orderDateFixation.fifthScaleNo]?.entries ?? []).map((row) => row.revisedPay))
+        ).sort((a, b) => a - b);
+
+        if (!fifthProgressionBasics.length) {
+          return {
+            error: "Could not load Fifth progression scale for post-order increments.",
+            result: null as CalculationOutput | null,
+          };
+        }
+
+        let runningDate = new Date(FIFTH_ORDER_DATE.getFullYear(), FIFTH_ORDER_DATE.getMonth(), FIFTH_ORDER_DATE.getDate());
+
+        while (runningDate < SIXTH_START) {
+          const inc = nextAnniversaryDate(join, runningDate);
+          if (inc >= SIXTH_START) break;
+
+          runningDate = inc;
+          state = {
+            commission: "fifth",
+            basic: getNextFifthBasic(fifthProgressionBasics, state.basic),
+          };
+
+          timeline.push({
+            date: formatDate(runningDate),
+            event: "Annual increment",
+            commission: "FIFTH",
+            basic: state.basic,
+          });
+        }
+
+        const fixedToSixth = applyFifthToSixthFixation(
+          state.basic,
+          orderDateFixation.fifthScaleNo,
+          fifthTables,
+          sixthTables,
+          sixthTableOverride || undefined
+        );
+
+        if (!fixedToSixth) {
+          return {
+            error: "Automatic Fifth to Sixth fixation failed.",
+            result: null as CalculationOutput | null,
+          };
+        }
+
+        state = {
+          commission: "sixth",
+          basic: fixedToSixth.basic,
+          gradePay: fixedToSixth.gradePay,
+          total: fixedToSixth.total,
+        };
+
+        timeline.push({
+          date: formatDate(SIXTH_START),
+          event:
+            fixedToSixth.selectionMode === "manual-table"
+              ? `Automatic fixation to Sixth CPC (Table ${fixedToSixth.tableNo}, revised pay ${extractRangeLabel(sixthTables[fixedToSixth.tableNo]?.revisedRange)}, chosen from rules options)`
+              : fixedToSixth.selectionMode === "auto-lowest-gp" && fixedToSixth.candidateCount > 1
+                ? `Automatic fixation to Sixth CPC (Table ${fixedToSixth.tableNo}, revised pay ${extractRangeLabel(sixthTables[fixedToSixth.tableNo]?.revisedRange)}, auto-picked from ${fixedToSixth.candidateCount} valid tables)`
+                : `Automatic fixation to Sixth CPC (Table ${fixedToSixth.tableNo}, revised pay ${extractRangeLabel(sixthTables[fixedToSixth.tableNo]?.revisedRange)})`,
+          commission: "SIXTH",
+          basic: state.basic,
+          gradePay: state.gradePay,
+          total: state.total,
+        });
+
+        runningDate = new Date(SIXTH_START.getFullYear(), SIXTH_START.getMonth(), SIXTH_START.getDate());
+        const sixthFirstEligible = getJulyIncrementEligibilityDate(SIXTH_START);
+        let sixthFirstDone = false;
+
+        while (runningDate < SEVENTH_START) {
+          const incDate = sixthFirstDone
+            ? nextJulyIncrementDate(runningDate)
+            : sixthFirstEligible > runningDate
+              ? sixthFirstEligible
+              : nextJulyIncrementDate(runningDate);
+
+          if (incDate >= SEVENTH_START) break;
+
+          runningDate = incDate;
+          const gp = state.gradePay ?? 0;
+          const nextBasic = applySixthIncrement(state.basic, gp);
+          state = {
+            commission: "sixth",
+            basic: nextBasic,
+            gradePay: gp,
+            total: nextBasic + gp,
+          };
+
+          sixthFirstDone = true;
+
+          timeline.push({
+            date: formatDate(runningDate),
+            event: "Annual increment (3%)",
+            commission: "SIXTH",
+            basic: state.basic,
+            gradePay: state.gradePay,
+            total: state.total,
+          });
+        }
+
+        const fixedToSeventh = applySixthToSeventhFixation(state.basic, state.gradePay ?? 0, seventhData);
+        if (!fixedToSeventh) {
+          return {
+            error: "Automatic Sixth to Seventh fixation failed.",
+            result: null as CalculationOutput | null,
+          };
+        }
+
+        state = {
+          commission: "seventh",
+          basic: fixedToSeventh.basic,
+          level: fixedToSeventh.level,
+          total: fixedToSeventh.total,
+        };
+
+        timeline.push({
+          date: formatDate(SEVENTH_START),
+          event: `Automatic fixation to Seventh CPC (${fixedToSeventh.level}, revised pay ${extractRangeLabel((seventhData?.payMatrix?.[fixedToSeventh.level]?.steps ?? []).join("-"))})`,
+          commission: "SEVENTH",
+          basic: state.basic,
+          total: state.total,
+          level: state.level,
+        });
 
         return {
           error: null,
           result: {
-            finalState: finalAsOnOrderDate,
+            finalState: state,
             timeline,
-            transitionDate: FIFTH_ORDER_DATE,
+            transitionDate: SEVENTH_START,
             transitionText:
-              "For 1989 cases, pay is revised from 01-09-1996 and shown up to order date 17-02-1998.",
+              "For 1989 cases, counterfactual 1989 progression is shown till 17-02-1998, then Fifth, Sixth and Seventh progression is calculated automatically.",
             orderContext: {
               revisionEffectiveDate: transitionDate,
               orderDate: FIFTH_ORDER_DATE,
@@ -975,10 +1131,10 @@ export default function PayFixationIncrementCalculatorPage() {
           date: formatDate(transitionDate),
           event:
             fixed.selectionMode === "manual-table"
-              ? `Automatic fixation to Sixth CPC (Table ${fixed.tableNo}, chosen from rules options)`
+              ? `Automatic fixation to Sixth CPC (Table ${fixed.tableNo}, revised pay ${extractRangeLabel(sixthTables[fixed.tableNo]?.revisedRange)}, chosen from rules options)`
               : fixed.selectionMode === "auto-lowest-gp" && fixed.candidateCount > 1
-                ? `Automatic fixation to Sixth CPC (Table ${fixed.tableNo}, auto-picked from ${fixed.candidateCount} valid tables)`
-                : `Automatic fixation to Sixth CPC (Table ${fixed.tableNo})`,
+                ? `Automatic fixation to Sixth CPC (Table ${fixed.tableNo}, revised pay ${extractRangeLabel(sixthTables[fixed.tableNo]?.revisedRange)}, auto-picked from ${fixed.candidateCount} valid tables)`
+                : `Automatic fixation to Sixth CPC (Table ${fixed.tableNo}, revised pay ${extractRangeLabel(sixthTables[fixed.tableNo]?.revisedRange)})`,
           commission: "SIXTH",
           basic: state.basic,
           gradePay: state.gradePay,
@@ -1050,7 +1206,7 @@ export default function PayFixationIncrementCalculatorPage() {
 
         timeline.push({
           date: formatDate(transitionDate),
-          event: `Automatic fixation to Seventh CPC (${fixed.level})`,
+          event: `Automatic fixation to Seventh CPC (${fixed.level}, revised pay ${extractRangeLabel((seventhData?.payMatrix?.[fixed.level]?.steps ?? []).join("-"))})`,
           commission: "SEVENTH",
           basic: state.basic,
           total: state.total,
