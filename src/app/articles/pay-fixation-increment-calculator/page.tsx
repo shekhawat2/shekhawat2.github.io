@@ -154,13 +154,13 @@ const FIFTH_ORDER_DATE = new Date(1998, 1, 17);
 const FIFTH_REVISED_ORDER_EFFECTIVE_DATE = new Date(1998, 6, 1);
 const SIXTH_START = new Date(2006, 8, 1);
 const SIXTH_ORDER_DATE = new Date(2008, 8, 12);
-const MAIN_TABLE_ACP_REVISED_EFFECTIVE_DATE = new Date(2006, 6, 1);
-const TEACHER_ACP_GP_3200_EFFECTIVE_DATE = new Date(2006, 6, 1);
+const MAIN_TABLE_ACP_REVISED_EFFECTIVE_DATE = new Date(2013, 6, 1);
+const TEACHER_ACP_GP_3200_EFFECTIVE_DATE = new Date(2013, 6, 1);
 const ACP_AMENDMENT_ORDER_DATE = new Date(2013, 6, 5);
 const SEVENTH_START = new Date(2016, 0, 1);
 
 // Revised ACP progression mapping from FD order dated 06.04.2013.
-// Main table applies this mapping from 01.07.2006 as requested.
+// Main table applies this mapping from 01.07.2013.
 // revised ACP progression runs 3600->4200, 4200->4600, 4600->4800.
 const ACP_AMENDMENT_2013_TRANSITION_MAP: Record<number, number> = {
   3600: 4200,
@@ -180,33 +180,6 @@ function getMainTableRevisedCurrentGp(eventDate: Date, currentGradePay: number):
     return currentGradePay;
   }
   return ACP_AMENDMENT_2013_CURRENT_GP_MAP[currentGradePay] ?? currentGradePay;
-}
-
-function buildSixthReferenceRows(
-  basic: number,
-  originalGp: number,
-  revisedGp: number
-): TimelineEntry[] {
-  return [
-    {
-      date: "01.01.2006",
-      event:
-        "Main table reference row: original (non-revised) Grade Pay position before revised mapping.",
-      commission: "SIXTH",
-      basic,
-      gradePay: originalGp,
-      total: basic + originalGp,
-    },
-    {
-      date: "01.07.2006",
-      event:
-        "Main table reference row: revised Grade Pay mapping applies from 01-07-2006 (not from 01-01-2006) as per FD order dated 06-04-2013.",
-      commission: "SIXTH",
-      basic,
-      gradePay: revisedGp,
-      total: basic + revisedGp,
-    },
-  ];
 }
 
 const ORDER_RULES: OrderRuleConfig = {
@@ -627,7 +600,7 @@ function getSixthGradePaySteps(sixthTables: Record<string, SixthScale>): number[
 
 function applySixthIncrement(basic: number, gradePay: number): number {
   const incrementRaw = (basic + gradePay) * 0.03;
-  const rounded = Math.round(incrementRaw / 10) * 10;
+  const rounded = Math.ceil(incrementRaw / 10) * 10;
   return basic + rounded;
 }
 
@@ -639,34 +612,29 @@ function applySixthAcpTransition(
   forceLegacyMapping = false,
   isTeacherPost = false
 ): PayState {
-  const revisedCurrentGpByOrder =
-    !forceLegacyMapping
-      ? getMainTableRevisedCurrentGp(eventDate, currentGradePay)
-      : currentGradePay;
-
-  const annualIncrementedBasic = applySixthIncrement(state.basic, revisedCurrentGpByOrder);
-  const rule26AIncrementedBasic = applySixthIncrement(annualIncrementedBasic, revisedCurrentGpByOrder);
+  const annualIncrementedBasic = applySixthIncrement(state.basic, currentGradePay);
+  const rule26AIncrementedBasic = applySixthIncrement(annualIncrementedBasic, currentGradePay);
 
   // Teacher-specific handling: ACP GP 3200 is revised to 3600 under amendment context.
   const teacherMappedGp =
     !forceLegacyMapping &&
     isTeacherPost &&
     eventDate >= TEACHER_ACP_GP_3200_EFFECTIVE_DATE &&
-    revisedCurrentGpByOrder === 3200
+    currentGradePay === 3200
       ? 3600
       : undefined;
 
   const mappedByAmendment =
     !forceLegacyMapping &&
     eventDate >= MAIN_TABLE_ACP_REVISED_EFFECTIVE_DATE &&
-    ACP_AMENDMENT_2013_TRANSITION_MAP[revisedCurrentGpByOrder] !== undefined
-      ? ACP_AMENDMENT_2013_TRANSITION_MAP[revisedCurrentGpByOrder]
+    ACP_AMENDMENT_2013_TRANSITION_MAP[currentGradePay] !== undefined
+      ? ACP_AMENDMENT_2013_TRANSITION_MAP[currentGradePay]
       : undefined;
 
   const nextGp =
     teacherMappedGp ??
     mappedByAmendment ??
-    (sixthGradePaySteps.find((step) => step > revisedCurrentGpByOrder) ?? revisedCurrentGpByOrder);
+    (sixthGradePaySteps.find((step) => step > currentGradePay) ?? currentGradePay);
 
   return {
     commission: "sixth",
@@ -1722,10 +1690,6 @@ export default function PayFixationIncrementCalculatorPage() {
 
         const revisedSixthGp = getMainTableRevisedCurrentGp(SIXTH_START, fixedToSixth.gradePay);
 
-        timeline.push(
-          ...buildSixthReferenceRows(fixedToSixth.basic, fixedToSixth.gradePay, revisedSixthGp)
-        );
-
         state = {
           commission: "sixth",
           basic: fixedToSixth.basic,
@@ -1851,10 +1815,10 @@ export default function PayFixationIncrementCalculatorPage() {
           date: formatDate(SIXTH_START),
           event:
             fixedToSixth.selectionMode === "manual-table"
-              ? `Automatic fixation to Sixth CPC (Table ${fixedToSixth.tableNo}, revised pay ${extractRangeLabel(sixthTables[fixedToSixth.tableNo]?.revisedRange)}, chosen from rules options)`
+              ? `Automatic fixation to Sixth CPC (Table ${fixedToSixth.tableNo}, pay scale ${extractRangeLabel(sixthTables[fixedToSixth.tableNo]?.revisedRange)}, chosen from rules options)`
               : fixedToSixth.selectionMode === "auto-lowest-gp" && fixedToSixth.candidateCount > 1
-                ? `Automatic fixation to Sixth CPC (Table ${fixedToSixth.tableNo}, revised pay ${extractRangeLabel(sixthTables[fixedToSixth.tableNo]?.revisedRange)}, auto-picked from ${fixedToSixth.candidateCount} valid tables)`
-                : `Automatic fixation to Sixth CPC (Table ${fixedToSixth.tableNo}, revised pay ${extractRangeLabel(sixthTables[fixedToSixth.tableNo]?.revisedRange)})`,
+                ? `Automatic fixation to Sixth CPC (Table ${fixedToSixth.tableNo}, pay scale ${extractRangeLabel(sixthTables[fixedToSixth.tableNo]?.revisedRange)}, auto-picked from ${fixedToSixth.candidateCount} valid tables)`
+                : `Automatic fixation to Sixth CPC (Table ${fixedToSixth.tableNo}, pay scale ${extractRangeLabel(sixthTables[fixedToSixth.tableNo]?.revisedRange)})`,
           commission: "SIXTH",
           basic: fixedToSixth.basic,
           gradePay: fixedToSixth.gradePay,
@@ -2070,8 +2034,6 @@ export default function PayFixationIncrementCalculatorPage() {
 
         const revisedSixthGp = getMainTableRevisedCurrentGp(transitionDate, fixed.gradePay);
 
-        timeline.push(...buildSixthReferenceRows(fixed.basic, fixed.gradePay, revisedSixthGp));
-
         state = {
           commission: "sixth",
           basic: fixed.basic,
@@ -2083,10 +2045,10 @@ export default function PayFixationIncrementCalculatorPage() {
           date: formatDate(transitionDate),
           event:
             fixed.selectionMode === "manual-table"
-              ? `Automatic fixation to Sixth CPC (Table ${fixed.tableNo}, revised pay ${extractRangeLabel(sixthTables[fixed.tableNo]?.revisedRange)}, chosen from rules options)`
+              ? `Automatic fixation to Sixth CPC (Table ${fixed.tableNo}, pay scale ${extractRangeLabel(sixthTables[fixed.tableNo]?.revisedRange)}, chosen from rules options)`
               : fixed.selectionMode === "auto-lowest-gp" && fixed.candidateCount > 1
-                ? `Automatic fixation to Sixth CPC (Table ${fixed.tableNo}, revised pay ${extractRangeLabel(sixthTables[fixed.tableNo]?.revisedRange)}, auto-picked from ${fixed.candidateCount} valid tables)`
-                : `Automatic fixation to Sixth CPC (Table ${fixed.tableNo}, revised pay ${extractRangeLabel(sixthTables[fixed.tableNo]?.revisedRange)})`,
+                ? `Automatic fixation to Sixth CPC (Table ${fixed.tableNo}, pay scale ${extractRangeLabel(sixthTables[fixed.tableNo]?.revisedRange)}, auto-picked from ${fixed.candidateCount} valid tables)`
+                : `Automatic fixation to Sixth CPC (Table ${fixed.tableNo}, pay scale ${extractRangeLabel(sixthTables[fixed.tableNo]?.revisedRange)})`,
           commission: "SIXTH",
           basic: fixed.basic,
           gradePay: fixed.gradePay,
@@ -2566,10 +2528,16 @@ export default function PayFixationIncrementCalculatorPage() {
                       const inlineOrderContexts = (calculation.result!.orderContexts ?? []).filter(
                         (ctx) => row.date === formatDate(ctx.revisionEffectiveDate)
                       );
+                      const preRowOrderContexts = inlineOrderContexts.filter(
+                        (ctx) => ctx.id !== "legacy-acp-retrospective"
+                      );
+                      const postRowOrderContexts = inlineOrderContexts.filter(
+                        (ctx) => ctx.id === "legacy-acp-retrospective"
+                      );
 
                       return (
                         <Fragment key={`${row.date}-${row.event}-${idx}`}>
-                          {inlineOrderContexts.map((ctx) => (
+                          {preRowOrderContexts.map((ctx) => (
                             <tr key={`${ctx.id}-${row.date}-${idx}`}>
                               <td colSpan={7} className="border-b border-gray-100 dark:border-gray-800 px-3 py-2 bg-indigo-50/60 dark:bg-indigo-950/30">
                                 <details>
@@ -2632,6 +2600,56 @@ export default function PayFixationIncrementCalculatorPage() {
                               {row.total ? formatCurrency(row.total) : "-"}
                             </td>
                           </tr>
+
+                          {postRowOrderContexts.map((ctx) => (
+                            <tr key={`${ctx.id}-${row.date}-${idx}`}>
+                              <td colSpan={7} className="border-b border-gray-100 dark:border-gray-800 px-3 py-2 bg-indigo-50/60 dark:bg-indigo-950/30">
+                                <details>
+                                  <summary className="cursor-pointer text-sm font-semibold text-indigo-900 dark:text-indigo-200">
+                                    {ctx.title}
+                                  </summary>
+                                  <p className="mt-2 text-xs text-indigo-900 dark:text-indigo-200">
+                                    Order date: {formatDate(ctx.orderDate)} | Effective from: {formatDate(ctx.revisionEffectiveDate)}
+                                  </p>
+                                  <div className="mt-2 overflow-x-auto rounded border border-indigo-200 dark:border-indigo-800 bg-white/80 dark:bg-black/20">
+                                    <table className="w-full min-w-[620px] border-collapse text-xs">
+                                      <thead className="bg-indigo-100 dark:bg-indigo-900/50">
+                                        <tr>
+                                          <th className="border-b border-indigo-200 dark:border-indigo-800 px-2 py-1 text-left whitespace-nowrap w-24">Date</th>
+                                          <th className="border-b border-indigo-200 dark:border-indigo-800 px-2 py-1 text-left">Event</th>
+                                          <th className="border-b border-indigo-200 dark:border-indigo-800 px-2 py-1 text-left">Commission</th>
+                                          <th className="border-b border-indigo-200 dark:border-indigo-800 px-2 py-1 text-right">Basic Pay</th>
+                                          <th className="border-b border-indigo-200 dark:border-indigo-800 px-2 py-1 text-right">Grade Pay</th>
+                                          <th className="border-b border-indigo-200 dark:border-indigo-800 px-2 py-1 text-right">Total Pay</th>
+                                        </tr>
+                                      </thead>
+                                      <tbody>
+                                        {ctx.timeline.map((hiddenRow, hiddenIdx) => (
+                                          <tr key={`${ctx.id}-${hiddenRow.date}-${hiddenRow.event}-inline-${hiddenIdx}`}>
+                                            <td className="border-b border-indigo-100 dark:border-indigo-900 px-2 py-1 whitespace-nowrap">{hiddenRow.date}</td>
+                                            <td className="border-b border-indigo-100 dark:border-indigo-900 px-2 py-1">{hiddenRow.event}</td>
+                                            <td className="border-b border-indigo-100 dark:border-indigo-900 px-2 py-1">{hiddenRow.commission}</td>
+                                            <td className="border-b border-indigo-100 dark:border-indigo-900 px-2 py-1 text-right">{formatCurrency(hiddenRow.basic)}</td>
+                                            <td className="border-b border-indigo-100 dark:border-indigo-900 px-2 py-1 text-right">
+                                              {typeof hiddenRow.gradePay === "number" ? formatCurrency(hiddenRow.gradePay) : "-"}
+                                            </td>
+                                            <td className="border-b border-indigo-100 dark:border-indigo-900 px-2 py-1 text-right">
+                                              {formatCurrency(
+                                                hiddenRow.total ??
+                                                  (typeof hiddenRow.gradePay === "number"
+                                                    ? hiddenRow.basic + hiddenRow.gradePay
+                                                    : hiddenRow.basic)
+                                              )}
+                                            </td>
+                                          </tr>
+                                        ))}
+                                      </tbody>
+                                    </table>
+                                  </div>
+                                </details>
+                              </td>
+                            </tr>
+                          ))}
                         </Fragment>
                       );
                     })}
