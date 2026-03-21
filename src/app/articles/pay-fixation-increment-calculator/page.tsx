@@ -419,6 +419,13 @@ function getNextScaleNo(currentScaleNo: string, availableScales: string[]): stri
   return sorted[idx + 1];
 }
 
+function getAcpOrdinal(years: number): string {
+  if (years === 9 || years === 10) return "First";
+  if (years === 18 || years === 20) return "Second";
+  if (years === 27 || years === 30) return "Third";
+  return `${years}th`;
+}
+
 function getFifthRevisedScaleNo(
   selectedPost: PostPayFixation | null,
   currentFifthScaleNo: string,
@@ -491,10 +498,27 @@ function applyFifthRevisedOrderIfEligible(params: {
 }
 
 function computeAcpMilestones(joiningDate: Date): Array<{ years: number; date: Date }> {
-  return [10, 20, 30].map((years) => ({
-    years,
-    date: new Date(joiningDate.getFullYear() + years, joiningDate.getMonth(), joiningDate.getDate()),
-  }));
+  // Apply order impact per ACP stage: if that stage falls on/after 01-09-2006,
+  // use 9/18/27 years for that stage; otherwise keep 10/20/30.
+  const stageRules = [
+    { oldYears: 10, newYears: 9 },
+    { oldYears: 20, newYears: 18 },
+    { oldYears: 30, newYears: 27 },
+  ];
+
+  return stageRules.map(({ oldYears, newYears }) => {
+    const oldRuleDate = new Date(
+      joiningDate.getFullYear() + oldYears,
+      joiningDate.getMonth(),
+      joiningDate.getDate()
+    );
+
+    const years = oldRuleDate < SIXTH_START ? oldYears : newYears;
+    return {
+      years,
+      date: new Date(joiningDate.getFullYear() + years, joiningDate.getMonth(), joiningDate.getDate()),
+    };
+  });
 }
 
 function findAcpMilestone(
@@ -759,7 +783,7 @@ async function loadAllData() {
 }
 
 export default function PayFixationIncrementCalculatorPage() {
-  const defaultJoiningDate = "2005-07-15";
+  const defaultJoiningDate = "1989-09-01";
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -775,6 +799,7 @@ export default function PayFixationIncrementCalculatorPage() {
   const [selectedPostId, setSelectedPostId] = useState("");
   const joiningInputRef = useRef<HTMLInputElement>(null);
   const joiningDatePickerRef = useRef<HTMLInputElement>(null);
+  const joiningDateDebounceRef = useRef<NodeJS.Timeout | null>(null);
 
   const [pay1989RevisedKey, setPay1989RevisedKey] = useState("");
   const [pay1989Basic, setPay1989Basic] = useState("750");
@@ -821,6 +846,14 @@ export default function PayFixationIncrementCalculatorPage() {
       .finally(() => {
         setLoading(false);
       });
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (joiningDateDebounceRef.current) {
+        clearTimeout(joiningDateDebounceRef.current);
+      }
+    };
   }, []);
 
   const fifthScaleOptions = useMemo(() => sortScaleIds(Object.keys(fifthTables)), [fifthTables]);
@@ -924,14 +957,27 @@ export default function PayFixationIncrementCalculatorPage() {
     const validationError = validateDisplayDate(formatted);
     setJoiningDateError(validationError);
 
-    const parsed = parseDisplayDate(formatted);
-    if (parsed) {
-      const iso = dateToIso(parsed);
-      setJoiningDate(iso);
+    // Debounce the expensive date parsing and state update
+    if (joiningDateDebounceRef.current) {
+      clearTimeout(joiningDateDebounceRef.current);
     }
+
+    joiningDateDebounceRef.current = setTimeout(() => {
+      const parsed = parseDisplayDate(formatted);
+      if (parsed) {
+        const iso = dateToIso(parsed);
+        setJoiningDate((prev) => (prev === iso ? prev : iso));
+      }
+    }, 800);
   };
 
   const handleJoiningDateBlur = () => {
+    // Clear any pending debounce timer
+    if (joiningDateDebounceRef.current) {
+      clearTimeout(joiningDateDebounceRef.current);
+      joiningDateDebounceRef.current = null;
+    }
+
     const validationError = validateDisplayDate(joiningDateInput);
     setJoiningDateError(validationError);
 
@@ -1035,6 +1081,15 @@ export default function PayFixationIncrementCalculatorPage() {
       setPay1989Basic(firstBasic);
     }
   }, [selectedPostId, startCommission, pay1989Basics, pay1989Basic, selectedQualificationOption]);
+
+  useEffect(() => {
+    if (startCommission !== "fifth") return;
+    if (!fifthBasics.length) return;
+    const currentBasic = Number(fifthBasic);
+    if (Number.isFinite(currentBasic) && fifthBasics.includes(currentBasic)) return;
+    const firstBasic = String(fifthBasics[0]);
+    setFifthBasic(firstBasic);
+  }, [fifthScaleNo, fifthBasics, fifthBasic, startCommission]);
 
   const calculation = useMemo(() => {
     if (loading || loadError || !seventhData) {
@@ -1233,7 +1288,7 @@ export default function PayFixationIncrementCalculatorPage() {
 
           timeline.push({
             date: formatDate(cursor),
-            event: `ACP after ${acpYear} years (Annual increment + Rule 26A increment, then next pay scale${currentPay1989Option ? ` to Scale ${currentPay1989Option.revisedScale}, revised pay ${extractRangeLabel(currentPay1989Option.revisedRange)}` : ""})`,
+            event: `${getAcpOrdinal(acpYear)} ACP after ${acpYear} years (Annual increment + Rule 26A increment, then next pay scale${currentPay1989Option ? ` to Scale ${currentPay1989Option.revisedScale}, revised pay ${extractRangeLabel(currentPay1989Option.revisedRange)}` : ""})`,
             commission: "1989",
             basic: state.basic,
           });
@@ -1389,7 +1444,7 @@ export default function PayFixationIncrementCalculatorPage() {
 
             timeline.push({
               date: formatDate(preOrderDate),
-              event: `ACP after ${acpYear} years (Annual increment + Rule 26A increment, then next pay scale to Scale ${currentFifthScaleNo}, revised pay ${extractRangeLabel(fifthTables[currentFifthScaleNo]?.revisedRange)})`,
+              event: `${getAcpOrdinal(acpYear)} ACP after ${acpYear} years (Annual increment + Rule 26A increment, then next pay scale to Scale ${currentFifthScaleNo}, revised pay ${extractRangeLabel(fifthTables[currentFifthScaleNo]?.revisedRange)})`,
               commission: "FIFTH",
               basic: state.basic,
             });
@@ -1490,7 +1545,7 @@ export default function PayFixationIncrementCalculatorPage() {
 
             timeline.push({
               date: formatDate(runningDate),
-              event: `ACP after ${acpYear} years (Annual increment + Rule 26A increment, then next pay scale to Scale ${currentFifthScaleNo}, revised pay ${extractRangeLabel(fifthTables[currentFifthScaleNo]?.revisedRange)})`,
+              event: `${getAcpOrdinal(acpYear)} ACP after ${acpYear} years (Annual increment + Rule 26A increment, then next pay scale to Scale ${currentFifthScaleNo}, revised pay ${extractRangeLabel(fifthTables[currentFifthScaleNo]?.revisedRange)})`,
               commission: "FIFTH",
               basic: state.basic,
             });
@@ -1614,15 +1669,6 @@ export default function PayFixationIncrementCalculatorPage() {
               total: annualIncrementedBasic + gp,
             };
 
-            timeline.push({
-              date: formatDate(runningDate),
-              event: "Annual increment (3%)",
-              commission: "SIXTH",
-              basic: state.basic,
-              gradePay: state.gradePay,
-              total: state.total,
-            });
-
             const rule26AIncrementedBasic = applySixthIncrement(state.basic, gp);
             state = {
               commission: "sixth",
@@ -1643,7 +1689,7 @@ export default function PayFixationIncrementCalculatorPage() {
 
             timeline.push({
               date: formatDate(runningDate),
-              event: `ACP after ${acpYear} years (Annual increment + Rule 26A increment, then next grade pay to ${state.gradePay ?? gp})`,
+              event: `${getAcpOrdinal(acpYear)} ACP after ${acpYear} years (Annual increment + Rule 26A increment, then next grade pay to ${state.gradePay ?? gp})`,
               commission: "SIXTH",
               basic: state.basic,
               gradePay: state.gradePay,
@@ -1793,7 +1839,7 @@ export default function PayFixationIncrementCalculatorPage() {
 
           timeline.push({
             date: formatDate(cursor),
-            event: `ACP after ${acpYear} years (Annual increment + Rule 26A increment, then next pay scale to Scale ${currentFifthScaleNo}, revised pay ${extractRangeLabel(fifthTables[currentFifthScaleNo]?.revisedRange)})`,
+            event: `${getAcpOrdinal(acpYear)} ACP after ${acpYear} years (Annual increment + Rule 26A increment, then next pay scale to Scale ${currentFifthScaleNo}, revised pay ${extractRangeLabel(fifthTables[currentFifthScaleNo]?.revisedRange)})`,
             commission: "FIFTH",
             basic: state.basic,
           });
@@ -1897,15 +1943,6 @@ export default function PayFixationIncrementCalculatorPage() {
             total: annualIncrementedBasic + gp,
           };
 
-          timeline.push({
-            date: formatDate(cursor),
-            event: "Annual increment (3%)",
-            commission: "SIXTH",
-            basic: state.basic,
-            gradePay: state.gradePay,
-            total: state.total,
-          });
-
           const rule26AIncrementedBasic = applySixthIncrement(state.basic, gp);
           state = {
             commission: "sixth",
@@ -1926,7 +1963,7 @@ export default function PayFixationIncrementCalculatorPage() {
 
           timeline.push({
             date: formatDate(cursor),
-            event: `ACP after ${acpYear} years (Annual increment + Rule 26A increment, then next grade pay to ${state.gradePay ?? gp})`,
+            event: `${getAcpOrdinal(acpYear)} ACP after ${acpYear} years (Annual increment + Rule 26A increment, then next grade pay to ${state.gradePay ?? gp})`,
             commission: "SIXTH",
             basic: state.basic,
             gradePay: state.gradePay,
