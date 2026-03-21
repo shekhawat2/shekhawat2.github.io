@@ -183,7 +183,7 @@ export default function PayCommission1989CalculatorPage() {
   const selectedScaleData = useMemo(() => {
     if (!scaleNo) return null;
     return fixationTables[scaleNo] || null;
-  }, [scaleNo, scalesLoaded]);
+  }, [scaleNo]);
 
   const selectedScaleHasFixationEntries = Boolean(
     selectedScaleData?.dataType !== "mapping" && selectedScaleData?.entries?.length

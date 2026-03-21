@@ -23,13 +23,13 @@ type FixationTableData = {
     revisedRange: string;
     entries: Array<{
       basicPay: number;
-      da: number;
-      ir1: number;
-      ir2: number;
-      total: number;
-      fixationBenefits: number;
+      da?: number;
+      ir1?: number;
+      ir2?: number;
+      total?: number;
+      fixationBenefits?: number;
       revisedPay: number;
-      personalPay: number;
+      personalPay?: number;
     }>;
   };
 };
@@ -38,6 +38,7 @@ type FixationTableData = {
 const SCALE_INFO: Record<string, {scaleNo: string; existingScale: string; range: string; revisedScale: string}> = {};
 
 let fixationTables: FixationTableData = {};
+const HIDDEN_SCALE_KEYS = new Set(["9A"]);
 
 async function loadFixationTables() {
   if (Object.keys(fixationTables).length > 0) {
@@ -107,15 +108,15 @@ function calculateFixation(scaleNo: string, basicPay: number): PayFixationResult
 
   return {
     basicPay: match.basicPay,
-    da: match.da,
-    ir1: match.ir1,
-    ir2: match.ir2,
-    total: match.total,
-    fixationBenefits: match.fixationBenefits,
+    da: match.da ?? 0,
+    ir1: match.ir1 ?? 0,
+    ir2: match.ir2 ?? 0,
+    total: match.total ?? 0,
+    fixationBenefits: match.fixationBenefits ?? 0,
     revisedPay: match.revisedPay,
     revisedScale: scaleData.revisedScale,
     revisedRange: scaleData.revisedRange,
-    personalPay: match.personalPay,
+    personalPay: match.personalPay ?? 0,
   };
 }
 
@@ -130,7 +131,11 @@ export default function FifthPayCommissionCalculatorPage() {
 
   useEffect(() => {
     loadFixationTables().then(() => {
-      setAvailableScales(Object.keys(SCALE_INFO).sort((a, b) => parseInt(a) - parseInt(b)));
+      setAvailableScales(
+        Object.keys(SCALE_INFO)
+          .filter((key) => !HIDDEN_SCALE_KEYS.has(key))
+          .sort((a, b) => parseInt(a) - parseInt(b))
+      );
       setScalesLoaded(true);
     });
   }, []);
@@ -468,6 +473,7 @@ export default function FifthPayCommissionCalculatorPage() {
           {tablesSectionVisible && scalesLoaded ? (
             <div className="space-y-3">
               {Object.entries(fixationTables)
+                .filter(([scaleKey]) => !HIDDEN_SCALE_KEYS.has(scaleKey))
                 .sort(([a], [b]) => a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }))
                 .map(([scaleKey, scaleData]) => {
                   const isExpanded = expandedTables.has(scaleKey);
@@ -514,16 +520,16 @@ export default function FifthPayCommissionCalculatorPage() {
                                 }`}
                               >
                                 <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-mono text-xs text-gray-800 dark:text-gray-200 whitespace-nowrap">{row.basicPay.toLocaleString('en-IN')}</td>
-                                <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-mono text-xs text-gray-800 dark:text-gray-200 whitespace-nowrap">{row.da.toLocaleString('en-IN')}</td>
-                                <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-mono text-xs text-gray-800 dark:text-gray-200 whitespace-nowrap">{row.ir1.toLocaleString('en-IN')}</td>
-                                <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-mono text-xs text-gray-800 dark:text-gray-200 whitespace-nowrap">{row.ir2.toLocaleString('en-IN')}</td>
-                                <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-mono text-xs font-bold text-blue-700 dark:text-blue-300 whitespace-nowrap">{row.fixationBenefits.toLocaleString('en-IN')}</td>
-                                <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-mono text-xs text-gray-800 dark:text-gray-200 whitespace-nowrap">{row.total.toLocaleString('en-IN')}</td>
+                                <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-mono text-xs text-gray-800 dark:text-gray-200 whitespace-nowrap">{(row.da ?? 0).toLocaleString('en-IN')}</td>
+                                <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-mono text-xs text-gray-800 dark:text-gray-200 whitespace-nowrap">{(row.ir1 ?? 0).toLocaleString('en-IN')}</td>
+                                <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-mono text-xs text-gray-800 dark:text-gray-200 whitespace-nowrap">{(row.ir2 ?? 0).toLocaleString('en-IN')}</td>
+                                <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-mono text-xs font-bold text-blue-700 dark:text-blue-300 whitespace-nowrap">{(row.fixationBenefits ?? 0).toLocaleString('en-IN')}</td>
+                                <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-mono text-xs text-gray-800 dark:text-gray-200 whitespace-nowrap">{(row.total ?? 0).toLocaleString('en-IN')}</td>
                                 <td className="border border-gray-300 dark:border-gray-600 px-1 py-0.5 text-center font-mono text-xs font-bold text-green-700 dark:text-green-300 whitespace-nowrap">
                                   {row.revisedPay.toLocaleString('en-IN')}
-                                  {row.personalPay !== 0 && (
+                                  {(row.personalPay ?? 0) !== 0 && (
                                     <span className="ml-1 text-yellow-700 dark:text-yellow-300">
-                                      + {row.personalPay.toLocaleString('en-IN')}
+                                      + {(row.personalPay ?? 0).toLocaleString('en-IN')}
                                       </span>
                                     )}
                                     </td>
