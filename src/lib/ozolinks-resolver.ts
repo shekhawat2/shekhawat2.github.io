@@ -225,7 +225,7 @@ function extractEmbeddedLink(pageHtml: string): string | null {
     return primary[1];
   }
 
-  const blobs = pageHtml.match(/\{[^{}]{0,4000}\}/gs) ?? [];
+  const blobs = pageHtml.match(/\{[\s\S]{0,4000}?\}/g) ?? [];
   for (const blob of blobs) {
     if (!blob.includes('"link"')) {
       continue;
