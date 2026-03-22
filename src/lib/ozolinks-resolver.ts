@@ -1,5 +1,4 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import path from "node:path";
+import { kv } from "@vercel/kv";
 
 const KNOWN_RELAY_ROOTS = [
   "https://blog.finzoox.com/",
@@ -11,11 +10,12 @@ const KNOWN_RELAY_ROOTS = [
 const USER_AGENT =
   "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125 Safari/537.36";
 
-const CACHE_FILE = path.join(process.cwd(), "data", "ozolinks-cache.json");
+const FETCH_TIMEOUT_MS = 15000; // 15s timeout per request
 const TOKEN_CACHE_MAX_AGE_MS = 6 * 60 * 60 * 1000;
 const TOKEN_CACHE_MAX_ITEMS = 200;
 const MAX_REDIRECT_HOPS = 12;
 const FINAL_RETRIES = 0;
+const KV_CACHE_KEY = "ozolinks:token_cache";
 
 type TokenCacheEntry = {
   final_url: string;
@@ -78,6 +78,12 @@ export type ResolveManyResult = {
 
 let memoryCache: ResolverCache | null = null;
 let cacheLoadPromise: Promise<ResolverCache> | null = null;
+let kvAvailable = true;
+
+// Test KV availability on first load
+if (typeof process !== "undefined" && !process.env.KV_REST_API_URL) {
+  kvAvailable = false;
+}
 
 function hasError(result: ResolveSuccess | ResolveFailure): result is ResolveFailure {
   return "error" in result;
@@ -175,14 +181,24 @@ async function loadCache(): Promise<ResolverCache> {
   if (!cacheLoadPromise) {
     cacheLoadPromise = (async () => {
       try {
-        const raw = await readFile(CACHE_FILE, "utf-8");
-        const parsed = JSON.parse(raw) as ResolverCache;
-        memoryCache = parsed && typeof parsed === "object" ? parsed : {};
-      } catch {
+        if (kvAvailable) {
+          const kvData = await kv.get<Record<string, TokenCacheEntry>>(KV_CACHE_KEY);
+          const tokenCache = kvData && typeof kvData === "object" ? kvData : {};
+          memoryCache = {
+            token_cache: tokenCache,
+            updated_at: Date.now(),
+          };
+        } else {
+          memoryCache = {};
+        }
+      } catch (err) {
+        console.warn("Failed to load KV cache:", err);
         memoryCache = {};
       }
 
-      pruneTokenCache(memoryCache);
+      if (memoryCache.token_cache) {
+        pruneTokenCache(memoryCache);
+      }
       return memoryCache;
     })();
   }
@@ -191,13 +207,20 @@ async function loadCache(): Promise<ResolverCache> {
 }
 
 async function saveCache(cache: ResolverCache) {
+  if (!kvAvailable) {
+    return; // Skip save if KV not available (e.g., localhost without KV configured)
+  }
+
   try {
     cache.updated_at = Date.now();
-    const dir = path.dirname(CACHE_FILE);
-    await mkdir(dir, { recursive: true });
-    await writeFile(CACHE_FILE, JSON.stringify(cache), "utf-8");
-  } catch {
-    // Best-effort disk cache only.
+    if (cache.token_cache && Object.keys(cache.token_cache).length > 0) {
+      await kv.set(KV_CACHE_KEY, cache.token_cache, {
+        ex: Math.floor(TOKEN_CACHE_MAX_AGE_MS / 1000),
+      });
+    }
+  } catch (err) {
+    console.warn("Failed to save to KV cache:", err);
+    // Best-effort cache only.
   }
 }
 
@@ -268,14 +291,19 @@ async function followRedirects(
 
   for (let hop = 0; hop < MAX_REDIRECT_HOPS; hop += 1) {
     const stepStart = performance.now();
-    const response = await fetch(current, {
-      method,
-      redirect: "manual",
-      headers: {
-        "User-Agent": USER_AGENT,
-      },
-      cache: "no-store",
-    });
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+
+    try {
+      const response = await fetch(current, {
+        method,
+        redirect: "manual",
+        headers: {
+          "User-Agent": USER_AGENT,
+        },
+        cache: "no-store",
+        signal: controller.signal,
+      });
 
     addStepTiming(explain, stepName, stepStart, {
       candidate: current,
@@ -284,23 +312,26 @@ async function followRedirects(
       hop,
     });
 
-    const location = response.headers.get("location");
-    const isRedirect = response.status >= 300 && response.status < 400 && Boolean(location);
+      const location = response.headers.get("location");
+      const isRedirect = response.status >= 300 && response.status < 400 && Boolean(location);
 
-    if (isRedirect && location) {
-      previous = current;
-      current = toAbsoluteLocation(current, location);
+      if (isRedirect && location) {
+        previous = current;
+        current = toAbsoluteLocation(current, location);
+        if (method === "GET") {
+          await response.body?.cancel();
+        }
+        continue;
+      }
+
       if (method === "GET") {
         await response.body?.cancel();
       }
-      continue;
-    }
 
-    if (method === "GET") {
-      await response.body?.cancel();
+      return { finalUrl: current, previousUrl: previous, statusCode: response.status };
+    } finally {
+      clearTimeout(timeoutId);
     }
-
-    return { finalUrl: current, previousUrl: previous, statusCode: response.status };
   }
 
   throw new Error("Too many redirects");
@@ -310,13 +341,18 @@ async function extractDecodedLinkViaRelay(relayRoot: string, token: string, expl
   const startedAt = performance.now();
   const relayUrl = `${relayRoot}?${new URLSearchParams({ id: token }).toString()}`;
 
-  const response = await fetch(relayUrl, {
-    method: "GET",
-    headers: {
-      "User-Agent": USER_AGENT,
-    },
-    cache: "no-store",
-  });
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+
+  try {
+    const response = await fetch(relayUrl, {
+      method: "GET",
+      headers: {
+        "User-Agent": USER_AGENT,
+      },
+      cache: "no-store",
+      signal: controller.signal,
+    });
 
   addStepTiming(explain, "relay_fetch", startedAt, {
     relay: relayRoot,
@@ -359,28 +395,31 @@ async function extractDecodedLinkViaRelay(relayRoot: string, token: string, expl
     relay: relayRoot,
   });
 
-  if (!decodedLink.startsWith("http")) {
+    if (!decodedLink.startsWith("http")) {
+      if (explain) {
+        explain.relay_attempts ??= [];
+        explain.relay_attempts.push({
+          relay: relayRoot,
+          status: "invalid_decoded_link",
+          seconds: Number(((performance.now() - startedAt) / 1000).toFixed(6)),
+        });
+      }
+      return null;
+    }
+
     if (explain) {
       explain.relay_attempts ??= [];
       explain.relay_attempts.push({
         relay: relayRoot,
-        status: "invalid_decoded_link",
+        status: "decoded_link_ok",
         seconds: Number(((performance.now() - startedAt) / 1000).toFixed(6)),
       });
     }
-    return null;
-  }
 
-  if (explain) {
-    explain.relay_attempts ??= [];
-    explain.relay_attempts.push({
-      relay: relayRoot,
-      status: "decoded_link_ok",
-      seconds: Number(((performance.now() - startedAt) / 1000).toFixed(6)),
-    });
+    return decodedLink;
+  } finally {
+    clearTimeout(timeoutId);
   }
-
-  return decodedLink;
 }
 
 async function resolveFromDecodedLink(decodedLink: string, explain?: Explain): Promise<{ finalUrl: string; previousUrl?: string }> {
@@ -417,67 +456,83 @@ async function resolveFromDecodedLink(decodedLink: string, explain?: Explain): P
   if (candidateHost === "fastdlserver.life") {
     const quickStart = performance.now();
     try {
-      const hop1 = await fetch(decodedLink, {
-        method: "GET",
-        redirect: "manual",
-        headers: {
-          "User-Agent": USER_AGENT,
-        },
-        cache: "no-store",
-      });
+      const controller1 = new AbortController();
+      const timeoutId1 = setTimeout(() => controller1.abort(), FETCH_TIMEOUT_MS);
 
-      const loc1Raw = hop1.headers.get("location");
-      await hop1.body?.cancel();
-
-      if (loc1Raw) {
-        const loc1 = toAbsoluteLocation(decodedLink, loc1Raw);
-        const parsedLoc1 = new URL(loc1);
-        if (parsedLoc1.hostname === "gdflix.dev" && parsedLoc1.pathname.startsWith("/file/")) {
-          if (explain) {
-            explain.final_resolution = {
-              method: "FAST_REDIRECT_GDFLIX",
-              candidate: decodedLink,
-              attempt: 0,
-              seconds: Number(((performance.now() - quickStart) / 1000).toFixed(6)),
-            };
-          }
-          addStepTiming(explain, "final_fast_redirect_gdflix", quickStart, {
-            from: candidateHost,
-            to: parsedLoc1.hostname,
-          });
-          return { finalUrl: loc1, previousUrl: decodedLink };
-        }
-
-        const hop2 = await fetch(loc1, {
+      try {
+        const hop1 = await fetch(decodedLink, {
           method: "GET",
           redirect: "manual",
           headers: {
             "User-Agent": USER_AGENT,
           },
           cache: "no-store",
+          signal: controller1.signal,
         });
-        const loc2Raw = hop2.headers.get("location");
-        await hop2.body?.cancel();
-        if (loc2Raw) {
-          let loc2 = toAbsoluteLocation(loc1, loc2Raw);
-          const parsedLoc2 = new URL(loc2);
-          if (parsedLoc2.hostname === "new16.gdflix.net" && parsedLoc2.pathname.startsWith("/file/")) {
-            loc2 = `https://gdflix.dev${parsedLoc2.pathname}`;
+
+        const loc1Raw = hop1.headers.get("location");
+        await hop1.body?.cancel();
+
+        if (loc1Raw) {
+          const loc1 = toAbsoluteLocation(decodedLink, loc1Raw);
+          const parsedLoc1 = new URL(loc1);
+          if (parsedLoc1.hostname === "gdflix.dev" && parsedLoc1.pathname.startsWith("/file/")) {
+            if (explain) {
+              explain.final_resolution = {
+                method: "FAST_REDIRECT_GDFLIX",
+                candidate: decodedLink,
+                attempt: 0,
+                seconds: Number(((performance.now() - quickStart) / 1000).toFixed(6)),
+              };
+            }
+            addStepTiming(explain, "final_fast_redirect_gdflix", quickStart, {
+              from: candidateHost,
+              to: parsedLoc1.hostname,
+            });
+            return { finalUrl: loc1, previousUrl: decodedLink };
           }
-          if (explain) {
-            explain.final_resolution = {
-              method: "FAST_REDIRECT_2HOP",
-              candidate: decodedLink,
-              attempt: 0,
-              seconds: Number(((performance.now() - quickStart) / 1000).toFixed(6)),
-            };
+
+          const controller2 = new AbortController();
+          const timeoutId2 = setTimeout(() => controller2.abort(), FETCH_TIMEOUT_MS);
+
+          try {
+            const hop2 = await fetch(loc1, {
+              method: "GET",
+              redirect: "manual",
+              headers: {
+                "User-Agent": USER_AGENT,
+              },
+              cache: "no-store",
+              signal: controller2.signal,
+            });
+            const loc2Raw = hop2.headers.get("location");
+            await hop2.body?.cancel();
+            if (loc2Raw) {
+              let loc2 = toAbsoluteLocation(loc1, loc2Raw);
+              const parsedLoc2 = new URL(loc2);
+              if (parsedLoc2.hostname === "new16.gdflix.net" && parsedLoc2.pathname.startsWith("/file/")) {
+                loc2 = `https://gdflix.dev${parsedLoc2.pathname}`;
+              }
+              if (explain) {
+                explain.final_resolution = {
+                  method: "FAST_REDIRECT_2HOP",
+                  candidate: decodedLink,
+                  attempt: 0,
+                  seconds: Number(((performance.now() - quickStart) / 1000).toFixed(6)),
+                };
+              }
+              addStepTiming(explain, "final_fast_redirect_2hop", quickStart, {
+                hop1: loc1,
+                hop2: loc2,
+              });
+              return { finalUrl: loc2, previousUrl: loc1 };
+            }
+          } finally {
+            clearTimeout(timeoutId2);
           }
-          addStepTiming(explain, "final_fast_redirect_2hop", quickStart, {
-            hop1: loc1,
-            hop2: loc2,
-          });
-          return { finalUrl: loc2, previousUrl: loc1 };
         }
+      } finally {
+        clearTimeout(timeoutId1);
       }
     } catch {
       // Fast path should not block generic fallback.
