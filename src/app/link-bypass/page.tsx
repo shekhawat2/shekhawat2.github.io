@@ -38,7 +38,7 @@ function isFailure(item: ResolveSuccess | ResolveFailure): item is ResolveFailur
   return "error" in item;
 }
 
-export default function OzolinksResolverPage() {
+export default function LinkBypassResolverPage() {
   const [rawUrls, setRawUrls] = useState("");
   const [showPrevious, setShowPrevious] = useState(false);
   const [timing, setTiming] = useState(false);
@@ -102,12 +102,12 @@ export default function OzolinksResolverPage() {
   return (
     <div className="flex-grow p-2">
       <h1 className="mb-6 text-center bg-gradient-to-r from-cyan-600 via-sky-500 to-blue-600 bg-clip-text text-3xl font-extrabold text-transparent dark:from-cyan-300 dark:via-sky-200 dark:to-blue-300 sm:text-4xl max-[1024px]:landscape:text-3xl">
-        Ozolinks Final URL Resolver
+        Link Bypass Resolver
       </h1>
 
       <section className="w-full rounded-2xl border border-cyan-200 bg-gradient-to-br from-cyan-50 via-white to-sky-50 p-5 shadow-lg shadow-cyan-100 dark:border-cyan-900/70 dark:from-cyan-950 dark:via-slate-950 dark:to-sky-950 dark:shadow-black/30 sm:p-6">
         <p className="mb-4 text-sm text-slate-700 dark:text-slate-300">
-          Paste one or more input URLs. This page performs the same relay probing and redirect resolution flow as your Python script.
+          Resolve final destination URLs from bypass links (check.ozolinks.rest, etc). Paste one or more input URLs to extract the final target.
         </p>
 
         <form className="space-y-4" onSubmit={handleSubmit}>
