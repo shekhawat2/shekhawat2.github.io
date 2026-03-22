@@ -4,7 +4,7 @@ import { useRouter, usePathname } from "next/navigation";
 import { ReactNode, useRef, useState, useCallback, useEffect } from "react";
 import PageWrapper from "./PageWrapper";
 
-const ROUTES = ["/", "/articles", "/content", "/gdrive", "/feedback", "/about"];
+const NAVBAR_ROUTES = ["/", "/articles", "/content", "/gdrive", "/feedback", "/about"];
 const SWIPE_THRESHOLD = 80;
 
 export default function GestureLayout({ children }: { children: ReactNode }) {
@@ -13,7 +13,9 @@ export default function GestureLayout({ children }: { children: ReactNode }) {
   const touchStart = useRef({ x: 0, y: 0 });
   const touchEnd = useRef({ x: 0, y: 0 });
   const [direction, setDirection] = useState<"left" | "right" | null>(null);
-  const isArticleDetail = pathname.startsWith("/articles/") && pathname !== "/articles";
+  
+  // Only allow swipes on navbar pages
+  const isNavbarRoute = NAVBAR_ROUTES.includes(pathname);
 
   const handleTouchStart = useCallback((e: React.TouchEvent) => {
     const touch = e.touches[0];
@@ -27,8 +29,8 @@ export default function GestureLayout({ children }: { children: ReactNode }) {
   }, []);
 
   const handleTouchEnd = useCallback(() => {
-    // Disable swipe navigation on article detail pages
-    if (isArticleDetail) {
+    // Only enable swipe navigation on navbar routes
+    if (!isNavbarRoute) {
       return;
     }
 
@@ -36,18 +38,18 @@ export default function GestureLayout({ children }: { children: ReactNode }) {
     const deltaY = touchEnd.current.y - touchStart.current.y;
     const absX = Math.abs(deltaX);
     const absY = Math.abs(deltaY);
-    const currentIndex = ROUTES.indexOf(pathname);
+    const currentIndex = NAVBAR_ROUTES.indexOf(pathname);
 
     if (absX > SWIPE_THRESHOLD && absX > absY) {
-      if (deltaX < 0 && currentIndex < ROUTES.length - 1) {
+      if (deltaX < 0 && currentIndex < NAVBAR_ROUTES.length - 1) {
         setDirection("left");
-        router.push(ROUTES[currentIndex + 1]);
+        router.push(NAVBAR_ROUTES[currentIndex + 1]);
       } else if (deltaX > 0 && currentIndex > 0) {
         setDirection("right");
-        router.push(ROUTES[currentIndex - 1]);
+        router.push(NAVBAR_ROUTES[currentIndex - 1]);
       }
     }
-  }, [isArticleDetail, pathname, router]);
+  }, [isNavbarRoute, pathname, router]);
 
   useEffect(() => {
     setDirection(null);
