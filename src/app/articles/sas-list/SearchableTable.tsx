@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useCallback, useEffect, useRef } from "react";
+import { useState, useMemo, useCallback, useEffect } from "react";
 
 type ExcelSheetData = {
   name: string;
@@ -8,63 +8,21 @@ type ExcelSheetData = {
   rows: Record<string, string>[];
 };
 
+const INITIAL_DISPLAY_COUNT = 200;
+const LOAD_MORE_STEP = 200;
+
+function normalizeHeader(value: string) {
+  return value.toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+function normalizePostValue(value: string) {
+  return value.toLowerCase().replace(/\s+/g, " ").trim();
+}
+
 export default function SearchableTable({ sheet }: { sheet: ExcelSheetData }) {
   const [searchInput, setSearchInput] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
-  const [tableVisible, setTableVisible] = useState(false);
-  const [displayCount, setDisplayCount] = useState(50);
-  const tableRef = useRef<HTMLDivElement>(null);
-  const loadMoreIntervalRef = useRef<NodeJS.Timeout | null>(null);
-
-  const startGradualLoading = useCallback(() => {
-    if (loadMoreIntervalRef.current) return;
-
-    loadMoreIntervalRef.current = setInterval(() => {
-      setDisplayCount((prev) => {
-        const newCount = prev + 150;
-        if (newCount >= sheet.rows.length) {
-          if (loadMoreIntervalRef.current) {
-            clearInterval(loadMoreIntervalRef.current);
-            loadMoreIntervalRef.current = null;
-          }
-          return sheet.rows.length;
-        }
-        return newCount;
-      });
-    }, 300);
-  }, [sheet.rows.length]);
-
-  // Intersection Observer for lazy loading table and gradual row loading
-  useEffect(() => {
-    let observer: IntersectionObserver | null = null;
-
-    const timer = setTimeout(() => {
-      if (!tableRef.current) {
-        setTableVisible(true);
-        startGradualLoading();
-        return;
-      }
-
-      observer = new IntersectionObserver(
-        ([entry]) => {
-          if (entry.isIntersecting) {
-            setTableVisible(true);
-            startGradualLoading();
-            if (observer) observer.disconnect();
-          }
-        },
-        { rootMargin: "100px" }
-      );
-
-      observer.observe(tableRef.current);
-    }, 50);
-
-    return () => {
-      clearTimeout(timer);
-      if (observer) observer.disconnect();
-      if (loadMoreIntervalRef.current) clearInterval(loadMoreIntervalRef.current);
-    };
-  }, [startGradualLoading]);
+  const [displayCount, setDisplayCount] = useState(INITIAL_DISPLAY_COUNT);
 
   // Pre-compute searchable content for each row once
   const searchableRows = useMemo(
@@ -102,17 +60,50 @@ export default function SearchableTable({ sheet }: { sheet: ExcelSheetData }) {
   useEffect(() => {
     const timer = setTimeout(() => {
       setSearchQuery(searchInput.trim().toLowerCase());
-      setDisplayCount(50); // Reset to 50 when searching
-      // Clear any ongoing loading and restart it
-      if (loadMoreIntervalRef.current) {
-        clearInterval(loadMoreIntervalRef.current);
-        loadMoreIntervalRef.current = null;
-      }
-      startGradualLoading();
+      setDisplayCount(INITIAL_DISPLAY_COUNT);
     }, 140);
 
     return () => clearTimeout(timer);
-  }, [searchInput, startGradualLoading]);
+  }, [searchInput]);
+
+  const postHeader = useMemo(
+    () => sheet.headers.find((header) => normalizeHeader(header) === "post") ?? null,
+    [sheet.headers]
+  );
+
+  const cadreCounts = useMemo(() => {
+    const counts = {
+      aao1: 0,
+      aao2: 0,
+      jra: 0,
+    };
+
+    if (!postHeader) return counts;
+
+    for (const row of filteredRows) {
+      const postValue = normalizePostValue(row.original[postHeader] || "");
+
+      if (/\baao\s*[- ]?i\b|\baao\s*[- ]?1\b/.test(postValue)) {
+        counts.aao1 += 1;
+        continue;
+      }
+
+      if (/\baao\s*[- ]?ii\b|\baao\s*[- ]?2\b/.test(postValue)) {
+        counts.aao2 += 1;
+        continue;
+      }
+
+      if (/\bjra\b|junior accountant/.test(postValue)) {
+        counts.jra += 1;
+      }
+    }
+
+    return counts;
+  }, [filteredRows, postHeader]);
+
+  const handleLoadMore = useCallback(() => {
+    setDisplayCount((prev) => Math.min(prev + LOAD_MORE_STEP, filteredRows.length));
+  }, [filteredRows.length]);
 
   const resultText = searchQuery
     ? `${filteredRows.length} / ${sheet.rows.length} results`
@@ -132,7 +123,7 @@ export default function SearchableTable({ sheet }: { sheet: ExcelSheetData }) {
     };
 
     return sheet.headers.map((header) => {
-      const normalizedHeader = header.toLowerCase().replace(/[^a-z0-9]/g, '');
+      const normalizedHeader = normalizeHeader(header);
       const explicitWidth = widthByHeader[normalizedHeader];
       if (explicitWidth) return explicitWidth;
 
@@ -184,9 +175,20 @@ export default function SearchableTable({ sheet }: { sheet: ExcelSheetData }) {
           onChange={handleSearchChange}
           className="w-full rounded-xl border border-orange-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-500 shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-orange-500 dark:border-orange-900/70 dark:bg-slate-900 dark:text-slate-100 dark:placeholder-slate-400 sm:px-4 sm:py-2.5 sm:text-base max-[1024px]:landscape:text-sm"
         />
-        <p className="text-xs text-slate-500 dark:text-slate-400">
-          {resultText}
-        </p>
+        <div className="grid grid-cols-1 gap-2 text-xs text-slate-600 dark:text-slate-300 sm:grid-cols-2 lg:grid-cols-4">
+          <p className="rounded-lg border border-orange-200 bg-orange-50 px-3 py-1.5 dark:border-orange-900/70 dark:bg-orange-950/40">
+            Rows: <span className="font-semibold">{resultText}</span>
+          </p>
+          <p className="rounded-lg border border-orange-200 bg-orange-50 px-3 py-1.5 dark:border-orange-900/70 dark:bg-orange-950/40">
+            AAO-I: <span className="font-semibold">{cadreCounts.aao1}</span>
+          </p>
+          <p className="rounded-lg border border-orange-200 bg-orange-50 px-3 py-1.5 dark:border-orange-900/70 dark:bg-orange-950/40">
+            AAO-II: <span className="font-semibold">{cadreCounts.aao2}</span>
+          </p>
+          <p className="rounded-lg border border-orange-200 bg-orange-50 px-3 py-1.5 dark:border-orange-900/70 dark:bg-orange-950/40">
+            JRA: <span className="font-semibold">{cadreCounts.jra}</span>
+          </p>
+        </div>
       </div>
 
       {sheet.rows.length === 0 || sheet.headers.length === 0 ? (
@@ -197,9 +199,9 @@ export default function SearchableTable({ sheet }: { sheet: ExcelSheetData }) {
         <p className="rounded-xl border border-slate-200 bg-white p-4 text-slate-600 dark:border-slate-800 dark:bg-slate-900/80 dark:text-slate-400">
           No results found for &quot;{searchInput}&quot;
         </p>
-      ) : tableVisible ? (
+      ) : (
         <>
-          <div className="overflow-x-auto rounded-xl border border-orange-200 bg-white shadow-sm dark:border-orange-900/70 dark:bg-slate-900/90" ref={tableRef}>
+          <div className="overflow-x-auto rounded-xl border border-orange-200 bg-white shadow-sm dark:border-orange-900/70 dark:bg-slate-900/90">
             <table className="w-full border-collapse text-[11px] sm:text-sm max-[1024px]:landscape:text-[11px]" style={{ tableLayout: 'auto' }}>
               <thead className="sticky top-0 z-10 bg-orange-100/90 backdrop-blur dark:bg-orange-950/80">
                 <tr className="border-b border-orange-200 dark:border-orange-900/70">
@@ -220,16 +222,20 @@ export default function SearchableTable({ sheet }: { sheet: ExcelSheetData }) {
             </table>
           </div>
           {hasMore && (
-            <p className="mt-3 flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
-              <span className="inline-block h-2 w-2 animate-pulse rounded-full bg-orange-500"></span>
-              Loading more rows... ({displayCount} / {filteredRows.length})
-            </p>
+            <div className="mt-3 flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+              <p>
+                Showing {displayCount} / {filteredRows.length} rows
+              </p>
+              <button
+                type="button"
+                onClick={handleLoadMore}
+                className="rounded-md border border-orange-300 bg-orange-100 px-3 py-1 font-medium text-orange-700 transition hover:bg-orange-200 dark:border-orange-800 dark:bg-orange-950/70 dark:text-orange-200 dark:hover:bg-orange-900/70"
+              >
+                Load more
+              </button>
+            </div>
           )}
         </>
-      ) : (
-        <div className="rounded-xl border border-orange-200 bg-white p-4 dark:border-orange-900/70 dark:bg-slate-900/80" ref={tableRef}>
-          <p className="text-slate-600 dark:text-slate-400">Table loading...</p>
-        </div>
       )}
     </section>
   );
