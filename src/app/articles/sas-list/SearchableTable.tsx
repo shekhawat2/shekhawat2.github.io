@@ -113,11 +113,11 @@ export default function SearchableTable({ sheet }: { sheet: ExcelSheetData }) {
   const columnWidths = useMemo(() => {
     const widthByHeader: Record<string, { percentage: number; minWidth: number }> = {
       sno: { percentage: 1, minWidth: 1 },
-      name: { percentage: 15, minWidth: 100 },
+      name: { percentage: 12, minWidth: 60 },
       post: { percentage: 1, minWidth: 65 },
       linkno: { percentage: 1, minWidth: 1 },
       dob: { percentage: 1, minWidth: 1 },
-      presentposting: { percentage: 20, minWidth: 120 },
+      presentposting: { percentage: 20, minWidth: 150 },
       joiningatpresentposting: { percentage: 1, minWidth: 1 },
       mobile: { percentage: 1, minWidth: 1 },
     };
