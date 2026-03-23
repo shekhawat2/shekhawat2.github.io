@@ -113,11 +113,11 @@ export default function SearchableTable({ sheet }: { sheet: ExcelSheetData }) {
   const columnWidths = useMemo(() => {
     const widthByHeader: Record<string, { percentage: number; minWidth: number }> = {
       sno: { percentage: 1, minWidth: 1 },
-      name: { percentage: 15, minWidth: 180 },
+      name: { percentage: 15, minWidth: 100 },
       post: { percentage: 1, minWidth: 65 },
       linkno: { percentage: 1, minWidth: 1 },
       dob: { percentage: 1, minWidth: 1 },
-      presentposting: { percentage: 20, minWidth: 220 },
+      presentposting: { percentage: 20, minWidth: 120 },
       joiningatpresentposting: { percentage: 1, minWidth: 1 },
       mobile: { percentage: 1, minWidth: 1 },
     };
@@ -175,17 +175,17 @@ export default function SearchableTable({ sheet }: { sheet: ExcelSheetData }) {
           onChange={handleSearchChange}
           className="w-full rounded-xl border border-orange-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-500 shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-orange-500 dark:border-orange-900/70 dark:bg-slate-900 dark:text-slate-100 dark:placeholder-slate-400 sm:px-4 sm:py-2.5 sm:text-base max-[1024px]:landscape:text-sm"
         />
-        <div className="grid grid-cols-1 gap-2 text-xs text-slate-600 dark:text-slate-300 sm:grid-cols-2 lg:grid-cols-4">
-          <p className="rounded-lg border border-orange-200 bg-orange-50 px-3 py-1.5 dark:border-orange-900/70 dark:bg-orange-950/40">
+        <div className="grid grid-cols-3 gap-1.5 text-center text-xs text-slate-600 dark:text-slate-300 sm:grid-cols-4 sm:gap-2">
+          <p className="col-span-3 rounded-lg border border-orange-200 bg-orange-50 px-2 py-1 text-[11px] text-center sm:col-span-1 sm:px-3 sm:py-1.5 sm:text-xs dark:border-orange-900/70 dark:bg-orange-950/40">
             Rows: <span className="font-semibold">{resultText}</span>
           </p>
-          <p className="rounded-lg border border-orange-200 bg-orange-50 px-3 py-1.5 dark:border-orange-900/70 dark:bg-orange-950/40">
+          <p className="rounded-lg border border-orange-200 bg-orange-50 px-2 py-1 text-[11px] text-center sm:px-3 sm:py-1.5 sm:text-xs dark:border-orange-900/70 dark:bg-orange-950/40">
             AAO-I: <span className="font-semibold">{cadreCounts.aao1}</span>
           </p>
-          <p className="rounded-lg border border-orange-200 bg-orange-50 px-3 py-1.5 dark:border-orange-900/70 dark:bg-orange-950/40">
+          <p className="rounded-lg border border-orange-200 bg-orange-50 px-2 py-1 text-[11px] text-center sm:px-3 sm:py-1.5 sm:text-xs dark:border-orange-900/70 dark:bg-orange-950/40">
             AAO-II: <span className="font-semibold">{cadreCounts.aao2}</span>
           </p>
-          <p className="rounded-lg border border-orange-200 bg-orange-50 px-3 py-1.5 dark:border-orange-900/70 dark:bg-orange-950/40">
+          <p className="rounded-lg border border-orange-200 bg-orange-50 px-2 py-1 text-[11px] text-center sm:px-3 sm:py-1.5 sm:text-xs dark:border-orange-900/70 dark:bg-orange-950/40">
             JRA: <span className="font-semibold">{cadreCounts.jra}</span>
           </p>
         </div>
