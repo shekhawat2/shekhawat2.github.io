@@ -120,30 +120,22 @@ export default function SearchableTable({ sheet }: { sheet: ExcelSheetData }) {
 
   // Calculate optimal column widths based on header lengths and content
   const columnWidths = useMemo(() => {
+    const widthByHeader: Record<string, { percentage: number; minWidth: number }> = {
+      sno: { percentage: 1, minWidth: 1 },
+      name: { percentage: 15, minWidth: 180 },
+      post: { percentage: 1, minWidth: 65 },
+      linkno: { percentage: 1, minWidth: 1 },
+      dob: { percentage: 1, minWidth: 1 },
+      presentposting: { percentage: 20, minWidth: 220 },
+      joiningatpresentposting: { percentage: 1, minWidth: 1 },
+      mobile: { percentage: 1, minWidth: 1 },
+    };
+
     return sheet.headers.map((header) => {
-      const headerLower = header.toLowerCase().replace(/[.\s]/g, '');
-      // Fixed minimal widths for specific columns
-      if (headerLower === 'sno') {
-        return { percentage: 1, minWidth: 1 };
-      }
-      if (header.toLowerCase().includes('name')) {
-        return { percentage: 20, minWidth: 100 };
-      }
-      if (headerLower.includes('linkno')) {
-        return { percentage: 1, minWidth: 5 };
-      }
-      if (headerLower.includes('dob')) {
-        return { percentage: 1, minWidth: 5 };
-      }
-      if (headerLower.includes('dateofpresentposting')) {
-        return { percentage: 1, minWidth: 1 };
-      }
-      if (headerLower.includes('presentpost')) {
-        return { percentage: 40, minWidth: 200 };
-      }
-      if (headerLower.includes('mobileno')) {
-        return { percentage: 1, minWidth: 5 };
-      }
+      const normalizedHeader = header.toLowerCase().replace(/[^a-z0-9]/g, '');
+      const explicitWidth = widthByHeader[normalizedHeader];
+      if (explicitWidth) return explicitWidth;
+
       // Default for other columns
       return { percentage: 1, minWidth: 20 };
     });
