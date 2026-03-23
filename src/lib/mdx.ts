@@ -71,9 +71,9 @@ const ARTICLES_MANIFEST = [
     type: 'page',
   },
   {
-    slug: 'sas-jra-list',
-    title: 'List of Subordinate Accounts Services Officials (Jr.Accountants)',
-    titleHindi: 'अधीनस्थ लेखा सेवा अधिकारियों की सूची (कनिष्ठ लेखाकार)',
+    slug: 'sas-list',
+    title: 'RSACS Cadre List (AAO-I, AAO-II, JRA)',
+    titleHindi: 'आरएसएसीएस कैडर सूची (एएओ-1, एएओ-2, जेआरए)',
     order: 7,
     hidden: false,
     showOnHomepage: true,
@@ -193,7 +193,7 @@ const PAY_FIXATION_SLUGS = new Set([
   'seventh-pay-commission-calculator',
   'pay-fixation-increment-calculator',
 ]);
-const SAS_SLUGS = new Set(['sas-jra-list']);
+const SAS_SLUGS = new Set(['sas-list']);
 
 export const getArticleSections = cache((): ArticleSections => {
   const sections: ArticleSections = {

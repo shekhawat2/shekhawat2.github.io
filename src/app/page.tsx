@@ -95,7 +95,7 @@ export default function Home() {
 
               {/* SAS Section */}
               <section className="bg-gradient-to-br from-amber-50 to-amber-100 dark:from-amber-900 dark:to-amber-800 rounded-lg shadow-lg border border-amber-200 dark:border-amber-700 overflow-hidden">
-                <h2 className="mb-0 bg-amber-200 px-4 py-3 text-xl font-bold text-amber-900 dark:bg-amber-950 dark:text-amber-100 sm:px-6 sm:py-4 sm:text-2xl max-[1024px]:landscape:text-xl">SAS List (एसएएस सूची)</h2>
+                <h2 className="mb-0 bg-amber-200 px-4 py-3 text-xl font-bold text-amber-900 dark:bg-amber-950 dark:text-amber-100 sm:px-6 sm:py-4 sm:text-2xl max-[1024px]:landscape:text-xl">RSACS Cadre List (आरएसएसीएस कैडर सूची)</h2>
                 <ul className="grid max-w-none grid-cols-1 gap-x-8 gap-y-0 px-4 py-3 text-left sm:grid-cols-2 sm:px-6 sm:py-4">
                   {sas.map((article, index) => (
                     <li key={article.slug} className="text-lg mb-2 flex gap-2 items-start">

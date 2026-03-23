@@ -130,7 +130,7 @@ export const getAllPageTimestamps = cache((): Record<string, string> => {
     "pay-fixation-increment-calculator",
     "gratuity-calculator",
     "service-length-calculator",
-    "sas-jra-list",
+    "sas-list",
     "pension-rules",
   ];
 
