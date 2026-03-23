@@ -3,6 +3,8 @@ import { getArticleSections } from '@/lib/mdx';
 
 export default function MdxIndexPage() {
   const { rules, tools, payFixation, sas } = getArticleSections();
+  const hiddenPayFixationSlug = "pay-fixation-increment-calculator";
+  const visiblePayFixation = payFixation.filter((article) => article.slug !== hiddenPayFixationSlug);
 
   return (
     <div className="space-y-6 sm:space-y-8">
@@ -62,7 +64,7 @@ export default function MdxIndexPage() {
       <section className="bg-gradient-to-br from-purple-50 to-purple-100 dark:from-purple-900 dark:to-purple-800 rounded-lg shadow-lg border border-purple-200 dark:border-purple-700 overflow-hidden">
         <h2 className="mb-0 bg-purple-200 px-4 py-3 text-xl font-bold text-purple-900 dark:bg-purple-950 dark:text-purple-100 sm:px-6 sm:py-4 sm:text-2xl max-[1024px]:landscape:text-xl">Pay Fixation Calculators (वेतन निर्धारण कैलकुलेटर)</h2>
         <ul className="grid max-w-none grid-cols-1 gap-x-8 gap-y-0 px-4 py-3 text-left sm:grid-cols-2 sm:px-6 sm:py-4">
-          {payFixation.map((article, index) => (
+          {visiblePayFixation.map((article, index) => (
             <li key={article.slug} className="text-lg mb-2 flex gap-2 items-start">
               <span className="text-purple-400 dark:text-purple-300 w-6 text-right flex-shrink-0">{index + 1}.</span>
               <Link
