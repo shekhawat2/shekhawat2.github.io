@@ -64,6 +64,7 @@ type TimelineEntry = {
   gradePay?: number;
   total?: number;
   level?: string;
+  noAcpProjection?: TimelineEntry[];
 };
 
 type RetrospectiveContext = {
@@ -192,21 +193,21 @@ const ORDER_RULES: OrderRuleConfig = {
   retrospectiveContexts: [
     {
       id: "fifth-retrospective",
-      title: "01-09-1996 to 17-02-1998 (Retrospective progression)",
+      title: "Retro revised fixation (Fifth CPC order)",
       revisionEffectiveDate: FIFTH_START,
       orderDate: FIFTH_ORDER_DATE,
       timelineSource: "pay1989-pre-fifth-order",
     },
     {
       id: "sixth-retrospective",
-      title: "01-09-2006 to 12-09-2008 (Retrospective progression)",
+      title: "Retro revised fixation (Sixth CPC order)",
       revisionEffectiveDate: SIXTH_START,
       orderDate: SIXTH_ORDER_DATE,
       timelineSource: "fifth-pre-sixth-order",
     },
     {
       id: "legacy-acp-retrospective",
-      title: "01-09-2006 to 01-07-2013 (Older Sixth ACP mapping)",
+      title: "Retro revised fixation (ACP amendment order)",
       revisionEffectiveDate: SIXTH_START,
       orderDate: ACP_AMENDMENT_ORDER_DATE,
       timelineSource: "legacy-acp-before-amendment",
@@ -240,21 +241,27 @@ function parseInputDate(value: string): Date | null {
 function parseDisplayDate(value: string): Date | null {
   if (!value) return null;
 
-  const [day, month, year] = value.split("/").map(Number);
-  if (!year || !month || !day) return null;
+  // Supports both input format (DD/MM/YYYY) and timeline format (DD Mon YYYY).
+  if (value.includes("/")) {
+    const [day, month, year] = value.split("/").map(Number);
+    if (!year || !month || !day) return null;
+    if (month < 1 || month > 12 || day < 1 || day > 31) return null;
 
-  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+    const parsedDate = new Date(year, month - 1, day);
+    if (
+      parsedDate.getFullYear() !== year ||
+      parsedDate.getMonth() !== month - 1 ||
+      parsedDate.getDate() !== day
+    ) {
+      return null;
+    }
 
-  const parsedDate = new Date(year, month - 1, day);
-  if (
-    parsedDate.getFullYear() !== year ||
-    parsedDate.getMonth() !== month - 1 ||
-    parsedDate.getDate() !== day
-  ) {
-    return null;
+    return parsedDate;
   }
 
-  return parsedDate;
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
 }
 
 function isoToDisplayDate(value: string): string {
@@ -586,6 +593,21 @@ function getPay1989BasicsForOption(
     }
   }
   return Array.from(basicsSet).sort((a, b) => a - b);
+}
+
+function buildOrderContextsFromMainTimeline(timeline: TimelineEntry[]): RetrospectiveContext[] {
+  return ORDER_RULES.retrospectiveContexts
+    .map((ctx) => ({
+      id: ctx.id,
+      title: ctx.title,
+      revisionEffectiveDate: ctx.revisionEffectiveDate,
+      orderDate: ctx.orderDate,
+      timeline: timeline.filter((row) => {
+        const rowDate = parseDisplayDate(row.date);
+        return !!rowDate && rowDate >= ctx.revisionEffectiveDate && rowDate <= ctx.orderDate;
+      }),
+    }))
+    .filter((ctx) => ctx.timeline.length > 0);
 }
 
 function getSixthGradePaySteps(sixthTables: Record<string, SixthScale>): number[] {
@@ -1370,6 +1392,7 @@ export default function PayFixationIncrementCalculatorPage() {
           finalState: seventhState,
           timeline: seventhTimeline,
           transitionText: "No next pay commission is configured after Seventh CPC.",
+          orderContexts: buildOrderContextsFromMainTimeline(seventhTimeline),
         },
       };
     }
@@ -1426,6 +1449,7 @@ export default function PayFixationIncrementCalculatorPage() {
           finalState: state,
           timeline,
           transitionText: "No next pay commission transition is configured.",
+          orderContexts: buildOrderContextsFromMainTimeline(timeline),
         },
       };
     }
@@ -1494,6 +1518,20 @@ export default function PayFixationIncrementCalculatorPage() {
             event: `${getAcpOrdinal(acpYear)} ACP after ${acpYear} years ${getAcpPolicyNote(acpYear)} (Rule 26A increment, then next pay scale${currentPay1989Option ? ` to Scale ${currentPay1989Option.revisedScale}, revised pay ${extractRangeLabel(currentPay1989Option.revisedRange)}` : ""})`,
             commission: "1989",
             basic: state.basic,
+            noAcpProjection: [
+              {
+                date: formatDate(cursor),
+                event: "No ACP: annual increment",
+                commission: "1989",
+                basic: annualIncremented,
+              },
+              {
+                date: formatDate(nextAnniversaryDate(join, cursor)),
+                event: "No ACP: annual increment",
+                commission: "1989",
+                basic: getNext1989Basic(sourceBasics, annualIncremented),
+              },
+            ],
           });
         } else {
           state = {
@@ -1519,7 +1557,6 @@ export default function PayFixationIncrementCalculatorPage() {
         }
 
         const preFixation1989Basic = state.basic;
-
         const revisedForFixation = currentPay1989Option ?? selectedRevised;
 
         const fixed = apply1989ToFifthFixation(
@@ -1553,8 +1590,7 @@ export default function PayFixationIncrementCalculatorPage() {
           basic: state.basic,
         });
 
-        // For 1989-origin cases, show a counterfactual progression (kept in collapsible UI)
-        // assuming Fifth revision had not been given till 17-02-1998.
+        // For 1989-origin cases, show previous 1989 progression till order date in retro view.
         const hiddenTimeline: TimelineEntry[] = [
           {
             date: formatDate(transitionDate),
@@ -1623,6 +1659,7 @@ export default function PayFixationIncrementCalculatorPage() {
               basic: state.basic,
             });
 
+            const projectionScaleNo = currentFifthScaleNo;
             const acpTransition = applyFifthAcpPromotion(
               state,
               currentFifthScaleNo,
@@ -1638,6 +1675,23 @@ export default function PayFixationIncrementCalculatorPage() {
               event: `${getAcpOrdinal(acpYear)} ACP after ${acpYear} years ${getAcpPolicyNote(acpYear)} (Rule 26A increment, then next pay scale to Scale ${currentFifthScaleNo}, revised pay ${extractRangeLabel(fifthTables[currentFifthScaleNo]?.revisedRange)})`,
               commission: "FIFTH",
               basic: state.basic,
+              noAcpProjection: [
+                {
+                  date: formatDate(preOrderDate),
+                  event: "No ACP: annual increment",
+                  commission: "FIFTH",
+                  basic: annualIncremented,
+                },
+                {
+                  date: formatDate(nextAnniversaryDate(join, preOrderDate)),
+                  event: "No ACP: annual increment",
+                  commission: "FIFTH",
+                  basic: getNextFifthBasic(
+                    getFifthBasicsForScale(fifthTables, projectionScaleNo),
+                    annualIncremented
+                  ),
+                },
+              ],
             });
           } else {
             state = {
@@ -1712,6 +1766,7 @@ export default function PayFixationIncrementCalculatorPage() {
               basic: state.basic,
             });
 
+            const projectionScaleNo = currentFifthScaleNo;
             const acpTransition = applyFifthAcpPromotion(
               state,
               currentFifthScaleNo,
@@ -1727,6 +1782,23 @@ export default function PayFixationIncrementCalculatorPage() {
               event: `${getAcpOrdinal(acpYear)} ACP after ${acpYear} years ${getAcpPolicyNote(acpYear)} (Rule 26A increment, then next pay scale to Scale ${currentFifthScaleNo}, revised pay ${extractRangeLabel(fifthTables[currentFifthScaleNo]?.revisedRange)})`,
               commission: "FIFTH",
               basic: state.basic,
+              noAcpProjection: [
+                {
+                  date: formatDate(runningDate),
+                  event: "No ACP: annual increment",
+                  commission: "FIFTH",
+                  basic: annualIncremented,
+                },
+                {
+                  date: formatDate(nextAnniversaryDate(join, runningDate)),
+                  event: "No ACP: annual increment",
+                  commission: "FIFTH",
+                  basic: getNextFifthBasic(
+                    getFifthBasicsForScale(fifthTables, projectionScaleNo),
+                    annualIncremented
+                  ),
+                },
+              ],
             });
           } else {
             state = {
@@ -1846,6 +1918,8 @@ export default function PayFixationIncrementCalculatorPage() {
           const acpYear = findAcpMilestone(legacySixthDate, legacySixthAcpMilestones, legacyUsedAcpYears);
 
           if (acpYear) {
+            const noAcpFirst = applySixthIncrement(legacySixthState.basic, gp);
+            const noAcpSecond = applySixthIncrement(noAcpFirst, gp);
             legacySixthState = applySixthAcpTransition(
               legacySixthState,
               legacySixthDate,
@@ -1863,6 +1937,24 @@ export default function PayFixationIncrementCalculatorPage() {
               basic: legacySixthState.basic,
               gradePay: legacySixthState.gradePay,
               total: legacySixthState.total,
+              noAcpProjection: [
+                {
+                  date: formatDate(legacySixthDate),
+                  event: "No ACP: annual increment (3%)",
+                  commission: "SIXTH",
+                  basic: noAcpFirst,
+                  gradePay: gp,
+                  total: noAcpFirst + gp,
+                },
+                {
+                  date: formatDate(nextJulyIncrementDate(legacySixthDate)),
+                  event: "No ACP: annual increment (3%)",
+                  commission: "SIXTH",
+                  basic: noAcpSecond,
+                  gradePay: gp,
+                  total: noAcpSecond + gp,
+                },
+              ],
             });
           } else {
             const nextBasic = applySixthIncrement(legacySixthState.basic, gp);
@@ -1927,6 +2019,8 @@ export default function PayFixationIncrementCalculatorPage() {
           const acpYear = findAcpMilestone(runningDate, acpMilestones, usedAcpYears);
 
           if (acpYear) {
+            const noAcpFirst = applySixthIncrement(state.basic, gp);
+            const noAcpSecond = applySixthIncrement(noAcpFirst, gp);
             state = applySixthAcpTransition(state, runningDate, gp, sixthGradePaySteps, false, isTeacherPost);
             usedAcpYears.add(acpYear);
 
@@ -1937,6 +2031,24 @@ export default function PayFixationIncrementCalculatorPage() {
               basic: state.basic,
               gradePay: state.gradePay,
               total: state.total,
+              noAcpProjection: [
+                {
+                  date: formatDate(runningDate),
+                  event: "No ACP: annual increment (3%)",
+                  commission: "SIXTH",
+                  basic: noAcpFirst,
+                  gradePay: gp,
+                  total: noAcpFirst + gp,
+                },
+                {
+                  date: formatDate(nextJulyIncrementDate(runningDate)),
+                  event: "No ACP: annual increment (3%)",
+                  commission: "SIXTH",
+                  basic: noAcpSecond,
+                  gradePay: gp,
+                  total: noAcpSecond + gp,
+                },
+              ],
             });
           } else {
             const nextBasic = applySixthIncrement(state.basic, gp);
@@ -2015,6 +2127,8 @@ export default function PayFixationIncrementCalculatorPage() {
 
             const acpYear = findAcpMilestone(seventhDate, acpMilestones, usedAcpYears);
             if (acpYear) {
+              const noAcpFirst = applySeventhIncrement(state.basic, level, seventhData);
+              const noAcpSecond = applySeventhIncrement(noAcpFirst, level, seventhData);
               state = applySeventhAcpTransition(state, level, seventhData);
               usedAcpYears.add(acpYear);
 
@@ -2025,6 +2139,24 @@ export default function PayFixationIncrementCalculatorPage() {
                 basic: state.basic,
                 total: state.total,
                 level: state.level,
+                noAcpProjection: [
+                  {
+                    date: formatDate(seventhDate),
+                    event: "No ACP: annual increment (next cell in level)",
+                    commission: "SEVENTH",
+                    basic: noAcpFirst,
+                    level,
+                    total: noAcpFirst,
+                  },
+                  {
+                    date: formatDate(nextJulyIncrementDate(seventhDate)),
+                    event: "No ACP: annual increment (next cell in level)",
+                    commission: "SEVENTH",
+                    basic: noAcpSecond,
+                    level,
+                    total: noAcpSecond,
+                  },
+                ],
               });
             } else {
               const nextBasic = applySeventhIncrement(state.basic, level, seventhData);
@@ -2058,7 +2190,7 @@ export default function PayFixationIncrementCalculatorPage() {
             timeline,
             transitionDate: SEVENTH_START,
             transitionText:
-              "For 1989 cases, counterfactual 1989 progression is shown till 17-02-1998, then Fifth, Sixth and Seventh progression is calculated automatically.",
+              "For 1989 cases, pay is calculated in the main table across Fifth, Sixth and Seventh progression automatically.",
             orderContexts: ORDER_RULES.retrospectiveContexts
               .map((ctx) => ({
                 id: ctx.id,
@@ -2125,6 +2257,7 @@ export default function PayFixationIncrementCalculatorPage() {
             basic: state.basic,
           });
 
+          const projectionScaleNo = currentFifthScaleNo;
           const acpTransition = applyFifthAcpPromotion(
             state,
             currentFifthScaleNo,
@@ -2140,6 +2273,23 @@ export default function PayFixationIncrementCalculatorPage() {
             event: `${getAcpOrdinal(acpYear)} ACP after ${acpYear} years ${getAcpPolicyNote(acpYear)} (Rule 26A increment, then next pay scale to Scale ${currentFifthScaleNo}, revised pay ${extractRangeLabel(fifthTables[currentFifthScaleNo]?.revisedRange)})`,
             commission: "FIFTH",
             basic: state.basic,
+            noAcpProjection: [
+              {
+                date: formatDate(cursor),
+                event: "No ACP: annual increment",
+                commission: "FIFTH",
+                basic: annualIncremented,
+              },
+              {
+                date: formatDate(nextAnniversaryDate(join, cursor)),
+                event: "No ACP: annual increment",
+                commission: "FIFTH",
+                basic: getNextFifthBasic(
+                  getFifthBasicsForScale(fifthTables, projectionScaleNo),
+                  annualIncremented
+                ),
+              },
+            ],
           });
         } else {
           state = {
@@ -2204,6 +2354,7 @@ export default function PayFixationIncrementCalculatorPage() {
             timeline,
             transitionDate,
             transitionText: "Calculated from joining date up to Sixth CPC transition with automatic fixation.",
+            orderContexts: buildOrderContextsFromMainTimeline(timeline),
           },
         };
       }
@@ -2234,6 +2385,8 @@ export default function PayFixationIncrementCalculatorPage() {
         const acpYear = findAcpMilestone(cursor, acpMilestones, usedAcpYears);
 
         if (acpYear) {
+          const noAcpFirst = applySixthIncrement(state.basic, gp);
+          const noAcpSecond = applySixthIncrement(noAcpFirst, gp);
           state = applySixthAcpTransition(state, cursor, gp, sixthGradePaySteps, false, isTeacherPost);
           usedAcpYears.add(acpYear);
 
@@ -2244,6 +2397,24 @@ export default function PayFixationIncrementCalculatorPage() {
             basic: state.basic,
             gradePay: state.gradePay,
             total: state.total,
+            noAcpProjection: [
+              {
+                date: formatDate(cursor),
+                event: "No ACP: annual increment (3%)",
+                commission: "SIXTH",
+                basic: noAcpFirst,
+                gradePay: gp,
+                total: noAcpFirst + gp,
+              },
+              {
+                date: formatDate(nextJulyIncrementDate(cursor)),
+                event: "No ACP: annual increment (3%)",
+                commission: "SIXTH",
+                basic: noAcpSecond,
+                gradePay: gp,
+                total: noAcpSecond + gp,
+              },
+            ],
           });
         } else {
           const nextBasic = applySixthIncrement(state.basic, gp);
@@ -2323,6 +2494,8 @@ export default function PayFixationIncrementCalculatorPage() {
 
             const acpYear = findAcpMilestone(seventhDate, acpMilestones, usedAcpYears);
             if (acpYear) {
+              const noAcpFirst = applySeventhIncrement(state.basic, level, seventhData);
+              const noAcpSecond = applySeventhIncrement(noAcpFirst, level, seventhData);
               state = applySeventhAcpTransition(state, level, seventhData);
               usedAcpYears.add(acpYear);
 
@@ -2333,6 +2506,24 @@ export default function PayFixationIncrementCalculatorPage() {
                 basic: state.basic,
                 total: state.total,
                 level: state.level,
+                noAcpProjection: [
+                  {
+                    date: formatDate(seventhDate),
+                    event: "No ACP: annual increment (next cell in level)",
+                    commission: "SEVENTH",
+                    basic: noAcpFirst,
+                    level,
+                    total: noAcpFirst,
+                  },
+                  {
+                    date: formatDate(nextJulyIncrementDate(seventhDate)),
+                    event: "No ACP: annual increment (next cell in level)",
+                    commission: "SEVENTH",
+                    basic: noAcpSecond,
+                    level,
+                    total: noAcpSecond,
+                  },
+                ],
               });
             } else {
               const nextBasic = applySeventhIncrement(state.basic, level, seventhData);
@@ -2366,6 +2557,7 @@ export default function PayFixationIncrementCalculatorPage() {
             timeline,
             transitionDate,
             transitionText: "Calculated from joining date up to Seventh CPC transition with automatic fixation.",
+            orderContexts: buildOrderContextsFromMainTimeline(timeline),
           },
         };
       }
@@ -2377,6 +2569,7 @@ export default function PayFixationIncrementCalculatorPage() {
         finalState: state,
         timeline,
         transitionDate,
+        orderContexts: buildOrderContextsFromMainTimeline(timeline),
       },
     };
   }, [
@@ -2732,18 +2925,79 @@ export default function PayFixationIncrementCalculatorPage() {
                   </thead>
                   <tbody>
                     {calculation.result.timeline.map((row, idx) => {
+                      const rowDate = parseDisplayDate(row.date);
+                      const prevRow = idx > 0 ? calculation.result!.timeline[idx - 1] : null;
+                      const prevRowDate = prevRow ? parseDisplayDate(prevRow.date) : null;
+                      const isFixationRow = /automatic fixation/i.test(row.event);
                       const inlineOrderContexts = (calculation.result!.orderContexts ?? []).filter(
-                        (ctx) => row.date === formatDate(ctx.revisionEffectiveDate)
+                        (ctx) => {
+                          if (!rowDate) return false;
+
+                          // Show transition retro boxes directly above their fixation rows.
+                          if (ctx.id === "fifth-retrospective" || ctx.id === "sixth-retrospective") {
+                            return isFixationRow && isSameDay(rowDate, ctx.revisionEffectiveDate);
+                          }
+
+                          // Keep order-date threshold behavior for amendment-style contexts.
+                          return rowDate >= ctx.orderDate && (!prevRowDate || prevRowDate < ctx.orderDate);
+                        }
                       );
-                      const preRowOrderContexts = inlineOrderContexts.filter(
-                        (ctx) => ctx.id !== "legacy-acp-retrospective"
-                      );
-                      const postRowOrderContexts = inlineOrderContexts.filter(
-                        (ctx) => ctx.id === "legacy-acp-retrospective"
-                      );
+                      const preRowOrderContexts = inlineOrderContexts;
+                      const postRowOrderContexts: RetrospectiveContext[] = [];
+                      const noAcpProjection = row.noAcpProjection ?? [];
 
                       return (
                         <Fragment key={`${row.date}-${row.event}-${idx}`}>
+                          {noAcpProjection.length > 0 && (
+                            <tr key={`no-acp-${row.date}-${idx}`}>
+                              <td colSpan={7} className="border-b border-gray-100 dark:border-gray-800 px-3 py-2 bg-amber-50/70 dark:bg-amber-950/30">
+                                <details>
+                                  <summary className="cursor-pointer text-sm font-semibold text-amber-900 dark:text-amber-200">
+                                    No ACP projection (next 2 annual increments)
+                                  </summary>
+                                  <p className="mt-1 text-xs text-amber-900 dark:text-amber-200">
+                                    Counterfactual view: shows next two increments as if ACP had not been applied.
+                                  </p>
+                                  <div className="mt-2 overflow-x-auto rounded border border-amber-200 dark:border-amber-800 bg-white/80 dark:bg-black/20">
+                                    <table className="w-full min-w-[620px] border-collapse text-xs">
+                                      <thead className="bg-amber-100 dark:bg-amber-900/50">
+                                        <tr>
+                                          <th className="border-b border-amber-200 dark:border-amber-800 px-2 py-1 text-left whitespace-nowrap w-24">Date</th>
+                                          <th className="border-b border-amber-200 dark:border-amber-800 px-2 py-1 text-left">Event</th>
+                                          <th className="border-b border-amber-200 dark:border-amber-800 px-2 py-1 text-left">Commission</th>
+                                          <th className="border-b border-amber-200 dark:border-amber-800 px-2 py-1 text-right">Basic Pay</th>
+                                          <th className="border-b border-amber-200 dark:border-amber-800 px-2 py-1 text-right">Grade Pay</th>
+                                          <th className="border-b border-amber-200 dark:border-amber-800 px-2 py-1 text-right">Total Pay</th>
+                                        </tr>
+                                      </thead>
+                                      <tbody>
+                                        {noAcpProjection.map((projRow, projIdx) => (
+                                          <tr key={`no-acp-${row.date}-${idx}-${projIdx}`}>
+                                            <td className="border-b border-amber-100 dark:border-amber-900 px-2 py-1 whitespace-nowrap">{projRow.date}</td>
+                                            <td className="border-b border-amber-100 dark:border-amber-900 px-2 py-1">{projRow.event}</td>
+                                            <td className="border-b border-amber-100 dark:border-amber-900 px-2 py-1">{projRow.commission}</td>
+                                            <td className="border-b border-amber-100 dark:border-amber-900 px-2 py-1 text-right">{formatCurrency(projRow.basic)}</td>
+                                            <td className="border-b border-amber-100 dark:border-amber-900 px-2 py-1 text-right">
+                                              {typeof projRow.gradePay === "number" ? formatCurrency(projRow.gradePay) : "-"}
+                                            </td>
+                                            <td className="border-b border-amber-100 dark:border-amber-900 px-2 py-1 text-right">
+                                              {formatCurrency(
+                                                projRow.total ??
+                                                  (typeof projRow.gradePay === "number"
+                                                    ? projRow.basic + projRow.gradePay
+                                                    : projRow.basic)
+                                              )}
+                                            </td>
+                                          </tr>
+                                        ))}
+                                      </tbody>
+                                    </table>
+                                  </div>
+                                </details>
+                              </td>
+                            </tr>
+                          )}
+
                           {preRowOrderContexts.map((ctx) => (
                             <tr key={`${ctx.id}-${row.date}-${idx}`}>
                               <td colSpan={7} className="border-b border-gray-100 dark:border-gray-800 px-3 py-2 bg-indigo-50/60 dark:bg-indigo-950/30">
@@ -2752,6 +3006,9 @@ export default function PayFixationIncrementCalculatorPage() {
                                     {ctx.title}
                                   </summary>
                                   <p className="mt-2 text-xs text-indigo-900 dark:text-indigo-200">
+                                    This revised fixation is shown before order-date implementation in the main table.
+                                  </p>
+                                  <p className="mt-1 text-xs text-indigo-900 dark:text-indigo-200">
                                     Order date: {formatDate(ctx.orderDate)} | Effective from: {formatDate(ctx.revisionEffectiveDate)}
                                   </p>
                                   <div className="mt-2 overflow-x-auto rounded border border-indigo-200 dark:border-indigo-800 bg-white/80 dark:bg-black/20">
@@ -2809,13 +3066,16 @@ export default function PayFixationIncrementCalculatorPage() {
                           </tr>
 
                           {postRowOrderContexts.map((ctx) => (
-                            <tr key={`${ctx.id}-${row.date}-${idx}`}>
+                            <tr key={`${ctx.id}-${row.date}-${idx}-post`}>
                               <td colSpan={7} className="border-b border-gray-100 dark:border-gray-800 px-3 py-2 bg-indigo-50/60 dark:bg-indigo-950/30">
                                 <details>
                                   <summary className="cursor-pointer text-sm font-semibold text-indigo-900 dark:text-indigo-200">
                                     {ctx.title}
                                   </summary>
                                   <p className="mt-2 text-xs text-indigo-900 dark:text-indigo-200">
+                                    This revised fixation is shown before order-date implementation in the main table.
+                                  </p>
+                                  <p className="mt-1 text-xs text-indigo-900 dark:text-indigo-200">
                                     Order date: {formatDate(ctx.orderDate)} | Effective from: {formatDate(ctx.revisionEffectiveDate)}
                                   </p>
                                   <div className="mt-2 overflow-x-auto rounded border border-indigo-200 dark:border-indigo-800 bg-white/80 dark:bg-black/20">
@@ -2832,7 +3092,7 @@ export default function PayFixationIncrementCalculatorPage() {
                                       </thead>
                                       <tbody>
                                         {ctx.timeline.map((hiddenRow, hiddenIdx) => (
-                                          <tr key={`${ctx.id}-${hiddenRow.date}-${hiddenRow.event}-inline-${hiddenIdx}`}>
+                                          <tr key={`${ctx.id}-${hiddenRow.date}-${hiddenRow.event}-inline-post-${hiddenIdx}`}>
                                             <td className="border-b border-indigo-100 dark:border-indigo-900 px-2 py-1 whitespace-nowrap">{hiddenRow.date}</td>
                                             <td className="border-b border-indigo-100 dark:border-indigo-900 px-2 py-1">{hiddenRow.event}</td>
                                             <td className="border-b border-indigo-100 dark:border-indigo-900 px-2 py-1">{hiddenRow.commission}</td>
@@ -2857,6 +3117,7 @@ export default function PayFixationIncrementCalculatorPage() {
                               </td>
                             </tr>
                           ))}
+
                         </Fragment>
                       );
                     })}
