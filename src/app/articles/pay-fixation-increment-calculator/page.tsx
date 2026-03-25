@@ -1008,6 +1008,7 @@ async function loadAllData() {
 
 export default function PayFixationIncrementCalculatorPage() {
   const defaultJoiningDate = "1989-09-01";
+  const defaultRetirementDate = dateToIso(new Date());
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -1020,10 +1021,16 @@ export default function PayFixationIncrementCalculatorPage() {
   const [joiningDate, setJoiningDate] = useState(defaultJoiningDate);
   const [joiningDateInput, setJoiningDateInput] = useState(isoToDisplayDate(defaultJoiningDate));
   const [joiningDateError, setJoiningDateError] = useState("");
+  const [retirementDate, setRetirementDate] = useState(defaultRetirementDate);
+  const [retirementDateInput, setRetirementDateInput] = useState(isoToDisplayDate(defaultRetirementDate));
+  const [retirementDateError, setRetirementDateError] = useState("");
   const [selectedPostId, setSelectedPostId] = useState("");
   const joiningInputRef = useRef<HTMLInputElement>(null);
   const joiningDatePickerRef = useRef<HTMLInputElement>(null);
   const joiningDateDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const retirementInputRef = useRef<HTMLInputElement>(null);
+  const retirementDatePickerRef = useRef<HTMLInputElement>(null);
+  const retirementDateDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [pay1989RevisedKey, setPay1989RevisedKey] = useState("");
   const [pay1989Basic, setPay1989Basic] = useState("750");
@@ -1076,6 +1083,9 @@ export default function PayFixationIncrementCalculatorPage() {
     return () => {
       if (joiningDateDebounceRef.current) {
         clearTimeout(joiningDateDebounceRef.current);
+      }
+      if (retirementDateDebounceRef.current) {
+        clearTimeout(retirementDateDebounceRef.current);
       }
     };
   }, []);
@@ -1210,6 +1220,64 @@ export default function PayFixationIncrementCalculatorPage() {
       const iso = dateToIso(parsed);
       setJoiningDate(iso);
       setJoiningDateInput(isoToDisplayDate(iso));
+      const retirementParsed = parseDisplayDate(retirementDateInput);
+      if (retirementParsed && retirementParsed < parsed) {
+        setRetirementDateError("Retirement date must be on or after joining date");
+      } else if (retirementParsed) {
+        setRetirementDateError("");
+      }
+    }
+  };
+
+  const handleRetirementDateInputChange = (rawValue: string) => {
+    const previousValue = retirementDateInput;
+    const cursorPosition = retirementInputRef.current?.selectionStart ?? rawValue.length;
+    const formatted = formatDateInput(rawValue, previousValue);
+
+    setRetirementDateInput(formatted);
+    setTimeout(() => {
+      if (!retirementInputRef.current) return;
+      const diff = formatted.length - rawValue.length;
+      const nextCursor = Math.max(0, Math.min(cursorPosition + diff, formatted.length));
+      retirementInputRef.current.setSelectionRange(nextCursor, nextCursor);
+    }, 0);
+
+    const validationError = validateDisplayDate(formatted);
+    setRetirementDateError(validationError);
+
+    if (retirementDateDebounceRef.current) {
+      clearTimeout(retirementDateDebounceRef.current);
+    }
+
+    retirementDateDebounceRef.current = setTimeout(() => {
+      const parsed = parseDisplayDate(formatted);
+      const joinParsed = parseInputDate(joiningDate);
+      if (parsed && (!joinParsed || parsed >= joinParsed)) {
+        const iso = dateToIso(parsed);
+        setRetirementDate((prev) => (prev === iso ? prev : iso));
+      }
+    }, 800);
+  };
+
+  const handleRetirementDateBlur = () => {
+    if (retirementDateDebounceRef.current) {
+      clearTimeout(retirementDateDebounceRef.current);
+      retirementDateDebounceRef.current = null;
+    }
+
+    const validationError = validateDisplayDate(retirementDateInput);
+    setRetirementDateError(validationError);
+
+    const parsed = parseDisplayDate(retirementDateInput);
+    const joinParsed = parseInputDate(joiningDate);
+    if (parsed) {
+      if (joinParsed && parsed < joinParsed) {
+        setRetirementDateError("Retirement date must be on or after joining date");
+        return;
+      }
+      const iso = dateToIso(parsed);
+      setRetirementDate(iso);
+      setRetirementDateInput(isoToDisplayDate(iso));
     }
   };
 
@@ -1324,6 +1392,22 @@ export default function PayFixationIncrementCalculatorPage() {
     if (!join) {
       return {
         error: "Please enter a valid joining date.",
+        result: null as CalculationOutput | null,
+      };
+    }
+
+    const retirement = parseInputDate(retirementDate);
+    if (!retirement) {
+      return {
+        error: "Please enter a valid retirement date.",
+        result: null as CalculationOutput | null,
+      };
+    }
+
+    const asOf = new Date(retirement.getFullYear(), retirement.getMonth(), retirement.getDate());
+    if (asOf < join) {
+      return {
+        error: "Retirement date must be on or after joining date.",
         result: null as CalculationOutput | null,
       };
     }
@@ -1457,9 +1541,9 @@ export default function PayFixationIncrementCalculatorPage() {
     let cursor = new Date(join.getFullYear(), join.getMonth(), join.getDate());
 
     if (commission === "pay1989") {
-      while (cursor < transitionDate) {
+      while (cursor < transitionDate && cursor < asOf) {
         const inc = nextAnniversaryDate(join, cursor);
-        if (inc >= transitionDate) break;
+        if (inc > asOf || inc >= transitionDate) break;
 
         cursor = inc;
         const acpYear = findAcpMilestone(cursor, acpMilestones, usedAcpYears);
@@ -1548,7 +1632,7 @@ export default function PayFixationIncrementCalculatorPage() {
         }
       }
 
-      if (isSameDay(transitionDate, FIFTH_START)) {
+      if (asOf >= FIFTH_START && isSameDay(transitionDate, FIFTH_START)) {
         if (!selectedRevised) {
           return {
             error: "Please select a valid 1989 revised scale.",
@@ -1634,9 +1718,9 @@ export default function PayFixationIncrementCalculatorPage() {
         }
 
         let preOrderDate = new Date(transitionDate.getFullYear(), transitionDate.getMonth(), transitionDate.getDate());
-        while (preOrderDate < FIFTH_ORDER_DATE) {
+        while (preOrderDate < FIFTH_ORDER_DATE && preOrderDate < asOf) {
           const inc = nextAnniversaryDate(join, preOrderDate);
-          if (inc > FIFTH_ORDER_DATE) break;
+          if (inc > FIFTH_ORDER_DATE || inc > asOf) break;
 
           preOrderDate = inc;
           const acpYear = findAcpMilestone(preOrderDate, acpMilestones, usedAcpYears);
@@ -1711,12 +1795,14 @@ export default function PayFixationIncrementCalculatorPage() {
           }
         }
 
-        timeline.push({
-          date: formatDate(FIFTH_ORDER_DATE),
-          event: "Order issued and pay drawn under Fifth CPC",
-          commission: "FIFTH",
-          basic: state.basic,
-        });
+        if (FIFTH_ORDER_DATE <= asOf) {
+          timeline.push({
+            date: formatDate(FIFTH_ORDER_DATE),
+            event: "Order issued and pay drawn under Fifth CPC",
+            commission: "FIFTH",
+            basic: state.basic,
+          });
+        }
 
         let runningDate = new Date(FIFTH_ORDER_DATE.getFullYear(), FIFTH_ORDER_DATE.getMonth(), FIFTH_ORDER_DATE.getDate());
 
@@ -1741,9 +1827,9 @@ export default function PayFixationIncrementCalculatorPage() {
           }
         }
 
-        while (runningDate < SIXTH_START) {
+        while (runningDate < SIXTH_START && runningDate < asOf) {
           const inc = nextAnniversaryDate(join, runningDate);
-          if (inc >= SIXTH_START) break;
+          if (inc >= SIXTH_START || inc > asOf) break;
 
           runningDate = inc;
           const acpYear = findAcpMilestone(runningDate, acpMilestones, usedAcpYears);
@@ -1816,6 +1902,28 @@ export default function PayFixationIncrementCalculatorPage() {
               basic: state.basic,
             });
           }
+        }
+
+        if (asOf < SIXTH_START) {
+          return {
+            error: null,
+            result: {
+              finalState: state,
+              timeline,
+              transitionDate: asOf,
+              transitionText:
+                "For 1989 cases, pay is calculated in the main table across Fifth, Sixth and Seventh progression automatically.",
+              orderContexts: ORDER_RULES.retrospectiveContexts
+                .map((ctx) => ({
+                  id: ctx.id,
+                  title: ctx.title,
+                  revisionEffectiveDate: ctx.revisionEffectiveDate,
+                  orderDate: ctx.orderDate,
+                  timeline: ctx.timelineSource === "pay1989-pre-fifth-order" ? hiddenTimeline : [],
+                }))
+                .filter((ctx) => ctx.timeline.length > 0),
+            },
+          };
         }
 
         const fixedToSixth = applyFifthToSixthFixation(
@@ -1998,7 +2106,7 @@ export default function PayFixationIncrementCalculatorPage() {
         const sixthFirstEligible = getJulyIncrementEligibilityDate(SIXTH_START);
         let sixthFirstDone = false;
 
-        while (runningDate < SEVENTH_START) {
+        while (runningDate < SEVENTH_START && runningDate < asOf) {
           const annualIncDate = sixthFirstDone
             ? nextJulyIncrementDate(runningDate)
             : sixthFirstEligible > runningDate
@@ -2012,7 +2120,7 @@ export default function PayFixationIncrementCalculatorPage() {
           const incDate =
             nextAcp && nextAcp.date < annualIncDate ? nextAcp.date : annualIncDate;
 
-          if (incDate >= SEVENTH_START) break;
+          if (incDate >= SEVENTH_START || incDate > asOf) break;
 
           runningDate = incDate;
           const gp = state.gradePay ?? 0;
@@ -2074,6 +2182,33 @@ export default function PayFixationIncrementCalculatorPage() {
           }
         }
 
+        if (asOf < SEVENTH_START) {
+          return {
+            error: null,
+            result: {
+              finalState: state,
+              timeline,
+              transitionDate: asOf,
+              transitionText:
+                "For 1989 cases, pay is calculated in the main table across Fifth, Sixth and Seventh progression automatically.",
+              orderContexts: ORDER_RULES.retrospectiveContexts
+                .map((ctx) => ({
+                  id: ctx.id,
+                  title: ctx.title,
+                  revisionEffectiveDate: ctx.revisionEffectiveDate,
+                  orderDate: ctx.orderDate,
+                  timeline:
+                    ctx.timelineSource === "pay1989-pre-fifth-order"
+                      ? hiddenTimeline
+                      : ctx.timelineSource === "fifth-pre-sixth-order"
+                        ? sixthHiddenTimeline
+                        : legacySixthTimeline,
+                }))
+                .filter((ctx) => ctx.timeline.length > 0),
+            },
+          };
+        }
+
         const fixedToSeventh = applySixthToSeventhFixation(state.basic, state.gradePay ?? 0, seventhData);
         if (!fixedToSeventh) {
           return {
@@ -2100,8 +2235,6 @@ export default function PayFixationIncrementCalculatorPage() {
 
         {
           let seventhDate = new Date(SEVENTH_START.getFullYear(), SEVENTH_START.getMonth(), SEVENTH_START.getDate());
-          const asOfDate = new Date();
-          const asOf = new Date(asOfDate.getFullYear(), asOfDate.getMonth(), asOfDate.getDate());
           const firstEligible = getJulyIncrementEligibilityDate(SEVENTH_START);
           let firstDone = false;
 
@@ -2232,9 +2365,9 @@ export default function PayFixationIncrementCalculatorPage() {
         }
       }
 
-      while (cursor < transitionDate) {
+      while (cursor < transitionDate && cursor < asOf) {
         const inc = nextAnniversaryDate(join, cursor);
-        if (inc >= transitionDate) break;
+        if (inc >= transitionDate || inc > asOf) break;
 
         cursor = inc;
         const acpYear = findAcpMilestone(cursor, acpMilestones, usedAcpYears);
@@ -2309,7 +2442,7 @@ export default function PayFixationIncrementCalculatorPage() {
         }
       }
 
-      if (isSameDay(transitionDate, SIXTH_START)) {
+      if (asOf >= SIXTH_START && isSameDay(transitionDate, SIXTH_START)) {
         const fixed = applyFifthToSixthFixation(
           state.basic,
           currentFifthScaleNo,
@@ -2364,7 +2497,7 @@ export default function PayFixationIncrementCalculatorPage() {
       const firstEligible = getJulyIncrementEligibilityDate(join);
       let firstDone = false;
 
-      while (cursor < transitionDate) {
+      while (cursor < transitionDate && cursor < asOf) {
         const annualIncDate = firstDone
           ? nextJulyIncrementDate(cursor)
           : firstEligible > cursor
@@ -2378,7 +2511,7 @@ export default function PayFixationIncrementCalculatorPage() {
         const incDate =
           nextAcp && nextAcp.date < annualIncDate ? nextAcp.date : annualIncDate;
 
-        if (incDate >= transitionDate) break;
+        if (incDate >= transitionDate || incDate > asOf) break;
 
         cursor = incDate;
         const gp = state.gradePay ?? 0;
@@ -2440,7 +2573,7 @@ export default function PayFixationIncrementCalculatorPage() {
         }
       }
 
-      if (isSameDay(transitionDate, SEVENTH_START)) {
+      if (asOf >= SEVENTH_START && isSameDay(transitionDate, SEVENTH_START)) {
         const fixed = applySixthToSeventhFixation(state.basic, state.gradePay ?? 0, seventhData);
         if (!fixed) {
           return {
@@ -2467,8 +2600,6 @@ export default function PayFixationIncrementCalculatorPage() {
 
         {
           let seventhDate = new Date(transitionDate.getFullYear(), transitionDate.getMonth(), transitionDate.getDate());
-          const asOfDate = new Date();
-          const asOf = new Date(asOfDate.getFullYear(), asOfDate.getMonth(), asOfDate.getDate());
           const firstEligible = getJulyIncrementEligibilityDate(transitionDate);
           let firstDone = false;
 
@@ -2582,6 +2713,7 @@ export default function PayFixationIncrementCalculatorPage() {
     fifthScaleNo,
     fifthTables,
     joiningDate,
+    retirementDate,
     loadError,
     loading,
     seventhData,
@@ -2617,7 +2749,7 @@ export default function PayFixationIncrementCalculatorPage() {
         <section className="not-prose rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-4 sm:p-6 space-y-4">
           <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100">Input</h2>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 sm:max-w-4xl">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 w-full items-start">
             <div>
               <label
                 htmlFor="joining-date"
@@ -2677,6 +2809,72 @@ export default function PayFixationIncrementCalculatorPage() {
 
             <div>
               <label
+                htmlFor="retirement-date"
+                className="text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400"
+              >
+                Retirement Date
+              </label>
+              <div className="relative group mt-1">
+                <input
+                  id="retirement-date"
+                  ref={retirementInputRef}
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  placeholder="DD/MM/YYYY"
+                  maxLength={10}
+                  value={retirementDateInput}
+                  onChange={(e) => handleRetirementDateInputChange(e.target.value)}
+                  onBlur={handleRetirementDateBlur}
+                  onFocus={() => setRetirementDateError("")}
+                  className="date-entry-input w-full h-14 px-0 pr-10 bg-transparent border-b-2 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 font-medium text-lg focus:outline-none transition-[border-color,border-width] duration-300 focus:border-blue-600 dark:focus:border-blue-400 focus:border-b-4"
+                />
+                <input
+                  ref={retirementDatePickerRef}
+                  type="date"
+                  value={retirementDate}
+                  onChange={(e) => {
+                    const iso = e.target.value;
+                    setRetirementDate(iso);
+                    setRetirementDateInput(isoToDisplayDate(iso));
+                    const retirementParsed = parseInputDate(iso);
+                    const joinParsed = parseInputDate(joiningDate);
+                    if (!retirementParsed) {
+                      setRetirementDateError("Enter a valid retirement date");
+                      return;
+                    }
+                    if (joinParsed && retirementParsed < joinParsed) {
+                      setRetirementDateError("Retirement date must be on or after joining date");
+                      return;
+                    }
+                    setRetirementDateError("");
+                  }}
+                  className="absolute opacity-0 w-0 h-0 pointer-events-none"
+                  tabIndex={-1}
+                  aria-hidden="true"
+                  style={{ colorScheme: "light dark" }}
+                />
+                <button
+                  type="button"
+                  onClick={() => retirementDatePickerRef.current?.showPicker?.()}
+                  className="absolute right-0 bottom-4 text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
+                  aria-label="Open retirement date calendar"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  </svg>
+                </button>
+                <div className="absolute bottom-0 left-0 h-0.5 bg-gradient-to-r from-blue-600 to-blue-400 dark:from-blue-400 dark:to-blue-300 w-0 group-focus-within:w-full transition-[width] duration-300"></div>
+              </div>
+              {retirementDateError ? (
+                <p className="text-xs text-red-600 dark:text-red-400 mt-2 font-medium">{retirementDateError}</p>
+              ) : (
+                <p className="text-xs text-gray-500 dark:text-gray-500 mt-2">Enter date in DD/MM/YYYY format</p>
+              )}
+            </div>
+
+            <div>
+              <label
                 htmlFor="post-select"
                 className="text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400"
               >
@@ -2697,6 +2895,32 @@ export default function PayFixationIncrementCalculatorPage() {
               </select>
               <p className="text-xs text-gray-500 dark:text-gray-500 mt-2">
                 Shared post mapping source: post-pay-fixations.json
+              </p>
+            </div>
+
+            <div>
+              <label
+                htmlFor="qualification-mode"
+                className="text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400"
+              >
+                Qualification (1989)
+              </label>
+              <select
+                id="qualification-mode"
+                value={qualificationMode}
+                onChange={(e) => setQualificationMode(e.target.value as QualificationMode)}
+                disabled={qualificationOptions.length === 0}
+                className="mt-1 w-full rounded-lg border-2 border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-3 text-gray-900 dark:text-gray-100 disabled:opacity-60"
+              >
+                <option value="none">No qualification benefit</option>
+                {qualificationOptions.map((opt) => (
+                  <option key={opt.id} value={opt.id}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+              <p className="text-xs text-gray-500 dark:text-gray-500 mt-2">
+                Used for 1989 rules when qualification options exist for selected post
               </p>
             </div>
           </div>
@@ -2817,26 +3041,6 @@ export default function PayFixationIncrementCalculatorPage() {
                 </select>
               </div>
 
-              {qualificationOptions.length > 0 && (
-                <div className="sm:col-span-2">
-                  <label htmlFor="qualification-mode" className="text-sm font-semibold text-sky-900 dark:text-sky-200">
-                    Teacher Qualification Benefit (1989)
-                  </label>
-                  <select
-                    id="qualification-mode"
-                    value={qualificationMode}
-                    onChange={(e) => setQualificationMode(e.target.value as QualificationMode)}
-                    className="mt-1 w-full rounded-lg border-2 border-sky-300 dark:border-sky-700 bg-white dark:bg-gray-800 px-3 py-2 text-gray-900 dark:text-gray-100"
-                  >
-                    <option value="none">No qualification benefit</option>
-                    {qualificationOptions.map((opt) => (
-                      <option key={opt.id} value={opt.id}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
             </div>
           )}
 
