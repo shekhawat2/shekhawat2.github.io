@@ -4,15 +4,6 @@ export interface DriveFile {
   webViewLink: string;
   mimeType: string;
 }
-
-const CACHE_TTL_MS = 2 * 60 * 1000;
-
-type DriveCache = {
-  files: DriveFile[];
-  fetchedAt: number;
-};
-
-let cache: DriveCache | null = null;
 let inFlight: Promise<DriveFile[]> | null = null;
 
 async function fetchDriveFiles(): Promise<DriveFile[]> {
@@ -40,17 +31,8 @@ async function fetchDriveFiles(): Promise<DriveFile[]> {
 }
 
 export async function getGdriveFiles(): Promise<DriveFile[]> {
-  const now = Date.now();
-  if (cache && now - cache.fetchedAt < CACHE_TTL_MS) {
-    return cache.files;
-  }
-
   if (!inFlight) {
     inFlight = fetchDriveFiles()
-      .then((files) => {
-        cache = { files, fetchedAt: Date.now() };
-        return files;
-      })
       .finally(() => {
         inFlight = null;
       });

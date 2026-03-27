@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import type { DriveFile } from "@/lib/gdrive-files";
 
 const CACHE_KEY = "gdrive-files-cache-v1";
-const CACHE_MAX_AGE_MS = 10 * 60 * 1000;
+const CACHE_MAX_AGE_MS = 2 * 60 * 1000;
 
 type CachedData = {
   files: DriveFile[];
@@ -21,25 +21,30 @@ export default function GdriveFilesList({ initialFiles = [] }: GdriveFilesListPr
 
   useEffect(() => {
     let active = true;
+    let shouldFetch = true;
 
     // Show cached files instantly if available.
     try {
-      const raw = sessionStorage.getItem(CACHE_KEY);
-      if (raw) {
-        const cached = JSON.parse(raw) as CachedData;
-        const isFresh = Date.now() - (cached.savedAt ?? 0) < CACHE_MAX_AGE_MS;
-        if (isFresh && Array.isArray(cached.files) && cached.files.length > 0) {
-          setFiles(cached.files);
-          setLoading(false);
-        }
-      }
-
       if (initialFiles.length > 0) {
+        setFiles(initialFiles);
+        setLoading(false);
+        shouldFetch = false;
+
         const payload: CachedData = {
           files: initialFiles,
           savedAt: Date.now(),
         };
         sessionStorage.setItem(CACHE_KEY, JSON.stringify(payload));
+      } else {
+        const raw = sessionStorage.getItem(CACHE_KEY);
+        if (raw) {
+          const cached = JSON.parse(raw) as CachedData;
+          const isFresh = Date.now() - (cached.savedAt ?? 0) < CACHE_MAX_AGE_MS;
+          if (isFresh && Array.isArray(cached.files) && cached.files.length > 0) {
+            setFiles(cached.files);
+            setLoading(false);
+          }
+        }
       }
     } catch {
       // Ignore cache parse errors and continue with network fetch.
@@ -50,7 +55,10 @@ export default function GdriveFilesList({ initialFiles = [] }: GdriveFilesListPr
       const timeout = setTimeout(() => controller.abort(), 8000);
 
       try {
-        const res = await fetch("/api/gdrive-files", { signal: controller.signal });
+        const res = await fetch("/api/gdrive-files", {
+          signal: controller.signal,
+          cache: "no-store",
+        });
         if (!res.ok) {
           return;
         }
@@ -80,7 +88,9 @@ export default function GdriveFilesList({ initialFiles = [] }: GdriveFilesListPr
       }
     }
 
-    load();
+    if (shouldFetch) {
+      load();
+    }
 
     return () => {
       active = false;
