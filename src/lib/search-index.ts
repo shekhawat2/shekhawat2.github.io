@@ -34,21 +34,49 @@ function normalizeText(input: string): string {
     .trim();
 }
 
-function listPdfItems(dirPath: string, hrefPrefix: string): SearchItem[] {
+function toWebPath(relativePath: string): string {
+  const normalized = relativePath.split(path.sep).join("/");
+  return `/${normalized.split("/").map((segment) => encodeURIComponent(segment)).join("/")}`;
+}
+
+function listPublicFileItems(rootDirPath: string): SearchItem[] {
   try {
-    if (!fs.existsSync(dirPath)) return [];
+    if (!fs.existsSync(rootDirPath)) return [];
 
-    const files = fs
-      .readdirSync(dirPath)
-      .filter((name) => name.toLowerCase().endsWith(".pdf"))
-      .sort((a, b) => a.localeCompare(b));
+    const stack = [rootDirPath];
+    const items: SearchItem[] = [];
+    const allowedExtensions = new Set([".pdf", ".doc", ".docx", ".xls", ".xlsx", ".json", ".txt"]);
 
-    return files.map((file) => ({
-      title: file.replace(/\.pdf$/i, ""),
-      href: `${hrefPrefix}/${encodeURIComponent(file)}`,
-      category: "Document",
-      content: file.replace(/\.pdf$/i, ""),
-    }));
+    while (stack.length > 0) {
+      const currentDir = stack.pop();
+      if (!currentDir) continue;
+
+      const entries = fs.readdirSync(currentDir, { withFileTypes: true });
+      for (const entry of entries) {
+        const fullPath = path.join(currentDir, entry.name);
+        if (entry.isDirectory()) {
+          stack.push(fullPath);
+          continue;
+        }
+
+        const ext = path.extname(entry.name).toLowerCase();
+        if (!allowedExtensions.has(ext)) continue;
+
+        const relativeToPublic = path.relative(path.join(process.cwd(), "public"), fullPath);
+        const baseName = entry.name.replace(new RegExp(`${ext}$`, "i"), "");
+        const displayName = baseName.replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
+        const relativeText = relativeToPublic.split(path.sep).join(" ");
+
+        items.push({
+          title: displayName || baseName,
+          href: toWebPath(relativeToPublic),
+          category: "Document",
+          content: `${displayName || baseName} ${relativeText}`,
+        });
+      }
+    }
+
+    return items.sort((a, b) => a.href.localeCompare(b.href));
   } catch {
     return [];
   }
@@ -132,12 +160,7 @@ export const getSearchIndex = cache(async (): Promise<SearchItem[]> => {
     });
   }
 
-  items.push(
-    ...listPdfItems(path.join(process.cwd(), "public/files/books"), "/files/books"),
-    ...listPdfItems(path.join(process.cwd(), "public/files/formats"), "/files/formats"),
-    ...listPdfItems(path.join(process.cwd(), "public/files/SNA/SNA202526/Guidelines"), "/files/SNA/SNA202526/Guidelines"),
-    ...listPdfItems(path.join(process.cwd(), "public/files/SNA/SNA202526/KTPSanctions"), "/files/SNA/SNA202526/KTPSanctions")
-  );
+  items.push(...listPublicFileItems(path.join(process.cwd(), "public/files")));
 
   items.push(...(await getDriveSearchItems()));
 
