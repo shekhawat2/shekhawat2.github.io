@@ -3,7 +3,7 @@ import path from "node:path";
 import { readWorkbookFromPublic } from "@/lib/excel";
 import SearchableTable from "./SearchableTable";
 
-export const revalidate = 3600; // Cache for 1 hour in production, re-validate on-demand in dev
+export const dynamic = "force-static";
 
 const RSACS_RELATIVE_DIR = "files/rsacs";
 

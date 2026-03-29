@@ -6,7 +6,6 @@ import Footer from "../components/Footer";
 import Navbar from "../components/Navbar";
 import GestureLayout from "../components/GestureLayout";
 import ClientPageProvider from "../components/ClientPageProvider";
-import { getAllPageTimestamps } from "../lib/timestamps";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -33,7 +32,7 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  const timestamps = getAllPageTimestamps();
+  const timestamps: Record<string, string> = {};
 
   return (
     <html lang="en">
