@@ -1,10 +1,6 @@
 import "server-only";
 
-import fs from "node:fs";
-import path from "node:path";
-import matter from "gray-matter";
 import { cache } from "react";
-import { getAllArticles } from "@/lib/mdx";
 
 export type SearchItem = {
   title: string;
@@ -23,16 +19,72 @@ type DriveFile = {
   name: string;
 };
 
-function normalizeText(input: string): string {
-  return input
-    .replace(/```[\s\S]*?```/g, " ")
-    .replace(/`[^`]*`/g, " ")
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
-    .replace(/\[[^\]]*\]\([^)]*\)/g, " ")
-    .replace(/[>#*_~|\-]+/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
+const SEARCH_ARTICLES: Array<{
+  slug: string;
+  title: string;
+  titleHindi?: string;
+}> = [
+  {
+    slug: "rajasthan-travel-allowance-rules",
+    title: "Rajasthan Travel Allowance Rules, 1971",
+    titleHindi: "राजस्थान यात्रा भत्ता नियम, 1971",
+  },
+  {
+    slug: "rajasthan-joining-time-rules",
+    title: "Rajasthan Civil Services (Joining Time) Rules, 1981",
+    titleHindi: "राजस्थान सिविल सेवा (कार्यग्रहण काल) नियम, 1981",
+  },
+  {
+    slug: "pension-rules",
+    title: "Rajasthan Civil Services (Pension) Rules, 1996",
+    titleHindi: "राजस्थान सिविल सेवा (पेंशन) नियम, 1996",
+  },
+  {
+    slug: "rajasthan-service-rules",
+    title: "Rajasthan Service Rules",
+    titleHindi: "राजस्थान सेवा नियम",
+  },
+  {
+    slug: "service-length-calculator",
+    title: "Service Length Calculator",
+    titleHindi: "सेवा अवधि कैलकुलेटर",
+  },
+  {
+    slug: "gratuity-calculator",
+    title: "Gratuity and Pension Calculator",
+    titleHindi: "उपदान एवं पेंशन कैलकुलेटर",
+  },
+  {
+    slug: "sas-list",
+    title: "RSACS Cadre List (AAO-I, AAO-II, JRA)",
+    titleHindi: "आरएसएसीएस कैडर सूची (एएओ-1, एएओ-2, जेआरए)",
+  },
+  {
+    slug: "pay-commission-1989-calculator",
+    title: "1989 Pay Commission Calculator",
+    titleHindi: "1989 वेतन आयोग कैलकुलेटर",
+  },
+  {
+    slug: "fifth-pay-commission-calculator",
+    title: "Fifth Pay Commission Calculator",
+    titleHindi: "पाँचवाँ वेतन आयोग कैलकुलेटर",
+  },
+  {
+    slug: "sixth-pay-commission-calculator",
+    title: "Sixth Pay Commission Calculator",
+    titleHindi: "छठा वेतन आयोग कैलकुलेटर",
+  },
+  {
+    slug: "seventh-pay-commission-calculator",
+    title: "Seventh Pay Commission Calculator",
+    titleHindi: "सातवाँ वेतन आयोग कैलकुलेटर",
+  },
+  {
+    slug: "pay-fixation-increment-calculator",
+    title: "Automatic Pay Fixation and Increment Calculator",
+    titleHindi: "स्वचालित वेतन निर्धारण एवं वेतनवृद्धि कैलकुलेटर",
+  },
+];
 
 function tokenize(input: string): string[] {
   return input
@@ -41,26 +93,6 @@ function tokenize(input: string): string[] {
     .split(/\s+/)
     .filter((token) => token.length >= 2)
     .slice(0, 300);
-}
-
-function listPdfItems(dirPath: string, hrefPrefix: string): SearchItem[] {
-  try {
-    if (!fs.existsSync(dirPath)) return [];
-
-    const files = fs
-      .readdirSync(dirPath)
-      .filter((name) => name.toLowerCase().endsWith(".pdf"))
-      .sort((a, b) => a.localeCompare(b));
-
-    return files.map((file) => ({
-      title: file.replace(/\.pdf$/i, ""),
-      href: `${hrefPrefix}/${encodeURIComponent(file)}`,
-      category: "Document",
-      content: file.replace(/\.pdf$/i, ""),
-    }));
-  } catch {
-    return [];
-  }
 }
 
 async function getDriveSearchItems(): Promise<SearchItem[]> {
@@ -110,34 +142,15 @@ export const getSearchIndex = cache(async (): Promise<SearchItem[]> => {
     { title: "About", href: "/about", category: "Page", content: "Profile and website details" },
   ];
 
-  for (const article of getAllArticles()) {
-    if (article.hidden) continue;
-
-    let content = `${article.title} ${(article.titleHindi as string | undefined) || ""}`;
-
-    if (article.type === "mdx") {
-      const filePath = path.join(process.cwd(), "src/app/articles", `${article.slug}.mdx`);
-      if (fs.existsSync(filePath)) {
-        const raw = fs.readFileSync(filePath, "utf-8");
-        const { content: mdxBody } = matter(raw);
-        content += ` ${normalizeText(mdxBody).slice(0, 8000)}`;
-      }
-    }
-
+  for (const article of SEARCH_ARTICLES) {
+    const content = `${article.title} ${article.titleHindi || ""}`.trim();
     items.push({
-      title: `${article.title}${(article.titleHindi as string | undefined) ? ` (${article.titleHindi})` : ""}`,
+      title: `${article.title}${article.titleHindi ? ` (${article.titleHindi})` : ""}`,
       href: `/articles/${article.slug}`,
       category: "Article",
       content,
     });
   }
-
-  items.push(
-    ...listPdfItems(path.join(process.cwd(), "public/files/books"), "/files/books"),
-    ...listPdfItems(path.join(process.cwd(), "public/files/formats"), "/files/formats"),
-    ...listPdfItems(path.join(process.cwd(), "public/files/SNA/SNA202526/Guidelines"), "/files/SNA/SNA202526/Guidelines"),
-    ...listPdfItems(path.join(process.cwd(), "public/files/SNA/SNA202526/KTPSanctions"), "/files/SNA/SNA202526/KTPSanctions")
-  );
 
   items.push(...(await getDriveSearchItems()));
 
