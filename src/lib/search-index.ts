@@ -1,9 +1,7 @@
 import "server-only";
 
-import fs from "node:fs";
-import path from "node:path";
-import matter from "gray-matter";
 import { cache } from "react";
+import publicFilesSearch from "../../data/public-files-search.json";
 import { getAllArticles } from "@/lib/mdx";
 
 export type SearchItem = {
@@ -22,65 +20,6 @@ type DriveFile = {
   id: string;
   name: string;
 };
-
-function normalizeText(input: string): string {
-  return input
-    .replace(/```[\s\S]*?```/g, " ")
-    .replace(/`[^`]*`/g, " ")
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
-    .replace(/\[[^\]]*\]\([^)]*\)/g, " ")
-    .replace(/[>#*_~|\-]+/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-}
-
-function toWebPath(relativePath: string): string {
-  const normalized = relativePath.split(path.sep).join("/");
-  return `/${normalized.split("/").map((segment) => encodeURIComponent(segment)).join("/")}`;
-}
-
-function listPublicFileItems(rootDirPath: string): SearchItem[] {
-  try {
-    if (!fs.existsSync(rootDirPath)) return [];
-
-    const stack = [rootDirPath];
-    const items: SearchItem[] = [];
-    const allowedExtensions = new Set([".pdf", ".doc", ".docx", ".xls", ".xlsx", ".json", ".txt"]);
-
-    while (stack.length > 0) {
-      const currentDir = stack.pop();
-      if (!currentDir) continue;
-
-      const entries = fs.readdirSync(currentDir, { withFileTypes: true });
-      for (const entry of entries) {
-        const fullPath = path.join(currentDir, entry.name);
-        if (entry.isDirectory()) {
-          stack.push(fullPath);
-          continue;
-        }
-
-        const ext = path.extname(entry.name).toLowerCase();
-        if (!allowedExtensions.has(ext)) continue;
-
-        const relativeToPublic = path.relative(path.join(process.cwd(), "public"), fullPath);
-        const baseName = entry.name.replace(new RegExp(`${ext}$`, "i"), "");
-        const displayName = baseName.replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
-        const relativeText = relativeToPublic.split(path.sep).join(" ");
-
-        items.push({
-          title: displayName || baseName,
-          href: toWebPath(relativeToPublic),
-          category: "Document",
-          content: `${displayName || baseName} ${relativeText}`,
-        });
-      }
-    }
-
-    return items.sort((a, b) => a.href.localeCompare(b.href));
-  } catch {
-    return [];
-  }
-}
 
 function tokenize(input: string): string[] {
   return input
@@ -140,17 +79,7 @@ export const getSearchIndex = cache(async (): Promise<SearchItem[]> => {
 
   for (const article of getAllArticles()) {
     if (article.hidden) continue;
-
-    let content = `${article.title} ${(article.titleHindi as string | undefined) || ""}`;
-
-    if (article.type === "mdx") {
-      const filePath = path.join(process.cwd(), "src/app/articles", `${article.slug}.mdx`);
-      if (fs.existsSync(filePath)) {
-        const raw = fs.readFileSync(filePath, "utf-8");
-        const { content: mdxBody } = matter(raw);
-        content += ` ${normalizeText(mdxBody).slice(0, 8000)}`;
-      }
-    }
+    const content = `${article.title} ${(article.titleHindi as string | undefined) || ""}`;
 
     items.push({
       title: `${article.title}${(article.titleHindi as string | undefined) ? ` (${article.titleHindi})` : ""}`,
@@ -160,7 +89,14 @@ export const getSearchIndex = cache(async (): Promise<SearchItem[]> => {
     });
   }
 
-  items.push(...listPublicFileItems(path.join(process.cwd(), "public/files")));
+  items.push(
+    ...(publicFilesSearch as Array<{ title: string; href: string; content: string }>).map((entry) => ({
+      title: entry.title,
+      href: entry.href,
+      category: "Document" as const,
+      content: entry.content,
+    }))
+  );
 
   items.push(...(await getDriveSearchItems()));
 
