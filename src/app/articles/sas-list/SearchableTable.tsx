@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useCallback, useEffect, useRef } from "react";
+import { useState, useMemo, useCallback, useEffect, useRef, useTransition } from "react";
 
 type ExcelSheetData = {
   name: string;
@@ -9,7 +9,9 @@ type ExcelSheetData = {
 };
 
 const INITIAL_DISPLAY_COUNT = 100;
-const LOAD_MORE_STEP = 120;
+const LOAD_MORE_STEP = 90;
+const AUTO_LOAD_DELAY_MS = 80;
+const MIN_LOAD_INTERVAL_MS = 180;
 
 function normalizeHeader(value: string) {
   return value.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -24,7 +26,10 @@ export default function SearchableTable({ sheet }: { sheet: ExcelSheetData }) {
   const [searchQuery, setSearchQuery] = useState("");
   const [displayCount, setDisplayCount] = useState(INITIAL_DISPLAY_COUNT);
   const [isAutoLoading, setIsAutoLoading] = useState(false);
+  const [, startTransition] = useTransition();
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
+  const autoLoadLockedRef = useRef(false);
+  const lastAutoLoadAtRef = useRef(0);
 
   // Pre-compute searchable content for each row once
   const searchableRows = useMemo(
@@ -104,8 +109,26 @@ export default function SearchableTable({ sheet }: { sheet: ExcelSheetData }) {
   }, [filteredRows, postHeader]);
 
   const handleLoadMore = useCallback(() => {
-    setDisplayCount((prev) => Math.min(prev + LOAD_MORE_STEP, filteredRows.length));
-  }, [filteredRows.length]);
+    if (autoLoadLockedRef.current) return;
+
+    const now = Date.now();
+    if (now - lastAutoLoadAtRef.current < MIN_LOAD_INTERVAL_MS) return;
+
+    autoLoadLockedRef.current = true;
+    lastAutoLoadAtRef.current = now;
+    setIsAutoLoading(true);
+
+    window.setTimeout(() => {
+      startTransition(() => {
+        setDisplayCount((prev) => Math.min(prev + LOAD_MORE_STEP, filteredRows.length));
+      });
+
+      window.requestAnimationFrame(() => {
+        autoLoadLockedRef.current = false;
+        setIsAutoLoading(false);
+      });
+    }, AUTO_LOAD_DELAY_MS);
+  }, [filteredRows.length, startTransition]);
 
   const resultText = searchQuery
     ? `${filteredRows.length} / ${sheet.rows.length} results`
@@ -162,6 +185,7 @@ export default function SearchableTable({ sheet }: { sheet: ExcelSheetData }) {
 
   useEffect(() => {
     if (!hasMore || !loadMoreRef.current) {
+      autoLoadLockedRef.current = false;
       setIsAutoLoading(false);
       return;
     }
@@ -172,14 +196,7 @@ export default function SearchableTable({ sheet }: { sheet: ExcelSheetData }) {
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (!isObserving || !entry.isIntersecting) return;
-        setIsAutoLoading(true);
-
-        // Keep each append small and deferred for smoother scrolling.
-        setTimeout(() => {
-          if (!isObserving) return;
-          handleLoadMore();
-          setIsAutoLoading(false);
-        }, 80);
+        handleLoadMore();
       },
       {
         root: null,
