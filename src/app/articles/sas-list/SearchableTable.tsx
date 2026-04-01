@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useCallback, useEffect } from "react";
+import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 
 type ExcelSheetData = {
   name: string;
@@ -8,8 +8,8 @@ type ExcelSheetData = {
   rows: Record<string, string>[];
 };
 
-const INITIAL_DISPLAY_COUNT = 200;
-const LOAD_MORE_STEP = 200;
+const INITIAL_DISPLAY_COUNT = 100;
+const LOAD_MORE_STEP = 120;
 
 function normalizeHeader(value: string) {
   return value.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -23,6 +23,8 @@ export default function SearchableTable({ sheet }: { sheet: ExcelSheetData }) {
   const [searchInput, setSearchInput] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [displayCount, setDisplayCount] = useState(INITIAL_DISPLAY_COUNT);
+  const [isAutoLoading, setIsAutoLoading] = useState(false);
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
 
   // Pre-compute searchable content for each row once
   const searchableRows = useMemo(
@@ -158,6 +160,42 @@ export default function SearchableTable({ sheet }: { sheet: ExcelSheetData }) {
 
   const hasMore = displayCount < filteredRows.length;
 
+  useEffect(() => {
+    if (!hasMore || !loadMoreRef.current) {
+      setIsAutoLoading(false);
+      return;
+    }
+
+    const sentinel = loadMoreRef.current;
+    let isObserving = true;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!isObserving || !entry.isIntersecting) return;
+        setIsAutoLoading(true);
+
+        // Keep each append small and deferred for smoother scrolling.
+        setTimeout(() => {
+          if (!isObserving) return;
+          handleLoadMore();
+          setIsAutoLoading(false);
+        }, 80);
+      },
+      {
+        root: null,
+        rootMargin: "400px 0px",
+        threshold: 0.01,
+      }
+    );
+
+    observer.observe(sentinel);
+
+    return () => {
+      isObserving = false;
+      observer.disconnect();
+    };
+  }, [hasMore, handleLoadMore]);
+
   return (
     <section className="not-prose rounded-lg border border-orange-200 bg-gradient-to-br from-orange-50 via-white to-amber-50 p-3 px-1 py-3 shadow-lg shadow-orange-100 dark:border-orange-900/70 dark:from-orange-950 dark:via-slate-950 dark:to-amber-950 dark:shadow-black/30 mx-1">
       <div className="mb-3 flex items-center justify-between gap-2 sm:mb-4 sm:gap-3">
@@ -222,17 +260,12 @@ export default function SearchableTable({ sheet }: { sheet: ExcelSheetData }) {
             </table>
           </div>
           {hasMore && (
-            <div className="mt-3 flex items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+            <div className="mt-3 text-xs text-slate-500 dark:text-slate-400">
               <p>
                 Showing {displayCount} / {filteredRows.length} rows
               </p>
-              <button
-                type="button"
-                onClick={handleLoadMore}
-                className="rounded-md border border-orange-300 bg-orange-100 px-3 py-1 font-medium text-orange-700 transition hover:bg-orange-200 dark:border-orange-800 dark:bg-orange-950/70 dark:text-orange-200 dark:hover:bg-orange-900/70"
-              >
-                Load more
-              </button>
+              <div ref={loadMoreRef} className="h-4" aria-hidden="true" />
+              {isAutoLoading && <p>Loading more rows...</p>}
             </div>
           )}
         </>
