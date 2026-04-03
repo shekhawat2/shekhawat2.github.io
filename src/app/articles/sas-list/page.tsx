@@ -1,11 +1,14 @@
 import Link from "next/link";
 import SearchableTable from "./SearchableTable";
+import { readWorkbookPaths } from "@/lib/rsacs-data";
 
 export const dynamic = "force-dynamic";
 
 const RSACS_RELATIVE_DIR = "files/rsacs";
 
-export default function SaSJRAListPage() {
+export default async function SaSJRAListPage() {
+  const workbookPaths = await readWorkbookPaths();
+
   return (
     <article className="w-full max-w-none px-0 py-3">
       <div className="mb-3 flex flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-3">
@@ -20,9 +23,8 @@ export default function SaSJRAListPage() {
         Search and explore the merged Rajasthan Subordinate Accounts Service cadre list sourced from all RSACS workbooks.
       </p>
       <div className="mb-3 flex flex-row items-center justify-between gap-2">
-        <p className="inline-flex max-w-full items-center rounded-full border border-orange-200 bg-orange-50 px-3 py-1 text-xs font-medium text-orange-700 dark:border-orange-900/70 dark:bg-orange-950/60 dark:text-orange-200">
-          <span className="mr-2 text-orange-500 dark:text-orange-300">Source folder:</span>
-          <span className="break-all">{RSACS_RELATIVE_DIR}</span>
+        <p className="text-xs text-slate-600 dark:text-slate-400">
+          <span className="font-medium">Source:</span> {RSACS_RELATIVE_DIR}
         </p>
         <Link
           href="/articles/sas-list/request-edit"

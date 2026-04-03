@@ -29,12 +29,13 @@ export type RsacsInitialData = {
   };
 };
 
-const SEARCH_DEBOUNCE_MS = 140;
+const SEARCH_DEBOUNCE_MS = 320;
 const DISPLAY_INITIAL = 40;
 const LOAD_MORE_SIZE = 30;
 const API_PAGE_SIZE = 40;
 const BACKGROUND_PREFETCH_SIZE = 100;
 const LOAD_MORE_THROTTLE_MS = 200;
+const MIN_SERVER_SEARCH_CHARS = 3;
 const inFlightRowRequests = new Map<string, Promise<RsacsApiResponse>>();
 
 function normalizeHeader(value: string) {
@@ -107,6 +108,7 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
   const lastLoadTimeRef = useRef(0);
   const searchRequestVersionRef = useRef(0);
   const baseFetchOffsetRef = useRef(initialData?.rows.length ?? 0);
+  const useServerSearch = searchQuery.length >= MIN_SERVER_SEARCH_CHARS;
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -174,7 +176,7 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
   useEffect(() => {
     const requestVersion = ++searchRequestVersionRef.current;
 
-    if (!searchQuery) {
+    if (!searchQuery || !useServerSearch) {
       setServerSearchRows(null);
       setServerSearchMatchedRows(0);
       setIsServerSearchLoading(false);
@@ -209,16 +211,27 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
         }
       }
     })();
-  }, [allCounts, allRows.length, searchQuery]);
+  }, [allCounts, allRows.length, searchQuery, useServerSearch]);
 
-  const isServerSearchMode = searchQuery !== "";
-  const rows = isServerSearchMode ? (serverSearchRows ?? []) : allRows;
-  const matchedRows = isServerSearchMode ? serverSearchMatchedRows : rows.length;
+  const localFilteredRows = useMemo(() => {
+    if (!searchQuery || useServerSearch) {
+      return allRows;
+    }
 
-  const postHeader = useMemo(
-    () => headers.find((header) => normalizeHeader(header) === "post") ?? null,
-    [headers]
-  );
+    const tokens = searchQuery.split(/\s+/).filter(Boolean);
+    if (tokens.length === 0) {
+      return allRows;
+    }
+
+    return allRows.filter((row) => {
+      const searchable = headers.map((header) => (row[header] || "").toLowerCase()).join(" ");
+      return tokens.every((token) => searchable.includes(token));
+    });
+  }, [allRows, headers, searchQuery, useServerSearch]);
+
+  const isServerSearchMode = searchQuery !== "" && useServerSearch;
+  const rows = isServerSearchMode ? (serverSearchRows ?? []) : localFilteredRows;
+  const matchedRows = isServerSearchMode ? serverSearchMatchedRows : localFilteredRows.length;
 
   const columnWidths = useMemo(() => {
     const widthByHeader: Record<string, { percentage: number; minWidth: number }> = {

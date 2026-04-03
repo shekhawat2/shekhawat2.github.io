@@ -1,14 +1,10 @@
-import path from "node:path";
 import Link from "next/link";
-import { readMergedRsacsData, readWorkbookPaths } from "@/lib/rsacs-data";
+import { readMergedRsacsData } from "@/lib/rsacs-data";
 import RequestEditForm from "./RequestEditForm";
 
 export const dynamic = "force-static";
 
-const RSACS_RELATIVE_DIR = "files/rsacs";
-
 export default async function SasRequestEditPage() {
-  const workbookPaths = await readWorkbookPaths();
   const mergedSheet = await readMergedRsacsData();
 
   return (
