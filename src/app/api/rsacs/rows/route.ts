@@ -63,26 +63,36 @@ export async function GET(req: Request) {
   const rows = applyAcceptedEditsToRows(mergedSheet.rows, acceptedEdits);
   const headers = mergedSheet.headers;
   const searchTokens = query ? query.split(/\s+/).filter(Boolean) : [];
-
-  const filteredRows = searchTokens.length === 0
-    ? rows
-    : rows.filter((row) => {
-        const searchable = buildSearchableRow(row, headers);
-        return searchTokens.every((token) => searchable.includes(token));
-      });
-
-  const pageRows = filteredRows.slice(offset, offset + limit);
   const postHeader = headers.find((header) => header.toLowerCase().replace(/[^a-z0-9]/g, "") === "post") ?? null;
   const counts: RsacsCounts = { aao1: 0, aao2: 0, jra: 0 };
+  const pageRows: Record<string, string>[] = [];
+  let matchedRows = 0;
+  const pageEnd = offset + limit;
 
-  if (postHeader) {
-    for (const row of filteredRows) {
+  for (const row of rows) {
+    const searchable = searchTokens.length > 0 ? buildSearchableRow(row, headers) : "";
+    const isMatch =
+      searchTokens.length === 0
+        ? true
+        : searchTokens.every((token) => searchable.includes(token));
+
+    if (!isMatch) {
+      continue;
+    }
+
+    if (postHeader) {
       const postValue = normalizePostValue(row[postHeader] || "");
       const key = getCountKey(postValue);
       if (key) {
         counts[key] += 1;
       }
     }
+
+    if (matchedRows >= offset && matchedRows < pageEnd) {
+      pageRows.push(row);
+    }
+
+    matchedRows += 1;
   }
 
   const response: RsacsRowsResponse = {
@@ -90,7 +100,7 @@ export async function GET(req: Request) {
     headers,
     rows: pageRows,
     totalRows: rows.length,
-    matchedRows: filteredRows.length,
+    matchedRows,
     counts,
   };
 
