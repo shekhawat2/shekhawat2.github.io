@@ -36,6 +36,7 @@ const API_PAGE_SIZE = 40;
 const BACKGROUND_PREFETCH_SIZE = 100;
 const RENDER_BATCH_SIZE = 15;
 const LOAD_MORE_THROTTLE_MS = 200;
+const inFlightRowRequests = new Map<string, Promise<RsacsApiResponse>>();
 
 function normalizeHeader(value: string) {
   return value.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -44,9 +45,14 @@ function normalizeHeader(value: string) {
 async function fetchRsacsRows(
   query: string,
   offset: number,
-  limit: number,
-  signal: AbortSignal
+  limit: number
 ): Promise<RsacsApiResponse> {
+  const requestKey = `${query}::${offset}::${limit}`;
+  const existing = inFlightRowRequests.get(requestKey);
+  if (existing) {
+    return existing;
+  }
+
   const params = new URLSearchParams({
     offset: String(offset),
     limit: String(limit),
@@ -56,16 +62,22 @@ async function fetchRsacsRows(
     params.set("q", query);
   }
 
-  const response = await fetch(`/api/rsacs/rows?${params.toString()}`, {
-    signal,
-    headers: { Accept: "application/json" },
+  const requestPromise = (async () => {
+    const response = await fetch(`/api/rsacs/rows?${params.toString()}`, {
+      headers: { Accept: "application/json" },
+    });
+
+    if (!response.ok) {
+      throw new Error("Failed to load RSACS rows.");
+    }
+
+    return (await response.json()) as RsacsApiResponse;
+  })().finally(() => {
+    inFlightRowRequests.delete(requestKey);
   });
 
-  if (!response.ok) {
-    throw new Error("Failed to load RSACS rows.");
-  }
-
-  return (await response.json()) as RsacsApiResponse;
+  inFlightRowRequests.set(requestKey, requestPromise);
+  return requestPromise;
 }
 
 export default function SearchableTable({ initialData }: { initialData?: RsacsInitialData }) {
@@ -86,6 +98,8 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
   const lastLoadTimeRef = useRef(0);
   const rafRef = useRef<number | null>(null);
+  const prefetchStartedRef = useRef(false);
+  const prefetchOffsetRef = useRef(initialData?.rows.length ?? 0);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -103,6 +117,7 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
       setTotalRows(initialData.totalRows);
       setCounts(initialData.counts);
       setDisplayCount(Math.min(DISPLAY_INITIAL, initialData.rows.length));
+      prefetchOffsetRef.current = initialData.rows.length;
       setIsInitialLoading(false);
       setError(null);
     }
@@ -112,15 +127,14 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
     if (initialData) {
       return;
     }
-
-    const controller = new AbortController();
+    let cancelled = false;
 
     void (async () => {
       try {
         setIsInitialLoading(true);
         setError(null);
-        const data = await fetchRsacsRows("", 0, API_PAGE_SIZE, controller.signal);
-        if (controller.signal.aborted) {
+        const data = await fetchRsacsRows("", 0, API_PAGE_SIZE);
+        if (cancelled) {
           return;
         }
 
@@ -130,43 +144,54 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
         setTotalRows(data.totalRows);
         setCounts(data.counts);
         setDisplayCount(Math.min(DISPLAY_INITIAL, data.rows.length));
+        prefetchOffsetRef.current = data.rows.length;
       } catch (fetchError) {
-        if (!controller.signal.aborted) {
+        if (!cancelled) {
           const message = fetchError instanceof Error ? fetchError.message : "Failed to load RSACS rows.";
           setError(message);
         }
       } finally {
-        if (!controller.signal.aborted) {
+        if (!cancelled) {
           setIsInitialLoading(false);
         }
       }
     })();
 
     return () => {
-      controller.abort();
+      cancelled = true;
     };
   }, [initialData]);
 
   useEffect(() => {
-    if (isInitialLoading || totalRows === 0 || allRows.length >= totalRows || searchQuery !== "") {
+    if (isInitialLoading || totalRows === 0 || prefetchOffsetRef.current >= totalRows || searchQuery !== "") {
       return;
     }
+    if (prefetchStartedRef.current) {
+      return;
+    }
+    prefetchStartedRef.current = true;
 
-    const controller = new AbortController();
+    let cancelled = false;
 
     void (async () => {
-      let offset = allRows.length;
+      let offset = prefetchOffsetRef.current;
 
-      while (offset < totalRows && !controller.signal.aborted) {
+      while (offset < totalRows && !cancelled) {
         try {
-          const data = await fetchRsacsRows("", offset, BACKGROUND_PREFETCH_SIZE, controller.signal);
-          if (controller.signal.aborted || data.rows.length === 0) {
+          const data = await fetchRsacsRows("", offset, BACKGROUND_PREFETCH_SIZE);
+          if (cancelled || data.rows.length === 0) {
             break;
           }
 
           setAllRows((current) => {
+            if (current.length > offset) {
+              offset = current.length;
+              return current;
+            }
+
             const nextRows = [...current, ...data.rows];
-            offset = nextRows.length;
+            offset += data.rows.length;
+            prefetchOffsetRef.current = offset;
             return nextRows;
           });
 
@@ -175,12 +200,15 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
           break;
         }
       }
+
+      prefetchStartedRef.current = false;
     })();
 
     return () => {
-      controller.abort();
+      cancelled = true;
+      prefetchStartedRef.current = false;
     };
-  }, [allRows.length, isInitialLoading, searchQuery, totalRows]);
+  }, [isInitialLoading, searchQuery, totalRows]);
 
   const filteredRows = useMemo(() => {
     if (!searchQuery) return allRows;
