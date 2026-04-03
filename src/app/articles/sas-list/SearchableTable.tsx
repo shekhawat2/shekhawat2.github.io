@@ -34,7 +34,6 @@ const DISPLAY_INITIAL = 40;
 const LOAD_MORE_SIZE = 30;
 const API_PAGE_SIZE = 40;
 const BACKGROUND_PREFETCH_SIZE = 100;
-const RENDER_BATCH_SIZE = 15;
 const LOAD_MORE_THROTTLE_MS = 200;
 const inFlightRowRequests = new Map<string, Promise<RsacsApiResponse>>();
 
@@ -100,15 +99,14 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
   const [serverSearchRows, setServerSearchRows] = useState<RsacsRow[] | null>(null);
   const [serverSearchMatchedRows, setServerSearchMatchedRows] = useState(0);
   const [isServerSearchLoading, setIsServerSearchLoading] = useState(false);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [isInitialLoading, setIsInitialLoading] = useState(!initialData);
   const [displayCount, setDisplayCount] = useState(initialData ? Math.min(DISPLAY_INITIAL, initialData.rows.length) : 0);
   const [error, setError] = useState<string | null>(null);
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
   const lastLoadTimeRef = useRef(0);
-  const rafRef = useRef<number | null>(null);
-  const prefetchStartedRef = useRef(false);
-  const prefetchOffsetRef = useRef(initialData?.rows.length ?? 0);
   const searchRequestVersionRef = useRef(0);
+  const baseFetchOffsetRef = useRef(initialData?.rows.length ?? 0);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -127,7 +125,7 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
       setCounts(initialData.counts);
       setAllCounts(initialData.counts);
       setDisplayCount(Math.min(DISPLAY_INITIAL, initialData.rows.length));
-      prefetchOffsetRef.current = initialData.rows.length;
+      baseFetchOffsetRef.current = initialData.rows.length;
       setIsInitialLoading(false);
       setError(null);
     }
@@ -155,7 +153,7 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
         setCounts(data.counts);
         setAllCounts(data.counts);
         setDisplayCount(Math.min(DISPLAY_INITIAL, data.rows.length));
-        prefetchOffsetRef.current = data.rows.length;
+        baseFetchOffsetRef.current = data.rows.length;
       } catch (fetchError) {
         if (!cancelled) {
           const message = fetchError instanceof Error ? fetchError.message : "Failed to load RSACS rows.";
@@ -172,54 +170,6 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
       cancelled = true;
     };
   }, [initialData]);
-
-  useEffect(() => {
-    if (isInitialLoading || totalRows === 0 || prefetchOffsetRef.current >= totalRows || searchQuery !== "") {
-      return;
-    }
-    if (prefetchStartedRef.current) {
-      return;
-    }
-    prefetchStartedRef.current = true;
-
-    let cancelled = false;
-
-    void (async () => {
-      let offset = prefetchOffsetRef.current;
-
-      while (offset < totalRows && !cancelled) {
-        try {
-          const data = await fetchRsacsRows("", offset, BACKGROUND_PREFETCH_SIZE);
-          if (cancelled || data.rows.length === 0) {
-            break;
-          }
-
-          setAllRows((current) => {
-            if (current.length > offset) {
-              offset = current.length;
-              return current;
-            }
-
-            const nextRows = [...current, ...data.rows];
-            offset += data.rows.length;
-            prefetchOffsetRef.current = offset;
-            return nextRows;
-          });
-
-          await new Promise((resolve) => window.setTimeout(resolve, 0));
-        } catch {
-          break;
-        }
-      }
-
-      prefetchStartedRef.current = false;
-    })();
-
-    return () => {
-      cancelled = true;
-      prefetchStartedRef.current = false;
-    };
-  }, [isInitialLoading, searchQuery, totalRows]);
 
   useEffect(() => {
     const requestVersion = ++searchRequestVersionRef.current;
@@ -291,36 +241,8 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
     });
   }, [headers]);
 
-  useEffect(() => {
-    if (displayCount >= rows.length) {
-      if (rafRef.current !== null) {
-        cancelAnimationFrame(rafRef.current);
-        rafRef.current = null;
-      }
-      return;
-    }
-
-    const scheduleNextBatch = () => {
-      rafRef.current = requestAnimationFrame(() => {
-        setDisplayCount((current) => Math.min(current + RENDER_BATCH_SIZE, rows.length));
-        rafRef.current = null;
-      });
-    };
-
-    if (rafRef.current === null) {
-      scheduleNextBatch();
-    }
-
-    return () => {
-      if (rafRef.current !== null) {
-        cancelAnimationFrame(rafRef.current);
-        rafRef.current = null;
-      }
-    };
-  }, [displayCount, rows.length]);
-
   const loadMoreRows = useCallback(() => {
-    if (displayCount >= rows.length || isInitialLoading || isServerSearchLoading) {
+    if (isInitialLoading || isServerSearchLoading || isLoadingMore) {
       return;
     }
 
@@ -329,6 +251,11 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
       return;
     }
     lastLoadTimeRef.current = now;
+
+    if (displayCount < rows.length) {
+      setDisplayCount((current) => Math.min(current + LOAD_MORE_SIZE, rows.length));
+      return;
+    }
 
     if (isServerSearchMode && rows.length < matchedRows) {
       setIsServerSearchLoading(true);
@@ -349,13 +276,101 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
       return;
     }
 
-    setDisplayCount((current) => Math.min(current + LOAD_MORE_SIZE, rows.length));
-  }, [displayCount, isInitialLoading, isServerSearchLoading, isServerSearchMode, matchedRows, rows.length, searchQuery]);
+    if (!isServerSearchMode && rows.length < totalRows) {
+      setIsLoadingMore(true);
+
+      void (async () => {
+        try {
+          const fetchOffset = baseFetchOffsetRef.current;
+          if (fetchOffset >= totalRows) {
+            return;
+          }
+
+          const data = await fetchRsacsRows("", fetchOffset, BACKGROUND_PREFETCH_SIZE);
+          if (data.rows.length === 0) {
+            return;
+          }
+
+          setAllRows((current) => [...current, ...data.rows]);
+          setTotalRows(data.totalRows);
+          setCounts(data.counts);
+          setAllCounts(data.counts);
+          baseFetchOffsetRef.current = fetchOffset + data.rows.length;
+          setDisplayCount((current) => current + Math.min(LOAD_MORE_SIZE, data.rows.length));
+        } catch {
+          // noop
+        } finally {
+          setIsLoadingMore(false);
+        }
+      })();
+    }
+  }, [displayCount, isInitialLoading, isLoadingMore, isServerSearchLoading, isServerSearchMode, matchedRows, rows.length, searchQuery, totalRows]);
+
+  useEffect(() => {
+    const remainingBufferedRows = rows.length - displayCount;
+    const shouldWarmBuffer = remainingBufferedRows <= LOAD_MORE_SIZE * 2;
+
+    if (!shouldWarmBuffer || isInitialLoading || isServerSearchLoading || isLoadingMore) {
+      return;
+    }
+
+    if (isServerSearchMode && rows.length < matchedRows) {
+      setIsServerSearchLoading(true);
+
+      void (async () => {
+        try {
+          const data = await fetchRsacsRows(searchQuery, rows.length, BACKGROUND_PREFETCH_SIZE);
+          if (data.rows.length === 0) {
+            return;
+          }
+
+          setServerSearchRows((current) => [...(current ?? []), ...data.rows]);
+          setServerSearchMatchedRows(data.matchedRows);
+          setCounts(data.counts);
+        } catch {
+          // noop
+        } finally {
+          setIsServerSearchLoading(false);
+        }
+      })();
+
+      return;
+    }
+
+    if (!isServerSearchMode && rows.length < totalRows) {
+      const fetchOffset = baseFetchOffsetRef.current;
+      if (fetchOffset >= totalRows) {
+        return;
+      }
+
+      setIsLoadingMore(true);
+
+      void (async () => {
+        try {
+          const data = await fetchRsacsRows("", fetchOffset, BACKGROUND_PREFETCH_SIZE);
+          if (data.rows.length === 0) {
+            return;
+          }
+
+          setAllRows((current) => [...current, ...data.rows]);
+          setTotalRows(data.totalRows);
+          setCounts(data.counts);
+          setAllCounts(data.counts);
+          baseFetchOffsetRef.current = fetchOffset + data.rows.length;
+        } catch {
+          // noop
+        } finally {
+          setIsLoadingMore(false);
+        }
+      })();
+    }
+  }, [displayCount, isInitialLoading, isLoadingMore, isServerSearchLoading, isServerSearchMode, matchedRows, rows.length, searchQuery, totalRows]);
 
   useEffect(() => {
     const hasMoreToDisplay = displayCount < rows.length;
+    const hasMoreToFetch = isServerSearchMode ? rows.length < matchedRows : rows.length < totalRows;
 
-    if (isInitialLoading || isServerSearchLoading || !loadMoreRef.current || !hasMoreToDisplay) {
+    if (isInitialLoading || isServerSearchLoading || isLoadingMore || !loadMoreRef.current || (!hasMoreToDisplay && !hasMoreToFetch)) {
       return;
     }
 
@@ -364,14 +379,14 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
 
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting && hasMoreToDisplay) {
+        if (entry.isIntersecting) {
           loadMoreRows();
         }
       },
       {
         root: null,
-        rootMargin: "400px 0px",
-        threshold: 0.01,
+        rootMargin: "1800px 0px",
+        threshold: 0,
       }
     );
 
@@ -380,7 +395,33 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
     return () => {
       observer.disconnect();
     };
-  }, [displayCount, rows.length, isInitialLoading, isServerSearchLoading, loadMoreRows]);
+  }, [displayCount, isInitialLoading, isLoadingMore, isServerSearchLoading, isServerSearchMode, loadMoreRows, matchedRows, rows.length, totalRows]);
+
+  useEffect(() => {
+    const hasMoreToDisplay = displayCount < rows.length;
+    const hasMoreToFetch = isServerSearchMode ? rows.length < matchedRows : rows.length < totalRows;
+
+    if (isInitialLoading || isServerSearchLoading || isLoadingMore || (!hasMoreToDisplay && !hasMoreToFetch)) {
+      return;
+    }
+
+    const maybeLoadMore = () => {
+      const threshold = 2200;
+      const distanceFromBottom = document.documentElement.scrollHeight - (window.innerHeight + window.scrollY);
+      if (distanceFromBottom <= threshold) {
+        loadMoreRows();
+      }
+    };
+
+    maybeLoadMore();
+    window.addEventListener("scroll", maybeLoadMore, { passive: true });
+    window.addEventListener("resize", maybeLoadMore);
+
+    return () => {
+      window.removeEventListener("scroll", maybeLoadMore);
+      window.removeEventListener("resize", maybeLoadMore);
+    };
+  }, [displayCount, isInitialLoading, isLoadingMore, isServerSearchLoading, isServerSearchMode, loadMoreRows, matchedRows, rows.length, totalRows]);
 
   const resultText = searchQuery ? `${matchedRows} / ${totalRows} results` : `${totalRows} rows`;
 
@@ -506,7 +547,9 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
             Showing {displayCount} / {matchedRows} rows
           </p>
           <div ref={loadMoreRef} className="h-4" aria-hidden="true" />
-          {displayCount < rows.length && <p className="animate-pulse">Loading more rows...</p>}
+          {(displayCount < rows.length || (isServerSearchMode ? rows.length < matchedRows : rows.length < totalRows)) && (
+            <p className="animate-pulse">Loading more rows...</p>
+          )}
         </div>
         </>
       )}
