@@ -7,6 +7,12 @@ export type MergedRsacsData = {
   name: string;
   headers: string[];
   rows: Record<string, string>[];
+  searchableRows: string[];
+  counts: {
+    aao1: number;
+    aao2: number;
+    jra: number;
+  };
 };
 
 const RSACS_RELATIVE_DIR = "files/rsacs";
@@ -47,19 +53,47 @@ async function buildMergedRsacsDataFromWorkbooks(): Promise<MergedRsacsData> {
     )
   );
 
+  const mergedRows = allSheets.flatMap((sheet) =>
+    sheet.rows.map((row) =>
+      Object.fromEntries(
+        mergedHeaders.map((header) => [
+          header,
+          row[header] !== null && row[header] !== undefined ? String(row[header]) : "",
+        ])
+      )
+    )
+  );
+
+  const searchableRows = mergedRows.map((row) =>
+    mergedHeaders.map((header) => (row[header] || "").toLowerCase()).join(" ")
+  );
+
+  const postHeader = mergedHeaders.find((header) => normalizeHeader(header) === "post") ?? null;
+  const counts = {
+    aao1: 0,
+    aao2: 0,
+    jra: 0,
+  };
+
+  if (postHeader) {
+    for (const row of mergedRows) {
+      const postValue = String(row[postHeader] ?? "").toLowerCase();
+      if (/\baao\s*[- ]?i\b|\baao\s*[- ]?1\b/.test(postValue)) {
+        counts.aao1 += 1;
+      } else if (/\baao\s*[- ]?ii\b|\baao\s*[- ]?2\b/.test(postValue)) {
+        counts.aao2 += 1;
+      } else if (/\bjra\b|junior accountant/.test(postValue)) {
+        counts.jra += 1;
+      }
+    }
+  }
+
   return {
     name: "Combined RSACS Cadre List",
     headers: mergedHeaders,
-    rows: allSheets.flatMap((sheet) =>
-      sheet.rows.map((row) =>
-        Object.fromEntries(
-          mergedHeaders.map((header) => [
-            header,
-            row[header] !== null && row[header] !== undefined ? String(row[header]) : "",
-          ])
-        )
-      )
-    ),
+    rows: mergedRows,
+    searchableRows,
+    counts,
   };
 }
 

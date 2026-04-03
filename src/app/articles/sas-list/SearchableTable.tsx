@@ -107,6 +107,7 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
   const lastLoadTimeRef = useRef(0);
   const searchRequestVersionRef = useRef(0);
   const baseFetchOffsetRef = useRef(initialData?.rows.length ?? 0);
+  const lastNonEmptyRowsRef = useRef<RsacsRow[]>(initialData?.rows ?? []);
   const useServerSearch = searchQuery.length >= MIN_SERVER_SEARCH_CHARS;
 
   useEffect(() => {
@@ -225,6 +226,17 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
   const matchedRows = isServerSearchMode
     ? (serverSearchRows ? serverSearchMatchedRows : localFilteredRows.length)
     : localFilteredRows.length;
+
+  useEffect(() => {
+    if (rows.length > 0) {
+      lastNonEmptyRowsRef.current = rows;
+    }
+  }, [rows]);
+
+  const displayRows =
+    rows.length === 0 && searchQuery && isServerSearchLoading
+      ? lastNonEmptyRowsRef.current
+      : rows;
 
   const columnWidths = useMemo(() => {
     const widthByHeader: Record<string, { percentage: number; minWidth: number }> = {
@@ -431,7 +443,7 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
 
   const resultText = searchQuery ? `${matchedRows} / ${totalRows} results` : `${totalRows} rows`;
 
-  const visibleRows = rows.slice(0, displayCount);
+  const visibleRows = displayRows.slice(0, displayCount);
 
   const renderedRows = useMemo(
     () =>

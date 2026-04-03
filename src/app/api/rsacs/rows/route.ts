@@ -60,39 +60,83 @@ export async function GET(req: Request) {
     readMergedRsacsData(),
     readAcceptedEditsList(),
   ]);
-  const rows = applyAcceptedEditsToRows(mergedSheet.rows, acceptedEdits);
+  const rows = acceptedEdits.length === 0 ? mergedSheet.rows : applyAcceptedEditsToRows(mergedSheet.rows, acceptedEdits);
   const headers = mergedSheet.headers;
   const searchTokens = query ? query.split(/\s+/).filter(Boolean) : [];
   const postHeader = headers.find((header) => header.toLowerCase().replace(/[^a-z0-9]/g, "") === "post") ?? null;
-  const counts: RsacsCounts = { aao1: 0, aao2: 0, jra: 0 };
   const pageRows: Record<string, string>[] = [];
   let matchedRows = 0;
   const pageEnd = offset + limit;
 
-  for (const row of rows) {
-    const searchable = searchTokens.length > 0 ? buildSearchableRow(row, headers) : "";
-    const isMatch =
-      searchTokens.length === 0
-        ? true
-        : searchTokens.every((token) => searchable.includes(token));
-
-    if (!isMatch) {
-      continue;
-    }
-
-    if (postHeader) {
-      const postValue = normalizePostValue(row[postHeader] || "");
-      const key = getCountKey(postValue);
-      if (key) {
-        counts[key] += 1;
+  if (acceptedEdits.length === 0 && searchTokens.length === 0) {
+    const pageRowsFast = rows.slice(offset, offset + limit);
+    return NextResponse.json(
+      {
+        name: mergedSheet.name,
+        headers,
+        rows: pageRowsFast,
+        totalRows: rows.length,
+        matchedRows: rows.length,
+        counts: mergedSheet.counts,
+      },
+      {
+        headers: {
+          "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0",
+          Pragma: "no-cache",
+          Expires: "0",
+        },
       }
-    }
+    );
+  }
 
-    if (matchedRows >= offset && matchedRows < pageEnd) {
-      pageRows.push(row);
-    }
+  const counts: RsacsCounts = acceptedEdits.length === 0 ? { ...mergedSheet.counts } : { aao1: 0, aao2: 0, jra: 0 };
+  if (acceptedEdits.length === 0 && searchTokens.length > 0) {
+    for (let index = 0; index < rows.length; index += 1) {
+      const searchable = mergedSheet.searchableRows[index] ?? "";
+      if (!searchTokens.every((token) => searchable.includes(token))) {
+        continue;
+      }
 
-    matchedRows += 1;
+      if (postHeader) {
+        const postValue = normalizePostValue(rows[index][postHeader] || "");
+        const key = getCountKey(postValue);
+        if (key) {
+          counts[key] += 1;
+        }
+      }
+
+      if (matchedRows >= offset && matchedRows < pageEnd) {
+        pageRows.push(rows[index]);
+      }
+
+      matchedRows += 1;
+    }
+  } else {
+    for (const row of rows) {
+      const searchable = searchTokens.length > 0 ? buildSearchableRow(row, headers) : "";
+      const isMatch =
+        searchTokens.length === 0
+          ? true
+          : searchTokens.every((token) => searchable.includes(token));
+
+      if (!isMatch) {
+        continue;
+      }
+
+      if (postHeader) {
+        const postValue = normalizePostValue(row[postHeader] || "");
+        const key = getCountKey(postValue);
+        if (key) {
+          counts[key] += 1;
+        }
+      }
+
+      if (matchedRows >= offset && matchedRows < pageEnd) {
+        pageRows.push(row);
+      }
+
+      matchedRows += 1;
+    }
   }
 
   const response: RsacsRowsResponse = {
