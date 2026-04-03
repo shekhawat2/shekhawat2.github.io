@@ -51,11 +51,10 @@ function buildSearchableRow(row: Record<string, string>, headers: string[]): str
 export async function GET(req: Request) {
   const url = new URL(req.url);
   const query = (url.searchParams.get("q") || "").trim().toLowerCase();
+  const allRowsRequested = url.searchParams.get("all") === "1" || url.searchParams.get("all") === "true";
   const offset = Math.max(0, Number.parseInt(url.searchParams.get("offset") || "0", 10) || 0);
-  const limit = Math.min(
-    MAX_LIMIT,
-    Math.max(1, Number.parseInt(url.searchParams.get("limit") || String(DEFAULT_LIMIT), 10) || DEFAULT_LIMIT)
-  );
+  const requestedLimit = Math.max(1, Number.parseInt(url.searchParams.get("limit") || String(DEFAULT_LIMIT), 10) || DEFAULT_LIMIT);
+  const limit = allRowsRequested ? Number.MAX_SAFE_INTEGER : Math.min(MAX_LIMIT, requestedLimit);
 
   const [mergedSheet, acceptedEdits] = await Promise.all([
     readMergedRsacsData(),

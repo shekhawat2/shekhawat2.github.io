@@ -33,7 +33,7 @@ export default function RequestEditForm() {
   useEffect(() => {
     const loadData = async () => {
       try {
-        const response = await fetch("/api/rsacs/rows?offset=0&limit=50000");
+        const response = await fetch("/api/rsacs/rows?all=1");
         if (!response.ok) {
           setDataError("Failed to load RSACS data.");
           return;
