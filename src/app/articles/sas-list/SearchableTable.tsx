@@ -29,13 +29,12 @@ export type RsacsInitialData = {
   };
 };
 
-const SEARCH_DEBOUNCE_MS = 320;
 const DISPLAY_INITIAL = 40;
 const LOAD_MORE_SIZE = 30;
 const API_PAGE_SIZE = 40;
 const BACKGROUND_PREFETCH_SIZE = 100;
 const LOAD_MORE_THROTTLE_MS = 200;
-const MIN_SERVER_SEARCH_CHARS = 3;
+const MIN_SERVER_SEARCH_CHARS = 1;
 const inFlightRowRequests = new Map<string, Promise<RsacsApiResponse>>();
 
 function normalizeHeader(value: string) {
@@ -109,14 +108,6 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
   const searchRequestVersionRef = useRef(0);
   const baseFetchOffsetRef = useRef(initialData?.rows.length ?? 0);
   const useServerSearch = searchQuery.length >= MIN_SERVER_SEARCH_CHARS;
-
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      setSearchQuery(searchInput.trim().toLowerCase());
-    }, SEARCH_DEBOUNCE_MS);
-
-    return () => window.clearTimeout(timer);
-  }, [searchInput]);
 
   useEffect(() => {
     if (initialData) {
@@ -214,7 +205,7 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
   }, [allCounts, allRows.length, searchQuery, useServerSearch]);
 
   const localFilteredRows = useMemo(() => {
-    if (!searchQuery || useServerSearch) {
+    if (!searchQuery) {
       return allRows;
     }
 
@@ -227,11 +218,13 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
       const searchable = headers.map((header) => (row[header] || "").toLowerCase()).join(" ");
       return tokens.every((token) => searchable.includes(token));
     });
-  }, [allRows, headers, searchQuery, useServerSearch]);
+  }, [allRows, headers, searchQuery]);
 
   const isServerSearchMode = searchQuery !== "" && useServerSearch;
-  const rows = isServerSearchMode ? (serverSearchRows ?? []) : localFilteredRows;
-  const matchedRows = isServerSearchMode ? serverSearchMatchedRows : localFilteredRows.length;
+  const rows = isServerSearchMode ? (serverSearchRows ?? localFilteredRows) : localFilteredRows;
+  const matchedRows = isServerSearchMode
+    ? (serverSearchRows ? serverSearchMatchedRows : localFilteredRows.length)
+    : localFilteredRows.length;
 
   const columnWidths = useMemo(() => {
     const widthByHeader: Record<string, { percentage: number; minWidth: number }> = {
@@ -477,7 +470,11 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
           type="text"
           placeholder="Search by name, link no, post, mobile..."
           value={searchInput}
-          onChange={(event) => setSearchInput(event.target.value)}
+          onChange={(event) => {
+            const nextValue = event.target.value;
+            setSearchInput(nextValue);
+            setSearchQuery(nextValue.trim().toLowerCase());
+          }}
           className="w-full rounded-xl border border-orange-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-500 shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-orange-500 dark:border-orange-900/70 dark:bg-slate-900 dark:text-slate-100 dark:placeholder-slate-400 sm:px-4 sm:py-2.5 sm:text-base max-[1024px]:landscape:text-sm"
         />
         <div className="grid grid-cols-3 gap-1.5 text-center text-xs text-slate-600 dark:text-slate-300 sm:grid-cols-4 sm:gap-2">
@@ -531,7 +528,7 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
         <p className="rounded-xl border border-slate-200 bg-white p-4 text-slate-600 shadow-sm dark:border-slate-800 dark:bg-slate-900/80 dark:text-slate-400">
           No sheets found in the RSACS Excel files.
         </p>
-      ) : rows.length === 0 ? (
+      ) : rows.length === 0 && !(isServerSearchMode && isServerSearchLoading) && searchInput.trim() === "" ? (
         <p className="rounded-xl border border-slate-200 bg-white p-4 text-slate-600 dark:border-slate-800 dark:bg-slate-900/80 dark:text-slate-400">
           No results found for &quot;{searchInput}&quot;
         </p>
