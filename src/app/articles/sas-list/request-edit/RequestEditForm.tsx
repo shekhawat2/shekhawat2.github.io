@@ -168,7 +168,7 @@ export default function RequestEditForm() {
     };
 
     runRefresh();
-    const intervalId = window.setInterval(runRefresh, 4000);
+    const intervalId = pendingEditRequest ? window.setInterval(runRefresh, 10000) : null;
     const handleFocus = () => runRefresh();
     const handleVisibilityChange = () => {
       if (document.visibilityState === "visible") {
@@ -180,11 +180,13 @@ export default function RequestEditForm() {
     document.addEventListener("visibilitychange", handleVisibilityChange);
 
     return () => {
-      window.clearInterval(intervalId);
+      if (intervalId !== null) {
+        window.clearInterval(intervalId);
+      }
       window.removeEventListener("focus", handleFocus);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
-  }, [sheet, selectedRowKey, selectedRow, currentSerialNumber, refreshPendingRequest]);
+  }, [sheet, selectedRowKey, selectedRow, currentSerialNumber, refreshPendingRequest, pendingEditRequest]);
 
   const applySelectedRow = useCallback(
     (value: string) => {
