@@ -5,6 +5,12 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
+const NO_STORE_HEADERS = {
+  "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0",
+  Pragma: "no-cache",
+  Expires: "0",
+};
+
 export async function GET(req: Request) {
   const url = new URL(req.url);
   const selectedRowKey = url.searchParams.get("rowKey") || "";
@@ -13,7 +19,7 @@ export async function GET(req: Request) {
   if (!selectedRowKey && !serialNumber) {
     return NextResponse.json(
       { error: "rowKey or serialNumber is required." },
-      { status: 400 }
+      { status: 400, headers: NO_STORE_HEADERS }
     );
   }
 
@@ -22,5 +28,5 @@ export async function GET(req: Request) {
     serialNumber,
   });
 
-  return NextResponse.json({ pendingEditRequest }, { status: 200 });
+  return NextResponse.json({ pendingEditRequest }, { status: 200, headers: NO_STORE_HEADERS });
 }

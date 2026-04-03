@@ -254,10 +254,20 @@ export async function getPendingEditRequestForRow(params: {
       continue;
     }
 
-    const sameRowByKey = rowKey !== "" && String(payload.selectedRowKey ?? "").trim() === rowKey;
-    const sameRowBySerial = serialNumber !== "" && String(payload.serialNumber ?? "").trim() === serialNumber;
+    const payloadRowKey = String(payload.selectedRowKey ?? "").trim();
+    const payloadSerialNumber = String(payload.serialNumber ?? "").trim();
 
-    if (!sameRowByKey && !sameRowBySerial) {
+    // Prefer exact row-key matching when available.
+    // Fallback to serial-number matching only when row key is not provided.
+    if (rowKey !== "") {
+      if (payloadRowKey !== rowKey) {
+        continue;
+      }
+    } else if (serialNumber !== "") {
+      if (payloadSerialNumber !== serialNumber) {
+        continue;
+      }
+    } else {
       continue;
     }
 

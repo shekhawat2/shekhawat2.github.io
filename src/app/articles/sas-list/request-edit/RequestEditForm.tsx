@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 type SheetData = {
   headers: string[];
@@ -17,13 +17,32 @@ type PendingEditRequest = {
   updatedRow: Record<string, string>;
 };
 
+// Simple in-memory cache for RSACS data during session
+let cachedSheetData: SheetData | null = null;
+
 function normalizeHeader(value: string) {
   return value.toLowerCase().replace(/[^a-z0-9]/g, "");
 }
 
+function getTimeSinceRefresh(timestamp: number): string {
+  const now = Date.now();
+  const diff = now - timestamp;
+  const seconds = Math.floor(diff / 1000);
+  const minutes = Math.floor(seconds / 60);
+
+  if (seconds < 60) {
+    return seconds === 1 ? "1 second ago" : `${seconds} seconds ago`;
+  } else if (minutes < 60) {
+    return minutes === 1 ? "1 minute ago" : `${minutes} minutes ago`;
+  } else {
+    const hours = Math.floor(minutes / 60);
+    return hours === 1 ? "1 hour ago" : `${hours} hours ago`;
+  }
+}
+
 export default function RequestEditForm() {
-  const [sheet, setSheet] = useState<SheetData | null>(null);
-  const [loadingData, setLoadingData] = useState(true);
+  const [sheet, setSheet] = useState<SheetData | null>(cachedSheetData);
+  const [loadingData, setLoadingData] = useState(!cachedSheetData);
   const [dataError, setDataError] = useState("");
 
   const [selectedRowKey, setSelectedRowKey] = useState("");
@@ -35,25 +54,40 @@ export default function RequestEditForm() {
   const [replacePreviousPending, setReplacePreviousPending] = useState(false);
   const [pendingEditRequest, setPendingEditRequest] = useState<PendingEditRequest | null>(null);
   const [pendingRequestLoading, setPendingRequestLoading] = useState(false);
+  const [lastPendingCheckTime, setLastPendingCheckTime] = useState<number | null>(null);
   const [showRowSuggestions, setShowRowSuggestions] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [, setTimerTick] = useState(0); // Force re-render for relative time updates
+
+  const pendingCheckAbortControllerRef = useRef<AbortController | null>(null);
+  const hasCheckedPendingRef = useRef(false);
 
   // Load data from API on mount
   useEffect(() => {
+    if (cachedSheetData) {
+      setSheet(cachedSheetData);
+      setLoadingData(false);
+      return;
+    }
+
     const loadData = async () => {
       try {
-        const response = await fetch("/api/rsacs/rows?all=1");
+        const response = await fetch("/api/rsacs/rows?all=1", {
+          cache: "force-cache",
+        });
         if (!response.ok) {
           setDataError("Failed to load RSACS data.");
           return;
         }
         const apiData = await response.json();
-        setSheet({
+        const newSheetData = {
           headers: apiData.headers,
           rows: apiData.rows,
-        });
+        };
+        cachedSheetData = newSheetData;
+        setSheet(newSheetData);
       } catch {
         setDataError("Network error loading data. Please refresh.");
       } finally {
@@ -129,7 +163,20 @@ export default function RequestEditForm() {
       return null;
     }
 
-    setPendingRequestLoading(true);
+    // Cancel any previous in-flight request
+    if (pendingCheckAbortControllerRef.current) {
+      pendingCheckAbortControllerRef.current.abort();
+    }
+
+    const abortController = new AbortController();
+    pendingCheckAbortControllerRef.current = abortController;
+
+    // Only show loading on first check of a new row, not on subsequent polls
+    const isFirstCheck = !hasCheckedPendingRef.current;
+    if (isFirstCheck) {
+      setPendingRequestLoading(true);
+    }
+
     try {
       const params = new URLSearchParams({
         rowKey: selectedRowKey,
@@ -137,6 +184,7 @@ export default function RequestEditForm() {
       });
       const response = await fetch(`/api/rsacs/pending-edit?${params.toString()}`, {
         cache: "no-store",
+        signal: abortController.signal,
       });
 
       if (!response.ok) {
@@ -147,12 +195,19 @@ export default function RequestEditForm() {
       const data = (await response.json()) as { pendingEditRequest?: PendingEditRequest | null };
       const pending = data.pendingEditRequest ?? null;
       setPendingEditRequest(pending);
+      setLastPendingCheckTime(Date.now());
+      hasCheckedPendingRef.current = true;
       return pending;
-    } catch {
-      setPendingEditRequest(null);
+    } catch (err) {
+      // Ignore abort errors (expected when row selection changes)
+      if (err instanceof Error && err.name !== "AbortError") {
+        setPendingEditRequest(null);
+      }
       return null;
     } finally {
-      setPendingRequestLoading(false);
+      if (isFirstCheck) {
+        setPendingRequestLoading(false);
+      }
     }
   }, [sheet, selectedRowKey, selectedRow, currentSerialNumber]);
 
@@ -160,6 +215,8 @@ export default function RequestEditForm() {
     if (!sheet || !selectedRowKey || !selectedRow || !currentSerialNumber) {
       setPendingEditRequest(null);
       setPendingRequestLoading(false);
+      setLastPendingCheckTime(null);
+      hasCheckedPendingRef.current = false;
       return;
     }
 
@@ -182,10 +239,10 @@ export default function RequestEditForm() {
     window.addEventListener("focus", handleFocus);
     document.addEventListener("visibilitychange", handleVisibilityChange);
 
-    // Poll every 10 seconds independently
+    // Poll every 15 seconds (reduced from 10s to lower server load)
     const intervalId = window.setInterval(() => {
       void refreshPendingRequest();
-    }, 10000);
+    }, 15000);
 
     return () => {
       window.clearInterval(intervalId);
@@ -193,6 +250,17 @@ export default function RequestEditForm() {
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
   }, [sheet, selectedRowKey, selectedRow, currentSerialNumber, refreshPendingRequest]);
+
+  // Update relative time display every second
+  useEffect(() => {
+    if (!lastPendingCheckTime) return;
+    
+    const timerId = window.setInterval(() => {
+      setTimerTick((prev) => prev + 1);
+    }, 1000);
+
+    return () => window.clearInterval(timerId);
+  }, [lastPendingCheckTime]);
 
   const applySelectedRow = useCallback(
     (value: string) => {
@@ -202,6 +270,8 @@ export default function RequestEditForm() {
       setReplacePreviousPending(false);
       setPendingEditRequest(null);
       setPendingRequestLoading(false);
+      setLastPendingCheckTime(null);
+      hasCheckedPendingRef.current = false;
 
       if (!sheet) return;
       const row = sheet.rows[Number(value)];
@@ -231,6 +301,8 @@ export default function RequestEditForm() {
     setReplacePreviousPending(false);
     setPendingEditRequest(null);
     setPendingRequestLoading(false);
+    setLastPendingCheckTime(null);
+    hasCheckedPendingRef.current = false;
   }, []);
 
   const handleFieldChange = useCallback(
@@ -353,6 +425,11 @@ export default function RequestEditForm() {
       setReason("");
       setReplacePreviousPending(false);
       setPendingEditRequest(null);
+      
+      // Refresh pending status after successful submission to show the newly created pending request
+      setTimeout(() => {
+        void refreshPendingRequest();
+      }, 500);
     } catch {
       setError("Network error. Please try again.");
     } finally {
@@ -364,11 +441,40 @@ export default function RequestEditForm() {
     return (
       <section className="rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 via-white to-orange-50 p-4 shadow-lg shadow-amber-100 dark:border-amber-900/70 dark:from-amber-950 dark:via-slate-950 dark:to-orange-950 dark:shadow-black/30 sm:p-6">
         <div className="space-y-4">
-          <div className="h-10 w-full rounded-lg bg-slate-200 dark:bg-slate-700 animate-pulse"></div>
-          <div className="h-10 w-full rounded-lg bg-slate-200 dark:bg-slate-700 animate-pulse"></div>
-          <div className="h-20 w-full rounded-lg bg-slate-200 dark:bg-slate-700 animate-pulse"></div>
+          {/* Search bar skeleton */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="space-y-1">
+              <div className="h-4 w-24 rounded bg-slate-300 dark:bg-slate-600 animate-pulse"></div>
+              <div className="h-10 w-full rounded-xl bg-slate-200 dark:bg-slate-700 animate-pulse"></div>
+            </div>
+            <div className="space-y-1">
+              <div className="h-4 w-24 rounded bg-slate-300 dark:bg-slate-600 animate-pulse"></div>
+              <div className="h-10 w-full rounded-xl bg-slate-200 dark:bg-slate-700 animate-pulse"></div>
+            </div>
+          </div>
+
+          {/* Form fields skeleton */}
+          <div className="mt-6 space-y-4">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {Array.from({ length: 8 }).map((_, i) => (
+                <div key={i} className="space-y-1">
+                  <div className="h-3 w-16 rounded bg-slate-300 dark:bg-slate-600 animate-pulse"></div>
+                  <div className="h-9 w-full rounded-lg bg-slate-200 dark:bg-slate-700 animate-pulse"></div>
+                </div>
+              ))}
+            </div>
+
+            {/* Textarea skeleton */}
+            <div className="space-y-1">
+              <div className="h-4 w-32 rounded bg-slate-300 dark:bg-slate-600 animate-pulse"></div>
+              <div className="h-24 w-full rounded-xl bg-slate-200 dark:bg-slate-700 animate-pulse"></div>
+            </div>
+
+            {/* Button skeleton */}
+            <div className="h-10 w-40 rounded-md bg-slate-300 dark:bg-slate-600 animate-pulse"></div>
+          </div>
         </div>
-        <p className="mt-4 text-center text-sm text-slate-600 dark:text-slate-400">Loading form...</p>
+        <p className="mt-4 text-center text-sm text-slate-600 dark:text-slate-400">Preparing form...</p>
       </section>
     );
   }
@@ -498,19 +604,22 @@ export default function RequestEditForm() {
           </label>
 
           {pendingRequestLoading ? (
-            <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-900/80 dark:text-slate-300">
-              Checking for pending edits...
+            <div className="rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-700 dark:border-blue-700 dark:bg-blue-950/40 dark:text-blue-300">
+              <div className="flex items-center gap-2">
+                <div className="h-4 w-4 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+                <span>Checking for pending edits...</span>
+              </div>
             </div>
           ) : pendingEditRequest ? (
             <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
-              <p className="font-semibold">A pending edit request already exists for this row.</p>
+              <p className="font-semibold">⚠️ A pending edit request already exists for this row.</p>
               <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">
                 Pending since {pendingEditRequest.createdAt ? new Date(pendingEditRequest.createdAt).toLocaleString() : "unknown time"}
               </p>
               <div className="mt-2 space-y-1 text-xs">
                 {pendingEditRequest.editedFields.map((field) => (
-                  <p key={field}>
-                    <span className="font-semibold">{field}:</span> {pendingEditRequest.updatedRow[field] || ""}
+                  <p key={field} className="text-amber-900 dark:text-amber-100">
+                    <span className="font-semibold">{field}:</span> <span className="text-amber-700 dark:text-amber-300">{pendingEditRequest.updatedRow[field] || ""}</span>
                   </p>
                 ))}
               </div>
@@ -523,6 +632,15 @@ export default function RequestEditForm() {
                 />
                 Replace the pending edit request with this one
               </label>
+              {lastPendingCheckTime && (
+                <p className="mt-2 text-[10px] text-amber-600 dark:text-amber-400">
+                    Last checked at {new Date(lastPendingCheckTime).toLocaleTimeString()} ({getTimeSinceRefresh(lastPendingCheckTime)})
+                </p>
+              )}
+            </div>
+          ) : lastPendingCheckTime ? (
+            <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
+              ✓ No pending edits for this row. Last checked at {new Date(lastPendingCheckTime).toLocaleTimeString()} ({getTimeSinceRefresh(lastPendingCheckTime)})
             </div>
           ) : null}
 
