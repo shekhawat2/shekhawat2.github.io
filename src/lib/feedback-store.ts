@@ -23,6 +23,16 @@ export type PendingEditConflict = {
   editedFields: string[];
 };
 
+export type PendingEditRequest = {
+  id: string;
+  createdAt: string;
+  selectedRowKey: string;
+  serialNumber: string;
+  editedFields: string[];
+  originalRow: Record<string, string>;
+  updatedRow: Record<string, string>;
+};
+
 export class PendingEditConflictError extends Error {
   conflict: PendingEditConflict;
 
@@ -165,14 +175,24 @@ function getEditedFieldSet(payload: StructuredEditPayload): Set<string> {
   return editedFields;
 }
 
-function hasFieldOverlap(a: Set<string>, b: Set<string>): boolean {
-  for (const value of a) {
-    if (b.has(value)) {
-      return true;
+function getChangedFieldsComparedToBaseline(
+  incoming: StructuredEditPayload,
+  baselineRow: Record<string, string>
+): Set<string> {
+  const incomingUpdatedRow = incoming.updatedRow ?? {};
+  const keys = new Set([...Object.keys(baselineRow), ...Object.keys(incomingUpdatedRow)]);
+  const changedFields = new Set<string>();
+
+  for (const key of keys) {
+    const baselineValue = normalizeCell(String(baselineRow[key] ?? ""));
+    const incomingValue = normalizeCell(String(incomingUpdatedRow[key] ?? ""));
+
+    if (baselineValue !== incomingValue) {
+      changedFields.add(key);
     }
   }
 
-  return false;
+  return changedFields;
 }
 
 function isSamePendingRow(a: StructuredEditPayload, b: StructuredEditPayload): boolean {
@@ -185,6 +205,63 @@ function isSamePendingRow(a: StructuredEditPayload, b: StructuredEditPayload): b
   const sameRowBySerial = aSerial !== "" && bSerial !== "" && aSerial === bSerial;
 
   return sameRowByKey || sameRowBySerial;
+}
+
+function findPendingPayloadForSameRow(
+  existing: FeedbackRecord[],
+  incomingPayload: StructuredEditPayload
+): StructuredEditPayload | null {
+  for (const item of existing) {
+    if (item.type !== "edit-request" || item.status !== "pending") {
+      continue;
+    }
+
+    const currentPayload = parseAnyEditPayload(item.message);
+    if (currentPayload && isSamePendingRow(incomingPayload, currentPayload)) {
+      return currentPayload;
+    }
+  }
+
+  return null;
+}
+
+export async function getPendingEditRequestForRow(params: {
+  selectedRowKey?: string;
+  serialNumber?: string;
+}): Promise<PendingEditRequest | null> {
+  const existing = await readFeedbackList();
+  const rowKey = String(params.selectedRowKey ?? "").trim();
+  const serialNumber = String(params.serialNumber ?? "").trim();
+
+  for (const item of existing) {
+    if (item.type !== "edit-request" || item.status !== "pending") {
+      continue;
+    }
+
+    const payload = parseAnyEditPayload(item.message);
+    if (!payload) {
+      continue;
+    }
+
+    const sameRowByKey = rowKey !== "" && String(payload.selectedRowKey ?? "").trim() === rowKey;
+    const sameRowBySerial = serialNumber !== "" && String(payload.serialNumber ?? "").trim() === serialNumber;
+
+    if (!sameRowByKey && !sameRowBySerial) {
+      continue;
+    }
+
+    return {
+      id: item.id,
+      createdAt: item.createdAt,
+      selectedRowKey: String(payload.selectedRowKey ?? "").trim(),
+      serialNumber: String(payload.serialNumber ?? "").trim(),
+      editedFields: Array.from(getEditedFieldSet(payload)),
+      originalRow: payload.originalRow ?? {},
+      updatedRow: payload.updatedRow ?? {},
+    };
+  }
+
+  return null;
 }
 
 function isNoOpEditRequestRecord(item: FeedbackRecord): boolean {
@@ -274,11 +351,44 @@ export async function addFeedbackRecord(
   const incomingPayload = parseAnyEditPayload(record.message);
   const incomingFields = incomingPayload ? getEditedFieldSet(incomingPayload) : new Set<string>();
 
-  if (incomingPayload && incomingFields.size === 0) {
+  const pendingPayloadForSameRow = incomingPayload
+    ? findPendingPayloadForSameRow(existing, incomingPayload)
+    : null;
+
+  const baselineRow = pendingPayloadForSameRow?.updatedRow ?? incomingPayload?.originalRow ?? {};
+  const changedFieldsAgainstBaseline = incomingPayload
+    ? getChangedFieldsComparedToBaseline(incomingPayload, baselineRow)
+    : new Set<string>();
+
+  if (incomingPayload && changedFieldsAgainstBaseline.size === 0) {
     throw new NoFieldChangesError();
   }
 
-  let firstConflict: PendingEditConflict | null = null;
+  if (pendingPayloadForSameRow && !options?.replacePendingConflict) {
+    const pendingFields = getEditedFieldSet(pendingPayloadForSameRow);
+    const editedFields =
+      pendingFields.size > 0
+        ? Array.from(pendingFields)
+        : changedFieldsAgainstBaseline.size > 0
+          ? Array.from(changedFieldsAgainstBaseline)
+          : ["Unknown field"];
+
+    const conflictItem = existing.find((item) => {
+      if (item.type !== "edit-request" || item.status !== "pending") {
+        return false;
+      }
+
+      const currentPayload = parseAnyEditPayload(item.message);
+      return Boolean(currentPayload && isSamePendingRow(incomingPayload, currentPayload));
+    });
+
+    throw new PendingEditConflictError({
+      id: conflictItem?.id ?? "",
+      selectedRowKey: String(pendingPayloadForSameRow.selectedRowKey ?? "").trim(),
+      serialNumber: String(pendingPayloadForSameRow.serialNumber ?? "").trim(),
+      editedFields,
+    });
+  }
 
   const filtered = existing.filter((item) => {
     if (item.type !== "edit-request" || item.status !== "pending") {
@@ -290,53 +400,12 @@ export async function addFeedbackRecord(
       return true;
     }
 
-    const currentRowKey = String(currentPayload.selectedRowKey ?? "").trim();
-    const currentSerial = String(currentPayload.serialNumber ?? "").trim();
-
-    const sameRow = isSamePendingRow(incomingPayload, currentPayload);
-
-    if (!sameRow) {
-      return true;
-    }
-
-    const currentFields = getEditedFieldSet(currentPayload);
-    const shouldReplace =
-      incomingFields.size === 0 ||
-      currentFields.size === 0 ||
-      hasFieldOverlap(incomingFields, currentFields);
-
-    if (!shouldReplace) {
-      return true;
-    }
-
     if (options?.replacePendingConflict) {
-      // Keep newest request by removing older pending one(s) for same row + edited field.
-      return false;
+      return !isSamePendingRow(incomingPayload, currentPayload);
     }
 
-    if (!firstConflict) {
-      const editedFields =
-        currentFields.size > 0
-          ? Array.from(currentFields)
-          : incomingFields.size > 0
-            ? Array.from(incomingFields)
-            : ["Unknown field"];
-
-      firstConflict = {
-        id: item.id,
-        selectedRowKey: currentRowKey,
-        serialNumber: currentSerial,
-        editedFields,
-      };
-    }
-
-    // Keep old pending request unless user explicitly allows replacement.
     return true;
   });
-
-  if (firstConflict) {
-    throw new PendingEditConflictError(firstConflict);
-  }
 
   filtered.push({ ...record, highlighted: false });
   await writeFeedbackList(filtered);

@@ -7,6 +7,16 @@ type SheetData = {
   rows: Record<string, string>[];
 };
 
+type PendingEditRequest = {
+  id: string;
+  createdAt: string;
+  selectedRowKey: string;
+  serialNumber: string;
+  editedFields: string[];
+  originalRow: Record<string, string>;
+  updatedRow: Record<string, string>;
+};
+
 function normalizeHeader(value: string) {
   return value.toLowerCase().replace(/[^a-z0-9]/g, "");
 }
@@ -23,7 +33,8 @@ export default function RequestEditForm() {
   const [email, setEmail] = useState("");
   const [reason, setReason] = useState("");
   const [replacePreviousPending, setReplacePreviousPending] = useState(false);
-  const [previousEditedFields, setPreviousEditedFields] = useState<string[]>([]);
+  const [pendingEditRequest, setPendingEditRequest] = useState<PendingEditRequest | null>(null);
+  const [pendingRequestLoading, setPendingRequestLoading] = useState(false);
   const [showRowSuggestions, setShowRowSuggestions] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -103,13 +114,86 @@ export default function RequestEditForm() {
     return sheet.rows[Number(selectedRowKey)] ?? null;
   }, [selectedRowKey, sheet?.rows]);
 
+  const currentSerialNumber = useMemo(() => {
+    if (!selectedRow || !serialHeader) {
+      return "";
+    }
+
+    return (selectedRow[serialHeader] || "").trim();
+  }, [selectedRow, serialHeader]);
+
+  const refreshPendingRequest = useCallback(async (): Promise<PendingEditRequest | null> => {
+    if (!sheet || !selectedRowKey || !selectedRow || !currentSerialNumber) {
+      setPendingEditRequest(null);
+      setPendingRequestLoading(false);
+      return null;
+    }
+
+    setPendingRequestLoading(true);
+    try {
+      const params = new URLSearchParams({
+        rowKey: selectedRowKey,
+        serialNumber: currentSerialNumber,
+      });
+      const response = await fetch(`/api/rsacs/pending-edit?${params.toString()}`, {
+        cache: "no-store",
+      });
+
+      if (!response.ok) {
+        setPendingEditRequest(null);
+        return null;
+      }
+
+      const data = (await response.json()) as { pendingEditRequest?: PendingEditRequest | null };
+      const pending = data.pendingEditRequest ?? null;
+      setPendingEditRequest(pending);
+      return pending;
+    } catch {
+      setPendingEditRequest(null);
+      return null;
+    } finally {
+      setPendingRequestLoading(false);
+    }
+  }, [sheet, selectedRowKey, selectedRow, currentSerialNumber]);
+
+  useEffect(() => {
+    if (!sheet || !selectedRowKey || !selectedRow || !currentSerialNumber) {
+      setPendingEditRequest(null);
+      setPendingRequestLoading(false);
+      return;
+    }
+
+    const runRefresh = () => {
+      void refreshPendingRequest();
+    };
+
+    runRefresh();
+    const intervalId = window.setInterval(runRefresh, 4000);
+    const handleFocus = () => runRefresh();
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        runRefresh();
+      }
+    };
+
+    window.addEventListener("focus", handleFocus);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener("focus", handleFocus);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, [sheet, selectedRowKey, selectedRow, currentSerialNumber, refreshPendingRequest]);
+
   const applySelectedRow = useCallback(
     (value: string) => {
       setSelectedRowKey(value);
       setError("");
       setSuccess("");
       setReplacePreviousPending(false);
-      setPreviousEditedFields([]);
+      setPendingEditRequest(null);
+      setPendingRequestLoading(false);
 
       if (!sheet) return;
       const row = sheet.rows[Number(value)];
@@ -137,7 +221,8 @@ export default function RequestEditForm() {
     setError("");
     setSuccess("");
     setReplacePreviousPending(false);
-    setPreviousEditedFields([]);
+    setPendingEditRequest(null);
+    setPendingRequestLoading(false);
   }, []);
 
   const handleFieldChange = useCallback(
@@ -146,7 +231,6 @@ export default function RequestEditForm() {
         return;
       }
       setReplacePreviousPending(false);
-      setPreviousEditedFields([]);
       setFormValues((prev) => ({ ...prev, [header]: value }));
     },
     [serialHeader]
@@ -163,6 +247,29 @@ export default function RequestEditForm() {
 
     if (reason.trim().length < 5) {
       setError("Please provide a short reason for this edit request.");
+      return;
+    }
+
+    const latestPending = await refreshPendingRequest();
+    const effectivePending = latestPending ?? pendingEditRequest;
+    const baselineRow = effectivePending?.updatedRow ?? selectedRow;
+    const changedFields = sheet.headers.filter(
+      (header) =>
+        (formValues[header] || "").trim().replace(/\s+/g, " ") !==
+        (baselineRow[header] || "").trim().replace(/\s+/g, " ")
+    );
+
+    if (changedFields.length === 0) {
+      setError(
+        effectivePending
+          ? "No field changes detected compared to the current pending request."
+          : "No field changes detected compared to the current row."
+      );
+      return;
+    }
+
+    if (effectivePending && !replacePreviousPending) {
+      setError("This row already has a pending edit request. Check the box to replace it.");
       return;
     }
 
@@ -224,14 +331,10 @@ export default function RequestEditForm() {
       if (!res.ok) {
         const data = (await res.json().catch(() => ({ error: "Failed to submit request." }))) as {
           error?: string;
-          previousEditedFields?: string[];
         };
 
         if (res.status === 409) {
-          const fields = Array.isArray(data.previousEditedFields)
-            ? data.previousEditedFields.filter((value) => typeof value === "string" && value.trim().length > 0)
-            : [];
-          setPreviousEditedFields(fields);
+          await refreshPendingRequest();
         }
 
         setError(data.error ?? "Failed to submit request.");
@@ -241,13 +344,13 @@ export default function RequestEditForm() {
       setSuccess("Edit request submitted successfully. Admin can now accept it.");
       setReason("");
       setReplacePreviousPending(false);
-      setPreviousEditedFields([]);
+      setPendingEditRequest(null);
     } catch {
       setError("Network error. Please try again.");
     } finally {
       setSubmitting(false);
     }
-  }, [selectedRow, selectedRowKey, reason, sheet, formValues, name, email, serialHeader, rowLabelByKey, replacePreviousPending]);
+  }, [selectedRow, selectedRowKey, reason, sheet, formValues, name, email, serialHeader, rowLabelByKey, replacePreviousPending, pendingEditRequest, refreshPendingRequest]);
 
   if (loadingData) {
     return (
@@ -386,21 +489,34 @@ export default function RequestEditForm() {
             />
           </label>
 
-          {previousEditedFields.length > 0 && (
+          {pendingRequestLoading ? (
+            <div className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-600 dark:border-slate-700 dark:bg-slate-900/80 dark:text-slate-300">
+              Checking for pending edits...
+            </div>
+          ) : pendingEditRequest ? (
             <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
-              <p className="font-semibold">Previous pending edit found for field(s):</p>
-              <p className="mt-1">{previousEditedFields.join(", ")}</p>
-              <label className="mt-2 flex items-center gap-2 text-sm font-medium">
+              <p className="font-semibold">A pending edit request already exists for this row.</p>
+              <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">
+                Pending since {pendingEditRequest.createdAt ? new Date(pendingEditRequest.createdAt).toLocaleString() : "unknown time"}
+              </p>
+              <div className="mt-2 space-y-1 text-xs">
+                {pendingEditRequest.editedFields.map((field) => (
+                  <p key={field}>
+                    <span className="font-semibold">{field}:</span> {pendingEditRequest.updatedRow[field] || ""}
+                  </p>
+                ))}
+              </div>
+              <label className="mt-3 flex items-center gap-2 text-sm font-medium">
                 <input
                   type="checkbox"
                   checked={replacePreviousPending}
                   onChange={(e) => setReplacePreviousPending(e.target.checked)}
                   className="h-4 w-4 rounded border-amber-400 text-amber-700 focus:ring-amber-500"
                 />
-                Replace previous pending edit request with this new one
+                Replace the pending edit request with this one
               </label>
             </div>
-          )}
+          ) : null}
 
           <div className="flex flex-wrap items-center gap-3">
             <button
