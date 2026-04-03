@@ -65,9 +65,9 @@ async function buildMergedRsacsDataFromWorkbooks(): Promise<MergedRsacsData> {
 
 // Manual in-memory cache (unstable_cache can't handle 2.7MB dataset)
 let cachedData: MergedRsacsData | null = null;
+let pendingDataPromise: Promise<MergedRsacsData> | null = null;
 let cacheTimestamp = 0;
-// Set to 0 to disable caching in development for testing; set to actual TTL value to enable
-const CACHE_TTL_MS = 0;
+const CACHE_TTL_MS = process.env.NODE_ENV === "development" ? 10 * 1000 : 60 * 60 * 1000;
 
 export const readMergedRsacsData = async (): Promise<MergedRsacsData> => {
   const now = Date.now();
@@ -75,7 +75,19 @@ export const readMergedRsacsData = async (): Promise<MergedRsacsData> => {
     return cachedData;
   }
 
-  cachedData = await buildMergedRsacsDataFromWorkbooks();
-  cacheTimestamp = now;
-  return cachedData;
+  if (pendingDataPromise) {
+    return pendingDataPromise;
+  }
+
+  pendingDataPromise = buildMergedRsacsDataFromWorkbooks()
+    .then((data) => {
+      cachedData = data;
+      cacheTimestamp = Date.now();
+      return data;
+    })
+    .finally(() => {
+      pendingDataPromise = null;
+    });
+
+  return pendingDataPromise;
 };

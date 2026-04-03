@@ -57,8 +57,10 @@ export async function GET(req: Request) {
     Math.max(1, Number.parseInt(url.searchParams.get("limit") || String(DEFAULT_LIMIT), 10) || DEFAULT_LIMIT)
   );
 
-  const mergedSheet = await readMergedRsacsData();
-  const acceptedEdits = await readAcceptedEditsList();
+  const [mergedSheet, acceptedEdits] = await Promise.all([
+    readMergedRsacsData(),
+    readAcceptedEditsList(),
+  ]);
   const rows = applyAcceptedEditsToRows(mergedSheet.rows, acceptedEdits);
   const headers = mergedSheet.headers;
   const searchTokens = query ? query.split(/\s+/).filter(Boolean) : [];
