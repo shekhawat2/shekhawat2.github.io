@@ -17,16 +17,13 @@ type PendingEditRequest = {
   updatedRow: Record<string, string>;
 };
 
-// Simple in-memory cache for RSACS data during session
-let cachedSheetData: SheetData | null = null;
-
 function normalizeHeader(value: string) {
   return value.toLowerCase().replace(/[^a-z0-9]/g, "");
 }
 
 export default function RequestEditForm() {
-  const [sheet, setSheet] = useState<SheetData | null>(cachedSheetData);
-  const [loadingData, setLoadingData] = useState(!cachedSheetData);
+  const [sheet, setSheet] = useState<SheetData | null>(null);
+  const [loadingData, setLoadingData] = useState(true);
   const [dataError, setDataError] = useState("");
 
   const [selectedRowKey, setSelectedRowKey] = useState("");
@@ -58,28 +55,20 @@ export default function RequestEditForm() {
 
   // Load data from API on mount
   useEffect(() => {
-    if (cachedSheetData) {
-      setSheet(cachedSheetData);
-      setLoadingData(false);
-      return;
-    }
-
     const loadData = async () => {
       try {
         const response = await fetch("/api/rsacs/rows?all=1", {
-          cache: "force-cache",
+          cache: "no-store",
         });
         if (!response.ok) {
           setDataError("Failed to load RSACS data.");
           return;
         }
         const apiData = await response.json();
-        const newSheetData = {
+        setSheet({
           headers: apiData.headers,
           rows: apiData.rows,
-        };
-        cachedSheetData = newSheetData;
-        setSheet(newSheetData);
+        });
       } catch {
         setDataError("Network error loading data. Please refresh.");
       } finally {
