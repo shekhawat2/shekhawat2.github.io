@@ -163,30 +163,36 @@ export default function RequestEditForm() {
       return;
     }
 
-    const runRefresh = () => {
-      void refreshPendingRequest();
-    };
+    void refreshPendingRequest();
+  }, [sheet, selectedRowKey, selectedRow, currentSerialNumber, refreshPendingRequest]);
 
-    runRefresh();
-    const intervalId = pendingEditRequest ? window.setInterval(runRefresh, 10000) : null;
-    const handleFocus = () => runRefresh();
+  // Separate effect for polling and event listeners to avoid infinite loops
+  useEffect(() => {
+    if (!sheet || !selectedRowKey || !selectedRow || !currentSerialNumber) {
+      return;
+    }
+
+    const handleFocus = () => refreshPendingRequest();
     const handleVisibilityChange = () => {
       if (document.visibilityState === "visible") {
-        runRefresh();
+        void refreshPendingRequest();
       }
     };
 
     window.addEventListener("focus", handleFocus);
     document.addEventListener("visibilitychange", handleVisibilityChange);
 
+    // Poll every 10 seconds independently
+    const intervalId = window.setInterval(() => {
+      void refreshPendingRequest();
+    }, 10000);
+
     return () => {
-      if (intervalId !== null) {
-        window.clearInterval(intervalId);
-      }
+      window.clearInterval(intervalId);
       window.removeEventListener("focus", handleFocus);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
-  }, [sheet, selectedRowKey, selectedRow, currentSerialNumber, refreshPendingRequest, pendingEditRequest]);
+  }, [sheet, selectedRowKey, selectedRow, currentSerialNumber, refreshPendingRequest]);
 
   const applySelectedRow = useCallback(
     (value: string) => {
