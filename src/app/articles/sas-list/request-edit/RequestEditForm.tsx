@@ -423,12 +423,25 @@ export default function RequestEditForm() {
       setSuccess("Edit request submitted successfully. Admin can now accept it.");
       setReason("");
       setReplacePreviousPending(false);
-      setPendingEditRequest(null);
-      
-      // Refresh pending status after successful submission to show the newly created pending request
-      setTimeout(() => {
+
+      // Optimistically show pending immediately to avoid a brief "no pending" flicker.
+      setPendingEditRequest({
+        id: pendingEditRequest?.id || `local-${Date.now()}`,
+        createdAt: new Date().toISOString(),
+        selectedRowKey,
+        serialNumber,
+        editedFields: changedFields,
+        originalRow: structuredPayload.originalRow,
+        updatedRow: structuredPayload.updatedRow,
+      });
+      setLastPendingCheckTime(Date.now());
+      hasCheckedPendingRef.current = true;
+
+      // Reconcile with server shortly after write is persisted.
+      setPendingRequestLoading(true);
+      window.setTimeout(() => {
         void refreshPendingRequest();
-      }, 500);
+      }, 250);
     } catch {
       setError("Network error. Please try again.");
     } finally {
