@@ -20,8 +20,8 @@ type RsacsResponse = {
 const INITIAL_PAGE_SIZE = 15;
 const LOAD_MORE_PAGE_SIZE = 25;
 const SEARCH_DEBOUNCE_MS = 140;
-const RENDER_BATCH_SIZE = 6;
-const RENDER_BATCH_INTERVAL_MS = 10;
+const RENDER_BATCH_SIZE = 10;
+const RENDER_BATCH_INTERVAL_MS = 0;
 const LOAD_MORE_THROTTLE_MS = 200;
 
 function normalizeHeader(value: string) {
@@ -114,7 +114,7 @@ export default function SearchableTable() {
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
   const requestVersionRef = useRef(0);
   const lastLoadTimeRef = useRef(0);
-  const renderTimerRef = useRef<number | null>(null);
+  const rafRef = useRef<number | null>(null);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -200,19 +200,29 @@ export default function SearchableTable() {
   const hasMore = rows.length < matchedRows;
 
   useEffect(() => {
-    if (displayCount >= rows.length || renderTimerRef.current) {
+    if (displayCount >= rows.length) {
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
       return;
     }
 
-    renderTimerRef.current = window.setTimeout(() => {
-      setDisplayCount((current) => Math.min(current + RENDER_BATCH_SIZE, rows.length));
-      renderTimerRef.current = null;
-    }, RENDER_BATCH_INTERVAL_MS);
+    const scheduleNextBatch = () => {
+      rafRef.current = requestAnimationFrame(() => {
+        setDisplayCount((current) => Math.min(current + RENDER_BATCH_SIZE, rows.length));
+        rafRef.current = null;
+      });
+    };
+
+    if (rafRef.current === null) {
+      scheduleNextBatch();
+    }
 
     return () => {
-      if (renderTimerRef.current) {
-        clearTimeout(renderTimerRef.current);
-        renderTimerRef.current = null;
+      if (rafRef.current !== null) {
+        cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
       }
     };
   }, [displayCount, rows.length]);
@@ -292,12 +302,12 @@ export default function SearchableTable() {
       visibleRows.map((row, rowIndex) => (
         <tr
           key={`${rowIndex}-${row.sno ?? rowIndex}`}
-          className="border-b border-orange-100 transition-colors last:border-b-0 hover:bg-orange-50/60 dark:border-orange-900/60 dark:hover:bg-orange-950/30"
+          className="border-b border-orange-100 transition-all duration-300 ease-out last:border-b-0 hover:bg-orange-50/60 dark:border-orange-900/60 dark:hover:bg-orange-950/30 animate-in fade-in-0 slide-in-from-top-1"
         >
           {headers.map((header, idx) => (
             <td
               key={`${rowIndex}-${header}`}
-              className="border-r border-orange-100 px-1.5 py-1 align-top break-words overflow-hidden text-slate-900 last:border-r-0 dark:border-orange-900/60 dark:text-slate-100 sm:px-3 sm:py-1.5"
+              className="border-r border-orange-100 px-1.5 py-1 align-top break-words overflow-hidden text-slate-900 last:border-r-0 dark:border-orange-900/60 dark:text-slate-100 sm:px-3 sm:py-1.5 will-change-transform"
               style={{ minWidth: `${columnWidths[idx]?.minWidth}px`, width: `${columnWidths[idx]?.percentage}%` }}
             >
               {row[header] || "-"}
@@ -379,16 +389,14 @@ export default function SearchableTable() {
               <tbody>{renderedRows}</tbody>
             </table>
           </div>
-          {hasMore && (
-            <div className="mt-3 text-xs text-slate-500 dark:text-slate-400">
-              <p>
-                Showing {displayCount} / {matchedRows} rows (loaded: {rows.length})
-              </p>
-              <div ref={loadMoreRef} className="h-4" aria-hidden="true" />
-              {isLoadingMore && <p>Loading more rows...</p>}
-              {!isLoadingMore && displayCount < rows.length && <p>Rendering rows...</p>}
-            </div>
-          )}
+        <div className="mt-3 text-xs text-slate-500 dark:text-slate-400 animate-in fade-in-0 duration-300">
+          <p>
+            Showing {displayCount} / {matchedRows} rows (loaded: {rows.length})
+          </p>
+          <div ref={loadMoreRef} className="h-4" aria-hidden="true" />
+          {isLoadingMore && <p className="animate-pulse">Loading more rows...</p>}
+          {!isLoadingMore && displayCount < rows.length && <p className="animate-pulse">Rendering rows...</p>}
+        </div>
         </>
       )}
     </section>

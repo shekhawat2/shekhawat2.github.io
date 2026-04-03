@@ -1,7 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { cache } from "react";
-import { unstable_cache } from "next/cache";
 import { readWorkbookFromPublic } from "@/lib/excel";
 
 export type MergedRsacsData = {
@@ -64,10 +63,18 @@ async function buildMergedRsacsDataFromWorkbooks(): Promise<MergedRsacsData> {
   };
 }
 
-const readMergedRsacsDataCached = unstable_cache(
-  async (): Promise<MergedRsacsData> => buildMergedRsacsDataFromWorkbooks(),
-  ["rsacs-merged-data"],
-  { revalidate: process.env.NODE_ENV === "development" ? 10 : 60 * 60 }
-);
+// Manual in-memory cache (unstable_cache can't handle 2.7MB dataset)
+let cachedData: MergedRsacsData | null = null;
+let cacheTimestamp = 0;
+const CACHE_TTL_MS = process.env.NODE_ENV === "development" ? 10 * 1000 : 60 * 60 * 1000;
 
-export const readMergedRsacsData = readMergedRsacsDataCached;
+export const readMergedRsacsData = async (): Promise<MergedRsacsData> => {
+  const now = Date.now();
+  if (cachedData && now - cacheTimestamp < CACHE_TTL_MS) {
+    return cachedData;
+  }
+
+  cachedData = await buildMergedRsacsDataFromWorkbooks();
+  cacheTimestamp = now;
+  return cachedData;
+};
