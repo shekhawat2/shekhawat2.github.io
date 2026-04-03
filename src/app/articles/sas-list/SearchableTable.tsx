@@ -19,10 +19,10 @@ type RsacsResponse = {
 
 export type RsacsInitialData = RsacsResponse;
 
-const INITIAL_PAGE_SIZE = 50;
-const LOAD_MORE_PAGE_SIZE = 25;
+const INITIAL_PAGE_SIZE = 40;
+const LOAD_MORE_PAGE_SIZE = 30;
 const SEARCH_DEBOUNCE_MS = 140;
-const RENDER_BATCH_SIZE = 12;
+const RENDER_BATCH_SIZE = 15;
 const RENDER_BATCH_INTERVAL_MS = 0;
 const LOAD_MORE_THROTTLE_MS = 200;
 

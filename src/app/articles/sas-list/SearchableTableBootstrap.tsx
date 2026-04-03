@@ -2,7 +2,7 @@ import SearchableTable, { type RsacsInitialData } from "./SearchableTable";
 import { applyAcceptedEditsToRows, readAcceptedEditsList } from "@/lib/accepted-edits-store";
 import { readMergedRsacsData } from "@/lib/rsacs-data";
 
-const INITIAL_PAGE_SIZE = 50;
+const INITIAL_PAGE_SIZE = 40;
 
 type RsacsCounts = RsacsInitialData["counts"];
 
