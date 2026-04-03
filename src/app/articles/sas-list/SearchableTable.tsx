@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 type RsacsRow = Record<string, string>;
 
-type RsacsResponse = {
+export type RsacsInitialData = {
   name: string;
   headers: string[];
   rows: RsacsRow[];
@@ -17,83 +17,14 @@ type RsacsResponse = {
   };
 };
 
-export type RsacsInitialData = RsacsResponse;
-
-const INITIAL_PAGE_SIZE = 40;
-const LOAD_MORE_PAGE_SIZE = 30;
 const SEARCH_DEBOUNCE_MS = 140;
+const DISPLAY_INITIAL = 40;
+const LOAD_MORE_SIZE = 30;
 const RENDER_BATCH_SIZE = 15;
-const RENDER_BATCH_INTERVAL_MS = 0;
 const LOAD_MORE_THROTTLE_MS = 200;
 
 function normalizeHeader(value: string) {
   return value.toLowerCase().replace(/[^a-z0-9]/g, "");
-}
-
-async function fetchRsacsRows(
-  query: string,
-  offset: number,
-  signal: AbortSignal,
-  isInitial: boolean = false
-): Promise<RsacsResponse> {
-  const params = new URLSearchParams();
-  if (query) {
-    params.set("q", query);
-  }
-  params.set("offset", String(offset));
-  params.set("limit", String(isInitial ? INITIAL_PAGE_SIZE : LOAD_MORE_PAGE_SIZE));
-
-  const response = await fetch(`/api/rsacs/rows?${params.toString()}`, {
-    signal,
-    headers: {
-      Accept: "application/json",
-    },
-  });
-
-  if (!response.ok) {
-    throw new Error("Failed to load RSACS rows.");
-  }
-
-  return (await response.json()) as RsacsResponse;
-}
-
-// Module-level cache for in-flight requests to enable parallel preloading
-const inFlightRequests = new Map<string, Promise<RsacsResponse>>();
-const controllerMap = new Map<string, AbortController>();
-
-export function preloadInitialRows(): void {
-  const cacheKey = "__initial_load__";
-  if (inFlightRequests.has(cacheKey)) {
-    return;
-  }
-
-  const controller = new AbortController();
-  controllerMap.set(cacheKey, controller);
-
-  const promise = fetchRsacsRows("", 0, controller.signal, true).catch((error) => {
-    if (error instanceof Error && error.name !== "AbortError") {
-      console.warn("Preload error:", error);
-    }
-    throw error;
-  });
-
-  inFlightRequests.set(cacheKey, promise);
-}
-
-function getCachedOrFetch(
-  query: string,
-  offset: number,
-  signal: AbortSignal,
-  isInitial: boolean
-): Promise<RsacsResponse> {
-  if (isInitial && offset === 0 && query === "") {
-    const cacheKey = "__initial_load__";
-    if (inFlightRequests.has(cacheKey)) {
-      return inFlightRequests.get(cacheKey)!;
-    }
-  }
-
-  return fetchRsacsRows(query, offset, signal, isInitial);
 }
 
 export default function SearchableTable({ initialData }: { initialData?: RsacsInitialData }) {
@@ -109,11 +40,9 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
     jra: 0,
   });
   const [isInitialLoading, setIsInitialLoading] = useState(!initialData);
-  const [isLoadingMore, setIsLoadingMore] = useState(false);
-  const [displayCount, setDisplayCount] = useState(initialData ? Math.min(40, initialData.rows.length) : 0);
+  const [displayCount, setDisplayCount] = useState(initialData ? Math.min(DISPLAY_INITIAL, initialData.rows.length) : 0);
   const [error, setError] = useState<string | null>(null);
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
-  const requestVersionRef = useRef(0);
   const lastLoadTimeRef = useRef(0);
   const rafRef = useRef<number | null>(null);
 
@@ -155,7 +84,8 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
       setHeaders(initialData.headers);
       setAllRows(initialData.rows);
       setTotalRows(initialData.totalRows);
-      setDisplayCount(Math.min(40, initialData.rows.length));
+      setCounts(initialData.counts);
+      setDisplayCount(Math.min(DISPLAY_INITIAL, initialData.rows.length));
       setIsInitialLoading(false);
       setError(null);
     }
@@ -241,7 +171,7 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
     }
     lastLoadTimeRef.current = now;
 
-    setDisplayCount((current) => Math.min(current + LOAD_MORE_PAGE_SIZE, rows.length));
+    setDisplayCount((current) => Math.min(current + LOAD_MORE_SIZE, rows.length));
   }, [displayCount, rows.length, isInitialLoading]);
 
   useEffect(() => {
@@ -372,11 +302,10 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
           </div>
         <div className="mt-3 text-xs text-slate-500 dark:text-slate-400 animate-in fade-in-0 duration-300">
           <p>
-            Showing {displayCount} / {matchedRows} rows (loaded: {rows.length})
+            Showing {displayCount} / {matchedRows} rows
           </p>
           <div ref={loadMoreRef} className="h-4" aria-hidden="true" />
-          {isLoadingMore && <p className="animate-pulse">Loading more rows...</p>}
-          {!isLoadingMore && displayCount < rows.length && <p className="animate-pulse">Rendering rows...</p>}
+          {displayCount < rows.length && <p className="animate-pulse">Loading more rows...</p>}
         </div>
         </>
       )}
