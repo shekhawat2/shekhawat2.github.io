@@ -29,9 +29,9 @@ export type RsacsInitialData = {
   };
 };
 
-const DISPLAY_INITIAL = 40;
+const DISPLAY_INITIAL = 24;
 const LOAD_MORE_SIZE = 30;
-const API_PAGE_SIZE = 40;
+const API_PAGE_SIZE = 24;
 const BACKGROUND_PREFETCH_SIZE = 100;
 const LOAD_MORE_THROTTLE_MS = 200;
 const MIN_SERVER_SEARCH_CHARS = 1;

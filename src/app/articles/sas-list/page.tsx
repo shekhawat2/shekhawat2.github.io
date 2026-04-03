@@ -1,14 +1,11 @@
 import Link from "next/link";
 import SearchableTable from "./SearchableTable";
-import { readWorkbookPaths } from "@/lib/rsacs-data";
 
 export const dynamic = "force-dynamic";
 
 const RSACS_RELATIVE_DIR = "files/rsacs";
 
 export default async function SaSJRAListPage() {
-  const workbookPaths = await readWorkbookPaths();
-
   return (
     <article className="w-full max-w-none px-0 py-3">
       <div className="mb-3 flex flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-3">
