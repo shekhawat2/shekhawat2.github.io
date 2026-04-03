@@ -254,9 +254,11 @@ export async function getPendingEditRequestForRow(params: {
       continue;
     }
 
+    const editedFieldSet = getEditedFieldSet(payload);
+
     // Ignore pending entries that do not actually change any field.
     // These can exist transiently until admin inbox purge runs.
-    if (getEditedFieldSet(payload).size === 0) {
+    if (editedFieldSet.size === 0) {
       continue;
     }
 
@@ -282,7 +284,7 @@ export async function getPendingEditRequestForRow(params: {
       createdAt: item.createdAt,
       selectedRowKey: String(payload.selectedRowKey ?? "").trim(),
       serialNumber: String(payload.serialNumber ?? "").trim(),
-      editedFields: Array.from(getEditedFieldSet(payload)),
+      editedFields: Array.from(editedFieldSet),
       originalRow: payload.originalRow ?? {},
       updatedRow: payload.updatedRow ?? {},
     };

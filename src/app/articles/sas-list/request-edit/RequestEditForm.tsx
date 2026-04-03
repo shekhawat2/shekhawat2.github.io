@@ -24,22 +24,6 @@ function normalizeHeader(value: string) {
   return value.toLowerCase().replace(/[^a-z0-9]/g, "");
 }
 
-function getTimeSinceRefresh(timestamp: number): string {
-  const now = Date.now();
-  const diff = now - timestamp;
-  const seconds = Math.floor(diff / 1000);
-  const minutes = Math.floor(seconds / 60);
-
-  if (seconds < 60) {
-    return seconds === 1 ? "1 second ago" : `${seconds} seconds ago`;
-  } else if (minutes < 60) {
-    return minutes === 1 ? "1 minute ago" : `${minutes} minutes ago`;
-  } else {
-    const hours = Math.floor(minutes / 60);
-    return hours === 1 ? "1 hour ago" : `${hours} hours ago`;
-  }
-}
-
 export default function RequestEditForm() {
   const [sheet, setSheet] = useState<SheetData | null>(cachedSheetData);
   const [loadingData, setLoadingData] = useState(!cachedSheetData);
@@ -59,11 +43,18 @@ export default function RequestEditForm() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
-  const [, setTimerTick] = useState(0); // Force re-render for relative time updates
 
   const pendingCheckAbortControllerRef = useRef<AbortController | null>(null);
   const hasCheckedPendingRef = useRef(false);
   const pendingCheckRequestSeqRef = useRef(0);
+
+  const resetPendingState = useCallback(() => {
+    setReplacePreviousPending(false);
+    setPendingEditRequest(null);
+    setPendingRequestLoading(false);
+    setLastPendingCheckTime(null);
+    hasCheckedPendingRef.current = false;
+  }, []);
 
   // Load data from API on mount
   useEffect(() => {
@@ -109,15 +100,25 @@ export default function RequestEditForm() {
     );
   }, [sheet?.headers]);
 
+  const nameHeader = useMemo(
+    () => sheet?.headers.find((header) => normalizeHeader(header) === "name") ?? "",
+    [sheet?.headers]
+  );
+
+  const linkNoHeader = useMemo(
+    () => sheet?.headers.find((header) => normalizeHeader(header) === "linkno") ?? "",
+    [sheet?.headers]
+  );
+
   const serialOptions = useMemo(() => {
     if (!sheet) return [];
     return sheet.rows.map((row, index) => ({
       key: String(index),
       serial: (row[serialHeader] || "").trim() || `Row ${index + 1}`,
-      name: (row[sheet.headers.find((header) => normalizeHeader(header) === "name") ?? ""] || "").trim(),
-      linkNo: (row[sheet.headers.find((header) => normalizeHeader(header) === "linkno") ?? ""] || "").trim(),
+      name: (row[nameHeader] || "").trim(),
+      linkNo: (row[linkNoHeader] || "").trim(),
     }));
-  }, [sheet?.rows, sheet?.headers, serialHeader]);
+  }, [sheet?.rows, serialHeader, nameHeader, linkNoHeader]);
 
   const rowLabelByKey = useMemo(() => {
     return new Map(
@@ -158,7 +159,7 @@ export default function RequestEditForm() {
   }, [selectedRow, serialHeader]);
 
   const refreshPendingRequest = useCallback(async (): Promise<PendingEditRequest | null> => {
-    if (!sheet || !selectedRowKey || !selectedRow || !currentSerialNumber) {
+    if (!sheet || !selectedRowKey || !currentSerialNumber) {
       setPendingEditRequest(null);
       setPendingRequestLoading(false);
       return null;
@@ -218,10 +219,10 @@ export default function RequestEditForm() {
         setPendingRequestLoading(false);
       }
     }
-  }, [sheet, selectedRowKey, selectedRow, currentSerialNumber]);
+  }, [sheet, selectedRowKey, currentSerialNumber]);
 
   useEffect(() => {
-    if (!sheet || !selectedRowKey || !selectedRow || !currentSerialNumber) {
+    if (!sheet || !selectedRowKey || !currentSerialNumber) {
       setPendingEditRequest(null);
       setPendingRequestLoading(false);
       setLastPendingCheckTime(null);
@@ -230,11 +231,11 @@ export default function RequestEditForm() {
     }
 
     void refreshPendingRequest();
-  }, [sheet, selectedRowKey, selectedRow, currentSerialNumber, refreshPendingRequest]);
+  }, [sheet, selectedRowKey, currentSerialNumber, refreshPendingRequest]);
 
   // Separate effect for polling and event listeners to avoid infinite loops
   useEffect(() => {
-    if (!sheet || !selectedRowKey || !selectedRow || !currentSerialNumber) {
+    if (!sheet || !selectedRowKey || !currentSerialNumber) {
       return;
     }
 
@@ -258,18 +259,7 @@ export default function RequestEditForm() {
       window.removeEventListener("focus", handleFocus);
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
-  }, [sheet, selectedRowKey, selectedRow, currentSerialNumber, refreshPendingRequest]);
-
-  // Update relative time display every second
-  useEffect(() => {
-    if (!lastPendingCheckTime) return;
-    
-    const timerId = window.setInterval(() => {
-      setTimerTick((prev) => prev + 1);
-    }, 1000);
-
-    return () => window.clearInterval(timerId);
-  }, [lastPendingCheckTime]);
+  }, [sheet, selectedRowKey, currentSerialNumber, refreshPendingRequest]);
 
   useEffect(() => {
     return () => {
@@ -284,11 +274,7 @@ export default function RequestEditForm() {
       setSelectedRowKey(value);
       setError("");
       setSuccess("");
-      setReplacePreviousPending(false);
-      setPendingEditRequest(null);
-      setPendingRequestLoading(false);
-      setLastPendingCheckTime(null);
-      hasCheckedPendingRef.current = false;
+      resetPendingState();
 
       if (!sheet) return;
       const row = sheet.rows[Number(value)];
@@ -304,7 +290,7 @@ export default function RequestEditForm() {
       setRowSearchText(rowLabelByKey.get(value) ?? "");
       setShowRowSuggestions(false);
     },
-    [sheet, rowLabelByKey]
+    [sheet, rowLabelByKey, resetPendingState]
   );
 
   const handleRowSearchChange = useCallback((value: string) => {
@@ -315,12 +301,8 @@ export default function RequestEditForm() {
     setFormValues({});
     setError("");
     setSuccess("");
-    setReplacePreviousPending(false);
-    setPendingEditRequest(null);
-    setPendingRequestLoading(false);
-    setLastPendingCheckTime(null);
-    hasCheckedPendingRef.current = false;
-  }, []);
+    resetPendingState();
+  }, [resetPendingState]);
 
   const handleFieldChange = useCallback(
     (header: string, value: string) => {
@@ -651,13 +633,13 @@ export default function RequestEditForm() {
               </label>
               {lastPendingCheckTime && (
                 <p className="mt-2 text-[10px] text-amber-600 dark:text-amber-400">
-                    Last checked at {new Date(lastPendingCheckTime).toLocaleTimeString()} ({getTimeSinceRefresh(lastPendingCheckTime)})
+                  Last checked at {new Date(lastPendingCheckTime).toLocaleTimeString()}
                 </p>
               )}
             </div>
           ) : lastPendingCheckTime ? (
             <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
-              ✓ No pending edits for this row. Last checked at {new Date(lastPendingCheckTime).toLocaleTimeString()} ({getTimeSinceRefresh(lastPendingCheckTime)})
+              ✓ No pending edits for this row. Last checked at {new Date(lastPendingCheckTime).toLocaleTimeString()}
             </div>
           ) : null}
 
