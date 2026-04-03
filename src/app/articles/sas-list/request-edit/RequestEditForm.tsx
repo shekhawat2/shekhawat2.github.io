@@ -63,6 +63,7 @@ export default function RequestEditForm() {
 
   const pendingCheckAbortControllerRef = useRef<AbortController | null>(null);
   const hasCheckedPendingRef = useRef(false);
+  const pendingCheckRequestSeqRef = useRef(0);
 
   // Load data from API on mount
   useEffect(() => {
@@ -170,6 +171,7 @@ export default function RequestEditForm() {
 
     const abortController = new AbortController();
     pendingCheckAbortControllerRef.current = abortController;
+    const requestSeq = ++pendingCheckRequestSeqRef.current;
 
     // Only show loading on first check of a new row, not on subsequent polls
     const isFirstCheck = !hasCheckedPendingRef.current;
@@ -187,6 +189,11 @@ export default function RequestEditForm() {
         signal: abortController.signal,
       });
 
+      // Ignore stale responses from older overlapping requests.
+      if (requestSeq !== pendingCheckRequestSeqRef.current) {
+        return null;
+      }
+
       if (!response.ok) {
         setPendingEditRequest(null);
         return null;
@@ -201,11 +208,13 @@ export default function RequestEditForm() {
     } catch (err) {
       // Ignore abort errors (expected when row selection changes)
       if (err instanceof Error && err.name !== "AbortError") {
-        setPendingEditRequest(null);
+        if (requestSeq === pendingCheckRequestSeqRef.current) {
+          setPendingEditRequest(null);
+        }
       }
       return null;
     } finally {
-      if (isFirstCheck) {
+      if (isFirstCheck && requestSeq === pendingCheckRequestSeqRef.current) {
         setPendingRequestLoading(false);
       }
     }
@@ -261,6 +270,14 @@ export default function RequestEditForm() {
 
     return () => window.clearInterval(timerId);
   }, [lastPendingCheckTime]);
+
+  useEffect(() => {
+    return () => {
+      if (pendingCheckAbortControllerRef.current) {
+        pendingCheckAbortControllerRef.current.abort();
+      }
+    };
+  }, []);
 
   const applySelectedRow = useCallback(
     (value: string) => {

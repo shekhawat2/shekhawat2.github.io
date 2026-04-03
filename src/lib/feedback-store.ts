@@ -240,7 +240,7 @@ export async function getPendingEditRequestForRow(params: {
   selectedRowKey?: string;
   serialNumber?: string;
 }): Promise<PendingEditRequest | null> {
-  const existing = await readFeedbackList();
+  const existing = await readFeedbackList({ forceFresh: true });
   const rowKey = String(params.selectedRowKey ?? "").trim();
   const serialNumber = String(params.serialNumber ?? "").trim();
 
@@ -251,6 +251,12 @@ export async function getPendingEditRequestForRow(params: {
 
     const payload = parseAnyEditPayload(item.message);
     if (!payload) {
+      continue;
+    }
+
+    // Ignore pending entries that do not actually change any field.
+    // These can exist transiently until admin inbox purge runs.
+    if (getEditedFieldSet(payload).size === 0) {
       continue;
     }
 
@@ -307,11 +313,16 @@ function isNoOpEditRequestRecord(item: FeedbackRecord): boolean {
   return getEditedFieldSet(payload).size === 0;
 }
 
-export async function readFeedbackList(): Promise<FeedbackRecord[]> {
+export async function readFeedbackList(options?: {
+  forceFresh?: boolean;
+}): Promise<FeedbackRecord[]> {
+  const forceFresh = options?.forceFresh ?? false;
+
   if (!isKvConfigured()) {
     try {
       const fileStats = await stat(FEEDBACK_FILE_PATH);
       if (
+        !forceFresh &&
         feedbackCache &&
         feedbackCacheSource === "file" &&
         feedbackCacheFileMtimeMs === fileStats.mtimeMs
@@ -324,11 +335,11 @@ export async function readFeedbackList(): Promise<FeedbackRecord[]> {
   }
 
   const now = Date.now();
-  if (feedbackCache && now - feedbackCacheTimestamp < FEEDBACK_CACHE_TTL_MS) {
+  if (!forceFresh && feedbackCache && now - feedbackCacheTimestamp < FEEDBACK_CACHE_TTL_MS) {
     return cloneFeedbackList(feedbackCache);
   }
 
-  if (pendingFeedbackRead) {
+  if (!forceFresh && pendingFeedbackRead) {
     const cached = await pendingFeedbackRead;
     return cloneFeedbackList(cached);
   }
@@ -492,7 +503,7 @@ export async function purgeNoOpEditRequests(): Promise<number> {
 }
 
 export async function deleteFeedbackById(id: string): Promise<boolean> {
-  const existing = await readFeedbackList();
+  const existing = await readFeedbackList({ forceFresh: true });
   const filtered = existing.filter((item) => item.id !== id);
 
   if (filtered.length === existing.length) {
@@ -504,7 +515,7 @@ export async function deleteFeedbackById(id: string): Promise<boolean> {
 }
 
 export async function toggleFeedbackHighlightById(id: string): Promise<boolean> {
-  const existing = await readFeedbackList();
+  const existing = await readFeedbackList({ forceFresh: true });
   let changed = false;
 
   const updated = existing.map((item) => {
@@ -531,7 +542,7 @@ export async function setFeedbackStatusById(
   id: string,
   status: FeedbackStatus
 ): Promise<boolean> {
-  const existing = await readFeedbackList();
+  const existing = await readFeedbackList({ forceFresh: true });
   let changed = false;
 
   const updated = existing.map((item) => {
