@@ -1,12 +1,9 @@
 import Link from "next/link";
-import { readMergedRsacsData } from "@/lib/rsacs-data";
 import RequestEditForm from "./RequestEditForm";
 
-export const dynamic = "force-static";
+export const dynamic = "force-dynamic";
 
 export default async function SasRequestEditPage() {
-  const mergedSheet = await readMergedRsacsData();
-
   return (
     <article className="w-full max-w-none px-0 py-3">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -25,13 +22,7 @@ export default async function SasRequestEditPage() {
         Select a serial number, edit row fields, and submit your request. Admin will review and accept valid corrections.
       </p>
 
-      {mergedSheet.rows.length === 0 || mergedSheet.headers.length === 0 ? (
-        <p className="rounded-xl border border-slate-200 bg-white p-4 text-slate-600 shadow-sm dark:border-slate-800 dark:bg-slate-900/80 dark:text-slate-400">
-          No rows found in the RSACS Excel files.
-        </p>
-      ) : (
-        <RequestEditForm sheet={mergedSheet} />
-      )}
+      <RequestEditForm />
     </article>
   );
 }
