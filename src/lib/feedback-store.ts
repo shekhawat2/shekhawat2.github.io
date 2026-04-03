@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { kv } from "@vercel/kv";
 
@@ -59,6 +59,8 @@ const FEEDBACK_CACHE_TTL_MS = process.env.NODE_ENV === "development" ? 1500 : 50
 let feedbackCache: FeedbackRecord[] | null = null;
 let feedbackCacheTimestamp = 0;
 let pendingFeedbackRead: Promise<FeedbackRecord[]> | null = null;
+let feedbackCacheSource: "file" | "kv" | null = null;
+let feedbackCacheFileMtimeMs = 0;
 
 function cloneFeedbackList(list: FeedbackRecord[]): FeedbackRecord[] {
   return list.map((item) => ({ ...item }));
@@ -296,6 +298,21 @@ function isNoOpEditRequestRecord(item: FeedbackRecord): boolean {
 }
 
 export async function readFeedbackList(): Promise<FeedbackRecord[]> {
+  if (!isKvConfigured()) {
+    try {
+      const fileStats = await stat(FEEDBACK_FILE_PATH);
+      if (
+        feedbackCache &&
+        feedbackCacheSource === "file" &&
+        feedbackCacheFileMtimeMs === fileStats.mtimeMs
+      ) {
+        return cloneFeedbackList(feedbackCache);
+      }
+    } catch {
+      // Fall back to regular read path.
+    }
+  }
+
   const now = Date.now();
   if (feedbackCache && now - feedbackCacheTimestamp < FEEDBACK_CACHE_TTL_MS) {
     return cloneFeedbackList(feedbackCache);
@@ -322,17 +339,21 @@ export async function readFeedbackList(): Promise<FeedbackRecord[]> {
     }
 
     try {
+      const fileStats = await stat(FEEDBACK_FILE_PATH);
       const raw = await readFile(FEEDBACK_FILE_PATH, "utf-8");
       const parsed = JSON.parse(raw);
 
       if (!Array.isArray(parsed)) {
+        feedbackCacheFileMtimeMs = fileStats.mtimeMs;
         return [];
       }
 
-      return parsed
+      const list = parsed
         .map((item) => normalizeFeedbackRecord(item))
         .filter((item): item is FeedbackRecord => item !== null)
         .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
+      feedbackCacheFileMtimeMs = fileStats.mtimeMs;
+      return list;
     } catch {
       return [];
     }
@@ -342,6 +363,7 @@ export async function readFeedbackList(): Promise<FeedbackRecord[]> {
     const list = await pendingFeedbackRead;
     feedbackCache = list;
     feedbackCacheTimestamp = Date.now();
+    feedbackCacheSource = isKvConfigured() ? "kv" : "file";
     return cloneFeedbackList(list);
   } finally {
     pendingFeedbackRead = null;
@@ -353,6 +375,8 @@ export async function writeFeedbackList(list: FeedbackRecord[]): Promise<void> {
     await kv.set(FEEDBACK_KV_KEY, list);
     feedbackCache = cloneFeedbackList(list);
     feedbackCacheTimestamp = Date.now();
+    feedbackCacheSource = "kv";
+    feedbackCacheFileMtimeMs = 0;
     return;
   }
 
@@ -364,8 +388,11 @@ export async function writeFeedbackList(list: FeedbackRecord[]): Promise<void> {
 
   await mkdir(FEEDBACK_DIR_PATH, { recursive: true });
   await writeFile(FEEDBACK_FILE_PATH, JSON.stringify(list, null, 2), "utf-8");
+  const fileStats = await stat(FEEDBACK_FILE_PATH);
   feedbackCache = cloneFeedbackList(list);
   feedbackCacheTimestamp = Date.now();
+  feedbackCacheSource = "file";
+  feedbackCacheFileMtimeMs = fileStats.mtimeMs;
 }
 
 export async function addFeedbackRecord(

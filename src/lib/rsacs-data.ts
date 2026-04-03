@@ -67,7 +67,7 @@ async function buildMergedRsacsDataFromWorkbooks(): Promise<MergedRsacsData> {
 let cachedData: MergedRsacsData | null = null;
 let pendingDataPromise: Promise<MergedRsacsData> | null = null;
 let cacheTimestamp = 0;
-const CACHE_TTL_MS = process.env.NODE_ENV === "development" ? 10 * 1000 : 60 * 60 * 1000;
+const CACHE_TTL_MS = process.env.NODE_ENV === "development" ? 60 * 1000 : 60 * 60 * 1000;
 
 export const readMergedRsacsData = async (): Promise<MergedRsacsData> => {
   const now = Date.now();
