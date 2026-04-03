@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { isAdminAuthenticated } from "@/lib/admin-auth";
-import { readFeedbackList } from "@/lib/feedback-store";
+import { purgeNoOpEditRequests, readFeedbackList } from "@/lib/feedback-store";
 
 export default async function AdminFeedbackPage() {
   const authenticated = await isAdminAuthenticated();
@@ -10,7 +10,9 @@ export default async function AdminFeedbackPage() {
     redirect("/admin/login");
   }
 
+  await purgeNoOpEditRequests();
   const submissions = await readFeedbackList();
+
   const highlightedCount = submissions.filter((item) => item.highlighted).length;
   const pendingEditRequests = submissions.filter(
     (item) => item.type === "edit-request" && item.status === "pending"

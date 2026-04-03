@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { isAdminAuthenticated } from "@/lib/admin-auth";
 import { readAcceptedEditsList } from "@/lib/accepted-edits-store";
 
+function escapeCsvCell(value: string): string {
+  return `"${value.replace(/"/g, '""')}"`;
+}
+
 export async function GET(request: NextRequest) {
   const authenticated = await isAdminAuthenticated();
 
@@ -21,20 +25,35 @@ export async function GET(request: NextRequest) {
     });
   }
 
-  // CSV format (default)
-  const headers = ["ID", "Serial Number", "Row Label", "Reason", "Accepted At"];
-  const csvContent = [
-    headers.join(","),
+  // CSV format (default): use the same headers as table row fields.
+  const tableHeaders: string[] = [];
+
+  for (const item of acceptedEdits) {
+    for (const header of Object.keys(item.updatedRow ?? {})) {
+      if (!tableHeaders.includes(header)) {
+        tableHeaders.push(header);
+      }
+    }
+    for (const header of Object.keys(item.matchRow ?? {})) {
+      if (!tableHeaders.includes(header)) {
+        tableHeaders.push(header);
+      }
+    }
+  }
+
+  const csvLines = [
+    tableHeaders.map((header) => escapeCsvCell(header)).join(","),
     ...acceptedEdits.map((item) =>
-      [
-        `"${item.id}"`,
-        `"${(item.serialNumber || "").replace(/"/g, '""')}"`,
-        `"${(item.rowLabel || "").replace(/"/g, '""')}"`,
-        `"${(item.reason || "").replace(/"/g, '""')}"`,
-        `"${item.acceptedAt ? new Date(item.acceptedAt).toISOString() : ""}"`,
-      ].join(",")
+      tableHeaders
+        .map((header) => {
+          const value = item.updatedRow?.[header] ?? item.matchRow?.[header] ?? "";
+          return escapeCsvCell(String(value));
+        })
+        .join(",")
     ),
-  ].join("\n");
+  ];
+
+  const csvContent = csvLines.join("\n");
 
   return new NextResponse(csvContent, {
     headers: {

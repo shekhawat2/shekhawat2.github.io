@@ -3,7 +3,7 @@ import path from "node:path";
 import { kv } from "@vercel/kv";
 
 export type FeedbackType = "suggestion" | "issue" | "appreciation" | "other" | "edit-request";
-export type FeedbackStatus = "pending" | "accepted";
+export type FeedbackStatus = "pending" | "accepted" | "rejected";
 
 export type FeedbackRecord = {
   id: string;
@@ -15,6 +15,30 @@ export type FeedbackRecord = {
   highlighted: boolean;
   status: FeedbackStatus;
 };
+
+export type PendingEditConflict = {
+  id: string;
+  selectedRowKey: string;
+  serialNumber: string;
+  editedFields: string[];
+};
+
+export class PendingEditConflictError extends Error {
+  conflict: PendingEditConflict;
+
+  constructor(conflict: PendingEditConflict) {
+    super("Pending edit conflict");
+    this.name = "PendingEditConflictError";
+    this.conflict = conflict;
+  }
+}
+
+export class NoFieldChangesError extends Error {
+  constructor() {
+    super("No field changes detected");
+    this.name = "NoFieldChangesError";
+  }
+}
 
 const FEEDBACK_FILE_PATH = path.join(process.cwd(), "data", "feedback-submissions.json");
 const FEEDBACK_DIR_PATH = path.join(process.cwd(), "data");
@@ -42,8 +66,147 @@ function normalizeFeedbackRecord(item: unknown): FeedbackRecord | null {
     type: ALLOWED_TYPES.includes(type as FeedbackType) ? (type as FeedbackType) : "other",
     message: String(raw.message ?? ""),
     highlighted: Boolean(raw.highlighted),
-    status: status === "accepted" ? "accepted" : "pending",
+    status: status === "accepted" || status === "rejected" ? (status as FeedbackStatus) : "pending",
   };
+}
+
+type StructuredEditPayload = {
+  selectedRowKey?: string;
+  serialNumber?: string;
+  originalRow?: Record<string, string>;
+  updatedRow?: Record<string, string>;
+};
+
+function parseStructuredPayload(message: string): StructuredEditPayload | null {
+  const startMarker = "REQUEST_EDIT_PAYLOAD_START";
+  const endMarker = "REQUEST_EDIT_PAYLOAD_END";
+  const startIndex = message.indexOf(startMarker);
+  const endIndex = message.indexOf(endMarker);
+
+  if (startIndex === -1 || endIndex === -1 || endIndex <= startIndex) {
+    return null;
+  }
+
+  const jsonText = message.slice(startIndex + startMarker.length, endIndex).trim();
+
+  try {
+    const parsed = JSON.parse(jsonText) as StructuredEditPayload;
+    if (!parsed || typeof parsed !== "object") {
+      return null;
+    }
+
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+function parseRowSection(sectionText: string): Record<string, string> {
+  const rows: Record<string, string> = {};
+  const lines = sectionText.split(/\r?\n/);
+
+  for (const line of lines) {
+    const match = line.match(/^\s*-\s*(.+?):\s*(.*)\s*$/);
+    if (!match) continue;
+    rows[match[1].trim()] = match[2].trim();
+  }
+
+  return rows;
+}
+
+function parseLegacyEditPayload(message: string): StructuredEditPayload | null {
+  const selectedRowMatch = message.match(/Selected Row:\s*([^\n]+)/i);
+  const serialMatch = message.match(/Serial Number:\s*([^\n]+)/i);
+  const originalSectionMatch = message.match(/Original row:\s*([\s\S]*?)\n\s*Requested updated row:/i);
+  const updatedSectionMatch = message.match(/Requested updated row:\s*([\s\S]*?)(\n\s*Reason:|$)/i);
+
+  const originalRow = originalSectionMatch ? parseRowSection(originalSectionMatch[1]) : {};
+  const updatedRow = updatedSectionMatch ? parseRowSection(updatedSectionMatch[1]) : {};
+
+  if (
+    !selectedRowMatch &&
+    !serialMatch &&
+    Object.keys(originalRow).length === 0 &&
+    Object.keys(updatedRow).length === 0
+  ) {
+    return null;
+  }
+
+  return {
+    selectedRowKey: selectedRowMatch?.[1]?.trim() ?? "",
+    serialNumber: serialMatch?.[1]?.trim() ?? "",
+    originalRow,
+    updatedRow,
+  };
+}
+
+function parseAnyEditPayload(message: string): StructuredEditPayload | null {
+  return parseStructuredPayload(message) ?? parseLegacyEditPayload(message);
+}
+
+function normalizeCell(value: string): string {
+  return value.trim().replace(/\s+/g, " ");
+}
+
+function getEditedFieldSet(payload: StructuredEditPayload): Set<string> {
+  const originalRow = payload.originalRow ?? {};
+  const updatedRow = payload.updatedRow ?? {};
+  const keys = new Set([...Object.keys(originalRow), ...Object.keys(updatedRow)]);
+  const editedFields = new Set<string>();
+
+  for (const key of keys) {
+    const original = normalizeCell(String(originalRow[key] ?? ""));
+    const updated = normalizeCell(String(updatedRow[key] ?? ""));
+    if (original !== updated) {
+      editedFields.add(key);
+    }
+  }
+
+  return editedFields;
+}
+
+function hasFieldOverlap(a: Set<string>, b: Set<string>): boolean {
+  for (const value of a) {
+    if (b.has(value)) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+function isSamePendingRow(a: StructuredEditPayload, b: StructuredEditPayload): boolean {
+  const aRowKey = String(a.selectedRowKey ?? "").trim();
+  const bRowKey = String(b.selectedRowKey ?? "").trim();
+  const aSerial = String(a.serialNumber ?? "").trim();
+  const bSerial = String(b.serialNumber ?? "").trim();
+
+  const sameRowByKey = aRowKey !== "" && bRowKey !== "" && aRowKey === bRowKey;
+  const sameRowBySerial = aSerial !== "" && bSerial !== "" && aSerial === bSerial;
+
+  return sameRowByKey || sameRowBySerial;
+}
+
+function isNoOpEditRequestRecord(item: FeedbackRecord): boolean {
+  if (item.type !== "edit-request") {
+    return false;
+  }
+
+  const payload = parseAnyEditPayload(item.message);
+  if (!payload) {
+    return false;
+  }
+
+  const keys = new Set([
+    ...Object.keys(payload.originalRow ?? {}),
+    ...Object.keys(payload.updatedRow ?? {}),
+  ]);
+
+  if (keys.size === 0) {
+    return false;
+  }
+
+  return getEditedFieldSet(payload).size === 0;
 }
 
 export async function readFeedbackList(): Promise<FeedbackRecord[]> {
@@ -97,11 +260,98 @@ export async function writeFeedbackList(list: FeedbackRecord[]): Promise<void> {
 }
 
 export async function addFeedbackRecord(
-  record: Omit<FeedbackRecord, "highlighted">
+  record: Omit<FeedbackRecord, "highlighted">,
+  options?: { replacePendingConflict?: boolean }
 ): Promise<void> {
   const existing = await readFeedbackList();
-  existing.push({ ...record, highlighted: false });
-  await writeFeedbackList(existing);
+
+  if (record.type !== "edit-request") {
+    existing.push({ ...record, highlighted: false });
+    await writeFeedbackList(existing);
+    return;
+  }
+
+  const incomingPayload = parseAnyEditPayload(record.message);
+  const incomingFields = incomingPayload ? getEditedFieldSet(incomingPayload) : new Set<string>();
+
+  if (incomingPayload && incomingFields.size === 0) {
+    throw new NoFieldChangesError();
+  }
+
+  let firstConflict: PendingEditConflict | null = null;
+
+  const filtered = existing.filter((item) => {
+    if (item.type !== "edit-request" || item.status !== "pending") {
+      return true;
+    }
+
+    const currentPayload = parseAnyEditPayload(item.message);
+    if (!incomingPayload || !currentPayload) {
+      return true;
+    }
+
+    const currentRowKey = String(currentPayload.selectedRowKey ?? "").trim();
+    const currentSerial = String(currentPayload.serialNumber ?? "").trim();
+
+    const sameRow = isSamePendingRow(incomingPayload, currentPayload);
+
+    if (!sameRow) {
+      return true;
+    }
+
+    const currentFields = getEditedFieldSet(currentPayload);
+    const shouldReplace =
+      incomingFields.size === 0 ||
+      currentFields.size === 0 ||
+      hasFieldOverlap(incomingFields, currentFields);
+
+    if (!shouldReplace) {
+      return true;
+    }
+
+    if (options?.replacePendingConflict) {
+      // Keep newest request by removing older pending one(s) for same row + edited field.
+      return false;
+    }
+
+    if (!firstConflict) {
+      const editedFields =
+        currentFields.size > 0
+          ? Array.from(currentFields)
+          : incomingFields.size > 0
+            ? Array.from(incomingFields)
+            : ["Unknown field"];
+
+      firstConflict = {
+        id: item.id,
+        selectedRowKey: currentRowKey,
+        serialNumber: currentSerial,
+        editedFields,
+      };
+    }
+
+    // Keep old pending request unless user explicitly allows replacement.
+    return true;
+  });
+
+  if (firstConflict) {
+    throw new PendingEditConflictError(firstConflict);
+  }
+
+  filtered.push({ ...record, highlighted: false });
+  await writeFeedbackList(filtered);
+}
+
+export async function purgeNoOpEditRequests(): Promise<number> {
+  const existing = await readFeedbackList();
+  const filtered = existing.filter((item) => !isNoOpEditRequestRecord(item));
+
+  if (filtered.length === existing.length) {
+    return 0;
+  }
+
+  await writeFeedbackList(filtered);
+  return existing.length - filtered.length;
 }
 
 export async function deleteFeedbackById(id: string): Promise<boolean> {

@@ -50,9 +50,19 @@ export default async function AcceptedEditsPage() {
                   <span className="rounded-full border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-xs font-semibold uppercase text-emerald-700 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
                     Accepted
                   </span>
-                  <span className="text-xs text-slate-500 dark:text-slate-400">
-                    {item.acceptedAt ? new Date(item.acceptedAt).toLocaleString() : "Unknown time"}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-slate-500 dark:text-slate-400">
+                      {item.acceptedAt ? new Date(item.acceptedAt).toLocaleString() : "Unknown time"}
+                    </span>
+                    <form action={`/api/admin/feedback/accepted/${item.id}/delete`} method="post">
+                      <button
+                        type="submit"
+                        className="rounded-md border border-rose-500 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100 dark:border-rose-400 dark:text-rose-300 dark:hover:bg-rose-900/40"
+                      >
+                        Delete
+                      </button>
+                    </form>
+                  </div>
                 </div>
 
                 <p className="mb-2 text-sm text-slate-700 dark:text-slate-300">

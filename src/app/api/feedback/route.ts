@@ -1,5 +1,10 @@
 import { NextResponse } from "next/server";
-import { addFeedbackRecord, type FeedbackType } from "@/lib/feedback-store";
+import {
+  addFeedbackRecord,
+  NoFieldChangesError,
+  PendingEditConflictError,
+  type FeedbackType,
+} from "@/lib/feedback-store";
 
 type FeedbackPayload = {
   name?: string;
@@ -7,6 +12,7 @@ type FeedbackPayload = {
   type?: FeedbackType;
   message?: string;
   website?: string;
+  replacePrevious?: boolean;
 };
 
 const ALLOWED_TYPES: FeedbackType[] = ["suggestion", "issue", "appreciation", "other", "edit-request"];
@@ -61,8 +67,34 @@ export async function POST(req: Request) {
   };
 
   try {
-    await addFeedbackRecord(record);
-  } catch {
+    await addFeedbackRecord(record, {
+      replacePendingConflict: Boolean(payload.replacePrevious),
+    });
+  } catch (error) {
+    if (error instanceof NoFieldChangesError) {
+      return NextResponse.json(
+        {
+          error:
+            "No field changes detected. Please change at least one value compared to current or pending edit request.",
+        },
+        { status: 400 }
+      );
+    }
+
+    if (error instanceof PendingEditConflictError) {
+      return NextResponse.json(
+        {
+          error:
+            "A pending edit request already exists for the same field. Select replace to submit the newest one.",
+          previousEditedFields: error.conflict.editedFields,
+          previousRequestId: error.conflict.id,
+          selectedRowKey: error.conflict.selectedRowKey,
+          serialNumber: error.conflict.serialNumber,
+        },
+        { status: 409 }
+      );
+    }
+
     return NextResponse.json(
       {
         error:

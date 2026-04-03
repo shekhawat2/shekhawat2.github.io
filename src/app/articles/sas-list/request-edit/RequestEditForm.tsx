@@ -22,6 +22,8 @@ export default function RequestEditForm({ sheet }: Props) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [reason, setReason] = useState("");
+  const [replacePreviousPending, setReplacePreviousPending] = useState(false);
+  const [previousEditedFields, setPreviousEditedFields] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -61,6 +63,8 @@ export default function RequestEditForm({ sheet }: Props) {
       setSelectedRowKey(value);
       setError("");
       setSuccess("");
+      setReplacePreviousPending(false);
+      setPreviousEditedFields([]);
 
       const row = sheet.rows[Number(value)];
       if (!row) {
@@ -82,6 +86,8 @@ export default function RequestEditForm({ sheet }: Props) {
       setRowSearchText(value);
       setError("");
       setSuccess("");
+      setReplacePreviousPending(false);
+      setPreviousEditedFields([]);
 
       const matchedOption = serialOptions.find((option) => rowLabelByKey.get(option.key) === value);
       if (!matchedOption) {
@@ -99,6 +105,8 @@ export default function RequestEditForm({ sheet }: Props) {
     if (normalizeHeader(header) === normalizeHeader(serialHeader)) {
       return;
     }
+    setReplacePreviousPending(false);
+    setPreviousEditedFields([]);
     setFormValues((prev) => ({ ...prev, [header]: value }));
   }, [serialHeader]);
 
@@ -166,6 +174,7 @@ export default function RequestEditForm({ sheet }: Props) {
           email: email.trim(),
           type: "edit-request",
           message,
+          replacePrevious: replacePreviousPending,
           website: "",
         }),
       });
@@ -173,19 +182,30 @@ export default function RequestEditForm({ sheet }: Props) {
       if (!res.ok) {
         const data = (await res.json().catch(() => ({ error: "Failed to submit request." }))) as {
           error?: string;
+          previousEditedFields?: string[];
         };
+
+        if (res.status === 409) {
+          const fields = Array.isArray(data.previousEditedFields)
+            ? data.previousEditedFields.filter((value) => typeof value === "string" && value.trim().length > 0)
+            : [];
+          setPreviousEditedFields(fields);
+        }
+
         setError(data.error ?? "Failed to submit request.");
         return;
       }
 
       setSuccess("Edit request submitted successfully. Admin can now accept it.");
       setReason("");
+      setReplacePreviousPending(false);
+      setPreviousEditedFields([]);
     } catch {
       setError("Network error. Please try again.");
     } finally {
       setSubmitting(false);
     }
-  }, [selectedRow, selectedRowKey, reason, sheet.headers, formValues, name, email, serialHeader, rowLabelByKey]);
+  }, [selectedRow, selectedRowKey, reason, sheet.headers, formValues, name, email, serialHeader, rowLabelByKey, replacePreviousPending]);
 
   return (
     <section className="rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 via-white to-orange-50 p-4 shadow-lg shadow-amber-100 dark:border-amber-900/70 dark:from-amber-950 dark:via-slate-950 dark:to-orange-950 dark:shadow-black/30 sm:p-6">
@@ -270,6 +290,22 @@ export default function RequestEditForm({ sheet }: Props) {
               className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-slate-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-500 dark:border-amber-900/70 dark:bg-slate-900 dark:text-slate-100"
             />
           </label>
+
+          {previousEditedFields.length > 0 && (
+            <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
+              <p className="font-semibold">Previous pending edit found for field(s):</p>
+              <p className="mt-1">{previousEditedFields.join(", ")}</p>
+              <label className="mt-2 flex items-center gap-2 text-sm font-medium">
+                <input
+                  type="checkbox"
+                  checked={replacePreviousPending}
+                  onChange={(e) => setReplacePreviousPending(e.target.checked)}
+                  className="h-4 w-4 rounded border-amber-400 text-amber-700 focus:ring-amber-500"
+                />
+                Replace previous pending edit request with this new one
+              </label>
+            </div>
+          )}
 
           <div className="flex flex-wrap items-center gap-3">
             <button

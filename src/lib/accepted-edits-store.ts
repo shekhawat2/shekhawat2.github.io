@@ -100,6 +100,18 @@ export async function addAcceptedEditRecord(record: AcceptedEditRecord): Promise
   await writeAcceptedEditsList(existing);
 }
 
+export async function deleteAcceptedEditById(id: string): Promise<boolean> {
+  const existing = await readAcceptedEditsList();
+  const filtered = existing.filter((item) => item.id !== id);
+
+  if (filtered.length === existing.length) {
+    return false;
+  }
+
+  await writeAcceptedEditsList(filtered);
+  return true;
+}
+
 export function applyAcceptedEditsToRows(
   rows: Record<string, string>[],
   acceptedEdits: AcceptedEditRecord[]
