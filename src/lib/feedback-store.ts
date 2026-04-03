@@ -2,7 +2,8 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { kv } from "@vercel/kv";
 
-export type FeedbackType = "suggestion" | "issue" | "appreciation" | "other";
+export type FeedbackType = "suggestion" | "issue" | "appreciation" | "other" | "edit-request";
+export type FeedbackStatus = "pending" | "accepted";
 
 export type FeedbackRecord = {
   id: string;
@@ -12,12 +13,13 @@ export type FeedbackRecord = {
   type: FeedbackType;
   message: string;
   highlighted: boolean;
+  status: FeedbackStatus;
 };
 
 const FEEDBACK_FILE_PATH = path.join(process.cwd(), "data", "feedback-submissions.json");
 const FEEDBACK_DIR_PATH = path.join(process.cwd(), "data");
 const FEEDBACK_KV_KEY = "feedback-submissions";
-const ALLOWED_TYPES: FeedbackType[] = ["suggestion", "issue", "appreciation", "other"];
+const ALLOWED_TYPES: FeedbackType[] = ["suggestion", "issue", "appreciation", "other", "edit-request"];
 
 function isKvConfigured(): boolean {
   return Boolean(process.env.KV_REST_API_URL && process.env.KV_REST_API_TOKEN);
@@ -30,6 +32,7 @@ function normalizeFeedbackRecord(item: unknown): FeedbackRecord | null {
 
   const raw = item as Record<string, unknown>;
   const type = String(raw.type ?? "other");
+  const status = String(raw.status ?? (type === "edit-request" ? "pending" : "accepted"));
 
   return {
     id: String(raw.id ?? ""),
@@ -39,6 +42,7 @@ function normalizeFeedbackRecord(item: unknown): FeedbackRecord | null {
     type: ALLOWED_TYPES.includes(type as FeedbackType) ? (type as FeedbackType) : "other",
     message: String(raw.message ?? ""),
     highlighted: Boolean(raw.highlighted),
+    status: status === "accepted" ? "accepted" : "pending",
   };
 }
 
@@ -125,6 +129,33 @@ export async function toggleFeedbackHighlightById(id: string): Promise<boolean> 
     return {
       ...item,
       highlighted: !item.highlighted,
+    };
+  });
+
+  if (!changed) {
+    return false;
+  }
+
+  await writeFeedbackList(updated);
+  return true;
+}
+
+export async function setFeedbackStatusById(
+  id: string,
+  status: FeedbackStatus
+): Promise<boolean> {
+  const existing = await readFeedbackList();
+  let changed = false;
+
+  const updated = existing.map((item) => {
+    if (item.id !== id) {
+      return item;
+    }
+
+    changed = true;
+    return {
+      ...item,
+      status,
     };
   });
 

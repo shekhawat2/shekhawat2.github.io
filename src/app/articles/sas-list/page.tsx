@@ -1,9 +1,11 @@
 import fs from "node:fs/promises";
 import path from "node:path";
+import Link from "next/link";
 import { readWorkbookFromPublic } from "@/lib/excel";
+import { applyAcceptedEditsToRows, readAcceptedEditsList } from "@/lib/accepted-edits-store";
 import SearchableTable from "./SearchableTable";
 
-export const dynamic = "force-static";
+export const dynamic = "force-dynamic";
 
 const RSACS_RELATIVE_DIR = "files/rsacs";
 
@@ -19,6 +21,7 @@ async function getRsacsExcelFiles(): Promise<string[]> {
 
 export default async function SaSJRAListPage() {
   const workbookPaths = await getRsacsExcelFiles();
+  const acceptedEdits = await readAcceptedEditsList();
   const workbookResults = await Promise.all(
     workbookPaths.map(async (workbookPath) => ({
       workbookPath,
@@ -44,7 +47,8 @@ export default async function SaSJRAListPage() {
   const mergedSheet = {
     name: "Combined RSACS Cadre List",
     headers: mergedHeaders,
-    rows: allSheets.flatMap((sheet) =>
+    rows: applyAcceptedEditsToRows(
+      allSheets.flatMap((sheet) =>
       sheet.rows.map((row) =>
         Object.fromEntries(
           mergedHeaders.map((header) => [
@@ -52,7 +56,8 @@ export default async function SaSJRAListPage() {
             row[header] !== null && row[header] !== undefined ? String(row[header]) : "",
           ])
         )
-      )
+      )),
+      acceptedEdits
     ),
   };
 
@@ -69,10 +74,18 @@ export default async function SaSJRAListPage() {
       <p className="mb-2 text-sm text-slate-600 dark:text-slate-400">
         Search and explore the merged Rajasthan Subordinate Accounts Service cadre list sourced from all RSACS workbooks.
       </p>
-      <p className="mb-2 inline-flex max-w-full items-center rounded-full border border-orange-200 bg-orange-50 px-3 py-1 text-xs font-medium text-orange-700 dark:border-orange-900/70 dark:bg-orange-950/60 dark:text-orange-200">
-        <span className="mr-2 text-orange-500 dark:text-orange-300">Source folder:</span>
-        <span className="break-all">{RSACS_RELATIVE_DIR}</span>
-      </p>
+      <div className="mb-3 flex flex-row items-center justify-between gap-2">
+        <p className="inline-flex max-w-full items-center rounded-full border border-orange-200 bg-orange-50 px-3 py-1 text-xs font-medium text-orange-700 dark:border-orange-900/70 dark:bg-orange-950/60 dark:text-orange-200">
+          <span className="mr-2 text-orange-500 dark:text-orange-300">Source folder:</span>
+          <span className="break-all">{RSACS_RELATIVE_DIR}</span>
+        </p>
+        <Link
+          href="/articles/sas-list/request-edit"
+          className="inline-flex items-center rounded-md border border-amber-300 bg-amber-100 px-3 py-1.5 text-xs font-semibold text-amber-800 transition hover:bg-amber-200 dark:border-amber-700 dark:bg-amber-950/70 dark:text-amber-200 dark:hover:bg-amber-900/70"
+        >
+          Request Edit
+        </Link>
+      </div>
 
       {workbookPaths.length > 0 && (
         <p className="mb-4 text-xs text-slate-600 dark:text-slate-400">

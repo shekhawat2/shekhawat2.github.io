@@ -9,7 +9,7 @@ type FeedbackPayload = {
   website?: string;
 };
 
-const ALLOWED_TYPES: FeedbackType[] = ["suggestion", "issue", "appreciation", "other"];
+const ALLOWED_TYPES: FeedbackType[] = ["suggestion", "issue", "appreciation", "other", "edit-request"];
 
 function cleanText(value: unknown, maxLength: number): string {
   if (typeof value !== "string") return "";
@@ -57,6 +57,7 @@ export async function POST(req: Request) {
     email,
     type,
     message,
+    status: type === "edit-request" ? "pending" as const : "accepted" as const,
   };
 
   try {

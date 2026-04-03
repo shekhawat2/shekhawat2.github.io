@@ -1,0 +1,303 @@
+"use client";
+
+import { useCallback, useMemo, useState } from "react";
+
+type SheetData = {
+  headers: string[];
+  rows: Record<string, string>[];
+};
+
+type Props = {
+  sheet: SheetData;
+};
+
+function normalizeHeader(value: string) {
+  return value.toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+export default function RequestEditForm({ sheet }: Props) {
+  const [selectedRowKey, setSelectedRowKey] = useState("");
+  const [rowSearchText, setRowSearchText] = useState("");
+  const [formValues, setFormValues] = useState<Record<string, string>>({});
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [reason, setReason] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+
+  const serialHeader = useMemo(() => {
+    return sheet.headers.find((header) => {
+      const normalized = normalizeHeader(header);
+      return normalized === "sno" || normalized === "serialno" || normalized === "srno";
+    }) ?? sheet.headers[0];
+  }, [sheet.headers]);
+
+  const serialOptions = useMemo(() => {
+    return sheet.rows.map((row, index) => ({
+      key: String(index),
+      serial: (row[serialHeader] || "").trim() || `Row ${index + 1}`,
+      name: (row[sheet.headers.find((header) => normalizeHeader(header) === "name") ?? ""] || "").trim(),
+      linkNo: (row[sheet.headers.find((header) => normalizeHeader(header) === "linkno") ?? ""] || "").trim(),
+    }));
+  }, [sheet.rows, serialHeader, sheet.headers]);
+
+  const rowLabelByKey = useMemo(() => {
+    return new Map(
+      serialOptions.map((option) => [
+        option.key,
+        `S.No. ${option.serial} | ${option.name || "No name"} | Link No: ${option.linkNo || "N/A"}`,
+      ])
+    );
+  }, [serialOptions]);
+
+  const selectedRow = useMemo(() => {
+    if (!selectedRowKey) return null;
+    return sheet.rows[Number(selectedRowKey)] ?? null;
+  }, [selectedRowKey, sheet.rows]);
+
+  const applySelectedRow = useCallback(
+    (value: string) => {
+      setSelectedRowKey(value);
+      setError("");
+      setSuccess("");
+
+      const row = sheet.rows[Number(value)];
+      if (!row) {
+        setFormValues({});
+        return;
+      }
+
+      const initialValues = Object.fromEntries(
+        sheet.headers.map((header) => [header, row[header] ?? ""])
+      );
+      setFormValues(initialValues);
+      setRowSearchText(rowLabelByKey.get(value) ?? "");
+    },
+    [sheet.rows, sheet.headers, rowLabelByKey]
+  );
+
+  const handleRowInputChange = useCallback(
+    (value: string) => {
+      setRowSearchText(value);
+      setError("");
+      setSuccess("");
+
+      const matchedOption = serialOptions.find((option) => rowLabelByKey.get(option.key) === value);
+      if (!matchedOption) {
+        setSelectedRowKey("");
+        setFormValues({});
+        return;
+      }
+
+      applySelectedRow(matchedOption.key);
+    },
+    [applySelectedRow, rowLabelByKey, serialOptions]
+  );
+
+  const handleFieldChange = useCallback((header: string, value: string) => {
+    if (normalizeHeader(header) === normalizeHeader(serialHeader)) {
+      return;
+    }
+    setFormValues((prev) => ({ ...prev, [header]: value }));
+  }, [serialHeader]);
+
+  const handleSubmit = useCallback(async () => {
+    setError("");
+    setSuccess("");
+
+    if (!selectedRow || !selectedRowKey) {
+      setError("Please select a row first.");
+      return;
+    }
+
+    if (reason.trim().length < 5) {
+      setError("Please provide a short reason for this edit request.");
+      return;
+    }
+
+    const originalLines = sheet.headers.map(
+      (header) => `- ${header}: ${selectedRow[header] || ""}`
+    );
+    const editedLines = sheet.headers.map(
+      (header) => `- ${header}: ${formValues[header] || ""}`
+    );
+
+    const serialNumber = (selectedRow[serialHeader] || "").trim();
+    const rowLabel = rowLabelByKey.get(selectedRowKey) ?? `S.No. ${serialNumber}`;
+    const structuredPayload = {
+      selectedRowKey,
+      serialNumber,
+      rowLabel,
+      reason: reason.trim(),
+      originalRow: Object.fromEntries(sheet.headers.map((header) => [header, selectedRow[header] || ""])),
+      updatedRow: Object.fromEntries(sheet.headers.map((header) => [header, formValues[header] || ""])),
+    };
+
+    const message = [
+      "SAS Table Edit Request",
+      `Selected Row: ${selectedRowKey}`,
+      `Serial Number: ${serialNumber}`,
+      `Row Label: ${rowLabel}`,
+      "",
+      "Original row:",
+      ...originalLines,
+      "",
+      "Requested updated row:",
+      ...editedLines,
+      "",
+      "REQUEST_EDIT_PAYLOAD_START",
+      JSON.stringify(structuredPayload),
+      "REQUEST_EDIT_PAYLOAD_END",
+      "",
+      "Reason:",
+      reason.trim(),
+    ].join("\n");
+
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/feedback", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          name: name.trim() || "SAS Edit Request User",
+          email: email.trim(),
+          type: "edit-request",
+          message,
+          website: "",
+        }),
+      });
+
+      if (!res.ok) {
+        const data = (await res.json().catch(() => ({ error: "Failed to submit request." }))) as {
+          error?: string;
+        };
+        setError(data.error ?? "Failed to submit request.");
+        return;
+      }
+
+      setSuccess("Edit request submitted successfully. Admin can now accept it.");
+      setReason("");
+    } catch {
+      setError("Network error. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  }, [selectedRow, selectedRowKey, reason, sheet.headers, formValues, name, email, serialHeader, rowLabelByKey]);
+
+  return (
+    <section className="rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 via-white to-orange-50 p-4 shadow-lg shadow-amber-100 dark:border-amber-900/70 dark:from-amber-950 dark:via-slate-950 dark:to-orange-950 dark:shadow-black/30 sm:p-6">
+      <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <label className="space-y-1">
+          <span className="text-sm font-semibold text-amber-700 dark:text-amber-300">Select Row</span>
+          <input
+            list="sas-edit-row-options"
+            value={rowSearchText}
+            onChange={(e) => handleRowInputChange(e.target.value)}
+            placeholder="Type serial, name, or link no..."
+            className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-slate-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-500 dark:border-amber-900/70 dark:bg-slate-900 dark:text-slate-100"
+          />
+          <datalist id="sas-edit-row-options">
+            {serialOptions.map((option) => (
+              <option key={option.key} value={rowLabelByKey.get(option.key) ?? ""} />
+            ))}
+          </datalist>
+          <p className="text-[11px] text-slate-500 dark:text-slate-400">
+            Type a row label or pick one from the suggestions below.
+          </p>
+        </label>
+
+        <label className="space-y-1">
+          <span className="text-sm font-semibold text-amber-700 dark:text-amber-300">Your Name (optional)</span>
+          <input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Your name"
+            className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-slate-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-500 dark:border-amber-900/70 dark:bg-slate-900 dark:text-slate-100"
+          />
+        </label>
+
+        <label className="space-y-1 sm:col-span-2">
+          <span className="text-sm font-semibold text-amber-700 dark:text-amber-300">Email (optional)</span>
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="you@example.com"
+            className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-slate-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-500 dark:border-amber-900/70 dark:bg-slate-900 dark:text-slate-100"
+          />
+        </label>
+      </div>
+
+      {!selectedRow ? (
+        <p className="rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600 dark:border-slate-800 dark:bg-slate-900/80 dark:text-slate-400">
+          Type or choose a row to load fields for editing.
+        </p>
+      ) : (
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {sheet.headers.map((header) => (
+              <label key={header} className="space-y-1">
+                <span className="text-xs font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-300">
+                  {header}
+                </span>
+                <input
+                  value={formValues[header] ?? ""}
+                  onChange={(e) => handleFieldChange(header, e.target.value)}
+                  readOnly={normalizeHeader(header) === normalizeHeader(serialHeader)}
+                  className={`w-full rounded-lg border px-3 py-2 text-sm text-slate-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-500 dark:bg-slate-900 dark:text-slate-100 ${
+                    normalizeHeader(header) === normalizeHeader(serialHeader)
+                      ? "cursor-not-allowed border-slate-300 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                      : "border-amber-200 bg-white dark:border-amber-900/70"
+                  }`}
+                />
+                {normalizeHeader(header) === normalizeHeader(serialHeader) && (
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400">Locked serial number</span>
+                )}
+              </label>
+            ))}
+          </div>
+
+          <label className="space-y-1 block">
+            <span className="text-sm font-semibold text-amber-700 dark:text-amber-300">Reason for edit</span>
+            <textarea
+              rows={4}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              placeholder="Describe what is incorrect and why it should be updated..."
+              className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-slate-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-500 dark:border-amber-900/70 dark:bg-slate-900 dark:text-slate-100"
+            />
+          </label>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={handleSubmit}
+              disabled={submitting}
+              className="rounded-md bg-amber-600 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-700 disabled:opacity-70 dark:bg-amber-500 dark:hover:bg-amber-400"
+            >
+              {submitting ? "Submitting..." : "Submit Edit Request"}
+            </button>
+            <span className="text-xs text-slate-500 dark:text-slate-400">
+              Admin can review and accept this request.
+            </span>
+          </div>
+
+          {error && (
+            <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:border-rose-900/70 dark:bg-rose-950/40 dark:text-rose-300">
+              {error}
+            </p>
+          )}
+
+          {success && (
+            <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700 dark:border-emerald-900/70 dark:bg-emerald-950/40 dark:text-emerald-300">
+              {success}
+            </p>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
