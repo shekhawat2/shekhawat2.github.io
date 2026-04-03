@@ -24,6 +24,7 @@ export default function RequestEditForm({ sheet }: Props) {
   const [reason, setReason] = useState("");
   const [replacePreviousPending, setReplacePreviousPending] = useState(false);
   const [previousEditedFields, setPreviousEditedFields] = useState<string[]>([]);
+  const [showRowSuggestions, setShowRowSuggestions] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -53,6 +54,22 @@ export default function RequestEditForm({ sheet }: Props) {
     );
   }, [serialOptions]);
 
+  const filteredRowOptions = useMemo(() => {
+    const query = rowSearchText.trim().toLowerCase();
+    if (!query) {
+      return serialOptions;
+    }
+
+    return serialOptions.filter((option) => {
+      const label = (rowLabelByKey.get(option.key) ?? "").toLowerCase();
+      return label.includes(query);
+    });
+  }, [rowSearchText, rowLabelByKey, serialOptions]);
+
+  const visibleRowOptions = useMemo(() => {
+    return filteredRowOptions.slice(0, 120);
+  }, [filteredRowOptions]);
+
   const selectedRow = useMemo(() => {
     if (!selectedRowKey) return null;
     return sheet.rows[Number(selectedRowKey)] ?? null;
@@ -77,29 +94,22 @@ export default function RequestEditForm({ sheet }: Props) {
       );
       setFormValues(initialValues);
       setRowSearchText(rowLabelByKey.get(value) ?? "");
+      setShowRowSuggestions(false);
     },
     [sheet.rows, sheet.headers, rowLabelByKey]
   );
 
-  const handleRowInputChange = useCallback(
-    (value: string) => {
-      setRowSearchText(value);
-      setError("");
-      setSuccess("");
-      setReplacePreviousPending(false);
-      setPreviousEditedFields([]);
+  const handleRowSearchChange = useCallback((value: string) => {
+    setRowSearchText(value);
+    setShowRowSuggestions(true);
 
-      const matchedOption = serialOptions.find((option) => rowLabelByKey.get(option.key) === value);
-      if (!matchedOption) {
-        setSelectedRowKey("");
-        setFormValues({});
-        return;
-      }
-
-      applySelectedRow(matchedOption.key);
-    },
-    [applySelectedRow, rowLabelByKey, serialOptions]
-  );
+    setSelectedRowKey("");
+    setFormValues({});
+    setError("");
+    setSuccess("");
+    setReplacePreviousPending(false);
+    setPreviousEditedFields([]);
+  }, []);
 
   const handleFieldChange = useCallback((header: string, value: string) => {
     if (normalizeHeader(header) === normalizeHeader(serialHeader)) {
@@ -212,20 +222,46 @@ export default function RequestEditForm({ sheet }: Props) {
       <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
         <label className="space-y-1">
           <span className="text-sm font-semibold text-amber-700 dark:text-amber-300">Select Row</span>
-          <input
-            list="sas-edit-row-options"
-            value={rowSearchText}
-            onChange={(e) => handleRowInputChange(e.target.value)}
-            placeholder="Type serial, name, or link no..."
-            className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-slate-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-500 dark:border-amber-900/70 dark:bg-slate-900 dark:text-slate-100"
-          />
-          <datalist id="sas-edit-row-options">
-            {serialOptions.map((option) => (
-              <option key={option.key} value={rowLabelByKey.get(option.key) ?? ""} />
-            ))}
-          </datalist>
+          <div className="relative">
+            <input
+              value={rowSearchText}
+              onChange={(e) => handleRowSearchChange(e.target.value)}
+              onFocus={() => setShowRowSuggestions(true)}
+              onBlur={() => {
+                setTimeout(() => {
+                  setShowRowSuggestions(false);
+                }, 120);
+              }}
+              autoComplete="off"
+              placeholder="Type serial, name, or link no..."
+              className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-slate-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-500 dark:border-amber-900/70 dark:bg-slate-900 dark:text-slate-100"
+            />
+
+            {showRowSuggestions && (
+              <div className="absolute z-20 mt-1 max-h-56 w-full overflow-auto rounded-xl border border-amber-200 bg-white shadow-lg dark:border-amber-900/70 dark:bg-slate-900">
+                {visibleRowOptions.length > 0 ? (
+                  <ul>
+                    {visibleRowOptions.map((option) => (
+                      <li key={option.key}>
+                        <button
+                          type="button"
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => applySelectedRow(option.key)}
+                          className="w-full border-b border-amber-100 px-3 py-2 text-left text-sm text-slate-800 hover:bg-amber-50 last:border-b-0 dark:border-amber-900/40 dark:text-slate-100 dark:hover:bg-amber-950/30"
+                        >
+                          {rowLabelByKey.get(option.key) ?? ""}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="px-3 py-2 text-sm text-slate-500 dark:text-slate-400">No matching rows found.</p>
+                )}
+              </div>
+            )}
+          </div>
           <p className="text-[11px] text-slate-500 dark:text-slate-400">
-            Type a row label or pick one from the suggestions below.
+            Single field: type and pick a suggestion from the dropdown.
           </p>
         </label>
 
