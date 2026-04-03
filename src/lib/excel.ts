@@ -1,5 +1,6 @@
 import fs from "node:fs/promises";
 import path from "node:path";
+import { cache } from "react";
 import * as XLSX from "xlsx";
 
 export type ExcelCell = string | number | boolean | null;
@@ -11,7 +12,9 @@ export type ExcelSheetData = {
   headers: string[];
 };
 
-export async function readWorkbookFromPublic(relativePath: string): Promise<ExcelSheetData[]> {
+export const readWorkbookFromPublic = cache(async function readWorkbookFromPublic(
+  relativePath: string
+): Promise<ExcelSheetData[]> {
   const fullPath = path.join(process.cwd(), "public", relativePath);
   const fileBuffer = await fs.readFile(fullPath);
   const workbook = XLSX.read(fileBuffer, { type: "buffer" });
@@ -33,4 +36,4 @@ export async function readWorkbookFromPublic(relativePath: string): Promise<Exce
       headers,
     };
   });
-}
+});

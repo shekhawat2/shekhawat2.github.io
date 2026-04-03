@@ -1,7 +1,6 @@
-import fs from "node:fs/promises";
 import path from "node:path";
 import Link from "next/link";
-import { readWorkbookFromPublic } from "@/lib/excel";
+import { readMergedRsacsData, readWorkbookPaths } from "@/lib/rsacs-data";
 import { applyAcceptedEditsToRows, readAcceptedEditsList } from "@/lib/accepted-edits-store";
 import SearchableTable from "./SearchableTable";
 
@@ -9,56 +8,15 @@ export const dynamic = "force-dynamic";
 
 const RSACS_RELATIVE_DIR = "files/rsacs";
 
-async function getRsacsExcelFiles(): Promise<string[]> {
-  const absoluteDir = path.join(process.cwd(), "public", RSACS_RELATIVE_DIR);
-  const entries = await fs.readdir(absoluteDir, { withFileTypes: true });
-
-  return entries
-    .filter((entry) => entry.isFile() && /\.(xlsx|xls)$/i.test(entry.name))
-    .map((entry) => path.posix.join(RSACS_RELATIVE_DIR, entry.name))
-    .sort((a, b) => a.localeCompare(b));
-}
-
 export default async function SaSJRAListPage() {
-  const workbookPaths = await getRsacsExcelFiles();
+  const workbookPaths = await readWorkbookPaths();
   const acceptedEdits = await readAcceptedEditsList();
-  const workbookResults = await Promise.all(
-    workbookPaths.map(async (workbookPath) => ({
-      workbookPath,
-      sheets: await readWorkbookFromPublic(workbookPath),
-    }))
-  );
-
-  const allSheets = workbookResults.flatMap(({ sheets }) => sheets);
-  const normalizeHeader = (header: string) => header.toLowerCase().replace(/[^a-z0-9_]/g, "");
-  const EXCLUDED_HEADERS = new Set(["__empty"]);
-
-  const mergedHeaders = Array.from(
-    new Set(
-      allSheets.flatMap((sheet) =>
-        sheet.headers
-          .map((header) => String(header))
-          .filter((header) => !EXCLUDED_HEADERS.has(normalizeHeader(header)))
-      )
-    )
-  );
+  const mergedSheetData = await readMergedRsacsData();
 
   // Ensure data is JSON serializable and align all rows to the same merged headers.
   const mergedSheet = {
-    name: "Combined RSACS Cadre List",
-    headers: mergedHeaders,
-    rows: applyAcceptedEditsToRows(
-      allSheets.flatMap((sheet) =>
-      sheet.rows.map((row) =>
-        Object.fromEntries(
-          mergedHeaders.map((header) => [
-            header,
-            row[header] !== null && row[header] !== undefined ? String(row[header]) : "",
-          ])
-        )
-      )),
-      acceptedEdits
-    ),
+    ...mergedSheetData,
+    rows: applyAcceptedEditsToRows(mergedSheetData.rows, acceptedEdits),
   };
 
   return (

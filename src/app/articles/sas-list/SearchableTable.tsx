@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useCallback, useEffect, useRef, useTransition } from "react";
+import { useState, useMemo, useCallback, useEffect, useRef, useDeferredValue } from "react";
 
 type ExcelSheetData = {
   name: string;
@@ -8,10 +8,12 @@ type ExcelSheetData = {
   rows: Record<string, string>[];
 };
 
-const INITIAL_DISPLAY_COUNT = 100;
-const LOAD_MORE_STEP = 90;
+const INITIAL_DISPLAY_COUNT = 60;
+const LOAD_MORE_STEP = 60;
 const AUTO_LOAD_DELAY_MS = 80;
 const MIN_LOAD_INTERVAL_MS = 180;
+const RENDER_BATCH_SIZE = 24;
+const RENDER_BATCH_DELAY_MS = 24;
 
 function normalizeHeader(value: string) {
   return value.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -25,8 +27,7 @@ export default function SearchableTable({ sheet }: { sheet: ExcelSheetData }) {
   const [searchInput, setSearchInput] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [displayCount, setDisplayCount] = useState(INITIAL_DISPLAY_COUNT);
-  const [isAutoLoading, setIsAutoLoading] = useState(false);
-  const [, startTransition] = useTransition();
+  const [renderedCount, setRenderedCount] = useState(INITIAL_DISPLAY_COUNT);
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
   const autoLoadLockedRef = useRef(false);
   const lastAutoLoadAtRef = useRef(0);
@@ -45,17 +46,19 @@ export default function SearchableTable({ sheet }: { sheet: ExcelSheetData }) {
   );
 
   // Optimized filtering with pre-computed searchable strings
+  const deferredSearchQuery = useDeferredValue(searchQuery);
+
   const filteredRows = useMemo(() => {
-    if (!searchQuery) {
+    if (!deferredSearchQuery) {
       return searchableRows;
     }
 
     // Split query into keywords and filter rows that match ALL keywords (AND logic)
-    const keywords = searchQuery.split(/\s+/).filter((k) => k.length > 0);
+    const keywords = deferredSearchQuery.split(/\s+/).filter((k) => k.length > 0);
     return searchableRows.filter((row) =>
       keywords.every((keyword) => row.searchable.includes(keyword))
     );
-  }, [searchQuery, searchableRows]);
+  }, [deferredSearchQuery, searchableRows]);
 
   const handleSearchChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -68,6 +71,7 @@ export default function SearchableTable({ sheet }: { sheet: ExcelSheetData }) {
     const timer = setTimeout(() => {
       setSearchQuery(searchInput.trim().toLowerCase());
       setDisplayCount(INITIAL_DISPLAY_COUNT);
+      setRenderedCount(INITIAL_DISPLAY_COUNT);
     }, 140);
 
     return () => clearTimeout(timer);
@@ -116,19 +120,15 @@ export default function SearchableTable({ sheet }: { sheet: ExcelSheetData }) {
 
     autoLoadLockedRef.current = true;
     lastAutoLoadAtRef.current = now;
-    setIsAutoLoading(true);
 
     window.setTimeout(() => {
-      startTransition(() => {
-        setDisplayCount((prev) => Math.min(prev + LOAD_MORE_STEP, filteredRows.length));
-      });
+      setDisplayCount((prev) => Math.min(prev + LOAD_MORE_STEP, filteredRows.length));
 
       window.requestAnimationFrame(() => {
         autoLoadLockedRef.current = false;
-        setIsAutoLoading(false);
       });
     }, AUTO_LOAD_DELAY_MS);
-  }, [filteredRows.length, startTransition]);
+  }, [filteredRows.length]);
 
   const resultText = searchQuery
     ? `${filteredRows.length} / ${sheet.rows.length} results`
@@ -157,8 +157,47 @@ export default function SearchableTable({ sheet }: { sheet: ExcelSheetData }) {
     });
   }, [sheet.headers]);
 
+  const targetRenderedCount = Math.min(displayCount, filteredRows.length);
+
+  useEffect(() => {
+    setRenderedCount(Math.min(INITIAL_DISPLAY_COUNT, filteredRows.length));
+  }, [deferredSearchQuery, filteredRows.length]);
+
+  useEffect(() => {
+    if (renderedCount >= targetRenderedCount) {
+      return;
+    }
+
+    let cancelled = false;
+    let timer: number | null = null;
+
+    const step = () => {
+      if (cancelled) return;
+
+      let shouldContinue = false;
+      setRenderedCount((current) => {
+        const next = Math.min(current + RENDER_BATCH_SIZE, targetRenderedCount);
+        shouldContinue = next < targetRenderedCount;
+        return next;
+      });
+
+      if (!cancelled && shouldContinue) {
+        timer = window.setTimeout(step, RENDER_BATCH_DELAY_MS);
+      }
+    };
+
+    timer = window.setTimeout(step, RENDER_BATCH_DELAY_MS);
+
+    return () => {
+      cancelled = true;
+      if (timer !== null) {
+        clearTimeout(timer);
+      }
+    };
+  }, [renderedCount, targetRenderedCount]);
+
   // Only create JSX for visible rows to improve performance
-  const visibleRows = useMemo(() => filteredRows.slice(0, displayCount), [filteredRows, displayCount]);
+  const visibleRows = useMemo(() => filteredRows.slice(0, renderedCount), [filteredRows, renderedCount]);
 
   const renderedRows = useMemo(
     () =>
@@ -186,7 +225,6 @@ export default function SearchableTable({ sheet }: { sheet: ExcelSheetData }) {
   useEffect(() => {
     if (!hasMore || !loadMoreRef.current) {
       autoLoadLockedRef.current = false;
-      setIsAutoLoading(false);
       return;
     }
 
@@ -279,10 +317,10 @@ export default function SearchableTable({ sheet }: { sheet: ExcelSheetData }) {
           {hasMore && (
             <div className="mt-3 text-xs text-slate-500 dark:text-slate-400">
               <p>
-                Showing {displayCount} / {filteredRows.length} rows
+                Showing {renderedCount} / {filteredRows.length} rows
               </p>
               <div ref={loadMoreRef} className="h-4" aria-hidden="true" />
-              {isAutoLoading && <p>Loading more rows...</p>}
+              {renderedCount < targetRenderedCount && <p>Loading more rows...</p>}
             </div>
           )}
         </>
