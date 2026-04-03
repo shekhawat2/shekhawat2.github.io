@@ -1,24 +1,11 @@
-import path from "node:path";
 import Link from "next/link";
-import { readMergedRsacsData, readWorkbookPaths } from "@/lib/rsacs-data";
-import { applyAcceptedEditsToRows, readAcceptedEditsList } from "@/lib/accepted-edits-store";
 import SearchableTable from "./SearchableTable";
 
 export const dynamic = "force-dynamic";
 
 const RSACS_RELATIVE_DIR = "files/rsacs";
 
-export default async function SaSJRAListPage() {
-  const workbookPaths = await readWorkbookPaths();
-  const acceptedEdits = await readAcceptedEditsList();
-  const mergedSheetData = await readMergedRsacsData();
-
-  // Ensure data is JSON serializable and align all rows to the same merged headers.
-  const mergedSheet = {
-    ...mergedSheetData,
-    rows: applyAcceptedEditsToRows(mergedSheetData.rows, acceptedEdits),
-  };
-
+export default function SaSJRAListPage() {
   return (
     <article className="w-full max-w-none px-0 py-3">
       <div className="mb-3 flex flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-3">
@@ -45,19 +32,7 @@ export default async function SaSJRAListPage() {
         </Link>
       </div>
 
-      {workbookPaths.length > 0 && (
-        <p className="mb-4 text-xs text-slate-600 dark:text-slate-400">
-          Files: {workbookPaths.map((file) => path.basename(file)).join(", ")}
-        </p>
-      )}
-
-      {mergedSheet.rows.length === 0 || mergedSheet.headers.length === 0 ? (
-        <p className="rounded-xl border border-slate-200 bg-white p-4 text-slate-600 shadow-sm dark:border-slate-800 dark:bg-slate-900/80 dark:text-slate-400">
-          No sheets found in the RSACS Excel files.
-        </p>
-      ) : (
-        <SearchableTable sheet={mergedSheet} />
-      )}
+      <SearchableTable />
     </article>
   );
 }

@@ -1,0 +1,101 @@
+import { NextResponse } from "next/server";
+import { applyAcceptedEditsToRows, readAcceptedEditsList } from "@/lib/accepted-edits-store";
+import { readMergedRsacsData } from "@/lib/rsacs-data";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
+const DEFAULT_LIMIT = 50;
+const MAX_LIMIT = 100;
+
+type RsacsCounts = {
+  aao1: number;
+  aao2: number;
+  jra: number;
+};
+
+type RsacsRowsResponse = {
+  name: string;
+  headers: string[];
+  rows: Record<string, string>[];
+  totalRows: number;
+  matchedRows: number;
+  counts: RsacsCounts;
+};
+
+function normalizePostValue(value: string): string {
+  return value.toLowerCase().replace(/\s+/g, " ").trim();
+}
+
+function getCountKey(postValue: string): keyof RsacsCounts | null {
+  if (/\baao\s*[- ]?i\b|\baao\s*[- ]?1\b/.test(postValue)) {
+    return "aao1";
+  }
+
+  if (/\baao\s*[- ]?ii\b|\baao\s*[- ]?2\b/.test(postValue)) {
+    return "aao2";
+  }
+
+  if (/\bjra\b|junior accountant/.test(postValue)) {
+    return "jra";
+  }
+
+  return null;
+}
+
+function buildSearchableRow(row: Record<string, string>, headers: string[]): string {
+  return headers.map((header) => (row[header] || "").toLowerCase()).join(" ");
+}
+
+export async function GET(req: Request) {
+  const url = new URL(req.url);
+  const query = (url.searchParams.get("q") || "").trim().toLowerCase();
+  const offset = Math.max(0, Number.parseInt(url.searchParams.get("offset") || "0", 10) || 0);
+  const limit = Math.min(
+    MAX_LIMIT,
+    Math.max(1, Number.parseInt(url.searchParams.get("limit") || String(DEFAULT_LIMIT), 10) || DEFAULT_LIMIT)
+  );
+
+  const mergedSheet = await readMergedRsacsData();
+  const acceptedEdits = await readAcceptedEditsList();
+  const rows = applyAcceptedEditsToRows(mergedSheet.rows, acceptedEdits);
+  const headers = mergedSheet.headers;
+  const searchTokens = query ? query.split(/\s+/).filter(Boolean) : [];
+
+  const filteredRows = searchTokens.length === 0
+    ? rows
+    : rows.filter((row) => {
+        const searchable = buildSearchableRow(row, headers);
+        return searchTokens.every((token) => searchable.includes(token));
+      });
+
+  const pageRows = filteredRows.slice(offset, offset + limit);
+  const postHeader = headers.find((header) => header.toLowerCase().replace(/[^a-z0-9]/g, "") === "post") ?? null;
+  const counts: RsacsCounts = { aao1: 0, aao2: 0, jra: 0 };
+
+  if (postHeader) {
+    for (const row of filteredRows) {
+      const postValue = normalizePostValue(row[postHeader] || "");
+      const key = getCountKey(postValue);
+      if (key) {
+        counts[key] += 1;
+      }
+    }
+  }
+
+  const response: RsacsRowsResponse = {
+    name: mergedSheet.name,
+    headers,
+    rows: pageRows,
+    totalRows: rows.length,
+    matchedRows: filteredRows.length,
+    counts,
+  };
+
+  return NextResponse.json(response, {
+    headers: {
+      "Cache-Control": "no-store",
+    },
+  });
+}
