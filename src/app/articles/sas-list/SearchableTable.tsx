@@ -3,6 +3,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 type RsacsRow = Record<string, string>;
+type RsacsApiResponse = {
+  name: string;
+  headers: string[];
+  rows: RsacsRow[];
+  totalRows: number;
+  matchedRows: number;
+  counts: {
+    aao1: number;
+    aao2: number;
+    jra: number;
+  };
+};
 
 export type RsacsInitialData = {
   name: string;
@@ -20,11 +32,40 @@ export type RsacsInitialData = {
 const SEARCH_DEBOUNCE_MS = 140;
 const DISPLAY_INITIAL = 40;
 const LOAD_MORE_SIZE = 30;
+const API_PAGE_SIZE = 40;
+const BACKGROUND_PREFETCH_SIZE = 100;
 const RENDER_BATCH_SIZE = 15;
 const LOAD_MORE_THROTTLE_MS = 200;
 
 function normalizeHeader(value: string) {
   return value.toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+async function fetchRsacsRows(
+  query: string,
+  offset: number,
+  limit: number,
+  signal: AbortSignal
+): Promise<RsacsApiResponse> {
+  const params = new URLSearchParams({
+    offset: String(offset),
+    limit: String(limit),
+  });
+
+  if (query) {
+    params.set("q", query);
+  }
+
+  const response = await fetch(`/api/rsacs/rows?${params.toString()}`, {
+    signal,
+    headers: { Accept: "application/json" },
+  });
+
+  if (!response.ok) {
+    throw new Error("Failed to load RSACS rows.");
+  }
+
+  return (await response.json()) as RsacsApiResponse;
 }
 
 export default function SearchableTable({ initialData }: { initialData?: RsacsInitialData }) {
@@ -55,30 +96,6 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
   }, [searchInput]);
 
   useEffect(() => {
-    if (!initialData || searchQuery !== "") return;
-
-    const controller = new AbortController();
-
-    void (async () => {
-      try {
-        const response = await fetch("/api/rsacs/rows?offset=0&limit=40&q=", {
-          signal: controller.signal,
-          headers: { Accept: "application/json" },
-        });
-        if (!response.ok || controller.signal.aborted) return;
-        const data = await response.json();
-        setCounts(data.counts);
-      } catch {
-        if (!controller.signal.aborted) {
-          console.warn("Failed to fetch counts in background");
-        }
-      }
-    })();
-
-    return () => controller.abort();
-  }, [initialData, searchQuery]);
-
-  useEffect(() => {
     if (initialData) {
       setSheetName(initialData.name);
       setHeaders(initialData.headers);
@@ -90,6 +107,80 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
       setError(null);
     }
   }, [initialData]);
+
+  useEffect(() => {
+    if (initialData) {
+      return;
+    }
+
+    const controller = new AbortController();
+
+    void (async () => {
+      try {
+        setIsInitialLoading(true);
+        setError(null);
+        const data = await fetchRsacsRows("", 0, API_PAGE_SIZE, controller.signal);
+        if (controller.signal.aborted) {
+          return;
+        }
+
+        setSheetName(data.name);
+        setHeaders(data.headers);
+        setAllRows(data.rows);
+        setTotalRows(data.totalRows);
+        setCounts(data.counts);
+        setDisplayCount(Math.min(DISPLAY_INITIAL, data.rows.length));
+      } catch (fetchError) {
+        if (!controller.signal.aborted) {
+          const message = fetchError instanceof Error ? fetchError.message : "Failed to load RSACS rows.";
+          setError(message);
+        }
+      } finally {
+        if (!controller.signal.aborted) {
+          setIsInitialLoading(false);
+        }
+      }
+    })();
+
+    return () => {
+      controller.abort();
+    };
+  }, [initialData]);
+
+  useEffect(() => {
+    if (isInitialLoading || totalRows === 0 || allRows.length >= totalRows || searchQuery !== "") {
+      return;
+    }
+
+    const controller = new AbortController();
+
+    void (async () => {
+      let offset = allRows.length;
+
+      while (offset < totalRows && !controller.signal.aborted) {
+        try {
+          const data = await fetchRsacsRows("", offset, BACKGROUND_PREFETCH_SIZE, controller.signal);
+          if (controller.signal.aborted || data.rows.length === 0) {
+            break;
+          }
+
+          setAllRows((current) => {
+            const nextRows = [...current, ...data.rows];
+            offset = nextRows.length;
+            return nextRows;
+          });
+
+          await new Promise((resolve) => window.setTimeout(resolve, 0));
+        } catch {
+          break;
+        }
+      }
+    })();
+
+    return () => {
+      controller.abort();
+    };
+  }, [allRows.length, isInitialLoading, searchQuery, totalRows]);
 
   const filteredRows = useMemo(() => {
     if (!searchQuery) return allRows;
@@ -129,8 +220,6 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
       return { percentage: 1, minWidth: 20 };
     });
   }, [headers]);
-
-  const hasMore = rows.length < matchedRows;
 
   useEffect(() => {
     if (displayCount >= rows.length) {
@@ -269,9 +358,32 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
           {error}
         </p>
       ) : isInitialLoading ? (
-        <p className="rounded-xl border border-slate-200 bg-white p-4 text-slate-600 shadow-sm dark:border-slate-800 dark:bg-slate-900/80 dark:text-slate-400">
-          Loading RSACS rows...
-        </p>
+        <div className="overflow-x-auto rounded-xl border border-orange-200 bg-white shadow-sm dark:border-orange-900/70 dark:bg-slate-900/90">
+          <table className="w-full border-collapse text-[11px] sm:text-sm" style={{ tableLayout: "auto" }}>
+            <thead className="sticky top-0 z-10 bg-orange-100/90 backdrop-blur dark:bg-orange-950/80">
+              <tr className="border-b border-orange-200 dark:border-orange-900/70">
+                <th className="px-3 py-2 text-left font-semibold text-slate-700 dark:text-slate-200">Name</th>
+                <th className="px-3 py-2 text-left font-semibold text-slate-700 dark:text-slate-200">Post</th>
+                <th className="px-3 py-2 text-left font-semibold text-slate-700 dark:text-slate-200">Present Posting</th>
+              </tr>
+            </thead>
+            <tbody>
+              {Array.from({ length: 8 }).map((_, idx) => (
+                <tr key={idx} className="border-b border-orange-100 dark:border-orange-900/60">
+                  <td className="px-3 py-2">
+                    <div className="h-3 w-32 animate-pulse rounded bg-orange-100 dark:bg-orange-900/50" />
+                  </td>
+                  <td className="px-3 py-2">
+                    <div className="h-3 w-20 animate-pulse rounded bg-orange-100 dark:bg-orange-900/50" />
+                  </td>
+                  <td className="px-3 py-2">
+                    <div className="h-3 w-40 animate-pulse rounded bg-orange-100 dark:bg-orange-900/50" />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       ) : headers.length === 0 ? (
         <p className="rounded-xl border border-slate-200 bg-white p-4 text-slate-600 shadow-sm dark:border-slate-800 dark:bg-slate-900/80 dark:text-slate-400">
           No sheets found in the RSACS Excel files.

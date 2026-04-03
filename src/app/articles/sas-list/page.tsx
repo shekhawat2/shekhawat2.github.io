@@ -1,6 +1,5 @@
 import Link from "next/link";
-import { Suspense } from "react";
-import SearchableTableBootstrap from "./SearchableTableBootstrap";
+import SearchableTable from "./SearchableTable";
 
 export const dynamic = "force-dynamic";
 
@@ -33,15 +32,7 @@ export default function SaSJRAListPage() {
         </Link>
       </div>
 
-      <Suspense
-        fallback={
-          <div className="rounded-lg border border-orange-200 bg-orange-50 px-4 py-6 text-sm text-orange-700 dark:border-orange-900/70 dark:bg-orange-950/40 dark:text-orange-200">
-            Loading table...
-          </div>
-        }
-      >
-        <SearchableTableBootstrap />
-      </Suspense>
+      <SearchableTable />
     </article>
   );
 }
