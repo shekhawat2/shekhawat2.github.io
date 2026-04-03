@@ -1,6 +1,6 @@
 import Link from "next/link";
-import SearchableTable from "./SearchableTable";
-import PreloadRsacs from "./PreloadRsacs";
+import { Suspense } from "react";
+import SearchableTableBootstrap from "./SearchableTableBootstrap";
 
 export const dynamic = "force-dynamic";
 
@@ -9,7 +9,6 @@ const RSACS_RELATIVE_DIR = "files/rsacs";
 export default function SaSJRAListPage() {
   return (
     <article className="w-full max-w-none px-0 py-3">
-      <PreloadRsacs />
       <div className="mb-3 flex flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-3">
         <h1 className="bg-gradient-to-r from-orange-600 via-amber-500 to-red-500 bg-clip-text text-3xl font-extrabold text-transparent dark:from-orange-300 dark:via-amber-200 dark:to-rose-300 sm:text-4xl max-[1024px]:landscape:text-3xl">
           RSACS Cadre List
@@ -34,7 +33,15 @@ export default function SaSJRAListPage() {
         </Link>
       </div>
 
-      <SearchableTable />
+      <Suspense
+        fallback={
+          <div className="rounded-lg border border-orange-200 bg-orange-50 px-4 py-6 text-sm text-orange-700 dark:border-orange-900/70 dark:bg-orange-950/40 dark:text-orange-200">
+            Loading table...
+          </div>
+        }
+      >
+        <SearchableTableBootstrap />
+      </Suspense>
     </article>
   );
 }

@@ -17,6 +17,8 @@ type RsacsResponse = {
   };
 };
 
+export type RsacsInitialData = RsacsResponse;
+
 const INITIAL_PAGE_SIZE = 50;
 const LOAD_MORE_PAGE_SIZE = 25;
 const SEARCH_DEBOUNCE_MS = 140;
@@ -94,22 +96,22 @@ function getCachedOrFetch(
   return fetchRsacsRows(query, offset, signal, isInitial);
 }
 
-export default function SearchableTable() {
+export default function SearchableTable({ initialData }: { initialData?: RsacsInitialData }) {
   const [searchInput, setSearchInput] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
-  const [sheetName, setSheetName] = useState("RSACS Cadre List");
-  const [headers, setHeaders] = useState<string[]>([]);
-  const [rows, setRows] = useState<RsacsRow[]>([]);
-  const [totalRows, setTotalRows] = useState(0);
-  const [matchedRows, setMatchedRows] = useState(0);
-  const [counts, setCounts] = useState({
+  const [sheetName, setSheetName] = useState(initialData?.name ?? "RSACS Cadre List");
+  const [headers, setHeaders] = useState<string[]>(initialData?.headers ?? []);
+  const [rows, setRows] = useState<RsacsRow[]>(initialData?.rows ?? []);
+  const [totalRows, setTotalRows] = useState(initialData?.totalRows ?? 0);
+  const [matchedRows, setMatchedRows] = useState(initialData?.matchedRows ?? 0);
+  const [counts, setCounts] = useState(initialData?.counts ?? {
     aao1: 0,
     aao2: 0,
     jra: 0,
   });
-  const [isInitialLoading, setIsInitialLoading] = useState(true);
+  const [isInitialLoading, setIsInitialLoading] = useState(!initialData);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
-  const [displayCount, setDisplayCount] = useState(0);
+  const [displayCount, setDisplayCount] = useState(initialData?.rows.length ?? 0);
   const [error, setError] = useState<string | null>(null);
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
   const requestVersionRef = useRef(0);
@@ -125,6 +127,19 @@ export default function SearchableTable() {
   }, [searchInput]);
 
   useEffect(() => {
+    if (searchQuery === "" && initialData) {
+      setSheetName(initialData.name);
+      setHeaders(initialData.headers);
+      setRows(initialData.rows);
+      setTotalRows(initialData.totalRows);
+      setMatchedRows(initialData.matchedRows);
+      setCounts(initialData.counts);
+      setDisplayCount(initialData.rows.length);
+      setIsInitialLoading(false);
+      setError(null);
+      return;
+    }
+
     const requestVersion = ++requestVersionRef.current;
     const controller = new AbortController();
 
@@ -140,7 +155,7 @@ export default function SearchableTable() {
 
     void (async () => {
       try {
-        const data = await getCachedOrFetch("", 0, controller.signal, true);
+        const data = await getCachedOrFetch(searchQuery, 0, controller.signal, searchQuery === "");
         if (controller.signal.aborted || requestVersion !== requestVersionRef.current) {
           return;
         }
@@ -169,7 +184,7 @@ export default function SearchableTable() {
     return () => {
       controller.abort();
     };
-  }, [searchQuery]);
+  }, [initialData, searchQuery]);
 
   const postHeader = useMemo(
     () => headers.find((header) => normalizeHeader(header) === "post") ?? null,
