@@ -381,7 +381,6 @@ export async function addFeedbackRecord(
   }
 
   const incomingPayload = parseAnyEditPayload(record.message);
-  const incomingFields = incomingPayload ? getEditedFieldSet(incomingPayload) : new Set<string>();
 
   const pendingPayloadForSameRow = incomingPayload
     ? findPendingPayloadForSameRow(existing, incomingPayload)
@@ -411,7 +410,7 @@ export async function addFeedbackRecord(
       }
 
       const currentPayload = parseAnyEditPayload(item.message);
-      return Boolean(currentPayload && isSamePendingRow(incomingPayload, currentPayload));
+      return Boolean(currentPayload && isSamePendingRow(pendingPayloadForSameRow, currentPayload));
     });
 
     throw new PendingEditConflictError({
