@@ -55,6 +55,45 @@ async function fetchRsacsRows(
   return (await response.json()) as RsacsResponse;
 }
 
+// Module-level cache for in-flight requests to enable parallel preloading
+const inFlightRequests = new Map<string, Promise<RsacsResponse>>();
+const controllerMap = new Map<string, AbortController>();
+
+export function preloadInitialRows(): void {
+  const cacheKey = "__initial_load__";
+  if (inFlightRequests.has(cacheKey)) {
+    return;
+  }
+
+  const controller = new AbortController();
+  controllerMap.set(cacheKey, controller);
+
+  const promise = fetchRsacsRows("", 0, controller.signal, true).catch((error) => {
+    if (error instanceof Error && error.name !== "AbortError") {
+      console.warn("Preload error:", error);
+    }
+    throw error;
+  });
+
+  inFlightRequests.set(cacheKey, promise);
+}
+
+function getCachedOrFetch(
+  query: string,
+  offset: number,
+  signal: AbortSignal,
+  isInitial: boolean
+): Promise<RsacsResponse> {
+  if (isInitial && offset === 0 && query === "") {
+    const cacheKey = "__initial_load__";
+    if (inFlightRequests.has(cacheKey)) {
+      return inFlightRequests.get(cacheKey)!;
+    }
+  }
+
+  return fetchRsacsRows(query, offset, signal, isInitial);
+}
+
 export default function SearchableTable() {
   const [searchInput, setSearchInput] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
@@ -101,7 +140,7 @@ export default function SearchableTable() {
 
     void (async () => {
       try {
-        const data = await fetchRsacsRows("", 0, controller.signal, true);
+        const data = await getCachedOrFetch("", 0, controller.signal, true);
         if (controller.signal.aborted || requestVersion !== requestVersionRef.current) {
           return;
         }

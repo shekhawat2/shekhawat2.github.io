@@ -67,8 +67,7 @@ async function buildMergedRsacsDataFromWorkbooks(): Promise<MergedRsacsData> {
 const readMergedRsacsDataCached = unstable_cache(
   async (): Promise<MergedRsacsData> => buildMergedRsacsDataFromWorkbooks(),
   ["rsacs-merged-data"],
-  { revalidate: 60 * 60 }
+  { revalidate: process.env.NODE_ENV === "development" ? 10 : 60 * 60 }
 );
 
-export const readMergedRsacsData =
-  process.env.NODE_ENV === "development" ? buildMergedRsacsDataFromWorkbooks : readMergedRsacsDataCached;
+export const readMergedRsacsData = readMergedRsacsDataCached;
