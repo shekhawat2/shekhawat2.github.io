@@ -24,6 +24,8 @@
 .DS_Store
 *.pem
 /data/ozolinks-cache.json
+/data/feedback-submissions.json
+/data/accepted-edits.json
 
 # debug
 npm-debug.log*
