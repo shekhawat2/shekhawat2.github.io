@@ -336,6 +336,10 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
   }, [displayCount, isInitialLoading, isLoadingMore, isServerSearchLoading, isServerSearchMode, matchedRows, rows.length, searchQuery, totalRows]);
 
   useEffect(() => {
+    if (displayCount <= DISPLAY_INITIAL) {
+      return;
+    }
+
     const remainingBufferedRows = rows.length - displayCount;
     const shouldWarmBuffer = remainingBufferedRows <= LOAD_MORE_SIZE * 2;
 
@@ -414,7 +418,7 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
       },
       {
         root: null,
-        rootMargin: "1800px 0px",
+        rootMargin: "400px 0px",
         threshold: 0,
       }
     );
@@ -442,7 +446,6 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
       }
     };
 
-    maybeLoadMore();
     window.addEventListener("scroll", maybeLoadMore, { passive: true });
     window.addEventListener("resize", maybeLoadMore);
 
