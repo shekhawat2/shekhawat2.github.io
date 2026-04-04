@@ -1,11 +1,13 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { kv } from "@vercel/kv";
+import { readMergedRsacsData } from "@/lib/rsacs-data";
 
 export type AcceptedEditRecord = {
   id: string;
   feedbackId: string;
   acceptedAt: string;
+  selectedRowKey?: string;
   serialNumber: string;
   rowLabel: string;
   reason: string;
@@ -25,6 +27,10 @@ function normalizeCellValue(value: string): string {
   return value.trim().replace(/\s+/g, " ");
 }
 
+function normalizeHeader(header: string): string {
+  return header.toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
 function getRowIdentity(record: AcceptedEditRecord): string {
   const serial = normalizeCellValue(String(record.serialNumber ?? ""));
   if (serial) {
@@ -41,8 +47,8 @@ function getRowIdentity(record: AcceptedEditRecord): string {
   return `row:${signature}`;
 }
 
-function isNoOpAcceptedEdit(record: AcceptedEditRecord): boolean {
-  const matchRow = record.matchRow ?? {};
+function isNoOpAcceptedEdit(record: AcceptedEditRecord, baselineRowOverride?: Record<string, string>): boolean {
+  const matchRow = baselineRowOverride ?? record.matchRow ?? {};
   const updatedRow = record.updatedRow ?? {};
   const keys = new Set([...Object.keys(matchRow), ...Object.keys(updatedRow)]);
 
@@ -59,6 +65,35 @@ function isNoOpAcceptedEdit(record: AcceptedEditRecord): boolean {
   }
 
   return true;
+}
+
+async function findOriginalRsasRow(record: AcceptedEditRecord): Promise<Record<string, string> | null> {
+  const merged = await readMergedRsacsData();
+
+  const selectedRowKey = String(record.selectedRowKey ?? "").trim();
+  if (selectedRowKey !== "") {
+    const rowIndex = Number(selectedRowKey);
+    if (Number.isInteger(rowIndex) && rowIndex >= 0 && rowIndex < merged.rows.length) {
+      return merged.rows[rowIndex];
+    }
+  }
+
+  const serialNumber = normalizeCellValue(String(record.serialNumber ?? ""));
+  if (!serialNumber) {
+    return null;
+  }
+
+  const serialHeader =
+    merged.headers.find((header) => {
+      const normalized = normalizeHeader(header);
+      return normalized === "sno" || normalized === "serialno" || normalized === "srno";
+    }) ?? merged.headers[0];
+
+  return (
+    merged.rows.find(
+      (row) => normalizeCellValue(String(row[serialHeader] ?? "")) === serialNumber
+    ) ?? null
+  );
 }
 
 function normalizeAcceptedEditsList(list: AcceptedEditRecord[]): AcceptedEditRecord[] {
@@ -94,6 +129,7 @@ function normalizeRecord(item: unknown): AcceptedEditRecord | null {
     id: String(raw.id ?? ""),
     feedbackId: String(raw.feedbackId ?? ""),
     acceptedAt: String(raw.acceptedAt ?? ""),
+    selectedRowKey: String(raw.selectedRowKey ?? ""),
     serialNumber: String(raw.serialNumber ?? ""),
     rowLabel: String(raw.rowLabel ?? ""),
     reason: String(raw.reason ?? ""),
@@ -158,8 +194,9 @@ export async function addAcceptedEditRecord(record: AcceptedEditRecord): Promise
   const existing = await readAcceptedEditsList();
   const identity = getRowIdentity(record);
   const filtered = existing.filter((item) => getRowIdentity(item) !== identity);
+  const originalRsasRow = await findOriginalRsasRow(record);
 
-  if (!isNoOpAcceptedEdit(record)) {
+  if (!isNoOpAcceptedEdit(record, originalRsasRow ?? undefined)) {
     filtered.push(record);
   }
 

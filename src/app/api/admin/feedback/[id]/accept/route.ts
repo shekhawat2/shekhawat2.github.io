@@ -60,6 +60,7 @@ export async function POST(
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
         feedbackId: id,
         acceptedAt: new Date().toISOString(),
+        selectedRowKey: String(payload.selectedRowKey ?? ""),
         serialNumber: String(payload.serialNumber ?? ""),
         rowLabel: String(payload.rowLabel ?? ""),
         reason: String(payload.reason ?? item.message),
