@@ -431,10 +431,34 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
       if (!res.ok) {
         const data = (await res.json().catch(() => ({ error: "Failed to submit request." }))) as {
           error?: string;
+          previousEditedFields?: string[];
+          previousRequestId?: string;
+          selectedRowKey?: string;
+          serialNumber?: string;
         };
 
         if (res.status === 409) {
-          await refreshPendingRequest();
+          const latestPending = await refreshPendingRequest({ forceLoading: true });
+
+          // If pending fetch lags behind conflict detection, show a minimal pending card
+          // so the replace checkbox is still available immediately.
+          if (!latestPending) {
+            const conflictEditedFields = Array.isArray(data.previousEditedFields)
+              ? data.previousEditedFields
+              : changedFields;
+
+            setPendingEditRequest({
+              id: data.previousRequestId || `conflict-${Date.now()}`,
+              createdAt: new Date().toISOString(),
+              selectedRowKey: data.selectedRowKey || selectedRowKey,
+              serialNumber: data.serialNumber || serialNumber,
+              editedFields: conflictEditedFields,
+              originalRow: structuredPayload.originalRow,
+              updatedRow: Object.fromEntries(conflictEditedFields.map((field) => [field, formValues[field] || ""])),
+            });
+            setLastPendingCheckTime(Date.now());
+            hasCheckedPendingRef.current = true;
+          }
         }
 
         setError(data.error ?? "Failed to submit request.");
