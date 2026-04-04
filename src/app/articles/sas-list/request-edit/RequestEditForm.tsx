@@ -304,6 +304,31 @@ export default function RequestEditForm() {
     [serialHeader]
   );
 
+  const fetchLatestSelectedRowSnapshot = useCallback(async (): Promise<Record<string, string> | null> => {
+    if (!selectedRowKey) {
+      return null;
+    }
+
+    try {
+      const response = await fetch("/api/rsacs/rows?all=1", {
+        cache: "no-store",
+      });
+
+      if (!response.ok) {
+        return null;
+      }
+
+      const data = (await response.json()) as {
+        rows?: Record<string, string>[];
+      };
+
+      const latestRow = data.rows?.[Number(selectedRowKey)] ?? null;
+      return latestRow;
+    } catch {
+      return null;
+    }
+  }, [selectedRowKey]);
+
   const handleSubmit = useCallback(async () => {
     setError("");
     setSuccess("");
@@ -318,9 +343,10 @@ export default function RequestEditForm() {
       return;
     }
 
+    const latestSelectedRow = (await fetchLatestSelectedRowSnapshot()) ?? selectedRow;
     const latestPending = await refreshPendingRequest();
     const effectivePending = latestPending ?? pendingEditRequest;
-    const baselineRow = effectivePending?.updatedRow ?? selectedRow;
+    const baselineRow = effectivePending?.updatedRow ?? latestSelectedRow;
     const changedFields = sheet.headers.filter(
       (header) =>
         (formValues[header] || "").trim().replace(/\s+/g, " ") !==
@@ -342,20 +368,20 @@ export default function RequestEditForm() {
     }
 
     const originalLines = sheet.headers.map(
-      (header) => `- ${header}: ${selectedRow[header] || ""}`
+      (header) => `- ${header}: ${latestSelectedRow[header] || ""}`
     );
     const editedLines = sheet.headers.map(
       (header) => `- ${header}: ${formValues[header] || ""}`
     );
 
-    const serialNumber = (selectedRow[serialHeader] || "").trim();
+    const serialNumber = (latestSelectedRow[serialHeader] || "").trim();
     const rowLabel = rowLabelByKey.get(selectedRowKey) ?? `S.No. ${serialNumber}`;
     const structuredPayload = {
       selectedRowKey,
       serialNumber,
       rowLabel,
       reason: reason.trim(),
-      originalRow: Object.fromEntries(sheet.headers.map((header) => [header, selectedRow[header] || ""])),
+      originalRow: Object.fromEntries(sheet.headers.map((header) => [header, latestSelectedRow[header] || ""])),
       updatedRow: Object.fromEntries(sheet.headers.map((header) => [header, formValues[header] || ""])),
     };
 
@@ -436,7 +462,7 @@ export default function RequestEditForm() {
     } finally {
       setSubmitting(false);
     }
-  }, [selectedRow, selectedRowKey, reason, sheet, formValues, name, email, serialHeader, rowLabelByKey, replacePreviousPending, pendingEditRequest, refreshPendingRequest]);
+  }, [selectedRow, selectedRowKey, reason, sheet, formValues, name, email, serialHeader, rowLabelByKey, replacePreviousPending, pendingEditRequest, refreshPendingRequest, fetchLatestSelectedRowSnapshot]);
 
   if (loadingData) {
     return (
