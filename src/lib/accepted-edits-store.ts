@@ -25,6 +25,64 @@ function normalizeCellValue(value: string): string {
   return value.trim().replace(/\s+/g, " ");
 }
 
+function getRowIdentity(record: AcceptedEditRecord): string {
+  const serial = normalizeCellValue(String(record.serialNumber ?? ""));
+  if (serial) {
+    return `serial:${serial.toLowerCase()}`;
+  }
+
+  const label = normalizeCellValue(String(record.rowLabel ?? ""));
+  if (label) {
+    return `label:${label.toLowerCase()}`;
+  }
+
+  const keys = Object.keys(record.matchRow ?? {}).sort();
+  const signature = keys.map((key) => `${key}:${normalizeCellValue(String(record.matchRow[key] ?? ""))}`).join("|");
+  return `row:${signature}`;
+}
+
+function isNoOpAcceptedEdit(record: AcceptedEditRecord): boolean {
+  const matchRow = record.matchRow ?? {};
+  const updatedRow = record.updatedRow ?? {};
+  const keys = new Set([...Object.keys(matchRow), ...Object.keys(updatedRow)]);
+
+  if (keys.size === 0) {
+    return true;
+  }
+
+  for (const key of keys) {
+    const before = normalizeCellValue(String(matchRow[key] ?? ""));
+    const after = normalizeCellValue(String(updatedRow[key] ?? ""));
+    if (before !== after) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+function normalizeAcceptedEditsList(list: AcceptedEditRecord[]): AcceptedEditRecord[] {
+  const sortedNewestFirst = [...list].sort((a, b) => (a.acceptedAt < b.acceptedAt ? 1 : -1));
+  const seenRows = new Set<string>();
+  const deduped: AcceptedEditRecord[] = [];
+
+  for (const item of sortedNewestFirst) {
+    if (isNoOpAcceptedEdit(item)) {
+      continue;
+    }
+
+    const identity = getRowIdentity(item);
+    if (seenRows.has(identity)) {
+      continue;
+    }
+
+    seenRows.add(identity);
+    deduped.push(item);
+  }
+
+  return deduped;
+}
+
 function normalizeRecord(item: unknown): AcceptedEditRecord | null {
   if (!item || typeof item !== "object") {
     return null;
@@ -52,10 +110,11 @@ export async function readAcceptedEditsList(): Promise<AcceptedEditRecord[]> {
         return [];
       }
 
-      return parsed
+      return normalizeAcceptedEditsList(
+        parsed
         .map((item) => normalizeRecord(item))
         .filter((item): item is AcceptedEditRecord => item !== null)
-        .sort((a, b) => (a.acceptedAt < b.acceptedAt ? 1 : -1));
+      );
     } catch {
       // Fall through to local file fallback.
     }
@@ -69,10 +128,11 @@ export async function readAcceptedEditsList(): Promise<AcceptedEditRecord[]> {
       return [];
     }
 
-    return parsed
+    return normalizeAcceptedEditsList(
+      parsed
       .map((item) => normalizeRecord(item))
       .filter((item): item is AcceptedEditRecord => item !== null)
-      .sort((a, b) => (a.acceptedAt < b.acceptedAt ? 1 : -1));
+    );
   } catch {
     return [];
   }
@@ -96,8 +156,14 @@ export async function writeAcceptedEditsList(list: AcceptedEditRecord[]): Promis
 
 export async function addAcceptedEditRecord(record: AcceptedEditRecord): Promise<void> {
   const existing = await readAcceptedEditsList();
-  existing.push(record);
-  await writeAcceptedEditsList(existing);
+  const identity = getRowIdentity(record);
+  const filtered = existing.filter((item) => getRowIdentity(item) !== identity);
+
+  if (!isNoOpAcceptedEdit(record)) {
+    filtered.push(record);
+  }
+
+  await writeAcceptedEditsList(normalizeAcceptedEditsList(filtered));
 }
 
 export async function deleteAcceptedEditById(id: string): Promise<boolean> {
