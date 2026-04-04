@@ -37,21 +37,6 @@ const LOAD_MORE_THROTTLE_MS = 200;
 const MIN_SERVER_SEARCH_CHARS = 1;
 const inFlightRowRequests = new Map<string, Promise<RsacsApiResponse>>();
 
-function normalizeHeader(value: string) {
-  return value.toLowerCase().replace(/[^a-z0-9]/g, "");
-}
-
-function isCompactHeader(value: string): boolean {
-  const normalized = normalizeHeader(value);
-  return (
-    normalized === "sno" ||
-    normalized === "linkno" ||
-    normalized === "post" ||
-    normalized === "dob" ||
-    normalized === "mobile"
-  );
-}
-
 async function fetchRsacsRows(
   query: string,
   offset: number,
@@ -252,9 +237,9 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
   const columnWidths = useMemo(() => {
     const widthByHeader: Record<string, { percentage: number; minWidth: number }> = {
       sno: { percentage: 1, minWidth: 1 },
-      name: { percentage: 12, minWidth: 60 },
-      post: { percentage: 1, minWidth: 65 },
-      linkno: { percentage: 1, minWidth: 10 },
+      name: { percentage: 12, minWidth: 70 },
+      post: { percentage: 1, minWidth: 1 },
+      linkno: { percentage: 1, minWidth: 1 },
       dob: { percentage: 1, minWidth: 1 },
       presentposting: { percentage: 20, minWidth: 150 },
       joiningatpresentposting: { percentage: 1, minWidth: 1 },
@@ -262,11 +247,11 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
     };
 
     return headers.map((header) => {
-      const normalizedHeader = normalizeHeader(header);
+      const normalizedHeader = header.toLowerCase().replace(/[^a-z0-9]/g, "");
       const explicitWidth = widthByHeader[normalizedHeader];
       if (explicitWidth) return explicitWidth;
 
-      return { percentage: 1, minWidth: 20 };
+      return { percentage: 1, minWidth: 1 };
     });
   }, [headers]);
 
@@ -567,9 +552,7 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
                   {headers.map((header, idx) => (
                     <th
                       key={header}
-                      className={`border-r border-orange-200 px-1.5 py-1.5 text-center font-semibold overflow-hidden text-slate-900 last:border-r-0 dark:border-orange-900/70 dark:text-slate-100 sm:px-3 sm:py-2 ${
-                        isCompactHeader(header) ? "whitespace-nowrap" : "whitespace-normal break-words"
-                      }`}
+                      className="border-r border-orange-200 px-1.5 py-1.5 text-center font-semibold overflow-hidden whitespace-normal break-words text-slate-900 last:border-r-0 dark:border-orange-900/70 dark:text-slate-100 sm:px-3 sm:py-2"
                       style={{ minWidth: `${columnWidths[idx]?.minWidth}px`, width: `${columnWidths[idx]?.percentage}%` }}
                     >
                       {header}
