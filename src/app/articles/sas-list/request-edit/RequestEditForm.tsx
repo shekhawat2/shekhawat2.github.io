@@ -21,9 +21,9 @@ function normalizeHeader(value: string) {
   return value.toLowerCase().replace(/[^a-z0-9]/g, "");
 }
 
-export default function RequestEditForm() {
-  const [sheet, setSheet] = useState<SheetData | null>(null);
-  const [loadingData, setLoadingData] = useState(true);
+export default function RequestEditForm({ initialData }: { initialData?: SheetData }) {
+  const [sheet, setSheet] = useState<SheetData | null>(initialData ?? null);
+  const [loadingData, setLoadingData] = useState(!initialData);
   const [dataError, setDataError] = useState("");
 
   const [selectedRowKey, setSelectedRowKey] = useState("");
@@ -55,10 +55,16 @@ export default function RequestEditForm() {
 
   // Load data from API on mount
   useEffect(() => {
+    if (initialData) {
+      setSheet(initialData);
+      setLoadingData(false);
+      return;
+    }
+
     const loadData = async () => {
       try {
         const response = await fetch("/api/rsacs/rows?all=1", {
-          cache: "no-store",
+          cache: "force-cache",
         });
         if (!response.ok) {
           setDataError("Failed to load RSACS data.");
@@ -77,7 +83,7 @@ export default function RequestEditForm() {
     };
 
     loadData();
-  }, []);
+  }, [initialData]);
 
   const serialHeader = useMemo(() => {
     if (!sheet) return "";
