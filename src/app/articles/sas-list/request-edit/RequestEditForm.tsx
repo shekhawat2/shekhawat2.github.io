@@ -44,6 +44,8 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
   const pendingCheckAbortControllerRef = useRef<AbortController | null>(null);
   const hasCheckedPendingRef = useRef(false);
   const pendingCheckRequestSeqRef = useRef(0);
+  const lastSelectedRowSyncSeqRef = useRef(0);
+  const previousPendingEditRef = useRef<PendingEditRequest | null>(null);
 
   const resetPendingState = useCallback(() => {
     setReplacePreviousPending(false);
@@ -310,8 +312,19 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
     [serialHeader]
   );
 
-  const fetchLatestSelectedRowSnapshot = useCallback(async (): Promise<Record<string, string> | null> => {
-    if (!selectedRowKey) {
+  const buildRowLabel = useCallback(
+    (row: Record<string, string>, rowIndex: number) => {
+      const serial = (row[serialHeader] || "").trim() || `Row ${rowIndex + 1}`;
+      const nameValue = (row[nameHeader] || "").trim() || "No name";
+      const linkNo = (row[linkNoHeader] || "").trim() || "N/A";
+      return `S.No. ${serial} | ${nameValue} | Link No: ${linkNo}`;
+    },
+    [serialHeader, nameHeader, linkNoHeader]
+  );
+
+  const fetchLatestSelectedRowSnapshot = useCallback(async (rowKeyOverride?: string): Promise<Record<string, string> | null> => {
+    const effectiveRowKey = rowKeyOverride ?? selectedRowKey;
+    if (!effectiveRowKey) {
       return null;
     }
 
@@ -328,7 +341,7 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
         rows?: Record<string, string>[];
       };
 
-      const latestRow = data.rows?.[Number(selectedRowKey)] ?? null;
+      const latestRow = data.rows?.[Number(effectiveRowKey)] ?? null;
       return latestRow;
     } catch {
       return null;
@@ -492,6 +505,68 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
       setSubmitting(false);
     }
   }, [selectedRow, selectedRowKey, reason, sheet, formValues, name, email, serialHeader, rowLabelByKey, replacePreviousPending, pendingEditRequest, refreshPendingRequest, fetchLatestSelectedRowSnapshot]);
+
+  const syncSelectedRowWithLatest = useCallback(
+    async (
+      rowKey: string,
+      headersSnapshot: string[],
+      options?: { overwriteFormValues?: boolean }
+    ) => {
+      if (!rowKey || headersSnapshot.length === 0) {
+        return;
+      }
+
+      const requestSeq = ++lastSelectedRowSyncSeqRef.current;
+      const latestRow = await fetchLatestSelectedRowSnapshot(rowKey);
+      if (!latestRow) {
+        return;
+      }
+
+      if (requestSeq !== lastSelectedRowSyncSeqRef.current) {
+        return;
+      }
+
+      const rowIndex = Number(rowKey);
+      setSheet((current) => {
+        if (!current) {
+          return current;
+        }
+
+        const nextRows = [...current.rows];
+        nextRows[rowIndex] = latestRow;
+        return {
+          ...current,
+          rows: nextRows,
+        };
+      });
+
+      if (options?.overwriteFormValues !== false) {
+        setFormValues(Object.fromEntries(headersSnapshot.map((header) => [header, latestRow[header] ?? ""])));
+      }
+
+      setRowSearchText(buildRowLabel(latestRow, rowIndex));
+    },
+    [fetchLatestSelectedRowSnapshot, buildRowLabel]
+  );
+
+  useEffect(() => {
+    const previousPending = previousPendingEditRef.current;
+    const hasAcceptedTransition = Boolean(previousPending && !pendingEditRequest);
+
+    if (hasAcceptedTransition && selectedRowKey && sheet?.headers?.length) {
+      void syncSelectedRowWithLatest(selectedRowKey, sheet.headers, { overwriteFormValues: true });
+    }
+
+    previousPendingEditRef.current = pendingEditRequest;
+  }, [pendingEditRequest, selectedRowKey, sheet?.headers, syncSelectedRowWithLatest]);
+
+  useEffect(() => {
+    if (!selectedRowKey || !sheet?.headers?.length) {
+      return;
+    }
+
+    void syncSelectedRowWithLatest(selectedRowKey, sheet.headers, { overwriteFormValues: true });
+  }, [selectedRowKey, sheet?.headers, syncSelectedRowWithLatest]);
 
   if (loadingData) {
     return (
