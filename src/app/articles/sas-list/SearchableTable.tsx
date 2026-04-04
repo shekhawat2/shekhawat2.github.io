@@ -238,7 +238,7 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
     const widthByHeader: Record<string, { percentage: number; minWidth: number }> = {
       sno: { percentage: 1, minWidth: 1 },
       name: { percentage: 12, minWidth: 70 },
-      post: { percentage: 1, minWidth: 1 },
+      post: { percentage: 1, minWidth: 42 },
       linkno: { percentage: 1, minWidth: 1 },
       dob: { percentage: 1, minWidth: 1 },
       presentposting: { percentage: 20, minWidth: 150 },
