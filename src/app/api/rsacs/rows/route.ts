@@ -148,11 +148,18 @@ export async function GET(req: Request) {
     counts,
   };
 
+  const cacheHeaders = allRowsRequested
+    ? {
+        "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0",
+        Pragma: "no-cache",
+        Expires: "0",
+      }
+    : {
+        // Short cache for fast SAS-list browsing while keeping data reasonably fresh.
+        "Cache-Control": "public, max-age=15, s-maxage=30, stale-while-revalidate=60",
+      };
+
   return NextResponse.json(response, {
-    headers: {
-      "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0",
-      Pragma: "no-cache",
-      Expires: "0",
-    },
+    headers: cacheHeaders,
   });
 }
