@@ -153,7 +153,7 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
     return (selectedRow[serialHeader] || "").trim();
   }, [selectedRow, serialHeader]);
 
-  const refreshPendingRequest = useCallback(async (): Promise<PendingEditRequest | null> => {
+  const refreshPendingRequest = useCallback(async (options?: { forceLoading?: boolean }): Promise<PendingEditRequest | null> => {
     if (!sheet || !selectedRowKey || !currentSerialNumber) {
       setPendingEditRequest(null);
       setPendingRequestLoading(false);
@@ -170,8 +170,8 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
     const requestSeq = ++pendingCheckRequestSeqRef.current;
 
     // Only show loading on first check of a new row, not on subsequent polls
-    const isFirstCheck = !hasCheckedPendingRef.current;
-    if (isFirstCheck) {
+    const shouldShowLoading = options?.forceLoading || !hasCheckedPendingRef.current;
+    if (shouldShowLoading) {
       setPendingRequestLoading(true);
     }
 
@@ -210,7 +210,7 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
       }
       return null;
     } finally {
-      if (isFirstCheck && requestSeq === pendingCheckRequestSeqRef.current) {
+      if (shouldShowLoading && requestSeq === pendingCheckRequestSeqRef.current) {
         setPendingRequestLoading(false);
       }
     }
@@ -459,9 +459,8 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
       hasCheckedPendingRef.current = true;
 
       // Reconcile with server shortly after write is persisted.
-      setPendingRequestLoading(true);
       window.setTimeout(() => {
-        void refreshPendingRequest();
+        void refreshPendingRequest({ forceLoading: true });
       }, 250);
     } catch {
       setError("Network error. Please try again.");
