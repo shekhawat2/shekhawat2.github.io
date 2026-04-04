@@ -1,70 +1,11 @@
 import Link from "next/link";
 import SearchableTable from "./SearchableTable";
-import { applyAcceptedEditsToRows, readAcceptedEditsList } from "@/lib/accepted-edits-store";
-import { readMergedRsacsData } from "@/lib/rsacs-data";
 
 export const dynamic = "force-dynamic";
 
 const RSACS_RELATIVE_DIR = "files/rsacs";
-const INITIAL_ROWS_LIMIT = 24;
-
-type RsacsCounts = {
-  aao1: number;
-  aao2: number;
-  jra: number;
-};
-
-function normalizePostValue(value: string): string {
-  return value.toLowerCase().replace(/\s+/g, " ").trim();
-}
-
-function getCountKey(postValue: string): keyof RsacsCounts | null {
-  if (/\baao\s*[- ]?i\b|\baao\s*[- ]?1\b/.test(postValue)) {
-    return "aao1";
-  }
-
-  if (/\baao\s*[- ]?ii\b|\baao\s*[- ]?2\b/.test(postValue)) {
-    return "aao2";
-  }
-
-  if (/\bjra\b|junior accountant/.test(postValue)) {
-    return "jra";
-  }
-
-  return null;
-}
 
 export default async function SaSJRAListPage() {
-  const [mergedSheet, acceptedEdits] = await Promise.all([
-    readMergedRsacsData(),
-    readAcceptedEditsList(),
-  ]);
-
-  const rows =
-    acceptedEdits.length === 0
-      ? mergedSheet.rows
-      : applyAcceptedEditsToRows(mergedSheet.rows, acceptedEdits);
-
-  const postHeader =
-    mergedSheet.headers.find((header) => header.toLowerCase().replace(/[^a-z0-9]/g, "") === "post") ?? null;
-
-  const counts: RsacsCounts =
-    acceptedEdits.length === 0
-      ? mergedSheet.counts
-      : { aao1: 0, aao2: 0, jra: 0 };
-
-  if (acceptedEdits.length > 0 && postHeader) {
-    for (const row of rows) {
-      const postValue = normalizePostValue(row[postHeader] || "");
-      const key = getCountKey(postValue);
-      if (key) {
-        counts[key] += 1;
-      }
-    }
-  }
-
-  const initialRows = rows.slice(0, INITIAL_ROWS_LIMIT);
-
   return (
     <article className="w-full max-w-none px-0 py-3">
       <div className="mb-3 flex flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-3">
@@ -90,16 +31,7 @@ export default async function SaSJRAListPage() {
         </Link>
       </div>
 
-      <SearchableTable
-        initialData={{
-          name: mergedSheet.name,
-          headers: mergedSheet.headers,
-          rows: initialRows,
-          totalRows: rows.length,
-          matchedRows: rows.length,
-          counts,
-        }}
-      />
+      <SearchableTable />
     </article>
   );
 }
