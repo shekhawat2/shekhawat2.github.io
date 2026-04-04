@@ -93,16 +93,16 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
         return normalized === "sno" || normalized === "serialno" || normalized === "srno";
       }) ?? sheet.headers[0]
     );
-  }, [sheet?.headers]);
+  }, [sheet]);
 
   const nameHeader = useMemo(
     () => sheet?.headers.find((header) => normalizeHeader(header) === "name") ?? "",
-    [sheet?.headers]
+    [sheet]
   );
 
   const linkNoHeader = useMemo(
     () => sheet?.headers.find((header) => normalizeHeader(header) === "linkno") ?? "",
-    [sheet?.headers]
+    [sheet]
   );
 
   const serialOptions = useMemo(() => {
@@ -113,7 +113,7 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
       name: (row[nameHeader] || "").trim(),
       linkNo: (row[linkNoHeader] || "").trim(),
     }));
-  }, [sheet?.rows, serialHeader, nameHeader, linkNoHeader]);
+  }, [sheet, serialHeader, nameHeader, linkNoHeader]);
 
   const rowLabelByKey = useMemo(() => {
     return new Map(
@@ -143,7 +143,7 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
   const selectedRow = useMemo(() => {
     if (!sheet || !selectedRowKey) return null;
     return sheet.rows[Number(selectedRowKey)] ?? null;
-  }, [selectedRowKey, sheet?.rows]);
+  }, [selectedRowKey, sheet]);
 
   const currentSerialNumber = useMemo(() => {
     if (!selectedRow || !serialHeader) {

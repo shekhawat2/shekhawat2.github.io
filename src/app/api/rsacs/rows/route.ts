@@ -148,7 +148,7 @@ export async function GET(req: Request) {
     counts,
   };
 
-  const cacheHeaders = allRowsRequested
+  const cacheHeaders: Record<string, string> = allRowsRequested
     ? {
         "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0",
         Pragma: "no-cache",
