@@ -58,7 +58,9 @@ async function fetchRsacsRows(
   }
 
   const requestPromise = (async () => {
+    const cacheMode: RequestCache = query ? "no-store" : "force-cache";
     const response = await fetch(`/api/rsacs/rows?${params.toString()}`, {
+      cache: cacheMode,
       headers: { Accept: "application/json" },
     });
 

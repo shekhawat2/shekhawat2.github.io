@@ -1,8 +1,6 @@
 import Link from "next/link";
 import SearchableTable from "./SearchableTable";
 
-export const dynamic = "force-dynamic";
-
 const RSACS_RELATIVE_DIR = "files/rsacs";
 
 export default async function SaSJRAListPage() {

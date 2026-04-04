@@ -1,21 +1,7 @@
 import Link from "next/link";
 import RequestEditForm from "./RequestEditForm";
-import { applyAcceptedEditsToRows, readAcceptedEditsList } from "@/lib/accepted-edits-store";
-import { readMergedRsacsData } from "@/lib/rsacs-data";
 
-export const dynamic = "force-dynamic";
-
-export default async function SasRequestEditPage() {
-  const [mergedSheet, acceptedEdits] = await Promise.all([
-    readMergedRsacsData(),
-    readAcceptedEditsList(),
-  ]);
-
-  const rows =
-    acceptedEdits.length === 0
-      ? mergedSheet.rows
-      : applyAcceptedEditsToRows(mergedSheet.rows, acceptedEdits);
-
+export default function SasRequestEditPage() {
   return (
     <article className="w-full max-w-none px-0 py-3">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -34,12 +20,7 @@ export default async function SasRequestEditPage() {
         Select a serial number, edit row fields, and submit your request. Admin will review and accept valid corrections.
       </p>
 
-      <RequestEditForm
-        initialData={{
-          headers: mergedSheet.headers,
-          rows,
-        }}
-      />
+      <RequestEditForm />
     </article>
   );
 }

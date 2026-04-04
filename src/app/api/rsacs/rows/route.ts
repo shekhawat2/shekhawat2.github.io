@@ -24,6 +24,15 @@ type RsacsRowsResponse = {
   counts: RsacsCounts;
 };
 
+type CachedRowsResponse = {
+  expiresAt: number;
+  payload: RsacsRowsResponse;
+};
+
+const routeResponseCache = new Map<string, CachedRowsResponse>();
+const ALL_ROWS_RESPONSE_TTL_MS = process.env.NODE_ENV === "development" ? 8_000 : 30_000;
+const PARTIAL_ROWS_RESPONSE_TTL_MS = process.env.NODE_ENV === "development" ? 5_000 : 15_000;
+
 function normalizePostValue(value: string): string {
   return value.toLowerCase().replace(/\s+/g, " ").trim();
 }
@@ -60,6 +69,29 @@ export async function GET(req: Request) {
     readMergedRsacsData(),
     readAcceptedEditsList(),
   ]);
+  const acceptedEditsSignature =
+    acceptedEdits.length === 0
+      ? "none"
+      : `${acceptedEdits.length}:${acceptedEdits[0]?.id ?? ""}:${acceptedEdits[0]?.acceptedAt ?? ""}`;
+  const cacheKey = `${acceptedEditsSignature}|q=${query}|offset=${offset}|limit=${limit}|all=${allRowsRequested ? 1 : 0}`;
+  const now = Date.now();
+  const cached = routeResponseCache.get(cacheKey);
+  if (cached && cached.expiresAt > now) {
+    const cachedHeaders: Record<string, string> = allRowsRequested
+      ? {
+          // Keep all-rows payloads cacheable for a short window to speed repeated loads.
+          "Cache-Control": "public, max-age=30, s-maxage=60, stale-while-revalidate=120",
+        }
+      : {
+          // Short cache for fast SAS-list browsing while keeping data reasonably fresh.
+          "Cache-Control": "public, max-age=15, s-maxage=30, stale-while-revalidate=60",
+        };
+
+    return NextResponse.json(cached.payload, {
+      headers: cachedHeaders,
+    });
+  }
+
   const rows = acceptedEdits.length === 0 ? mergedSheet.rows : applyAcceptedEditsToRows(mergedSheet.rows, acceptedEdits);
   const headers = mergedSheet.headers;
   const searchTokens = query ? query.split(/\s+/).filter(Boolean) : [];
@@ -69,24 +101,32 @@ export async function GET(req: Request) {
   const pageEnd = offset + limit;
 
   if (acceptedEdits.length === 0 && searchTokens.length === 0) {
-    const pageRowsFast = rows.slice(offset, offset + limit);
-    return NextResponse.json(
-      {
-        name: mergedSheet.name,
-        headers,
-        rows: pageRowsFast,
-        totalRows: rows.length,
-        matchedRows: rows.length,
-        counts: mergedSheet.counts,
-      },
-      {
-        headers: {
-          "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0",
-          Pragma: "no-cache",
-          Expires: "0",
-        },
-      }
-    );
+    const fastResponse: RsacsRowsResponse = {
+      name: mergedSheet.name,
+      headers,
+      rows: rows.slice(offset, offset + limit),
+      totalRows: rows.length,
+      matchedRows: rows.length,
+      counts: mergedSheet.counts,
+    };
+
+    const fastHeaders: Record<string, string> = allRowsRequested
+      ? {
+          "Cache-Control": "public, max-age=30, s-maxage=60, stale-while-revalidate=120",
+        }
+      : {
+          "Cache-Control": "public, max-age=15, s-maxage=30, stale-while-revalidate=60",
+        };
+
+    const ttl = allRowsRequested ? ALL_ROWS_RESPONSE_TTL_MS : PARTIAL_ROWS_RESPONSE_TTL_MS;
+    routeResponseCache.set(cacheKey, {
+      expiresAt: now + ttl,
+      payload: fastResponse,
+    });
+
+    return NextResponse.json(fastResponse, {
+      headers: fastHeaders,
+    });
   }
 
   const counts: RsacsCounts = acceptedEdits.length === 0 ? { ...mergedSheet.counts } : { aao1: 0, aao2: 0, jra: 0 };
@@ -148,11 +188,16 @@ export async function GET(req: Request) {
     counts,
   };
 
+  const ttl = allRowsRequested ? ALL_ROWS_RESPONSE_TTL_MS : PARTIAL_ROWS_RESPONSE_TTL_MS;
+  routeResponseCache.set(cacheKey, {
+    expiresAt: now + ttl,
+    payload: response,
+  });
+
   const cacheHeaders: Record<string, string> = allRowsRequested
     ? {
-        "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0",
-        Pragma: "no-cache",
-        Expires: "0",
+        // Keep all-rows payloads cacheable for a short window to speed repeated loads.
+        "Cache-Control": "public, max-age=30, s-maxage=60, stale-while-revalidate=120",
       }
     : {
         // Short cache for fast SAS-list browsing while keeping data reasonably fresh.
