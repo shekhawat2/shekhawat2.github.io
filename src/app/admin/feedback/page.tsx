@@ -19,9 +19,9 @@ export default async function AdminFeedbackPage() {
   ).length;
 
   return (
-    <div className="flex-grow p-2">
+    <div className="flex-grow p-2 sm:p-4">
       <div className="mb-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="bg-gradient-to-r from-slate-700 via-slate-500 to-slate-700 bg-clip-text text-3xl font-extrabold text-transparent dark:from-slate-200 dark:via-slate-300 dark:to-slate-200 sm:text-4xl max-[1024px]:landscape:text-3xl">
+        <h1 className="text-2xl font-bold tracking-tight text-slate-800 dark:text-slate-100 sm:text-3xl max-[1024px]:landscape:text-2xl">
           Admin Feedback Inbox
         </h1>
         <div className="flex flex-wrap gap-2">
@@ -42,7 +42,7 @@ export default async function AdminFeedbackPage() {
         </div>
       </div>
 
-      <section className="rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-50 via-white to-slate-100 p-6 shadow-lg shadow-slate-100 dark:border-slate-800 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 dark:shadow-black/30">
+      <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-950 sm:p-5">
         <p className="mb-5 text-sm text-slate-600 dark:text-slate-400">
           Total submissions: {submissions.length} | Highlighted: {highlightedCount} | Pending edit requests: {pendingEditRequests}
         </p>
@@ -52,14 +52,14 @@ export default async function AdminFeedbackPage() {
             No feedback submissions yet.
           </p>
         ) : (
-          <ul className="space-y-4">
+          <ul className="space-y-3">
             {submissions.map((item) => (
               <li
                 key={item.id}
-                className={`rounded-xl border p-4 shadow-sm ${
+                className={`min-w-0 rounded-lg border p-3 sm:p-4 ${
                   item.highlighted
-                    ? "border-amber-300 bg-amber-50/70 dark:border-amber-700 dark:bg-amber-950/30"
-                    : "border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900/80"
+                    ? "border-amber-300 bg-amber-50/50 dark:border-amber-700 dark:bg-amber-950/20"
+                    : "border-slate-200 bg-slate-50/40 dark:border-slate-700 dark:bg-slate-900/50"
                 }`}
               >
                 <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
@@ -86,7 +86,7 @@ export default async function AdminFeedbackPage() {
                   <form action={`/api/admin/feedback/${item.id}/highlight`} method="post">
                     <button
                       type="submit"
-                      className="rounded-md border border-amber-500 px-2.5 py-1 text-xs font-semibold text-amber-700 hover:bg-amber-100 dark:border-amber-400 dark:text-amber-300 dark:hover:bg-amber-900/40"
+                      className="rounded-md border border-amber-400 px-2.5 py-1 text-xs font-medium text-amber-700 hover:bg-amber-100 dark:border-amber-500 dark:text-amber-300 dark:hover:bg-amber-900/40"
                     >
                       {item.highlighted ? "Unhighlight" : "Highlight"}
                     </button>
@@ -95,7 +95,7 @@ export default async function AdminFeedbackPage() {
                   <form action={`/api/admin/feedback/${item.id}/delete`} method="post">
                     <button
                       type="submit"
-                      className="rounded-md border border-rose-500 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100 dark:border-rose-400 dark:text-rose-300 dark:hover:bg-rose-900/40"
+                      className="rounded-md border border-rose-400 px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-100 dark:border-rose-500 dark:text-rose-300 dark:hover:bg-rose-900/40"
                     >
                       Delete
                     </button>
@@ -105,7 +105,7 @@ export default async function AdminFeedbackPage() {
                     <form action={`/api/admin/feedback/${item.id}/accept`} method="post">
                       <button
                         type="submit"
-                        className="rounded-md border border-emerald-500 px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 dark:border-emerald-400 dark:text-emerald-300 dark:hover:bg-emerald-900/40"
+                        className="rounded-md border border-emerald-400 px-2.5 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-100 dark:border-emerald-500 dark:text-emerald-300 dark:hover:bg-emerald-900/40"
                       >
                         Accept
                       </button>
@@ -128,9 +128,11 @@ export default async function AdminFeedbackPage() {
                   )}
                 </p>
 
-                <p className="whitespace-pre-wrap text-sm text-slate-800 dark:text-slate-100">
-                  {item.message}
-                </p>
+                <div className="max-w-full overflow-hidden rounded-md border border-slate-200 bg-white p-2.5 dark:border-slate-700 dark:bg-slate-900">
+                  <p className="whitespace-pre-wrap text-sm leading-5 text-slate-800 break-words [overflow-wrap:anywhere] dark:text-slate-100">
+                    {item.message}
+                  </p>
+                </div>
               </li>
             ))}
           </ul>
