@@ -362,10 +362,8 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
       return;
     }
 
-    const latestSelectedRow = (await fetchLatestSelectedRowSnapshot()) ?? selectedRow;
-    const latestPending = await refreshPendingRequest();
-    const effectivePending = latestPending ?? pendingEditRequest;
-    const baselineRow = effectivePending?.updatedRow ?? latestSelectedRow;
+    const latestSelectedRow = selectedRow;
+    const baselineRow = pendingEditRequest?.updatedRow ?? latestSelectedRow;
     const changedFields = sheet.headers.filter(
       (header) =>
         (formValues[header] || "").trim().replace(/\s+/g, " ") !==
@@ -374,14 +372,14 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
 
     if (changedFields.length === 0) {
       setError(
-        effectivePending
+        pendingEditRequest
           ? "No field changes detected compared to the current pending request."
           : "No field changes detected compared to the current row."
       );
       return;
     }
 
-    if (effectivePending && !replacePreviousPending) {
+    if (pendingEditRequest && !replacePreviousPending) {
       setError("This row already has a pending edit request. Check the box to replace it.");
       return;
     }
@@ -504,7 +502,7 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
     } finally {
       setSubmitting(false);
     }
-  }, [selectedRow, selectedRowKey, reason, sheet, formValues, name, email, serialHeader, rowLabelByKey, replacePreviousPending, pendingEditRequest, refreshPendingRequest, fetchLatestSelectedRowSnapshot]);
+  }, [selectedRow, selectedRowKey, reason, sheet, formValues, name, email, serialHeader, rowLabelByKey, replacePreviousPending, pendingEditRequest, refreshPendingRequest]);
 
   const syncSelectedRowWithLatest = useCallback(
     async (

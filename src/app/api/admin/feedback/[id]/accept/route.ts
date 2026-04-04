@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { isAdminAuthenticated } from "@/lib/admin-auth";
-import { readFeedbackList, setFeedbackStatusById } from "@/lib/feedback-store";
+import { readFeedbackList, writeFeedbackList } from "@/lib/feedback-store";
 import { addAcceptedEditRecord } from "@/lib/accepted-edits-store";
 
 type StructuredEditPayload = {
@@ -69,7 +69,16 @@ export async function POST(
     }
   }
 
-  await setFeedbackStatusById(id, "accepted");
+  const updatedFeedbackItems = feedbackItems.map((entry) =>
+    entry.id === id
+      ? {
+          ...entry,
+          status: "accepted" as const,
+        }
+      : entry
+  );
+
+  await writeFeedbackList(updatedFeedbackItems);
 
   return NextResponse.redirect(new URL("/admin/feedback", req.url));
 }
