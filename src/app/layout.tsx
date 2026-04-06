@@ -6,6 +6,7 @@ import Footer from "../components/Footer";
 import Navbar from "../components/Navbar";
 import GestureLayout from "../components/GestureLayout";
 import ClientPageProvider from "../components/ClientPageProvider";
+import { getAllPageTimestamps } from "@/lib/timestamps";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -32,7 +33,7 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  const timestamps: Record<string, string> = {};
+  const timestamps: Record<string, string> = getAllPageTimestamps();
 
   return (
     <html lang="en">
@@ -40,7 +41,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ClientPageProvider timestamps={timestamps}>
           <div className="flex flex-col min-h-screen">
             <Navbar />
-            <div className="flex-1 overflow-x-hidden overflow-y-auto pb-4">
+            <div className="flex-1 overflow-x-hidden overflow-y-auto" style={{ paddingBottom: 'var(--site-footer-height, 56px)' }}>
               <div className="w-full px-2">
                 <div className="mx-auto w-full max-w-7xl">
                   <GestureLayout>{children}</GestureLayout>

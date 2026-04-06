@@ -32,7 +32,7 @@ export default function PageWrapper({
   const pathname = usePathname();
 
   return (
-    <div className="w-full min-h-screen overflow-hidden">
+    <div className="w-full overflow-hidden" style={{ minHeight: 'calc(100vh - var(--site-footer-height, 56px))' }}>
       <AnimatePresence mode="popLayout" initial={false}>
         <motion.div
           key={pathname}
@@ -42,7 +42,8 @@ export default function PageWrapper({
           exit="exit"
           custom={direction}
           transition={transition(direction)}
-          className="w-full min-h-screen"
+          className="w-full"
+          style={{ minHeight: 'calc(100vh - var(--site-footer-height, 56px))' }}
         >
           {children}
         </motion.div>

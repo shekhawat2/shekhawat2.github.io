@@ -8,7 +8,7 @@ export default function PlayerPage() {
   const playableUrl = fallbackUrl;
 
   return (
-    <div className="flex flex-col items-center justify-center p-8 min-h-screen">
+    <div className="flex flex-col items-center justify-center p-8">
       <h1 className="text-2xl font-bold mb-6">Video Player Demo</h1>
       <div className="w-full max-w-3xl">
         <VideoPlayer src={playableUrl} />

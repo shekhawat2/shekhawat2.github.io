@@ -8,7 +8,7 @@ export default function Home() {
   const visiblePayFixation = payFixation.filter((article) => article.slug !== hiddenPayFixationSlug);
 
   return (
-    <div className="flex min-h-screen flex-col items-center px-2 pt-2 pb-[40px]">
+    <div className="flex flex-col items-center px-2 pt-2">
       <main className="flex w-full max-w-7xl flex-col items-center gap-5 sm:gap-8">
         <Image
           className="dark:invert"
