@@ -11,11 +11,11 @@ export default function Home() {
     <div className="flex flex-col items-center px-2 pt-2">
       <main className="flex w-full max-w-7xl flex-col items-center">
         <Image
-          className="dark:invert"
+          className="dark:invert w-full max-w-[1200px] h-auto"
           src="/anand.svg"
           alt="Anand logo"
           width={700}
-          height={38}
+          height={200}
           priority
         />
         
