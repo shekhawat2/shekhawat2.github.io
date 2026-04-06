@@ -15,7 +15,7 @@ export default function CalendarPage() {
       </div>
 
       <p className="mt-3">
-        If the PDF doesn't render, <a href={pdfPath} target="_blank" rel="noreferrer">open it in a new tab</a>.
+        If the PDF does not render, <a href={pdfPath} target="_blank" rel="noreferrer">open it in a new tab</a>.
       </p>
     </main>
   );

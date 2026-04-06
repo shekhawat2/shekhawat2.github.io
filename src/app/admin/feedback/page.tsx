@@ -13,6 +13,33 @@ export default async function AdminFeedbackPage() {
   await purgeNoOpEditRequests();
   const submissions = await readFeedbackList();
 
+  function parsePayloadFromMessage(message: string) {
+    const startMarker = "REQUEST_EDIT_PAYLOAD_START";
+    const endMarker = "REQUEST_EDIT_PAYLOAD_END";
+    const startIndex = message.indexOf(startMarker);
+    const endIndex = message.indexOf(endMarker);
+    if (startIndex === -1 || endIndex === -1 || endIndex <= startIndex) return null;
+    const jsonText = message.slice(startIndex + startMarker.length, endIndex).trim();
+    try {
+      const parsed = JSON.parse(jsonText);
+      return parsed as { originalRow?: Record<string, string>; updatedRow?: Record<string, string> };
+    } catch {
+      return null;
+    }
+  }
+
+  function computeEditedFields(originalRow: Record<string, string>, updatedRow: Record<string, string>) {
+    const normalize = (v: string) => String(v ?? "").trim().replace(/\s+/g, " ");
+    const keys = new Set([...Object.keys(originalRow ?? {}), ...Object.keys(updatedRow ?? {})]);
+    const edited: string[] = [];
+    for (const k of keys) {
+      if (normalize(originalRow[k] ?? "") !== normalize(updatedRow[k] ?? "")) {
+        edited.push(k);
+      }
+    }
+    return edited;
+  }
+
   const highlightedCount = submissions.filter((item) => item.highlighted).length;
   const pendingEditRequests = submissions.filter(
     (item) => item.type === "edit-request" && item.status === "pending"
@@ -53,10 +80,23 @@ export default async function AdminFeedbackPage() {
           </p>
         ) : (
           <ul className="space-y-3">
-            {submissions.map((item) => (
+            {submissions.map((item) => {
+              const preview = (() => {
+                if (item.type !== "edit-request") return null;
+                const payload = parsePayloadFromMessage(String(item.message ?? ""));
+                if (!payload) return null;
+                const originalRow = payload.originalRow ?? {};
+                const updatedRow = payload.updatedRow ?? {};
+                const editedFields = computeEditedFields(originalRow, updatedRow);
+                return { originalRow, updatedRow, editedFields };
+              })();
+
+              const liPadding = item.type === "edit-request" ? "p-2 sm:p-2" : "p-3 sm:p-4";
+
+              return (
               <li
                 key={item.id}
-                className={`min-w-0 rounded-lg border p-3 sm:p-4 ${
+                className={`min-w-0 rounded-lg border ${liPadding} ${
                   item.highlighted
                     ? "border-amber-300 bg-amber-50/50 dark:border-amber-700 dark:bg-amber-950/20"
                     : "border-slate-200 bg-slate-50/40 dark:border-slate-700 dark:bg-slate-900/50"
@@ -128,13 +168,49 @@ export default async function AdminFeedbackPage() {
                   )}
                 </p>
 
-                <div className="max-w-full overflow-hidden rounded-md border border-slate-200 bg-white p-2.5 dark:border-slate-700 dark:bg-slate-900">
-                  <p className="whitespace-pre-wrap text-sm leading-5 text-slate-800 break-words [overflow-wrap:anywhere] dark:text-slate-100">
-                    {item.message}
-                  </p>
+                <div className="max-w-full overflow-hidden rounded-md border border-slate-200 bg-white p-1 dark:border-slate-700 dark:bg-slate-900">
+                  {preview ? (
+                    <div className="text-sm leading-5 text-slate-800 dark:text-slate-100">
+                      <div className="mb-1">
+                        <div className="w-full text-center rounded px-2 py-1 text-xs font-semibold bg-amber-50 dark:bg-amber-950/20 text-amber-800 dark:text-amber-300">Edit request preview</div>
+                      </div>
+                      <div className="flex flex-col gap-1 w-full">
+                        <div className="flex items-center gap-2 px-2 py-1 text-xs leading-tight bg-indigo-50 dark:bg-indigo-900/20 rounded-md">
+                          <div className="w-20 flex-shrink-0"></div>
+                          <div className="flex-1 grid grid-cols-2 gap-3">
+                            <div className="text-sm text-indigo-700 dark:text-indigo-300 text-left font-medium">Old</div>
+                            <div className="text-sm text-indigo-700 dark:text-indigo-300 text-left font-medium">New</div>
+                          </div>
+                        </div>
+
+                        {Array.from(new Set([...Object.keys(preview.originalRow), ...Object.keys(preview.updatedRow)])).map((field) => {
+                          const changed = preview.editedFields.includes(field);
+                          return (
+                            <div
+                              key={field}
+                              className={`w-full rounded-md border px-2 py-0.5 flex items-center gap-2 min-w-0 ${
+                                changed
+                                  ? "border-amber-200 bg-amber-50 dark:border-amber-700 dark:bg-amber-950/20"
+                                  : "border-slate-100 bg-white dark:border-slate-700 dark:bg-slate-900/60"
+                              }`}
+                            >
+                              <div className="text-xs font-semibold text-slate-600 dark:text-slate-300 w-20 flex-shrink-0">{field}</div>
+                              <div className="flex-1 grid grid-cols-2 gap-2 items-center min-w-0">
+                                <div className="break-words whitespace-normal [overflow-wrap:anywhere] text-sm text-slate-600 dark:text-slate-400">{preview.originalRow[field] ?? ""}</div>
+                                <div className={`text-sm font-semibold ${changed ? "text-amber-800 dark:text-amber-300" : "text-slate-800 dark:text-slate-100"} break-words whitespace-normal [overflow-wrap:anywhere] text-left`}>{preview.updatedRow[field] ?? ""}</div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="whitespace-pre-wrap text-sm leading-5 text-slate-800 break-words [overflow-wrap:anywhere] dark:text-slate-100">{item.message}</p>
+                  )}
                 </div>
               </li>
-            ))}
+              );
+            })}
           </ul>
         )}
       </section>

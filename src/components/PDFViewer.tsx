@@ -3,6 +3,19 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { getDocument, GlobalWorkerOptions } from "pdfjs-dist/legacy/build/pdf";
 
+// Minimal local PDF types to avoid `any` in this component.
+type PageViewport = { width: number; height: number };
+type PdfPageProxy = {
+  getViewport: (opts: { scale: number }) => PageViewport;
+  render: (opts: { canvasContext: CanvasRenderingContext2D; viewport: PageViewport }) => { promise: Promise<void> };
+  getTextContent: () => Promise<{ items?: Array<{ str: string }> }>;
+};
+
+type PdfDocumentProxy = {
+  numPages: number;
+  getPage: (n: number) => Promise<PdfPageProxy>;
+};
+
 type Props = {
   src: string;
   className?: string;
@@ -11,9 +24,9 @@ type Props = {
 
 export default function PDFViewer({ src, className, initialZoom = 1 }: Props) {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const pdfRef = useRef<any | null>(null);
+  const pdfRef = useRef<PdfDocumentProxy | null>(null);
   const pdfSrcRef = useRef<string | null>(null);
-  const renderIdRef = useRef(0);
+  const renderAbortRef = useRef<AbortController | null>(null);
   const lastWidthRef = useRef<number | null>(null);
   const renderDebounce = useRef<number | null>(null);
 
@@ -22,7 +35,7 @@ export default function PDFViewer({ src, className, initialZoom = 1 }: Props) {
   const [searchResults, setSearchResults] = useState<number[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [numPages, setNumPages] = useState<number>(0);
-  const [currentSearchIndex, setCurrentSearchIndex] = useState<number>(-1);
+  const [, setCurrentSearchIndex] = useState<number>(-1);
   const [error, setError] = useState<string | null>(null);
 
   const renderPdf = useCallback(async () => {
@@ -30,7 +43,7 @@ export default function PDFViewer({ src, className, initialZoom = 1 }: Props) {
     try {
       GlobalWorkerOptions.workerSrc = GlobalWorkerOptions.workerSrc ||
         "https://unpkg.com/pdfjs-dist@5.6.205/legacy/build/pdf.worker.min.mjs";
-    } catch (e) {
+    } catch {
       // ignore if GlobalWorkerOptions isn't available yet
     }
 
@@ -42,7 +55,13 @@ export default function PDFViewer({ src, className, initialZoom = 1 }: Props) {
     const containerWidth = container.clientWidth || 800;
     lastWidthRef.current = containerWidth;
 
-    const renderId = ++renderIdRef.current;
+    // cancel any previous render in progress and create a new abort controller
+    try {
+      renderAbortRef.current?.abort();
+    } catch {}
+    const ac = new AbortController();
+    renderAbortRef.current = ac;
+    const signal = ac.signal;
     const wrapper = document.createElement("div");
     wrapper.style.width = "100%";
 
@@ -54,10 +73,11 @@ export default function PDFViewer({ src, className, initialZoom = 1 }: Props) {
 
       if (!pdfRef.current) {
         const loadingTask = getDocument(src);
-        pdfRef.current = await loadingTask.promise;
+        // loadingTask.promise resolves to the PDF document proxy
+        pdfRef.current = (await loadingTask.promise) as PdfDocumentProxy;
       }
 
-      const pdf = pdfRef.current;
+      const pdf = pdfRef.current as PdfDocumentProxy;
       setNumPages(pdf.numPages || 0);
 
       const renderPromises: Array<Promise<unknown>> = [];
@@ -68,7 +88,7 @@ export default function PDFViewer({ src, className, initialZoom = 1 }: Props) {
       wrapper.style.alignItems = "center";
 
       for (let i = 1; i <= pdf.numPages; i++) {
-        if (renderIdRef.current !== renderId) break;
+        if (signal.aborted) break;
         const page = await pdf.getPage(i);
 
         const viewport = page.getViewport({ scale: 1 });
@@ -94,20 +114,18 @@ export default function PDFViewer({ src, className, initialZoom = 1 }: Props) {
         if (!context) continue;
         // compensate for high DPR so rendering is crisp
         context.setTransform(outputScale, 0, 0, outputScale, 0, 0);
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const task = (page.render({ canvasContext: context as any, viewport: scaledViewport }) as any).promise;
+        const task = page.render({ canvasContext: context, viewport: scaledViewport }).promise;
         renderPromises.push(task);
       }
 
       // wait for all pages to finish rendering, then swap atomically
       await Promise.all(renderPromises);
-      if (renderIdRef.current !== renderId) return;
+      if (signal.aborted) return;
 
       container.replaceChildren(wrapper);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       setError(msg);
-      // eslint-disable-next-line no-console
       console.error("PDFViewer render error:", err);
     }
   }, [src, zoom]);
@@ -125,7 +143,10 @@ export default function PDFViewer({ src, className, initialZoom = 1 }: Props) {
     return () => {
       ro.disconnect();
       if (renderDebounce.current) window.clearTimeout(renderDebounce.current);
-      renderIdRef.current++;
+      try {
+        renderAbortRef.current?.abort();
+      } catch {}
+      renderAbortRef.current = null;
     };
   }, [renderPdf]);
 
@@ -173,16 +194,16 @@ export default function PDFViewer({ src, className, initialZoom = 1 }: Props) {
     try {
       if (!pdfRef.current) {
         const loadingTask = getDocument(src);
-        pdfRef.current = await loadingTask.promise;
+        pdfRef.current = (await loadingTask.promise) as PdfDocumentProxy;
       }
 
-      const pdf = pdfRef.current;
+      const pdf = pdfRef.current as PdfDocumentProxy;
       const matches: number[] = [];
 
       for (let i = 1; i <= pdf.numPages; i++) {
         const page = await pdf.getPage(i);
         const textContent = await page.getTextContent();
-        const text = (textContent.items || []).map((it: any) => it.str).join(" ");
+        const text = (textContent.items ?? []).map((it) => it.str).join(" ");
         if (text.toLowerCase().includes(query.toLowerCase())) matches.push(i);
       }
 
@@ -194,7 +215,6 @@ export default function PDFViewer({ src, className, initialZoom = 1 }: Props) {
         setCurrentSearchIndex(-1);
       }
     } catch (err) {
-      // eslint-disable-next-line no-console
       console.error("PDF search error:", err);
     } finally {
       setIsSearching(false);
@@ -228,7 +248,7 @@ export default function PDFViewer({ src, className, initialZoom = 1 }: Props) {
       document.body.appendChild(a);
       a.click();
       a.remove();
-    } catch (err) {
+    } catch {
       window.open(src, "_blank");
     }
   }
@@ -254,7 +274,7 @@ export default function PDFViewer({ src, className, initialZoom = 1 }: Props) {
 
         const doc = iframe.contentWindow?.document;
         if (!doc) {
-          try { document.body.removeChild(iframe); } catch (e) {}
+          try { document.body.removeChild(iframe); } catch {}
           window.open(src, "_blank");
           return;
         }
@@ -265,7 +285,6 @@ export default function PDFViewer({ src, className, initialZoom = 1 }: Props) {
             const dataUrl = c.toDataURL("image/png");
             html += `<img src="${dataUrl}" alt="page"/>`;
           } catch (e) {
-            // eslint-disable-next-line no-console
             console.error("Canvas toDataURL failed:", e);
           }
         }
@@ -282,11 +301,10 @@ export default function PDFViewer({ src, className, initialZoom = 1 }: Props) {
             win?.focus();
             win?.print();
           } catch (e) {
-            // eslint-disable-next-line no-console
             console.error("Iframe print failed:", e);
             window.open(src, "_blank");
           } finally {
-            setTimeout(() => { try { document.body.removeChild(iframe); } catch (e) {} }, 1500);
+            setTimeout(() => { try { document.body.removeChild(iframe); } catch {} }, 1500);
           }
         }, 500);
 
@@ -324,17 +342,15 @@ export default function PDFViewer({ src, className, initialZoom = 1 }: Props) {
           iframe.contentWindow?.focus();
           iframe.contentWindow?.print();
         } catch (e) {
-          // eslint-disable-next-line no-console
           console.error("Iframe PDF print failed:", e);
           window.open(pdfUrl, "_blank");
         } finally {
-          setTimeout(() => { try { document.body.removeChild(iframe); } catch (e) {} }, 1500);
-          try { URL.revokeObjectURL(pdfUrl); } catch (e) {}
+          setTimeout(() => { try { document.body.removeChild(iframe); } catch {} }, 1500);
+          try { URL.revokeObjectURL(pdfUrl); } catch {}
         }
       }, 500);
 
     } catch (err) {
-      // eslint-disable-next-line no-console
       console.error("Print fetch error:", err);
       window.open(src, "_blank");
     }
