@@ -84,8 +84,8 @@ export default function Navbar() {
     <nav className="relative w-full bg-white px-4 py-3 shadow-md dark:bg-black">
       <div className="flex items-center justify-between gap-3">
       <Link className="flex items-center gap-2.5 group" href="/">
-        <Logo size={34} />
-        <span className="text-xl font-bold tracking-tight">Anand</span>
+        <Logo className="h-9 w-auto" />
+        <span className="text-xl font-bold tracking-tight">Accountant</span>
       </Link>
 
       <div className="relative hidden w-full max-w-md md:block">

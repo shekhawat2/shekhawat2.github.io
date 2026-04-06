@@ -1,9 +1,9 @@
-export default function Logo({ size = 36 }: { size?: number }) {
+export default function Logo({ size = 36, className }: { size?: number; className?: string }) {
   return (
     <svg
-      width={size}
-      height={size}
+      {...(className ? { className } : { width: size, height: size })}
       viewBox="0 0 36 36"
+      preserveAspectRatio="xMidYMid meet"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       aria-label="Anand Singh Shekhawat"

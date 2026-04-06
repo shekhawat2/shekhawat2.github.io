@@ -9,17 +9,17 @@ export default function Home() {
 
   return (
     <div className="flex flex-col items-center px-2 pt-2">
-      <main className="flex w-full max-w-7xl flex-col items-center gap-5 sm:gap-8">
+      <main className="flex w-full max-w-7xl flex-col items-center">
         <Image
           className="dark:invert"
           src="/anand.svg"
           alt="Anand logo"
-          width={180}
+          width={700}
           height={38}
           priority
         />
         
-        <div className="mt-5 w-full sm:mt-16">
+        <div className="w-full">
           {/* Featured Box containing all sections */}
           <div className="bg-gradient-to-br from-slate-100 to-slate-200 dark:from-slate-800 dark:to-slate-700 rounded-lg shadow-lg border border-slate-300 dark:border-slate-600 overflow-hidden">
             <h1 className="px-4 py-4 text-center text-2xl font-bold text-slate-800 dark:text-slate-100 sm:px-6 sm:py-6 sm:text-3xl max-[1024px]:landscape:text-2xl">Featured</h1>
