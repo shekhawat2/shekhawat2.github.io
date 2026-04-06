@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { formatDate as formatDateIST } from "@/lib/time";
 
 type Commission = "pay1989" | "fifth" | "sixth" | "seventh";
 
@@ -371,11 +372,7 @@ function extractRangeLabel(rangeText?: string): string {
 }
 
 function formatDate(date: Date): string {
-  return date.toLocaleDateString("en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
+  return formatDateIST(date, { day: "2-digit", month: "short", year: "numeric" });
 }
 
 function isSameDay(a: Date, b: Date): boolean {

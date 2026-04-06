@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { formatDateTime, formatTime } from "@/lib/time";
 
 type SheetData = {
   headers: string[];
@@ -743,7 +744,7 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
             <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
               <p className="font-semibold">⚠️ A pending edit request already exists for this row.</p>
               <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">
-                Pending since {pendingEditRequest.createdAt ? new Date(pendingEditRequest.createdAt).toLocaleString() : "unknown time"}
+                Pending since {pendingEditRequest.createdAt ? formatDateTime(pendingEditRequest.createdAt) : "unknown time"}
               </p>
               <div className="mt-2 space-y-1 text-xs">
                 {pendingEditRequest.editedFields.map((field) => (
@@ -763,13 +764,13 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
               </label>
               {lastPendingCheckTime && (
                 <p className="mt-2 text-[10px] text-amber-600 dark:text-amber-400">
-                  Last checked at {new Date(lastPendingCheckTime).toLocaleTimeString()}
+                  Last checked at {formatTime(lastPendingCheckTime)}
                 </p>
               )}
             </div>
           ) : lastPendingCheckTime ? (
             <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
-              ✓ No pending edits for this row. Last checked at {new Date(lastPendingCheckTime).toLocaleTimeString()}
+              ✓ No pending edits for this row. Last checked at {formatTime(lastPendingCheckTime)}
             </div>
           ) : null}
 

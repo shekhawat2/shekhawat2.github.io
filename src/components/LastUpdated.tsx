@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { formatDateTime } from "@/lib/time";
 
 interface LastUpdatedProps {
   timestamp?: string;
@@ -13,9 +14,8 @@ export default function LastUpdated({ timestamp }: LastUpdatedProps) {
   useEffect(() => {
     setMounted(true);
     if (timestamp) {
-      const date = new Date(timestamp);
       setFormattedTime(
-        date.toLocaleString("en-US", {
+        formatDateTime(timestamp, {
           year: "numeric",
           month: "short",
           day: "numeric",

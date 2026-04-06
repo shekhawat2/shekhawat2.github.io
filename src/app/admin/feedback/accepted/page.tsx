@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { isAdminAuthenticated } from "@/lib/admin-auth";
 import { readAcceptedEditsList } from "@/lib/accepted-edits-store";
+import { formatDateTime } from "@/lib/time";
 import { ExportButtons } from "./ExportButtons";
 
 export default async function AcceptedEditsPage() {
@@ -52,7 +53,7 @@ export default async function AcceptedEditsPage() {
                   </span>
                   <div className="flex items-center gap-2">
                     <span className="text-xs text-slate-500 dark:text-slate-400">
-                      {item.acceptedAt ? new Date(item.acceptedAt).toLocaleString() : "Unknown time"}
+                      {item.acceptedAt ? formatDateTime(item.acceptedAt) : "Unknown time"}
                     </span>
                     <form action={`/api/admin/feedback/accepted/${item.id}/delete`} method="post">
                       <button

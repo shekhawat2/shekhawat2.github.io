@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { isAdminAuthenticated } from "@/lib/admin-auth";
 import { purgeNoOpEditRequests, readFeedbackList } from "@/lib/feedback-store";
+import { formatDateTime } from "@/lib/time";
 
 export default async function AdminFeedbackPage() {
   const authenticated = await isAdminAuthenticated();
@@ -22,7 +23,14 @@ export default async function AdminFeedbackPage() {
     const jsonText = message.slice(startIndex + startMarker.length, endIndex).trim();
     try {
       const parsed = JSON.parse(jsonText);
-      return parsed as { originalRow?: Record<string, string>; updatedRow?: Record<string, string> };
+      return parsed as {
+        selectedRowKey?: string;
+        serialNumber?: string;
+        rowLabel?: string;
+        reason?: string;
+        originalRow?: Record<string, string>;
+        updatedRow?: Record<string, string>;
+      };
     } catch {
       return null;
     }
@@ -88,7 +96,7 @@ export default async function AdminFeedbackPage() {
                 const originalRow = payload.originalRow ?? {};
                 const updatedRow = payload.updatedRow ?? {};
                 const editedFields = computeEditedFields(originalRow, updatedRow);
-                return { originalRow, updatedRow, editedFields };
+                return { originalRow, updatedRow, editedFields, reason: payload.reason ?? "" };
               })();
 
               const liPadding = item.type === "edit-request" ? "p-2 sm:p-2" : "p-3 sm:p-4";
@@ -118,7 +126,7 @@ export default async function AdminFeedbackPage() {
                     </span>
                   </div>
                   <span className="text-xs text-slate-500 dark:text-slate-400">
-                    {item.createdAt ? new Date(item.createdAt).toLocaleString() : "Unknown time"}
+                    {item.createdAt ? formatDateTime(item.createdAt) : "Unknown time"}
                   </span>
                 </div>
 
@@ -153,11 +161,11 @@ export default async function AdminFeedbackPage() {
                   )}
                 </div>
 
-                <p className="mb-2 text-sm text-slate-700 dark:text-slate-300">
+                <p className="mb-1 text-sm text-slate-700 dark:text-slate-300">
                   <span className="font-semibold">Name:</span> {item.name || "Not provided"}
                 </p>
 
-                <p className="mb-2 text-sm text-slate-700 dark:text-slate-300 break-all">
+                <p className="mb-1 text-sm text-slate-700 dark:text-slate-300 break-all">
                   <span className="font-semibold">Email:</span>{" "}
                   {item.email ? (
                     <Link className="underline" href={`mailto:${item.email}`}>
@@ -168,14 +176,19 @@ export default async function AdminFeedbackPage() {
                   )}
                 </p>
 
-                <div className="max-w-full overflow-hidden rounded-md border border-slate-200 bg-white p-1 dark:border-slate-700 dark:bg-slate-900">
+                <div className="max-w-full overflow-hidden rounded-md border border-slate-200 bg-white p-0.5 dark:border-slate-700 dark:bg-slate-900">
                   {preview ? (
                     <div className="text-sm leading-5 text-slate-800 dark:text-slate-100">
-                      <div className="mb-1">
-                        <div className="w-full text-center rounded px-2 py-1 text-xs font-semibold bg-amber-50 dark:bg-amber-950/20 text-amber-800 dark:text-amber-300">Edit request preview</div>
+                      <div className="mb-0">
+                        <div className="w-full text-center rounded px-1 py-0.5 text-xs font-semibold bg-amber-50 dark:bg-amber-950/20 text-amber-800 dark:text-amber-300">Edit request preview</div>
                       </div>
-                      <div className="flex flex-col gap-1 w-full">
-                        <div className="flex items-center gap-2 px-2 py-1 text-xs leading-tight bg-indigo-50 dark:bg-indigo-900/20 rounded-md">
+                      {preview.reason ? (
+                        <div className="mb-1 px-1 py-0.5 text-sm text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-slate-900/40 rounded">
+                          <span className="font-semibold">Reason:</span> <span className="ml-1 break-words">{preview.reason}</span>
+                        </div>
+                      ) : null}
+                      <div className="flex flex-col gap-0.5 w-full">
+                        <div className="flex items-center gap-2 px-1 py-0.5 text-xs leading-tight bg-indigo-50 dark:bg-indigo-900/20 rounded-md">
                           <div className="w-20 flex-shrink-0"></div>
                           <div className="flex-1 grid grid-cols-2 gap-3">
                             <div className="text-sm text-indigo-700 dark:text-indigo-300 text-left font-medium">Old</div>
@@ -188,7 +201,7 @@ export default async function AdminFeedbackPage() {
                           return (
                             <div
                               key={field}
-                              className={`w-full rounded-md border px-2 py-0.5 flex items-center gap-2 min-w-0 ${
+                              className={`w-full rounded-md border px-1 py-0.5 flex items-center gap-2 min-w-0 ${
                                 changed
                                   ? "border-amber-200 bg-amber-50 dark:border-amber-700 dark:bg-amber-950/20"
                                   : "border-slate-100 bg-white dark:border-slate-700 dark:bg-slate-900/60"

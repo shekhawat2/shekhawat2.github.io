@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, useRef } from "react";
+import { formatMonthName } from "@/lib/time";
 
 type GratuityResult = {
   retirementGratuity: number;
@@ -261,7 +262,7 @@ export default function GratuityCalculatorPage() {
     const daysInMonth = new Date(year, month, 0).getDate();
     
     if (day > daysInMonth) {
-      return `Day must be between 01 and ${daysInMonth} for ${new Date(year, month - 1, 1).toLocaleDateString('en-US', { month: 'long' })}`;
+      return `Day must be between 01 and ${daysInMonth} for ${formatMonthName(new Date(year, month - 1, 1))}`;
     }
     
     const parsedDate = new Date(year, month - 1, day);
