@@ -25,11 +25,6 @@ export default function PDFViewer({ src, className, initialZoom = 1 }: Props) {
   const [currentSearchIndex, setCurrentSearchIndex] = useState<number>(-1);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    GlobalWorkerOptions.workerSrc =
-      "https://unpkg.com/pdfjs-dist@5.6.205/legacy/build/pdf.worker.min.mjs";
-  }, []);
-
   const renderPdf = useCallback(async () => {
     // Ensure worker is set synchronously before calling getDocument
     try {
@@ -243,73 +238,101 @@ export default function PDFViewer({ src, className, initialZoom = 1 }: Props) {
   }
 
   async function handlePrint() {
+    // Prefer printing via a hidden iframe (keeps user on the same tab).
     try {
-      // open blank window synchronously to avoid popup blockers
-      const w = window.open("", "_blank");
-      if (!w) {
-        window.open(src, "_blank");
-        return;
-      }
-
-      // If canvases are already rendered, prefer printing them as images
       const container = containerRef.current;
       const canvases = container ? Array.from(container.querySelectorAll("canvas")) as HTMLCanvasElement[] : [];
 
       if (canvases.length > 0) {
+        const iframe = document.createElement("iframe");
+        iframe.style.position = "fixed";
+        iframe.style.width = "0";
+        iframe.style.height = "0";
+        iframe.style.border = "0";
+        iframe.style.visibility = "hidden";
+        document.body.appendChild(iframe);
+
+        const doc = iframe.contentWindow?.document;
+        if (!doc) {
+          try { document.body.removeChild(iframe); } catch (e) {}
+          window.open(src, "_blank");
+          return;
+        }
+
         let html = `<!doctype html><html><head><meta charset="utf-8"><title>Print PDF</title><style>html,body{height:100%;margin:0}img{display:block;width:100%;page-break-after:always}</style></head><body>`;
         for (const c of canvases) {
           try {
             const dataUrl = c.toDataURL("image/png");
             html += `<img src="${dataUrl}" alt="page"/>`;
           } catch (e) {
-            // if toDataURL fails, ignore the canvas
             // eslint-disable-next-line no-console
             console.error("Canvas toDataURL failed:", e);
           }
         }
-        html += `<script>function printNow(){try{window.focus();window.print();}catch(e){} }if(document.readyState==='complete'){setTimeout(printNow,150);}else{window.onload=()=>setTimeout(printNow,150);}</script></body></html>`;
+        html += `</body></html>`;
 
-        try {
-          w.document.open();
-          w.document.write(html);
-          w.document.close();
-        } catch (e) {
-          // fallback: open the PDF directly
-          // eslint-disable-next-line no-console
-          console.error("Print window write failed:", e);
-          w.close();
-          window.open(src, "_blank");
-        }
+        doc.open();
+        doc.write(html);
+        doc.close();
+
+        // print after a short delay so images load
+        const win = iframe.contentWindow;
+        setTimeout(() => {
+          try {
+            win?.focus();
+            win?.print();
+          } catch (e) {
+            // eslint-disable-next-line no-console
+            console.error("Iframe print failed:", e);
+            window.open(src, "_blank");
+          } finally {
+            setTimeout(() => { try { document.body.removeChild(iframe); } catch (e) {} }, 1500);
+          }
+        }, 500);
 
         return;
       }
 
-      // fallback: embed the PDF blob in the new window and call print
+      // If canvases aren't available, embed the PDF in a hidden iframe and print
       const resp = await fetch(src);
       if (!resp.ok) throw new Error(`Fetch failed: ${resp.status}`);
       const pdfBlob = await resp.blob();
       const pdfUrl = URL.createObjectURL(pdfBlob);
-      const html = `<!doctype html><html><head><meta charset="utf-8"><title>Print PDF</title><style>html,body{height:100%;margin:0}</style></head><body><embed src="${pdfUrl}" type="application/pdf" width="100%" height="100%"></embed><script>function printAndClose(){try{window.focus();window.print();}catch(e){} }if(document.readyState==='complete'){setTimeout(printAndClose,200);}else{window.onload=()=>setTimeout(printAndClose,200);}</script></body></html>`;
 
-      try {
-        w.document.open();
-        w.document.write(html);
-        w.document.close();
-      } catch (e) {
-        // fallback to opening the PDF directly
-        // eslint-disable-next-line no-console
-        console.error("Print window write failed:", e);
-        w.close();
+      const iframe = document.createElement("iframe");
+      iframe.style.position = "fixed";
+      iframe.style.width = "0";
+      iframe.style.height = "0";
+      iframe.style.border = "0";
+      iframe.style.visibility = "hidden";
+      document.body.appendChild(iframe);
+
+      const doc = iframe.contentWindow?.document;
+      if (!doc) {
         window.open(pdfUrl, "_blank");
         setTimeout(() => URL.revokeObjectURL(pdfUrl), 20000);
         return;
       }
 
+      const html = `<!doctype html><html><head><meta charset="utf-8"><title>Print PDF</title><style>html,body{height:100%;margin:0}</style></head><body><embed src="${pdfUrl}" type="application/pdf" width="100%" height="100%"></embed></body></html>`;
+      doc.open();
+      doc.write(html);
+      doc.close();
+
       setTimeout(() => {
         try {
-          URL.revokeObjectURL(pdfUrl);
-        } catch (e) {}
-      }, 20000);
+          iframe.contentWindow?.focus();
+          iframe.contentWindow?.print();
+        } catch (e) {
+          // eslint-disable-next-line no-console
+          console.error("Iframe PDF print failed:", e);
+          window.open(pdfUrl, "_blank");
+        } finally {
+          setTimeout(() => { try { document.body.removeChild(iframe); } catch (e) {} }, 1500);
+          try { URL.revokeObjectURL(pdfUrl); } catch (e) {}
+        }
+      }, 500);
+
     } catch (err) {
       // eslint-disable-next-line no-console
       console.error("Print fetch error:", err);
@@ -319,8 +342,8 @@ export default function PDFViewer({ src, className, initialZoom = 1 }: Props) {
 
   return (
     <div className={className ?? "w-full"}>
-      <div className="flex items-center gap-2 mb-3">
-        <div className="flex items-center gap-1">
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div className="flex items-center gap-1 w-full sm:w-auto justify-start">
           <button
             type="button"
             onClick={() => changeZoom(-0.1)}
@@ -348,12 +371,12 @@ export default function PDFViewer({ src, className, initialZoom = 1 }: Props) {
           <div className="px-2 py-1">Zoom: {(zoom * 100).toFixed(0)}%</div>
         </div>
 
-        <div className="flex items-center gap-1 ml-4">
+        <div className="flex items-center gap-1 flex-1 min-w-0 w-full sm:w-auto justify-center">
           <input
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search text"
-            className="px-2 py-1 border rounded"
+            className="px-2 py-1 border rounded flex-1 min-w-0"
             aria-label="Search text"
           />
           <button
@@ -375,7 +398,7 @@ export default function PDFViewer({ src, className, initialZoom = 1 }: Props) {
           </div>
         </div>
 
-        <div className="ml-auto flex items-center gap-2">
+        <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
           <button type="button" onClick={handleOpen} className="px-2 py-1 bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500">
             Open
           </button>
