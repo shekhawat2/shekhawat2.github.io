@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef, useLayoutEffect } from "react";
 
 type Birthday = {
   name: string;
@@ -13,6 +13,9 @@ type Birthday = {
 
 export default function BirthdayBanner() {
   const [birthdays, setBirthdays] = useState<Birthday[] | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const scrollerRef = useRef<HTMLDivElement | null>(null);
+  const singleRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -73,49 +76,86 @@ export default function BirthdayBanner() {
     };
   }, []);
 
-  if (!birthdays || birthdays.length === 0) return null;
+  // Prepare display text early so hooks below can reference it unconditionally
+  const text = birthdays && birthdays.length > 0 ? birthdays.map((b) => `${b.name}${b.post ? ` (${b.post})` : ""}`).join("  •  ") : "";
 
-  const text = birthdays.map((b) => `${b.name}${b.post ? ` (${b.post})` : ""}`).join("  •  ");
-
-  // Determine animation duration based on text length (seconds)
-  const durationSeconds = Math.max(12, Math.min(40, Math.round(text.length * 0.12)));
   // Small initial pause so the text is readable on load before scrolling
   const initialDelaySeconds = 1.5;
 
-  return (
-    <div className="w-full bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 border-b border-slate-200 dark:border-slate-700 py-2">
-      <div className="max-w-7xl mx-auto px-3">
-        <div
-          className="relative overflow-hidden"
-          role="status"
-          aria-live="polite"
-          aria-atomic="true"
-        >
-          <div
-            className="inline-flex whitespace-nowrap"
-            style={{
-              display: "inline-flex",
-              whiteSpace: "nowrap",
-              gap: "2rem",
-              animation: `marquee ${durationSeconds}s linear ${initialDelaySeconds}s infinite`,
-            }}
-          >
-            <span className="text-sm">
-              <strong className="font-semibold mr-2 text-slate-800 dark:text-slate-100">Birthdays Today:</strong>
-              <span className="font-medium text-slate-800 dark:text-slate-100">{text}</span>
-            </span>
-            <span className="text-sm">
-              <strong className="font-semibold mr-2 text-slate-800 dark:text-slate-100">Birthdays Today:</strong>
-              <span className="font-medium text-slate-800 dark:text-slate-100">{text}</span>
-            </span>
-          </div>
+  // Compute and apply a seamless marquee animation using the measured width
+  useLayoutEffect(() => {
+    const scroller = scrollerRef.current;
+    const single = singleRef.current;
+    const container = containerRef.current;
+    if (!scroller || !single || !container) return;
 
-          <style>{`
-            @keyframes marquee {
-              from { transform: translateX(0%); }
-              to { transform: translateX(-50%); }
-            }
-          `}</style>
+    // Reset animation
+    scroller.style.animation = "none";
+
+    const singleWidth = single.offsetWidth;
+    const containerWidth = container.offsetWidth;
+
+    if (singleWidth <= containerWidth) {
+      // Content fits: no animation
+      scroller.style.setProperty("--marquee-distance", "0px");
+      scroller.style.animation = "none";
+      scroller.style.transform = "translateX(0)";
+      return;
+    }
+
+    const speed = 90; // px per second
+    let duration = singleWidth / speed;
+    if (duration < 12) duration = 12;
+    if (duration > 60) duration = 60;
+
+    scroller.style.setProperty("--marquee-distance", `${singleWidth}px`);
+    scroller.style.animation = `marquee ${duration}s linear ${initialDelaySeconds}s infinite`;
+
+    return () => {
+      scroller.style.animation = "none";
+    };
+  }, [text]);
+
+  // If no birthdays, render nothing
+  if (!birthdays || birthdays.length === 0) return null;
+
+  return (
+    <div className="w-full py-2">
+      <div className="max-w-7xl mx-auto px-3">
+        <div className="rounded-md border px-3 py-2 bg-amber-50/60 dark:bg-amber-950/30 border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200">
+          <div
+            className="relative overflow-hidden"
+            role="status"
+            aria-live="polite"
+            aria-atomic="true"
+          >
+            <div ref={containerRef} className="w-full" style={{ overflow: "hidden" }}>
+              <div
+                ref={scrollerRef}
+                className="inline-flex items-center"
+                style={{ display: "inline-flex", whiteSpace: "nowrap", animationFillMode: "forwards" }}
+              >
+                <div ref={singleRef} className="text-sm" style={{ paddingRight: "2rem", display: "inline-block" }}>
+                  <strong className="font-semibold mr-2 text-amber-900 dark:text-amber-200">Birthdays Today:</strong>
+                  <span className="font-medium text-amber-900 dark:text-amber-200">{text}</span>
+                </div>
+                <div className="text-sm" style={{ paddingRight: "2rem", display: "inline-block" }}>
+                  <strong className="font-semibold mr-2 text-amber-900 dark:text-amber-200">Birthdays Today:</strong>
+                  <span className="font-medium text-amber-900 dark:text-amber-200">{text}</span>
+                </div>
+              </div>
+            </div>
+
+            <style>{`
+              @keyframes marquee {
+                from { transform: translateX(0); }
+                to { transform: translateX(calc(-1 * var(--marquee-distance))); }
+              }
+              @media (prefers-reduced-motion: reduce) {
+                .inline-flex { animation: none !important; }
+              }
+            `}</style>
+          </div>
         </div>
       </div>
     </div>
