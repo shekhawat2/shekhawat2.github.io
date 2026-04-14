@@ -97,27 +97,36 @@ type Pay1989RevisedOption = {
   revisedRange: string;
 };
 
+type QualificationOption = {
+  id: string;
+  label: string;
+  entryBasicFloor?: number;
+  advanceIncrement?: boolean;
+  advanceIncrementEvent?: string;
+};
+
+type QualificationConfig = {
+  optionRefs?: string[];
+  options?: QualificationOption[];
+};
+
 type PostPayFixation = {
   id: string;
   name: string;
+  qualificationOptionTemplates?: Record<string, QualificationOption>;
+  qualification1989?: QualificationConfig;
+  qualificationFifth?: QualificationConfig;
   pay1989?: {
     revisedScale?: string;
     revisedRange?: string;
+    qualification1989?: QualificationConfig;
   };
   fifth?: {
     scaleNo?: string;
+    qualificationFifth?: QualificationConfig;
   };
   "fifth-1"?: {
     scaleNo?: string;
-  };
-  qualification1989?: {
-    options?: Array<{
-      id: string;
-      label: string;
-      entryBasicFloor?: number;
-      advanceIncrement?: boolean;
-      advanceIncrementEvent?: string;
-    }>;
   };
   sixth?: {
     tableNo?: string;
@@ -127,6 +136,17 @@ type PostPayFixation = {
     level?: string;
   };
 };
+
+type PostPayFixationsFile =
+  | PostPayFixation[]
+  | {
+      qualificationOptionTemplates?: Record<string, QualificationOption>;
+      posts: PostPayFixation[];
+    }
+  | {
+      qualificationOptionTemplates?: Record<string, QualificationOption>;
+      hierarchy: Record<string, unknown>;
+    };
 
 type RetrospectiveTimelineSource =
   | "pay1989-pre-fifth-order"
@@ -467,6 +487,107 @@ function getFifthBasicsForScale(
   return Array.from(new Set((fifthTables[scaleNo]?.entries ?? []).map((row) => row.revisedPay))).sort(
     (a, b) => a - b
   );
+}
+
+function normalizeQualificationConfig(
+  config: QualificationConfig | undefined,
+  templates: Record<string, QualificationOption>
+): QualificationConfig | undefined {
+  if (!config) return undefined;
+
+  const resolvedFromRefs = (config.optionRefs ?? [])
+    .map((ref) => templates[ref])
+    .filter((opt): opt is QualificationOption => Boolean(opt));
+
+  const combined = [...resolvedFromRefs, ...(config.options ?? [])];
+  if (!combined.length) {
+    return { options: [] };
+  }
+
+  // Keep the first occurrence of each option id to avoid accidental duplicates.
+  const uniqueById = new Map<string, QualificationOption>();
+  for (const opt of combined) {
+    // Later values win so post-local or inline options can override template defaults.
+    uniqueById.set(opt.id, opt);
+  }
+
+  return { options: Array.from(uniqueById.values()) };
+}
+
+function normalizePostPayFixations(input: PostPayFixationsFile): PostPayFixation[] {
+  if (Array.isArray(input)) {
+    return input;
+  }
+
+  function isPostNode(value: unknown): value is PostPayFixation {
+    if (!value || typeof value !== "object") return false;
+    const candidate = value as Record<string, unknown>;
+    return (
+      typeof candidate.name === "string" ||
+      "pay1989" in candidate ||
+      "fifth" in candidate ||
+      "sixth" in candidate ||
+      "seventh" in candidate
+    );
+  }
+
+  function pathToId(pathParts: string[]): string {
+    return pathParts.join("-").toLowerCase();
+  }
+
+  function pathToLabel(pathParts: string[]): string {
+    return pathParts
+      .map((part) =>
+        part
+          .split("-")
+          .map((segment) => (segment ? segment[0].toUpperCase() + segment.slice(1) : segment))
+          .join(" ")
+      )
+      .join(" > ");
+  }
+
+  function flattenHierarchy(root: Record<string, unknown>): PostPayFixation[] {
+    const flattened: PostPayFixation[] = [];
+
+    const walk = (node: unknown, path: string[]) => {
+      if (!node || typeof node !== "object") return;
+
+      if (isPostNode(node)) {
+        const post = node as PostPayFixation;
+        flattened.push({
+          ...post,
+          id: post.id || pathToId(path),
+          name: post.name || pathToLabel(path),
+        });
+        return;
+      }
+
+      for (const [key, value] of Object.entries(node as Record<string, unknown>)) {
+        walk(value, [...path, key]);
+      }
+    };
+
+    walk(root, []);
+    return flattened;
+  }
+
+  const templates = input.qualificationOptionTemplates ?? {};
+  const basePosts = "posts" in input ? (input.posts ?? []) : flattenHierarchy(input.hierarchy ?? {});
+
+  return basePosts.map((post) => {
+    const postTemplates = {
+      ...templates,
+      ...(post.qualificationOptionTemplates ?? {}),
+    };
+    const qualification1989Config = post.qualification1989 ?? post.pay1989?.qualification1989;
+    const qualificationFifthConfig = post.qualificationFifth ?? post.fifth?.qualificationFifth;
+
+    return {
+      ...post,
+      qualification1989: normalizeQualificationConfig(qualification1989Config, postTemplates),
+      qualificationFifth: normalizeQualificationConfig(qualificationFifthConfig, postTemplates),
+    };
+  });
 }
 
 function sortScaleIds(scaleIds: string[]): string[] {
@@ -1014,13 +1135,15 @@ async function loadAllData() {
     fetch("/files/rules/pay-scale-rules/post-pay-fixations.json"),
   ]);
 
-  const [pay1989Tables, fifthTables, sixthTables, seventhData, postPayFixations] = await Promise.all([
+  const [pay1989Tables, fifthTables, sixthTables, seventhData, rawPostPayFixations] = await Promise.all([
     pay1989Res.json() as Promise<Record<string, Pay1989Scale>>,
     fifthRes.json() as Promise<Record<string, FifthScale>>,
     sixthRes.json() as Promise<Record<string, SixthScale>>,
     seventhRes.json() as Promise<SeventhFixationData>,
-    postsRes.json() as Promise<PostPayFixation[]>,
+    postsRes.json() as Promise<PostPayFixationsFile>,
   ]);
+
+  const postPayFixations = normalizePostPayFixations(rawPostPayFixations);
 
   pay1989TablesCache = pay1989Tables;
   fifthTablesCache = fifthTables;
@@ -1321,9 +1444,19 @@ export default function PayFixationIncrementCalculatorPage() {
     () => postPayFixations.find((post) => post.id === selectedPostId) ?? null,
     [postPayFixations, selectedPostId]
   );
+  const activeQualificationConfig = useMemo(() => {
+    if (!selectedPost || !startCommission) return null;
+    if (startCommission === "pay1989") {
+      return selectedPost.qualification1989 ?? null;
+    }
+    if (startCommission === "fifth") {
+      return selectedPost.qualificationFifth ?? null;
+    }
+    return null;
+  }, [selectedPost, startCommission]);
   const qualificationOptions = useMemo(
-    () => selectedPost?.qualification1989?.options ?? [],
-    [selectedPost]
+    () => activeQualificationConfig?.options ?? [],
+    [activeQualificationConfig]
   );
   const selectedQualificationOption = useMemo(
     () =>
@@ -1332,6 +1465,14 @@ export default function PayFixationIncrementCalculatorPage() {
         : qualificationOptions.find((opt) => opt.id === qualificationMode) ?? null,
     [qualificationMode, qualificationOptions]
   );
+  const fifthTransitionQualificationFloor = useMemo(() => {
+    if (!selectedPost || qualificationMode === "none") return null;
+    const option = (selectedPost.qualificationFifth?.options ?? []).find(
+      (opt) => opt.id === qualificationMode
+    );
+    if (!option?.entryBasicFloor || option.entryBasicFloor <= 0) return null;
+    return option.entryBasicFloor;
+  }, [selectedPost, qualificationMode]);
 
   useEffect(() => {
     if (qualificationMode !== "none" && !qualificationOptions.some((opt) => opt.id === qualificationMode)) {
@@ -1402,11 +1543,14 @@ export default function PayFixationIncrementCalculatorPage() {
   useEffect(() => {
     if (startCommission !== "fifth") return;
     if (!fifthBasics.length) return;
-    const currentBasic = Number(fifthBasic);
-    if (Number.isFinite(currentBasic) && fifthBasics.includes(currentBasic)) return;
-    const firstBasic = String(fifthBasics[0]);
+    const floorBasic =
+      selectedQualificationOption?.entryBasicFloor && selectedQualificationOption.entryBasicFloor > 0
+        ? selectedQualificationOption.entryBasicFloor
+        : fifthBasics[0];
+    const firstBasic = String(getFirstBasicAtOrAbove(fifthBasics, floorBasic));
+    if (fifthBasic === firstBasic) return;
     setFifthBasic(firstBasic);
-  }, [fifthScaleNo, fifthBasics, fifthBasic, startCommission]);
+  }, [fifthScaleNo, fifthBasics, fifthBasic, startCommission, selectedQualificationOption]);
 
   const calculation = useMemo(() => {
     if (loading || loadError || !seventhData) {
@@ -1534,19 +1678,22 @@ export default function PayFixationIncrementCalculatorPage() {
     ];
 
     if (
-      commission === "pay1989" &&
+      (commission === "pay1989" || commission === "fifth") &&
       Boolean(selectedQualificationOption?.advanceIncrement)
     ) {
-      const nextBasic = getNext1989Basic(pay1989Basics, state.basic);
+      const nextBasic =
+        commission === "pay1989"
+          ? getNext1989Basic(pay1989Basics, state.basic)
+          : getNextFifthBasic(fifthBasics, state.basic);
       state = {
-        commission: "pay1989",
+        commission,
         basic: nextBasic,
       };
 
       timeline.push({
         date: formatDate(join),
         event: selectedQualificationOption?.advanceIncrementEvent ?? "Advance increment as per qualification rule",
-        commission: "1989",
+        commission: commission === "pay1989" ? "1989" : "FIFTH",
         basic: state.basic,
       });
     }
@@ -1685,6 +1832,15 @@ export default function PayFixationIncrementCalculatorPage() {
           commission: "fifth",
           basic: fixed.basic,
         };
+
+        if (fifthTransitionQualificationFloor) {
+          const fifthScaleBasics = getFifthBasicsForScale(fifthTables, fixed.fifthScaleNo);
+          if (fifthScaleBasics.length) {
+            const floorTarget = Math.max(fixed.basic, fifthTransitionQualificationFloor);
+            state.basic = getFirstBasicAtOrAbove(fifthScaleBasics, floorTarget);
+          }
+        }
+
         currentFifthScaleNo = fixed.fifthScaleNo;
 
         timeline.push({
@@ -2948,6 +3104,7 @@ export default function PayFixationIncrementCalculatorPage() {
     pay1989RevisedOptions,
     selectedPost,
     selectedQualificationOption,
+    fifthTransitionQualificationFloor,
   ]);
 
   return (
@@ -3127,7 +3284,7 @@ export default function PayFixationIncrementCalculatorPage() {
                 htmlFor="qualification-mode"
                 className="text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400"
               >
-                Qualification (1989)
+                Qualification Benefit
               </label>
               <select
                 id="qualification-mode"
@@ -3144,7 +3301,7 @@ export default function PayFixationIncrementCalculatorPage() {
                 ))}
               </select>
               <p className="text-xs text-gray-500 dark:text-gray-500 mt-2">
-                Used for 1989 rules when qualification options exist for selected post
+                Applied when qualification options are available for the auto-selected commission
               </p>
             </div>
           </div>

@@ -1,69 +1,86 @@
-[
-  {
-    "id": "teacher-grade3",
-    "name": "Teacher Grade III",
-    "pay1989": {
-      "revisedScale": "9",
-      "revisedRange": "1200-2050"
-    },
-    "fifth": {
-      "scaleNo": "9"
-    },
-    "fifth-1": {
-      "scaleNo": "9A"
-    },
-    "qualification1989": {
-      "options": [
-        {
-          "id": "bed-entry",
-          "label": "B.Ed/Shiksha Shastri at entry (start at 1260)",
-          "entryBasicFloor": 1260
-        },
-        {
-          "id": "bed-in-service",
-          "label": "B.Ed/Shiksha Shastri acquired in service (one advance increment)",
-          "advanceIncrement": true,
-          "advanceIncrementEvent": "Advance increment for B.Ed/Shiksha Shastri acquired in service"
+{
+  "posts": [
+    {
+      "id": "teacher-grade3",
+      "name": "Teacher Grade III",
+      "pay1989": {
+        "revisedScale": "9",
+        "revisedRange": "1200-2050",
+        "qualification1989": {
+          "options": [
+            {
+              "id": "bed-entry",
+              "label": "B.Ed/Shiksha Shastri at entry (start at 1260)",
+              "entryBasicFloor": 1260
+            },
+            {
+              "id": "bed-in-service",
+              "label": "B.Ed/Shiksha Shastri acquired in service (one advance increment)",
+              "advanceIncrement": true,
+              "advanceIncrementEvent": "Advance increment for B.Ed/Shiksha Shastri acquired in service"
+            }
+          ]
         }
-      ]
-    },
-    "sixth": {
-      "gradePay": 3200
-    },
-    "seventh": {
-      "level": "L-8"
-    }
-  },
-  {
-    "id": "teacher-grade2",
-    "name": "Teacher Grade II",
-    "pay1989": {
-      "revisedScale": "12",
-      "revisedRange": "1400-2600"
-    },
-    "fifth": {
-      "scaleNo": "11"
-    },
-    "qualification1989": {
-      "options": [
-        {
-          "id": "med-entry",
-          "label": "M.Ed at entry (start at 1440)",
-          "entryBasicFloor": 1440
-        },
-        {
-          "id": "med-in-service",
-          "label": "M.Ed acquired in service (one advance increment)",
-          "advanceIncrement": true,
-          "advanceIncrementEvent": "Advance increment for M.Ed acquired in service"
+      },
+      "fifth": {
+        "scaleNo": "9",
+        "qualificationFifth": {
+          "options": [
+            {
+              "id": "bed-entry",
+              "label": "B.Ed/Shiksha Shastri at entry (minimum basic 4200)",
+              "entryBasicFloor": 4200
+            },
+            {
+              "id": "bed-in-service",
+              "label": "B.Ed/Shiksha Shastri acquired in service (one advance increment)",
+              "advanceIncrement": true,
+              "advanceIncrementEvent": "Advance increment for B.Ed/Shiksha Shastri acquired in service"
+            }
+          ]
         }
-      ]
+      },
+      "fifth-1": {
+        "scaleNo": "9A"
+      },
+      "sixth": {
+        "gradePay": 3200
+      },
+      "seventh": {
+        "level": "L-8"
+      }
     },
-    "sixth": {
-      "gradePay": 4200
-    },
-    "seventh": {
-      "level": "L-11"
+    {
+      "id": "teacher-grade2",
+      "name": "Teacher Grade II",
+      "pay1989": {
+        "revisedScale": "12",
+        "revisedRange": "1400-2600",
+        "qualification1989": {
+          "options": [
+            {
+              "id": "med-entry",
+              "label": "M.Ed at entry (start at 1440)",
+              "entryBasicFloor": 1440
+            },
+            {
+              "id": "med-in-service",
+              "label": "M.Ed acquired in service (one advance increment)",
+              "advanceIncrement": true,
+              "advanceIncrementEvent": "Advance increment for M.Ed acquired in service"
+            }
+          ]
+        }
+      },
+      "fifth": {
+        "scaleNo": "11"
+      },
+      "sixth": {
+        "gradePay": 4200
+      },
+      "seventh": {
+        "level": "L-11"
+      }
     }
-  }
-]
+  ]
+}
