@@ -453,15 +453,26 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
           key={`${rowIndex}-${row.sno ?? rowIndex}`}
           className="border-b border-orange-100 transition-all duration-300 ease-out last:border-b-0 hover:bg-orange-50/60 dark:border-orange-900/60 dark:hover:bg-orange-950/30 animate-in fade-in-0 slide-in-from-top-1"
         >
-          {headers.map((header, idx) => (
-            <td
-              key={`${rowIndex}-${header}`}
-              className="border-r border-orange-100 px-1.5 py-1 align-top break-words overflow-hidden text-slate-900 last:border-r-0 dark:border-orange-900/60 dark:text-slate-100 sm:px-3 sm:py-1.5 will-change-transform"
-              style={{ minWidth: `${columnWidths[idx]?.minWidth}px`, width: `${columnWidths[idx]?.percentage}%` }}
-            >
-              {row[header] || "-"}
-            </td>
-          ))}
+          {headers.map((header, idx) => {
+            const normalizedHeader = header.toLowerCase().replace(/[^a-z0-9]/g, "");
+            const raw = row[header] ?? "-";
+            let displayValue: string | number = raw;
+
+            // Prevent breaking between post name and trailing Roman numerals (e.g. "AAO I" -> "AAO\u00A0I")
+            if (normalizedHeader === "post" && typeof raw === "string" && raw.trim() !== "") {
+              displayValue = raw.replace(/\s+(I|II|III|IV|V|VI|VII|VIII|IX|X)\b/g, "\u00A0$1");
+            }
+
+            return (
+              <td
+                key={`${rowIndex}-${header}`}
+                className="border-r border-orange-100 px-1.5 py-1 align-top overflow-hidden text-slate-900 last:border-r-0 dark:border-orange-900/60 dark:text-slate-100 sm:px-3 sm:py-1.5 will-change-transform"
+                style={{ minWidth: `${columnWidths[idx]?.minWidth}px`, width: `${columnWidths[idx]?.percentage}%` }}
+              >
+                {displayValue as string}
+              </td>
+            );
+          })}
         </tr>
       )),
     [columnWidths, headers, visibleRows]
