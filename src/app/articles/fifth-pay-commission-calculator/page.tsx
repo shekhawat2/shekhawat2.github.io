@@ -330,19 +330,6 @@ export default function FifthPayCommissionCalculatorPage() {
         ) : (
           calculation.result && (
             <section className="not-prose space-y-6">
-              {daRule && (
-                <div className="rounded-lg bg-blue-50 dark:bg-blue-950 border border-blue-300 dark:border-blue-800 p-4">
-                  <p className="font-semibold text-blue-900 dark:text-blue-100 mb-1">DA Rate Used</p>
-                  <p className="text-sm text-blue-900 dark:text-blue-100">
-                    Applied on this calculation: <span className="font-bold">{daRule.rate}%</span>
-                    {daRule.min > 0 ? ` (minimum ₹${daRule.min.toLocaleString('en-IN')})` : ""}
-                  </p>
-                  <p className="text-xs text-blue-800 dark:text-blue-200 mt-2">
-                    Slabs: up to ₹3,500 = 148% | ₹3,501 to ₹6,000 = 111% (min ₹5,180) | above ₹6,000 = 96% (min ₹6,660)
-                  </p>
-                </div>
-              )}
-
               {/* Main Result Card */}
               <div className="rounded-xl bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-950 dark:to-emerald-950 border-2 border-green-500 p-6 sm:p-8 shadow-lg">
                 <p className="text-gray-600 dark:text-gray-300 font-medium mb-2">REVISED BASIC PAY</p>
@@ -412,7 +399,10 @@ export default function FifthPayCommissionCalculatorPage() {
                     <span className="font-semibold">{formatCurrency(calculation.result.basicPay)}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span>+ D.A. (1.1.96):</span>
+                    <span>
+                      + D.A. (1.1.96)
+                      {daRule ? ` @ ${daRule.rate}%${daRule.min > 0 ? ` (min ₹${daRule.min.toLocaleString('en-IN')})` : ""}` : ""}:
+                    </span>
                     <span className="font-semibold">{formatCurrency(calculation.result.da)}</span>
                   </div>
                   <div className="flex justify-between">
@@ -443,6 +433,19 @@ export default function FifthPayCommissionCalculatorPage() {
                 )}
                 </div>
               </div>
+
+              {daRule && (
+                <div className="rounded-lg bg-blue-50 dark:bg-blue-950 border border-blue-300 dark:border-blue-800 p-4">
+                  <p className="font-semibold text-blue-900 dark:text-blue-100 mb-1">DA Rate Used</p>
+                  <p className="text-sm text-blue-900 dark:text-blue-100">
+                    Applied on this calculation: <span className="font-bold">{daRule.rate}%</span>
+                    {daRule.min > 0 ? ` (minimum ₹${daRule.min.toLocaleString('en-IN')})` : ""}
+                  </p>
+                  <p className="text-xs text-blue-800 dark:text-blue-200 mt-2">
+                    Slabs: up to ₹3,500 = 148% | ₹3,501 to ₹6,000 = 111% (min ₹5,180) | above ₹6,000 = 96% (min ₹6,660)
+                  </p>
+                </div>
+              )}
 
               {/* Information Cards */}
               <div className="space-y-4">
