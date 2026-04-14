@@ -152,7 +152,6 @@ type RetrospectiveTimelineSource =
   | "pay1989-pre-fifth-order"
   | "fifth-pre-acp-order-2001"
   | "fifth-pre-sixth-order-old"
-  | "sixth-revised-pay-from-jan-2006"
   | "fifth-pre-sixth-order"
   | "legacy-acp-before-amendment"
   | "sixth-pre-seventh-order";
@@ -248,13 +247,6 @@ const ORDER_RULES: OrderRuleConfig = {
       revisionEffectiveDate: SIXTH_RETRO_START,
       orderDate: SIXTH_CURRENT_RETRO_END,
       timelineSource: "fifth-pre-sixth-order",
-    },
-    {
-      id: "sixth-revised-pay-2006-retrospective",
-      title: "Retro revised pay from 01-01-2006",
-      revisionEffectiveDate: SIXTH_START,
-      orderDate: SIXTH_RETRO_START,
-      timelineSource: "sixth-revised-pay-from-jan-2006",
     },
     {
       id: "legacy-acp-retrospective",
@@ -2984,11 +2976,6 @@ export default function PayFixationIncrementCalculatorPage() {
                     ? hiddenTimeline
                     : ctx.timelineSource === "fifth-pre-acp-order-2001"
                       ? fifthAcpOrder2001RetroTimeline
-                    : ctx.timelineSource === "sixth-revised-pay-from-jan-2006"
-                      ? timeline.filter((row) => {
-                          const rowDate = parseDisplayDate(row.date);
-                          return !!rowDate && rowDate >= ctx.revisionEffectiveDate && rowDate <= ctx.orderDate;
-                        })
                     : ctx.timelineSource === "fifth-pre-sixth-order-old"
                       ? fifthOnlyRetroTimeline
                       : ctx.timelineSource === "fifth-pre-sixth-order"
@@ -3812,10 +3799,6 @@ export default function PayFixationIncrementCalculatorPage() {
                           }
 
                           if (ctx.id === "sixth-retrospective") {
-                            return isFixationRow && /sixth cpc/i.test(row.event);
-                          }
-
-                          if (ctx.id === "sixth-revised-pay-2006-retrospective") {
                             return isFixationRow && /sixth cpc/i.test(row.event);
                           }
 
