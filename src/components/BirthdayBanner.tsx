@@ -79,6 +79,8 @@ export default function BirthdayBanner() {
 
   // Determine animation duration based on text length (seconds)
   const durationSeconds = Math.max(12, Math.min(40, Math.round(text.length * 0.12)));
+  // Small initial pause so the text is readable on load before scrolling
+  const initialDelaySeconds = 1.5;
 
   return (
     <div className="w-full bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 border-b border-slate-200 dark:border-slate-700 py-2">
@@ -95,11 +97,17 @@ export default function BirthdayBanner() {
               display: "inline-flex",
               whiteSpace: "nowrap",
               gap: "2rem",
-              animation: `marquee ${durationSeconds}s linear infinite`,
+              animation: `marquee ${durationSeconds}s linear ${initialDelaySeconds}s infinite`,
             }}
           >
-            <span className="text-sm font-medium text-slate-800 dark:text-slate-100">🎉 Happy Birthday: {text}</span>
-            <span className="text-sm font-medium text-slate-800 dark:text-slate-100">🎉 Happy Birthday: {text}</span>
+            <span className="text-sm">
+              <strong className="font-semibold mr-2 text-slate-800 dark:text-slate-100">Birthdays Today:</strong>
+              <span className="font-medium text-slate-800 dark:text-slate-100">{text}</span>
+            </span>
+            <span className="text-sm">
+              <strong className="font-semibold mr-2 text-slate-800 dark:text-slate-100">Birthdays Today:</strong>
+              <span className="font-medium text-slate-800 dark:text-slate-100">{text}</span>
+            </span>
           </div>
 
           <style>{`
