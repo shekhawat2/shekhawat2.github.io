@@ -26,7 +26,7 @@ export default function BirthdayBanner() {
         const json = await res.json();
         if (!mounted) return;
         setBirthdays(json.birthdays ?? []);
-      } catch (e) {
+      } catch {
         // silently ignore
       }
     };
@@ -77,12 +77,38 @@ export default function BirthdayBanner() {
 
   const text = birthdays.map((b) => `${b.name}${b.post ? ` (${b.post})` : ""}`).join("  •  ");
 
+  // Determine animation duration based on text length (seconds)
+  const durationSeconds = Math.max(12, Math.min(40, Math.round(text.length * 0.12)));
+
   return (
     <div className="w-full bg-amber-200 text-amber-900 border-b border-amber-300 py-2">
       <div className="max-w-7xl mx-auto px-3">
-        <marquee className="text-sm font-semibold" scrollamount={6}>
-          🎉 Happy Birthday: {text}
-        </marquee>
+        <div
+          className="relative overflow-hidden"
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          <div
+            className="inline-flex whitespace-nowrap"
+            style={{
+              display: "inline-flex",
+              whiteSpace: "nowrap",
+              gap: "2rem",
+              animation: `marquee ${durationSeconds}s linear infinite`,
+            }}
+          >
+            <span className="text-sm font-semibold">🎉 Happy Birthday: {text}</span>
+            <span className="text-sm font-semibold">🎉 Happy Birthday: {text}</span>
+          </div>
+
+          <style>{`
+            @keyframes marquee {
+              from { transform: translateX(0%); }
+              to { transform: translateX(-50%); }
+            }
+          `}</style>
+        </div>
       </div>
     </div>
   );

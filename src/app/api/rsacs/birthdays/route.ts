@@ -28,8 +28,8 @@ function parseDob(value: string | null | undefined): { d: number; mo: number; y:
   // dd/mm/yyyy or d/m/yyyy or dd.mm.yyyy
   let m = s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/);
   if (m) {
-    let d = Number(m[1]);
-    let mo = Number(m[2]);
+    const d = Number(m[1]);
+    const mo = Number(m[2]);
     let y = Number(m[3]);
     if (y < 100) y += 1900;
     return { d, mo, y };
