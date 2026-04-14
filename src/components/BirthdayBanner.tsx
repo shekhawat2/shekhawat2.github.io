@@ -81,7 +81,7 @@ export default function BirthdayBanner() {
   const durationSeconds = Math.max(12, Math.min(40, Math.round(text.length * 0.12)));
 
   return (
-    <div className="w-full bg-amber-200 text-amber-900 border-b border-amber-300 py-2">
+    <div className="w-full bg-slate-50 dark:bg-slate-900 text-slate-800 dark:text-slate-100 border-b border-slate-200 dark:border-slate-700 py-2">
       <div className="max-w-7xl mx-auto px-3">
         <div
           className="relative overflow-hidden"
@@ -98,8 +98,8 @@ export default function BirthdayBanner() {
               animation: `marquee ${durationSeconds}s linear infinite`,
             }}
           >
-            <span className="text-sm font-semibold">🎉 Happy Birthday: {text}</span>
-            <span className="text-sm font-semibold">🎉 Happy Birthday: {text}</span>
+            <span className="text-sm font-medium text-slate-800 dark:text-slate-100">🎉 Happy Birthday: {text}</span>
+            <span className="text-sm font-medium text-slate-800 dark:text-slate-100">🎉 Happy Birthday: {text}</span>
           </div>
 
           <style>{`
