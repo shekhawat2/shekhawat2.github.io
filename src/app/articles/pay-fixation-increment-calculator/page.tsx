@@ -150,7 +150,9 @@ type PostPayFixationsFile =
 
 type RetrospectiveTimelineSource =
   | "pay1989-pre-fifth-order"
+  | "fifth-pre-acp-order-2001"
   | "fifth-pre-sixth-order-old"
+  | "sixth-revised-pay-from-jan-2006"
   | "fifth-pre-sixth-order"
   | "legacy-acp-before-amendment"
   | "sixth-pre-seventh-order";
@@ -181,6 +183,7 @@ const SIXTH_ORDER_DATE_OLD = new Date(2008, 8, 12);
 const SIXTH_RETRO_START = new Date(2006, 8, 1);
 const SIXTH_CURRENT_RETRO_END = new Date(2013, 3, 6);
 const ACP_102030_WINDOW_START = new Date(1998, 6, 1);
+const ACP_102030_ORDER_DATE_2001 = new Date(2001, 6, 6);
 const ACP_102030_WINDOW_END = new Date(2006, 0, 1);
 const MAIN_TABLE_ACP_REVISED_EFFECTIVE_DATE = new Date(2013, 6, 1);
 const TEACHER_ACP_GP_3200_EFFECTIVE_DATE = new Date(2013, 6, 1);
@@ -226,6 +229,13 @@ const ORDER_RULES: OrderRuleConfig = {
       timelineSource: "pay1989-pre-fifth-order",
     },
     {
+      id: "fifth-acp-order-2001-retrospective",
+      title: "Retro Fifth increments (01-07-1998 to 06-07-2001)",
+      revisionEffectiveDate: ACP_102030_WINDOW_START,
+      orderDate: ACP_102030_ORDER_DATE_2001,
+      timelineSource: "fifth-pre-acp-order-2001",
+    },
+    {
       id: "fifth-to-sixth-old-retrospective",
       title: "Retro Fifth pay fixations (till 12-09-2008)",
       revisionEffectiveDate: FIFTH_START,
@@ -235,9 +245,16 @@ const ORDER_RULES: OrderRuleConfig = {
     {
       id: "sixth-retrospective",
       title: "Retro old progression (Sixth from 01-09-2006 till 06-04-2013)",
-      revisionEffectiveDate: SIXTH_START,
+      revisionEffectiveDate: SIXTH_RETRO_START,
       orderDate: SIXTH_CURRENT_RETRO_END,
       timelineSource: "fifth-pre-sixth-order",
+    },
+    {
+      id: "sixth-revised-pay-2006-retrospective",
+      title: "Retro revised pay from 01-01-2006",
+      revisionEffectiveDate: SIXTH_START,
+      orderDate: SIXTH_RETRO_START,
+      timelineSource: "sixth-revised-pay-from-jan-2006",
     },
     {
       id: "legacy-acp-retrospective",
@@ -741,17 +758,71 @@ function getPay1989BasicsForOption(
   return Array.from(basicsSet).sort((a, b) => a - b);
 }
 
+function getTimelineWithCarryForward(
+  timeline: TimelineEntry[],
+  startDate: Date,
+  endDate: Date,
+  fallbackCommission = "FIFTH",
+  fallbackBasic = 0,
+  excludeStartRevisedOrderRow = false
+): TimelineEntry[] {
+  const inRange = timeline.filter((row) => {
+    const rowDate = parseDisplayDate(row.date);
+    if (!rowDate || rowDate < startDate || rowDate > endDate) return false;
+    if (
+      excludeStartRevisedOrderRow &&
+      isSameDay(rowDate, startDate) &&
+      /pay revised as per order/i.test(row.event)
+    ) {
+      return false;
+    }
+    return true;
+  });
+
+  const lastBefore = timeline
+    .filter((row) => {
+      const rowDate = parseDisplayDate(row.date);
+      return !!rowDate && rowDate < startDate;
+    })
+    .at(-1);
+
+  const carryForward: TimelineEntry = {
+    date: formatDate(startDate),
+    event: "Carry forward from previous increments",
+    commission: lastBefore?.commission ?? fallbackCommission,
+    basic: lastBefore?.basic ?? fallbackBasic,
+    gradePay: lastBefore?.gradePay,
+    total: lastBefore?.total,
+    level: lastBefore?.level,
+  };
+
+  return [carryForward, ...inRange];
+}
+
 function buildOrderContextsFromMainTimeline(timeline: TimelineEntry[]): RetrospectiveContext[] {
+  const rowsInRange = (startDate: Date, endDate: Date) =>
+    timeline.filter((row) => {
+      const rowDate = parseDisplayDate(row.date);
+      return !!rowDate && rowDate >= startDate && rowDate <= endDate;
+    });
+
   return ORDER_RULES.retrospectiveContexts
     .map((ctx) => ({
       id: ctx.id,
       title: ctx.title,
       revisionEffectiveDate: ctx.revisionEffectiveDate,
       orderDate: ctx.orderDate,
-      timeline: timeline.filter((row) => {
-        const rowDate = parseDisplayDate(row.date);
-        return !!rowDate && rowDate >= ctx.revisionEffectiveDate && rowDate <= ctx.orderDate;
-      }),
+      timeline:
+        ctx.id === "fifth-acp-order-2001-retrospective"
+          ? getTimelineWithCarryForward(
+              timeline,
+              ctx.revisionEffectiveDate,
+              ctx.orderDate,
+              "FIFTH",
+              0,
+              true
+            )
+          : rowsInRange(ctx.revisionEffectiveDate, ctx.orderDate),
     }))
     .filter((ctx) => ctx.timeline.length > 0);
 }
@@ -1986,6 +2057,13 @@ export default function PayFixationIncrementCalculatorPage() {
         }
 
         let runningDate = new Date(FIFTH_ORDER_DATE.getFullYear(), FIFTH_ORDER_DATE.getMonth(), FIFTH_ORDER_DATE.getDate());
+        const noRevisedSeedDate = new Date(runningDate.getFullYear(), runningDate.getMonth(), runningDate.getDate());
+        const noRevisedSeedState: PayState = {
+          commission: "fifth",
+          basic: state.basic,
+        };
+        const noRevisedSeedScaleNo = currentFifthScaleNo;
+        const noRevisedUsedAcpYears = new Set<number>(usedAcpYears);
 
         {
           const fifthRevisedScaleNo = getFifthRevisedScaleNo(selectedPost, currentFifthScaleNo, fifthTables);
@@ -2085,6 +2163,184 @@ export default function PayFixationIncrementCalculatorPage() {
           }
         }
 
+        const fifthAcpOrder2001RetroEnd = asOf < ACP_102030_ORDER_DATE_2001 ? asOf : ACP_102030_ORDER_DATE_2001;
+        const fifthAcpOrder2001RetroTimeline: TimelineEntry[] = [];
+        let fifthCounterfactualAtSep2006: { basic: number; scaleNo: string } | null = null;
+
+        if (fifthAcpOrder2001RetroEnd >= ACP_102030_WINDOW_START) {
+          let retroDate = new Date(
+            noRevisedSeedDate.getFullYear(),
+            noRevisedSeedDate.getMonth(),
+            noRevisedSeedDate.getDate()
+          );
+          let retroState: PayState = {
+            commission: "fifth",
+            basic: noRevisedSeedState.basic,
+          };
+          let retroScaleNo = noRevisedSeedScaleNo;
+          const retroUsedAcpYears = new Set<number>(noRevisedUsedAcpYears);
+
+          while (retroDate < ACP_102030_WINDOW_START) {
+            const inc = nextAnniversaryDate(join, retroDate);
+            if (inc > ACP_102030_WINDOW_START) break;
+
+            retroDate = inc;
+            const acpYear = findAcpMilestone(retroDate, acpMilestones, retroUsedAcpYears);
+
+            if (acpYear) {
+              const annualIncremented = getNextFifthBasic(
+                getFifthBasicsForScale(fifthTables, retroScaleNo),
+                retroState.basic
+              );
+              retroState = {
+                commission: "fifth",
+                basic: annualIncremented,
+              };
+
+              const acpTransition = applyFifthAcpPromotion(
+                retroState,
+                retroScaleNo,
+                fifthTables,
+                fifthScaleNos
+              );
+              retroState = acpTransition.state;
+              retroScaleNo = acpTransition.currentFifthScaleNo;
+              retroUsedAcpYears.add(acpYear);
+            } else {
+              retroState = {
+                commission: "fifth",
+                basic: getNextFifthBasic(
+                  getFifthBasicsForScale(fifthTables, retroScaleNo),
+                  retroState.basic
+                ),
+              };
+            }
+          }
+
+          // Keep this retro box continuous but policy-correct: apply the revised
+          // scale state transition at 01-07-1998 without showing the order row.
+          const silentRevisedScaleNo = getFifthRevisedScaleNo(selectedPost, retroScaleNo, fifthTables);
+          if (silentRevisedScaleNo && fifthTables[silentRevisedScaleNo]) {
+            const revisedBasics = getFifthBasicsForScale(fifthTables, silentRevisedScaleNo);
+            retroState = {
+              commission: "fifth",
+              basic: getFirstBasicAtOrAbove(revisedBasics, retroState.basic),
+            };
+            retroScaleNo = silentRevisedScaleNo;
+          }
+
+          fifthAcpOrder2001RetroTimeline.push({
+            date: formatDate(ACP_102030_WINDOW_START),
+            event: "Carry forward from previous increments",
+            commission: "FIFTH",
+            basic: retroState.basic,
+          });
+
+          while (retroDate < fifthAcpOrder2001RetroEnd) {
+            const inc = nextAnniversaryDate(join, retroDate);
+            if (inc > fifthAcpOrder2001RetroEnd) break;
+
+            retroDate = inc;
+            const acpYear = findAcpMilestone(retroDate, acpMilestones, retroUsedAcpYears);
+
+            if (acpYear) {
+              const annualIncremented = getNextFifthBasic(
+                getFifthBasicsForScale(fifthTables, retroScaleNo),
+                retroState.basic
+              );
+
+              retroState = {
+                commission: "fifth",
+                basic: annualIncremented,
+              };
+
+              fifthAcpOrder2001RetroTimeline.push({
+                date: formatDate(retroDate),
+                event: "Annual increment",
+                commission: "FIFTH",
+                basic: retroState.basic,
+              });
+
+              const acpTransition = applyFifthAcpPromotion(
+                retroState,
+                retroScaleNo,
+                fifthTables,
+                fifthScaleNos
+              );
+              retroState = acpTransition.state;
+              retroScaleNo = acpTransition.currentFifthScaleNo;
+              retroUsedAcpYears.add(acpYear);
+
+              fifthAcpOrder2001RetroTimeline.push({
+                date: formatDate(retroDate),
+                event: `${getAcpOrdinal(acpYear)} ACP after ${acpYear} years ${getAcpPolicyNote(acpYear)} (Rule 26A increment, then next pay scale to Scale ${retroScaleNo}, revised pay ${extractRangeLabel(fifthTables[retroScaleNo]?.revisedRange)})`,
+                commission: "FIFTH",
+                basic: retroState.basic,
+              });
+            } else {
+              retroState = {
+                commission: "fifth",
+                basic: getNextFifthBasic(
+                  getFifthBasicsForScale(fifthTables, retroScaleNo),
+                  retroState.basic
+                ),
+              };
+
+              fifthAcpOrder2001RetroTimeline.push({
+                date: formatDate(retroDate),
+                event: "Annual increment",
+                commission: "FIFTH",
+                basic: retroState.basic,
+              });
+            }
+          }
+
+          // Continue the same counterfactual Fifth progression up to 01-09-2006
+          // so Old Sixth retro fixation starts from the correct carried basic.
+          while (retroDate < SIXTH_RETRO_START) {
+            const inc = nextAnniversaryDate(join, retroDate);
+            if (inc > SIXTH_RETRO_START) break;
+
+            retroDate = inc;
+            const acpYear = findAcpMilestone(retroDate, acpMilestones, retroUsedAcpYears);
+
+            if (acpYear) {
+              const annualIncremented = getNextFifthBasic(
+                getFifthBasicsForScale(fifthTables, retroScaleNo),
+                retroState.basic
+              );
+
+              retroState = {
+                commission: "fifth",
+                basic: annualIncremented,
+              };
+
+              const acpTransition = applyFifthAcpPromotion(
+                retroState,
+                retroScaleNo,
+                fifthTables,
+                fifthScaleNos
+              );
+              retroState = acpTransition.state;
+              retroScaleNo = acpTransition.currentFifthScaleNo;
+              retroUsedAcpYears.add(acpYear);
+            } else {
+              retroState = {
+                commission: "fifth",
+                basic: getNextFifthBasic(
+                  getFifthBasicsForScale(fifthTables, retroScaleNo),
+                  retroState.basic
+                ),
+              };
+            }
+          }
+
+          fifthCounterfactualAtSep2006 = {
+            basic: retroState.basic,
+            scaleNo: retroScaleNo,
+          };
+        }
+
         if (asOf < SIXTH_START) {
           return {
             error: null,
@@ -2100,7 +2356,12 @@ export default function PayFixationIncrementCalculatorPage() {
                   title: ctx.title,
                   revisionEffectiveDate: ctx.revisionEffectiveDate,
                   orderDate: ctx.orderDate,
-                  timeline: ctx.timelineSource === "pay1989-pre-fifth-order" ? hiddenTimeline : [],
+                  timeline:
+                    ctx.timelineSource === "pay1989-pre-fifth-order"
+                      ? hiddenTimeline
+                      : ctx.timelineSource === "fifth-pre-acp-order-2001"
+                        ? fifthAcpOrder2001RetroTimeline
+                        : [],
                 }))
                 .filter((ctx) => ctx.timeline.length > 0),
             },
@@ -2121,6 +2382,16 @@ export default function PayFixationIncrementCalculatorPage() {
             result: null as CalculationOutput | null,
           };
         }
+
+        const fixedToSixthForOldRetro = fifthCounterfactualAtSep2006
+          ? applyFifthToSixthFixation(
+              fifthCounterfactualAtSep2006.basic,
+              fifthCounterfactualAtSep2006.scaleNo,
+              fifthTables,
+              sixthTables,
+              sixthTableOverride || undefined
+            ) ?? fixedToSixth
+          : fixedToSixth;
 
         // NEW: Fifth-only retro timeline up to 12-09-2008 (old Sixth order)
         const fifthOnlyRetroEnd = asOf < SIXTH_ORDER_DATE_OLD ? asOf : SIXTH_ORDER_DATE_OLD;
@@ -2186,9 +2457,9 @@ export default function PayFixationIncrementCalculatorPage() {
         );
         let sixthHiddenState: PayState = {
           commission: "sixth",
-          basic: fixedToSixth.basic,
-          gradePay: fixedToSixth.gradePay,
-          total: fixedToSixth.total,
+          basic: fixedToSixthForOldRetro.basic,
+          gradePay: fixedToSixthForOldRetro.gradePay,
+          total: fixedToSixthForOldRetro.total,
         };
         const sixthHiddenUsedAcpYears = new Set<number>();
         const sixthHiddenFirstEligible = getJulyIncrementEligibilityDate(SIXTH_RETRO_START);
@@ -2517,6 +2788,8 @@ export default function PayFixationIncrementCalculatorPage() {
                   timeline:
                     ctx.timelineSource === "pay1989-pre-fifth-order"
                       ? hiddenTimeline
+                      : ctx.timelineSource === "fifth-pre-acp-order-2001"
+                        ? fifthAcpOrder2001RetroTimeline
                       : ctx.timelineSource === "fifth-pre-sixth-order-old"
                         ? fifthOnlyRetroTimeline
                         : ctx.timelineSource === "fifth-pre-sixth-order"
@@ -2709,6 +2982,13 @@ export default function PayFixationIncrementCalculatorPage() {
                 timeline:
                   ctx.timelineSource === "pay1989-pre-fifth-order"
                     ? hiddenTimeline
+                    : ctx.timelineSource === "fifth-pre-acp-order-2001"
+                      ? fifthAcpOrder2001RetroTimeline
+                    : ctx.timelineSource === "sixth-revised-pay-from-jan-2006"
+                      ? timeline.filter((row) => {
+                          const rowDate = parseDisplayDate(row.date);
+                          return !!rowDate && rowDate >= ctx.revisionEffectiveDate && rowDate <= ctx.orderDate;
+                        })
                     : ctx.timelineSource === "fifth-pre-sixth-order-old"
                       ? fifthOnlyRetroTimeline
                       : ctx.timelineSource === "fifth-pre-sixth-order"
@@ -3523,11 +3803,19 @@ export default function PayFixationIncrementCalculatorPage() {
                             return isFixationRow && isSameDay(rowDate, ctx.revisionEffectiveDate);
                           }
 
+                          if (ctx.id === "fifth-acp-order-2001-retrospective") {
+                            return rowDate >= ctx.revisionEffectiveDate && (!prevRowDate || prevRowDate < ctx.revisionEffectiveDate);
+                          }
+
                           if (ctx.id === "fifth-to-sixth-old-retrospective") {
                             return isFixationRow && /sixth cpc/i.test(row.event);
                           }
 
                           if (ctx.id === "sixth-retrospective") {
+                            return isFixationRow && /sixth cpc/i.test(row.event);
+                          }
+
+                          if (ctx.id === "sixth-revised-pay-2006-retrospective") {
                             return isFixationRow && /sixth cpc/i.test(row.event);
                           }
 
