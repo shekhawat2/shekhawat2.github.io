@@ -1625,11 +1625,11 @@
       },
       {
         "basicPay": 1580,
-        "da": 2339,
+        "da": 2338,
         "ir1": 100,
         "ir2": 158,
         "fixationBenefits": 632,
-        "total": 4809,
+        "total": 4808,
         "revisedPay": 4590,
         "personalPay": 218
       },
@@ -1645,21 +1645,21 @@
       },
       {
         "basicPay": 1640,
-        "da": 2428,
+        "da": 2427,
         "ir1": 100,
         "ir2": 164,
         "fixationBenefits": 656,
-        "total": 4988,
+        "total": 4987,
         "revisedPay": 4590,
         "personalPay": 397
       },
       {
         "basicPay": 1680,
-        "da": 2487,
+        "da": 2486,
         "ir1": 100,
         "ir2": 168,
         "fixationBenefits": 672,
-        "total": 5107,
+        "total": 5106,
         "revisedPay": 4590,
         "personalPay": 516
       }

@@ -83,6 +83,18 @@ function getValidBasicPayAmounts(scaleNo: string): number[] | null {
   return basicPays.sort((a, b) => a - b);
 }
 
+function getDaRuleForBasicPay(basicPay: number): { rate: number; min: number } {
+  if (basicPay <= 3500) {
+    return { rate: 148, min: 0 };
+  }
+
+  if (basicPay <= 6000) {
+    return { rate: 111, min: 5180 };
+  }
+
+  return { rate: 96, min: 6660 };
+}
+
 function calculateFixation(scaleNo: string, basicPay: number): PayFixationResult | null {
   const scaleData = fixationTables[scaleNo];
   if (!scaleData || !scaleData.entries) {
@@ -212,6 +224,11 @@ export default function FifthPayCommissionCalculatorPage() {
     return { error: null, result };
   }, [scaleNo, basicPay, validBasicPayAmounts]);
 
+  const daRule = useMemo(() => {
+    if (!calculation.result) return null;
+    return getDaRuleForBasicPay(calculation.result.basicPay);
+  }, [calculation.result]);
+
   return (
     <article className="prose prose-sm sm:prose-base prose-slate dark:prose-invert max-w-4xl mx-auto">
       <div className="space-y-6">
@@ -313,6 +330,19 @@ export default function FifthPayCommissionCalculatorPage() {
         ) : (
           calculation.result && (
             <section className="not-prose space-y-6">
+              {daRule && (
+                <div className="rounded-lg bg-blue-50 dark:bg-blue-950 border border-blue-300 dark:border-blue-800 p-4">
+                  <p className="font-semibold text-blue-900 dark:text-blue-100 mb-1">DA Rate Used</p>
+                  <p className="text-sm text-blue-900 dark:text-blue-100">
+                    Applied on this calculation: <span className="font-bold">{daRule.rate}%</span>
+                    {daRule.min > 0 ? ` (minimum ₹${daRule.min.toLocaleString('en-IN')})` : ""}
+                  </p>
+                  <p className="text-xs text-blue-800 dark:text-blue-200 mt-2">
+                    Slabs: up to ₹3,500 = 148% | ₹3,501 to ₹6,000 = 111% (min ₹5,180) | above ₹6,000 = 96% (min ₹6,660)
+                  </p>
+                </div>
+              )}
+
               {/* Main Result Card */}
               <div className="rounded-xl bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-950 dark:to-emerald-950 border-2 border-green-500 p-6 sm:p-8 shadow-lg">
                 <p className="text-gray-600 dark:text-gray-300 font-medium mb-2">REVISED BASIC PAY</p>
@@ -343,7 +373,9 @@ export default function FifthPayCommissionCalculatorPage() {
                 <div className="rounded-lg bg-white dark:bg-gray-900 p-4 border border-gray-200 dark:border-gray-700">
                   <p className="text-sm text-gray-600 dark:text-gray-400 font-semibold uppercase mb-1">D.A. (1.1.96)</p>
                   <p className="text-2xl font-bold text-gray-900 dark:text-gray-50">{formatCurrency(calculation.result.da)}</p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">Dearness Allowance</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">
+                    {daRule ? `@ ${daRule.rate}% of Basic Pay${daRule.min > 0 ? ` (min ₹${daRule.min.toLocaleString('en-IN')})` : ""}` : "Dearness Allowance"}
+                  </p>
                 </div>
 
                 <div className="rounded-lg bg-white dark:bg-gray-900 p-4 border border-gray-200 dark:border-gray-700">
