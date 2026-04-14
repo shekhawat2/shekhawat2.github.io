@@ -329,7 +329,7 @@ export default function FifthPayCommissionCalculatorPage() {
           </div>
         ) : (
           calculation.result && (
-            <section className="not-prose space-y-6">
+            <section className="not-prose space-y-4">
               {/* Main Result Card */}
               <div className="rounded-xl bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-950 dark:to-emerald-950 border-2 border-green-500 p-6 sm:p-8 shadow-lg">
                 <p className="text-gray-600 dark:text-gray-300 font-medium mb-2">REVISED BASIC PAY</p>
@@ -350,43 +350,43 @@ export default function FifthPayCommissionCalculatorPage() {
               </div>
 
               {/* Details Grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="rounded-lg bg-white dark:bg-gray-900 p-4 border border-gray-200 dark:border-gray-700">
-                  <p className="text-sm text-gray-600 dark:text-gray-400 font-semibold uppercase mb-1">Basic Pay (01.09.96)</p>
+              <div className="grid grid-cols-2 lg:grid-cols-3 gap-4">
+                <div className="rounded-lg bg-white dark:bg-gray-900 p-4 border border-gray-200 dark:border-gray-700 flex flex-col">
+                  <p className="text-sm text-gray-600 dark:text-gray-400 font-semibold uppercase mb-1 min-h-[2.5rem]">Basic Pay (01.09.96)</p>
                   <p className="text-2xl font-bold text-gray-900 dark:text-gray-50">{formatCurrency(calculation.result.basicPay)}</p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">From Scale {scaleNo}</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-auto pt-2">From Scale {scaleNo}</p>
                 </div>
 
-                <div className="rounded-lg bg-white dark:bg-gray-900 p-4 border border-gray-200 dark:border-gray-700">
-                  <p className="text-sm text-gray-600 dark:text-gray-400 font-semibold uppercase mb-1">D.A. (1.1.96)</p>
+                <div className="rounded-lg bg-white dark:bg-gray-900 p-4 border border-gray-200 dark:border-gray-700 flex flex-col">
+                  <p className="text-sm text-gray-600 dark:text-gray-400 font-semibold uppercase mb-1 min-h-[2.5rem]">D.A. (1.1.96)</p>
                   <p className="text-2xl font-bold text-gray-900 dark:text-gray-50">{formatCurrency(calculation.result.da)}</p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-auto pt-2">
                     {daRule ? `@ ${daRule.rate}% of Basic Pay${daRule.min > 0 ? ` (min ₹${daRule.min.toLocaleString('en-IN')})` : ""}` : "Dearness Allowance"}
                   </p>
                 </div>
 
-                <div className="rounded-lg bg-white dark:bg-gray-900 p-4 border border-gray-200 dark:border-gray-700">
-                  <p className="text-sm text-gray-600 dark:text-gray-400 font-semibold uppercase mb-1">Interim Relief - I</p>
+                <div className="rounded-lg bg-white dark:bg-gray-900 p-4 border border-gray-200 dark:border-gray-700 flex flex-col">
+                  <p className="text-sm text-gray-600 dark:text-gray-400 font-semibold uppercase mb-1 min-h-[2.5rem]">Interim Relief - I</p>
                   <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">{formatCurrency(calculation.result.ir1)}</p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">₹100</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-auto pt-2">₹100</p>
                 </div>
 
-                <div className="rounded-lg bg-white dark:bg-gray-900 p-4 border border-gray-200 dark:border-gray-700">
-                  <p className="text-sm text-gray-600 dark:text-gray-400 font-semibold uppercase mb-1">Interim Relief - II</p>
+                <div className="rounded-lg bg-white dark:bg-gray-900 p-4 border border-gray-200 dark:border-gray-700 flex flex-col">
+                  <p className="text-sm text-gray-600 dark:text-gray-400 font-semibold uppercase mb-1 min-h-[2.5rem]">Interim Relief - II</p>
                   <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">{formatCurrency(calculation.result.ir2)}</p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">@ 10% of Total (min ₹100)</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-auto pt-2">@ 10% of Total (min ₹100)</p>
                 </div>
 
-                <div className="rounded-lg bg-white dark:bg-gray-900 p-4 border border-gray-200 dark:border-gray-700">
-                  <p className="text-sm text-gray-600 dark:text-gray-400 font-semibold uppercase mb-1">Fixation Benefit</p>
+                <div className="rounded-lg bg-white dark:bg-gray-900 p-4 border border-gray-200 dark:border-gray-700 flex flex-col">
+                  <p className="text-sm text-gray-600 dark:text-gray-400 font-semibold uppercase mb-1 min-h-[2.5rem]">Fixation Benefit</p>
                   <p className="text-2xl font-bold text-purple-600 dark:text-purple-400">{formatCurrency(calculation.result.fixationBenefits)}</p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">@ 40% of Basic Pay (min ₹100)</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-auto pt-2">@ 40% of Basic Pay (min ₹100)</p>
                 </div>
 
-                <div className="rounded-lg bg-white dark:bg-gray-900 p-4 border border-gray-200 dark:border-gray-700">
-                  <p className="text-sm text-gray-600 dark:text-gray-400 font-semibold uppercase mb-1">Total Amount Befor Fixation</p>
+                <div className="rounded-lg bg-white dark:bg-gray-900 p-4 border border-gray-200 dark:border-gray-700 flex flex-col">
+                  <p className="text-sm text-gray-600 dark:text-gray-400 font-semibold uppercase mb-1 min-h-[2.5rem] leading-tight break-words">Total Amount Before Fixation</p>
                   <p className="text-2xl font-bold text-green-600 dark:text-green-400">{formatCurrency(calculation.result.total)}</p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">Sum of all components</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-auto pt-2">Sum of all components</p>
                 </div>
               </div>
 
@@ -448,7 +448,7 @@ export default function FifthPayCommissionCalculatorPage() {
               )}
 
               {/* Information Cards */}
-              <div className="space-y-4">
+              <div className="space-y-3">
                 <div className="rounded-lg bg-white dark:bg-gray-900 p-4 border border-blue-200 dark:border-blue-800">
                   <h4 className="font-bold text-lg mb-3">📖 About Pay Fixation (5th Pay Commission)</h4>
                   <ul className="space-y-2 text-sm">
@@ -483,7 +483,7 @@ export default function FifthPayCommissionCalculatorPage() {
               </div>
 
               {/* Hindi Information */}
-              <div className="space-y-4">
+              <div className="space-y-3">
                 <div className="rounded-lg bg-white dark:bg-gray-900 p-4 border border-blue-200 dark:border-blue-800">
                   <h4 className="font-bold text-lg mb-3">📝 पांचवें वेतन आयोग (5th Pay Commission)</h4>
                   <ul className="space-y-2 text-sm">
