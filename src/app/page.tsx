@@ -1,6 +1,7 @@
 // Use plain <img> for the large SVG to avoid Next/Image layout swapping
 // which can cause a size flicker on load for large SVGs.
 import Link from "next/link";
+import Image from "next/image";
 import { getArticleSections } from "@/lib/mdx";
 
 export default function Home() {
@@ -12,11 +13,15 @@ export default function Home() {
     <div className="flex flex-col items-center px-2 pt-2">
       <main className="flex w-full max-w-7xl flex-col items-center">
         {/* Birthday banner removed from homepage */}
-        <img
-          className="dark:invert w-full max-w-[900px] h-auto"
+        <Image
           src="/anand.svg"
           alt="Anand logo"
-          loading="eager"
+          width={2400}
+          height={700}
+          priority
+          unoptimized
+          className="dark:invert w-full max-w-[900px] h-auto"
+          style={{ width: "100%", height: "auto" }}
         />
         
         <div className="w-full">
