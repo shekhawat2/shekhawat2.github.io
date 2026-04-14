@@ -2,7 +2,7 @@
 // which can cause a size flicker on load for large SVGs.
 import Link from "next/link";
 import { getArticleSections } from "@/lib/mdx";
-// BirthdayBanner hidden for now
+import BirthdayBanner from "@/components/BirthdayBanner";
 
 export default function Home() {
   const { rules, tools, payFixation, sas } = getArticleSections();
@@ -12,7 +12,7 @@ export default function Home() {
   return (
     <div className="flex flex-col items-center px-2 pt-2">
       <main className="flex w-full max-w-7xl flex-col items-center">
-        {/* BirthdayBanner hidden */}
+            <BirthdayBanner />
         <img
           className="dark:invert w-full max-w-[900px] h-auto"
           src="/anand.svg"
