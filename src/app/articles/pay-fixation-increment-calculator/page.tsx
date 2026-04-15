@@ -2685,6 +2685,7 @@ export default function PayFixationIncrementCalculatorPage() {
         runningDate = new Date(SIXTH_START.getFullYear(), SIXTH_START.getMonth(), SIXTH_START.getDate());
         const sixthFirstEligible = getJulyIncrementEligibilityDate(SIXTH_START);
         let sixthFirstDone = false;
+        let sixthGpRevisionApplied = runningDate >= MAIN_TABLE_ACP_REVISED_EFFECTIVE_DATE;
 
         while (runningDate < SEVENTH_START && runningDate < asOf) {
           const annualIncDate = sixthFirstDone
@@ -2699,6 +2700,47 @@ export default function PayFixationIncrementCalculatorPage() {
 
           const incDate =
             nextAcp && nextAcp.date < annualIncDate ? nextAcp.date : annualIncDate;
+
+          const gpRevisionDate =
+            !sixthGpRevisionApplied &&
+            runningDate < MAIN_TABLE_ACP_REVISED_EFFECTIVE_DATE &&
+            MAIN_TABLE_ACP_REVISED_EFFECTIVE_DATE < SEVENTH_START &&
+            MAIN_TABLE_ACP_REVISED_EFFECTIVE_DATE <= asOf
+              ? MAIN_TABLE_ACP_REVISED_EFFECTIVE_DATE
+              : null;
+
+          if (gpRevisionDate && gpRevisionDate <= incDate) {
+            runningDate = new Date(
+              gpRevisionDate.getFullYear(),
+              gpRevisionDate.getMonth(),
+              gpRevisionDate.getDate()
+            );
+            const currentGp = state.gradePay ?? 0;
+            const revisedGp = getMainTableRevisedCurrentGp(runningDate, currentGp);
+
+            if (revisedGp !== currentGp) {
+              state = {
+                commission: "sixth",
+                basic: state.basic,
+                gradePay: revisedGp,
+                total: state.basic + revisedGp,
+              };
+
+              timeline.push({
+                date: formatDate(runningDate),
+                event: `Grade Pay revised as per ACP amendment order (effective ${formatDate(MAIN_TABLE_ACP_REVISED_EFFECTIVE_DATE)})`,
+                commission: "SIXTH",
+                basic: state.basic,
+                gradePay: state.gradePay,
+                total: state.total,
+              });
+            }
+
+            sixthGpRevisionApplied = true;
+            if (gpRevisionDate < incDate) {
+              continue;
+            }
+          }
 
           if (incDate >= SEVENTH_START || incDate > asOf) break;
 
@@ -3143,6 +3185,7 @@ export default function PayFixationIncrementCalculatorPage() {
     if (commission === "sixth") {
       const firstEligible = getJulyIncrementEligibilityDate(join);
       let firstDone = false;
+      let sixthGpRevisionApplied = cursor >= MAIN_TABLE_ACP_REVISED_EFFECTIVE_DATE;
 
       while (cursor < transitionDate && cursor < asOf) {
         const annualIncDate = firstDone
@@ -3157,6 +3200,47 @@ export default function PayFixationIncrementCalculatorPage() {
 
         const incDate =
           nextAcp && nextAcp.date < annualIncDate ? nextAcp.date : annualIncDate;
+
+        const gpRevisionDate =
+          !sixthGpRevisionApplied &&
+          cursor < MAIN_TABLE_ACP_REVISED_EFFECTIVE_DATE &&
+          MAIN_TABLE_ACP_REVISED_EFFECTIVE_DATE < transitionDate &&
+          MAIN_TABLE_ACP_REVISED_EFFECTIVE_DATE <= asOf
+            ? MAIN_TABLE_ACP_REVISED_EFFECTIVE_DATE
+            : null;
+
+        if (gpRevisionDate && gpRevisionDate <= incDate) {
+          cursor = new Date(
+            gpRevisionDate.getFullYear(),
+            gpRevisionDate.getMonth(),
+            gpRevisionDate.getDate()
+          );
+          const currentGp = state.gradePay ?? 0;
+          const revisedGp = getMainTableRevisedCurrentGp(cursor, currentGp);
+
+          if (revisedGp !== currentGp) {
+            state = {
+              commission: "sixth",
+              basic: state.basic,
+              gradePay: revisedGp,
+              total: state.basic + revisedGp,
+            };
+
+            timeline.push({
+              date: formatDate(cursor),
+              event: `Grade Pay revised as per ACP amendment order (effective ${formatDate(MAIN_TABLE_ACP_REVISED_EFFECTIVE_DATE)})`,
+              commission: "SIXTH",
+              basic: state.basic,
+              gradePay: state.gradePay,
+              total: state.total,
+            });
+          }
+
+          sixthGpRevisionApplied = true;
+          if (gpRevisionDate < incDate) {
+            continue;
+          }
+        }
 
         if (incDate >= transitionDate || incDate > asOf) break;
 
