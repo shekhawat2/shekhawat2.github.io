@@ -76,6 +76,8 @@ interface ShakaImportModule {
   "module.exports"?: MinimalShakaModule;
 }
 
+const STARTUP_BANDWIDTH_ESTIMATE = 1_600_000;
+
 function formatShakaError(detail?: ShakaErrorDetail): string {
   if (!detail) {
     return "Unable to play stream.";
@@ -242,6 +244,35 @@ export default function ShakaPlayer({
 
         const player = new shaka.Player();
         playerRef.current = player;
+
+        // Startup profile: begin at a safer bitrate and smaller initial buffer,
+        // then allow ABR to ramp up quickly as throughput is measured.
+        player.configure({
+          abr: {
+            enabled: true,
+            defaultBandwidthEstimate: STARTUP_BANDWIDTH_ESTIMATE,
+            switchInterval: 4,
+            bandwidthDowngradeTarget: 0.95,
+            bandwidthUpgradeTarget: 0.85,
+          },
+          streaming: {
+            lowLatencyMode: true,
+            bufferingGoal: 8,
+            rebufferingGoal: 1.2,
+            bufferBehind: 20,
+            segmentPrefetchLimit: 2,
+            stallEnabled: true,
+            stallThreshold: 1,
+            retryParameters: {
+              maxAttempts: 3,
+              baseDelay: 250,
+              backoffFactor: 2,
+              fuzzFactor: 0.5,
+              timeout: 12000,
+            },
+          },
+        });
+
         const overlay = new shaka.ui.Overlay(player, containerElement, mediaElement);
         overlayRef.current = overlay;
 
@@ -411,6 +442,7 @@ export default function ShakaPlayer({
         ref={videoRef}
         className="w-full aspect-video block shaka-no-native-controls"
         controls={false}
+        preload="auto"
         playsInline
         autoPlay={autoPlay}
         crossOrigin="anonymous"
