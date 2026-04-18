@@ -244,9 +244,10 @@ async function handleStreamRequest(req: Request, path: string[]) {
 
 export async function GET(
   req: Request,
-  { params }: { params: { path?: string[] } },
+  { params }: { params: Promise<{ path?: string[] }> },
 ) {
-  const path = params.path || [];
+  const resolvedParams = await params;
+  const path = resolvedParams.path || [];
   const scope = path[0] || "";
 
   if (scope === "channels" && path.length === 1) {
