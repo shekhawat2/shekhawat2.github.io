@@ -1,0 +1,308 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+
+interface ShakaPlayerProps {
+  src: string;
+  licenseServerUrl?: string;
+  authCookie?: string;
+  clearKeyId?: string;
+  clearKey?: string;
+  autoPlay?: boolean;
+}
+
+interface ShakaRequest {
+  uris: string[];
+  headers: Record<string, string>;
+}
+
+interface MinimalShakaPlayer {
+  attach: (mediaElement: HTMLMediaElement) => Promise<void>;
+  addEventListener: (type: "error", listener: (event: { detail?: ShakaErrorDetail }) => void) => void;
+  configure: (config: unknown) => void;
+  load: (manifestUri: string) => Promise<void>;
+  destroy: () => Promise<void>;
+  getNetworkingEngine: () => {
+    registerRequestFilter: (callback: (_type: number, request: ShakaRequest) => void) => void;
+  } | null;
+}
+
+interface ShakaErrorDetail {
+  code?: number;
+  message?: string;
+}
+
+interface MinimalShakaModule {
+  polyfill: { installAll: () => void };
+  Player: {
+    isBrowserSupported: () => boolean;
+    new (): MinimalShakaPlayer;
+  };
+  net: {
+    NetworkingEngine: {
+      RequestType: {
+        MANIFEST: number;
+        SEGMENT: number;
+      };
+    };
+  };
+}
+
+interface ShakaImportModule {
+  default?: MinimalShakaModule;
+  "module.exports"?: MinimalShakaModule;
+}
+
+function formatShakaError(detail?: ShakaErrorDetail): string {
+  if (!detail) {
+    return "Unable to play stream.";
+  }
+
+  if (detail.code === 6001 || detail.code === 6007) {
+    return "DRM license request failed. Verify the Widevine license URL and token.";
+  }
+
+  if (detail.code === 6012 || detail.code === 6015 || detail.code === 6016) {
+    return "Encrypted stream detected. Provide Widevine license URL or valid ClearKey KID/KEY.";
+  }
+
+  if (typeof detail.code === "number") {
+    return `Playback failed (Shaka error ${detail.code}).`;
+  }
+
+  return "Unable to play stream. Check stream and DRM settings.";
+}
+
+function isLocalPlayerProxyUrl(rawUrl: string): boolean {
+  return rawUrl.startsWith("/api/player/stream/");
+}
+
+function parseCookiePair(rawCookie?: string): { name: string; value: string } | null {
+  if (!rawCookie) return null;
+
+  const normalized = rawCookie.replace(/^cookie\s*:\s*/i, "").trim();
+  if (!normalized) return null;
+
+  const firstPair = normalized
+    .split(";")
+    .map((part) => part.trim())
+    .find(Boolean);
+
+  if (!firstPair) return null;
+
+  const eqIndex = firstPair.indexOf("=");
+  if (eqIndex <= 0 || eqIndex === firstPair.length - 1) return null;
+
+  return {
+    name: firstPair.slice(0, eqIndex).trim(),
+    value: firstPair.slice(eqIndex + 1).trim(),
+  };
+}
+
+function appendQueryIfMissing(urlString: string, name: string, value: string): string {
+  if (urlString.includes(`${name}=`)) {
+    return urlString;
+  }
+
+  const hashIndex = urlString.indexOf("#");
+  const beforeHash = hashIndex >= 0 ? urlString.slice(0, hashIndex) : urlString;
+  const hashPart = hashIndex >= 0 ? urlString.slice(hashIndex) : "";
+  const separator = beforeHash.includes("?") ? "&" : "?";
+
+  // Keep the original token text unencoded to avoid breaking signed URLs.
+  return `${beforeHash}${separator}${name}=${value}${hashPart}`;
+}
+
+function normalizeHex(value?: string): string {
+  if (!value) return "";
+  return value.replace(/[^0-9a-fA-F]/g, "").toLowerCase();
+}
+
+function formatLoadError(caughtError: unknown): string {
+  if (caughtError && typeof caughtError === "object") {
+    const maybeDetail = caughtError as ShakaErrorDetail;
+    if (typeof maybeDetail.code === "number") {
+      return formatShakaError(maybeDetail);
+    }
+  }
+
+  return "Unable to initialize DASH player.";
+}
+
+export default function ShakaPlayer({
+  src,
+  licenseServerUrl,
+  authCookie,
+  clearKeyId,
+  clearKey,
+  autoPlay = true,
+}: ShakaPlayerProps) {
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const playerRef = useRef<MinimalShakaPlayer | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const destroyPlayer = async () => {
+      if (!playerRef.current) return;
+
+      try {
+        await playerRef.current.destroy();
+      } finally {
+        playerRef.current = null;
+      }
+    };
+
+    const initialize = async () => {
+      if (!videoRef.current) return;
+
+      setLoading(true);
+      setError(null);
+
+      await destroyPlayer();
+
+      try {
+        const imported = (await import("shaka-player/dist/shaka-player.compiled.js")) as unknown as ShakaImportModule;
+        const shaka = imported.default || imported["module.exports"];
+
+        if (!shaka?.Player || !shaka?.polyfill) {
+          throw new Error("Failed to load Shaka runtime module.");
+        }
+
+        shaka.polyfill.installAll();
+
+        if (!shaka.Player.isBrowserSupported()) {
+          setError("Browser does not support required media capabilities for DASH playback.");
+          setLoading(false);
+          return;
+        }
+
+        const mediaElement = videoRef.current;
+        if (!mediaElement) {
+          setLoading(false);
+          setError("Unable to initialize player element.");
+          return;
+        }
+
+        const player = new shaka.Player();
+        playerRef.current = player;
+        await player.attach(mediaElement);
+
+        const cookiePair = parseCookiePair(authCookie);
+        const isLocalProxy = isLocalPlayerProxyUrl(src);
+        let streamUrl = src;
+        const networkingEngine = player.getNetworkingEngine();
+        const manifestType = shaka.net.NetworkingEngine.RequestType.MANIFEST;
+        const segmentType = shaka.net.NetworkingEngine.RequestType.SEGMENT;
+
+        if (cookiePair && isLocalProxy) {
+          networkingEngine?.registerRequestFilter((type, request) => {
+            if (type !== manifestType && type !== segmentType) {
+              return;
+            }
+
+            request.headers["x-player-auth"] = `${cookiePair.name}=${cookiePair.value}`;
+          });
+        }
+
+        if (cookiePair && !isLocalProxy) {
+          streamUrl = appendQueryIfMissing(streamUrl, cookiePair.name, cookiePair.value);
+
+          networkingEngine?.registerRequestFilter((type, request) => {
+            if (type !== manifestType && type !== segmentType) {
+              return;
+            }
+
+            request.uris = request.uris.map((uri) =>
+              appendQueryIfMissing(uri, cookiePair.name, cookiePair.value),
+            );
+          });
+        }
+
+        player.addEventListener("error", (event) => {
+          setError(formatShakaError(event.detail));
+        });
+
+        const normalizedClearKeyId = normalizeHex(clearKeyId);
+        const normalizedClearKey = normalizeHex(clearKey);
+
+        if (normalizedClearKeyId && normalizedClearKey) {
+          player.configure({
+            drm: {
+              clearKeys: {
+                [normalizedClearKeyId]: normalizedClearKey,
+              },
+            },
+          });
+        }
+
+        if (licenseServerUrl?.trim()) {
+          player.configure({
+            drm: {
+              servers: {
+                "com.widevine.alpha": licenseServerUrl.trim(),
+              },
+            },
+          });
+        }
+
+        await player.load(streamUrl);
+
+        if (autoPlay) {
+          try {
+            await mediaElement.play();
+          } catch {
+            // Browser may block autoplay with audio until user interaction.
+          }
+        }
+
+        if (!cancelled) {
+          setLoading(false);
+          setError(null);
+        }
+      } catch (caughtError) {
+        if (cancelled) return;
+
+        const message = formatLoadError(caughtError);
+
+        setLoading(false);
+        setError(message);
+      }
+    };
+
+    void initialize();
+
+    return () => {
+      cancelled = true;
+      void destroyPlayer();
+    };
+  }, [src, licenseServerUrl, authCookie, clearKeyId, clearKey, autoPlay]);
+
+  return (
+    <div className="relative w-full bg-black rounded-lg overflow-hidden">
+      <video
+        ref={videoRef}
+        className="w-full aspect-video"
+        controls
+        playsInline
+        autoPlay={autoPlay}
+        crossOrigin="anonymous"
+      />
+
+      {loading && (
+        <div className="absolute inset-0 flex items-center justify-center text-sm text-white/90 pointer-events-none">
+          Loading stream...
+        </div>
+      )}
+
+      {error && (
+        <div className="absolute inset-0 flex items-center justify-center text-white text-center p-4 pointer-events-none">
+          Stream failed to play.<br />
+          {error}
+        </div>
+      )}
+    </div>
+  );
+}

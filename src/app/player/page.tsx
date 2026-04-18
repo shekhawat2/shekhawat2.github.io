@@ -1,17 +1,574 @@
+"use client";
+
+import { FormEvent, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import ShakaPlayer from "@/components/ShakaPlayer";
 import VideoPlayer from "@/components/VideoPlayer";
 
-export default function PlayerPage() {
-  // Public HLS test stream (works in Chrome)
-  const fallbackUrl = "https://bitdash-a.akamaihd.net/content/sintel/hls/playlist.m3u8";
+interface ChannelOption {
+  id: string;
+  name: string;
+  isDash: boolean;
+  tokenExpiryEpoch: number | null;
+}
 
-  // For demo purposes, use the fallback
-  const playableUrl = fallbackUrl;
+function buildChannelOptionLabel(channel: ChannelOption): string {
+  const cleanedName = channel.name.replace(/\s+/g, " ").trim();
+
+  if (!cleanedName || cleanedName.toLowerCase() === channel.id.toLowerCase()) {
+    return channel.id;
+  }
+
+  return `${channel.id} - ${cleanedName}`;
+}
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  if (typeof value !== "object" || value === null) {
+    return null;
+  }
+
+  return value as Record<string, unknown>;
+}
+
+function normalizeChannelsResponse(payload: unknown): ChannelOption[] {
+  const rootRecord = asRecord(payload);
+  const rawChannels = Array.isArray(payload)
+    ? payload
+    : Array.isArray(rootRecord?.channels)
+      ? (rootRecord.channels as unknown[])
+      : [];
+
+  const seenIds = new Set<string>();
+  const normalized: ChannelOption[] = [];
+
+  for (const item of rawChannels) {
+    const record = asRecord(item);
+    if (!record) continue;
+
+    const id = String(record.id ?? record.channel_id ?? "").trim();
+    if (!id || seenIds.has(id)) {
+      continue;
+    }
+
+    const name = String(record.name ?? record.channel_name ?? id).trim() || id;
+    const rawIsDash = record.isDash;
+    const fallbackUrl = String(record.url ?? record.channel_url ?? "").trim();
+    const isDash = typeof rawIsDash === "boolean" ? rawIsDash : isDashManifestUrl(fallbackUrl);
+    const rawTokenExpiryEpoch = record.tokenExpiryEpoch;
+    const tokenExpiryEpoch =
+      typeof rawTokenExpiryEpoch === "number" && Number.isFinite(rawTokenExpiryEpoch)
+        ? rawTokenExpiryEpoch
+        : null;
+
+    seenIds.add(id);
+    normalized.push({ id, name, isDash, tokenExpiryEpoch });
+  }
+
+  return normalized;
+}
+
+function normalizePlayableUrl(rawUrl: string): { url: string; normalized: boolean } {
+  try {
+    const parsed = new URL(rawUrl);
+    const normalizedPath = parsed.pathname.replace(/-\d+\.dash$/i, ".mpd");
+
+    if (normalizedPath !== parsed.pathname) {
+      parsed.pathname = normalizedPath;
+      return { url: parsed.toString(), normalized: true };
+    }
+
+    return { url: rawUrl, normalized: false };
+  } catch {
+    return { url: rawUrl, normalized: false };
+  }
+}
+
+function isDashManifestUrl(rawUrl: string): boolean {
+  try {
+    return new URL(rawUrl).pathname.toLowerCase().endsWith(".mpd");
+  } catch {
+    return /\.mpd(\?|$)/i.test(rawUrl);
+  }
+}
+
+function toMediaProxyUrl(rawUrl: string): string {
+  return `/api/media?url=${encodeURIComponent(rawUrl)}`;
+}
+
+function isLocalPlayerStreamUrl(rawUrl: string): boolean {
+  return rawUrl.startsWith("/api/player/stream/");
+}
+
+function parseCookiePair(rawCookie?: string): { name: string; value: string } | null {
+  if (!rawCookie) return null;
+
+  const normalized = rawCookie.replace(/^cookie\s*:\s*/i, "").trim();
+  if (!normalized) return null;
+
+  const firstPair = normalized
+    .split(";")
+    .map((part) => part.trim())
+    .find(Boolean);
+
+  if (!firstPair) return null;
+
+  const eqIndex = firstPair.indexOf("=");
+  if (eqIndex <= 0 || eqIndex === firstPair.length - 1) return null;
+
+  return {
+    name: firstPair.slice(0, eqIndex).trim(),
+    value: firstPair.slice(eqIndex + 1).trim(),
+  };
+}
+
+function appendQueryIfMissing(urlString: string, name: string, value: string): string {
+  if (urlString.includes(`${name}=`)) {
+    return urlString;
+  }
+
+  const hashIndex = urlString.indexOf("#");
+  const beforeHash = hashIndex >= 0 ? urlString.slice(0, hashIndex) : urlString;
+  const hashPart = hashIndex >= 0 ? urlString.slice(hashIndex) : "";
+  const separator = beforeHash.includes("?") ? "&" : "?";
+
+  return `${beforeHash}${separator}${name}=${value}${hashPart}`;
+}
+
+function hasLikelyValidToken(channel: ChannelOption): boolean {
+  if (!channel.tokenExpiryEpoch) {
+    return true;
+  }
+
+  const nowEpoch = Math.floor(Date.now() / 1000);
+  return channel.tokenExpiryEpoch > nowEpoch + 30;
+}
+
+export default function PlayerPage() {
+  const searchParams = useSearchParams();
+
+  const channelsApiUrl = "/api/player/channels";
+
+  const {
+    initialStreamUrl,
+    initialLicenseUrl,
+    initialAuthCookie,
+    initialClearKeyId,
+    initialClearKey,
+    requestedChannelId,
+    hasExplicitUrl,
+    normalized: normalizedOnLoad,
+  } = useMemo(() => {
+    const fromQuery = searchParams.get("url")?.trim();
+    const resolved = fromQuery || "";
+    const normalizedResult = normalizePlayableUrl(resolved);
+    const fromLicenseQuery = searchParams.get("license")?.trim();
+    const fromIdQuery = searchParams.get("id")?.trim();
+
+    return {
+      initialStreamUrl: normalizedResult.url,
+      initialLicenseUrl: fromLicenseQuery || "",
+      initialAuthCookie: "",
+      initialClearKeyId: "",
+      initialClearKey: "",
+      requestedChannelId: fromIdQuery || "",
+      hasExplicitUrl: Boolean(fromQuery),
+      normalized: normalizedResult.normalized,
+    };
+  }, [searchParams]);
+
+  const [channels, setChannels] = useState<ChannelOption[]>([]);
+  const [channelsLoading, setChannelsLoading] = useState(true);
+  const [channelsError, setChannelsError] = useState<string | null>(null);
+  const [selectedChannelId, setSelectedChannelId] = useState(requestedChannelId);
+
+  const [urlInput, setUrlInput] = useState(initialStreamUrl);
+  const [licenseInput, setLicenseInput] = useState(initialLicenseUrl);
+  const [authCookieInput, setAuthCookieInput] = useState(initialAuthCookie);
+  const [clearKeyIdInput, setClearKeyIdInput] = useState(initialClearKeyId);
+  const [clearKeyInput, setClearKeyInput] = useState(initialClearKey);
+
+  const [playableUrl, setPlayableUrl] = useState(initialStreamUrl);
+  const [licenseUrl, setLicenseUrl] = useState(initialLicenseUrl);
+  const [authCookie, setAuthCookie] = useState(initialAuthCookie);
+  const [clearKeyId, setClearKeyId] = useState(initialClearKeyId);
+  const [clearKey, setClearKey] = useState(initialClearKey);
+  const [normalized, setNormalized] = useState(normalizedOnLoad);
+  const [isDashMode, setIsDashMode] = useState(isDashManifestUrl(initialStreamUrl));
+  const [hidePresetValues, setHidePresetValues] = useState(false);
+  const [playerReloadNonce, setPlayerReloadNonce] = useState(0);
+
+  const applySelectedChannel = async (channel: ChannelOption) => {
+    const streamUrl = channel.isDash
+      ? `/api/player/stream/${encodeURIComponent(channel.id)}/manifest.mpd`
+      : `/api/player/stream/${encodeURIComponent(channel.id)}/playlist.m3u8`;
+    const manualAuthCookie = authCookieInput.trim();
+    const manualClearKeyId = clearKeyIdInput.trim();
+    const manualClearKey = clearKeyInput.trim();
+
+    setSelectedChannelId(channel.id);
+
+    // Keep channel values active, but hide them from editable fields by default.
+    setUrlInput("");
+    setHidePresetValues(true);
+
+    // Apply immediately so playback starts without pressing Apply Advanced Fields.
+    setPlayableUrl(streamUrl);
+    setNormalized(false);
+    setIsDashMode(channel.isDash);
+    setLicenseUrl(licenseInput.trim());
+    setAuthCookie(manualAuthCookie);
+    setClearKeyId(manualClearKeyId);
+    setClearKey(manualClearKey);
+    setPlayerReloadNonce((current) => current + 1);
+
+    if (manualClearKeyId && manualClearKey) {
+      return;
+    }
+
+    try {
+      const response = await fetch(`/api/player/channel/${encodeURIComponent(channel.id)}`, {
+        cache: "no-store",
+      });
+
+      if (!response.ok) {
+        return;
+      }
+
+      const payload = (await response.json()) as Record<string, unknown>;
+      const fetchedClearKeyId = String(payload.clearKeyId ?? "").trim();
+      const fetchedClearKey = String(payload.clearKey ?? "").trim();
+      const effectiveClearKeyId = manualClearKeyId || fetchedClearKeyId;
+      const effectiveClearKey = manualClearKey || fetchedClearKey;
+
+      setClearKeyId(effectiveClearKeyId);
+      setClearKey(effectiveClearKey);
+      setPlayerReloadNonce((current) => current + 1);
+    } catch {
+      // Keep existing playback state; manual key entry still works.
+    }
+  };
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const loadChannels = async () => {
+      setChannelsLoading(true);
+      setChannelsError(null);
+
+      try {
+        const response = await fetch(channelsApiUrl, { cache: "no-store" });
+
+        if (!response.ok) {
+          throw new Error(`Failed to load channels (${response.status})`);
+        }
+
+        const payload = (await response.json()) as unknown;
+        const normalizedChannels = normalizeChannelsResponse(payload);
+
+        if (cancelled) return;
+
+        setChannels(normalizedChannels);
+        setChannelsLoading(false);
+
+        if (normalizedChannels.length === 0) {
+          setChannelsError("No channels found in channels source.");
+          return;
+        }
+
+        if (requestedChannelId) {
+          const requested = normalizedChannels.find((channel) => channel.id === requestedChannelId);
+
+          if (requested) {
+            void applySelectedChannel(requested);
+            return;
+          }
+
+          setChannelsError(`Channel id ${requestedChannelId} not found in source.`);
+        }
+
+        if (!hasExplicitUrl) {
+          const fallbackChannel = normalizedChannels.find(hasLikelyValidToken) || normalizedChannels[0];
+          void applySelectedChannel(fallbackChannel);
+        }
+      } catch (caughtError) {
+        if (cancelled) return;
+
+        const message =
+          caughtError instanceof Error ? caughtError.message : "Failed to load channels source.";
+        setChannels([]);
+        setChannelsLoading(false);
+        setChannelsError(message);
+      }
+    };
+
+    void loadChannels();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [requestedChannelId, hasExplicitUrl]);
+
+  const handleChannelChange = (channelId: string) => {
+    const selected = channels.find((channel) => channel.id === channelId);
+    if (!selected) return;
+
+    void applySelectedChannel(selected);
+  };
+
+  const loadStream = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+
+    const rawStreamUrl = urlInput.trim() || playableUrl;
+    if (!rawStreamUrl) return;
+
+    const nextAuthCookie = authCookieInput.trim() || authCookie;
+    const nextClearKeyId = clearKeyIdInput.trim() || clearKeyId;
+    const nextClearKey = clearKeyInput.trim() || clearKey;
+
+    const normalizedResult = normalizePlayableUrl(rawStreamUrl);
+    let nextIsDash = isDashManifestUrl(normalizedResult.url);
+
+    if (isLocalPlayerStreamUrl(normalizedResult.url) && selectedChannelId) {
+      const selected = channels.find((channel) => channel.id === selectedChannelId);
+      if (selected) {
+        nextIsDash = selected.isDash;
+      }
+    }
+
+    setPlayableUrl(normalizedResult.url);
+    setNormalized(normalizedResult.normalized);
+    setIsDashMode(nextIsDash);
+    setLicenseUrl(licenseInput.trim());
+    setAuthCookie(nextAuthCookie);
+    setClearKeyId(nextClearKeyId);
+    setClearKey(nextClearKey);
+    setHidePresetValues(false);
+    setPlayerReloadNonce((current) => current + 1);
+  };
+
+  const isDash = isDashMode;
+  const hasPlayableSource = Boolean(playableUrl.trim());
+  const baseSourceUrl = !hasPlayableSource
+    ? ""
+    : isDash
+      ? playableUrl
+      : isLocalPlayerStreamUrl(playableUrl)
+        ? playableUrl
+        : toMediaProxyUrl(playableUrl);
+  const localAuthPair = parseCookiePair(authCookie);
+  const sourceUrl =
+    !isDash && isLocalPlayerStreamUrl(baseSourceUrl) && localAuthPair
+      ? appendQueryIfMissing(baseSourceUrl, localAuthPair.name, localAuthPair.value)
+      : baseSourceUrl;
+  const playerKey = `player-${playerReloadNonce}`;
+  const selectOptionStyle = { backgroundColor: "#0f172a", color: "#e2e8f0" };
 
   return (
     <div className="flex flex-col items-center justify-center p-8">
-      <h1 className="text-2xl font-bold mb-6">Video Player Demo</h1>
+      <h1 className="text-2xl font-bold mb-3">Video Player</h1>
+
+      <form onSubmit={loadStream} className="w-full max-w-3xl mb-4 space-y-3">
+        <label className="block">
+          <span className="block text-xs font-semibold tracking-wide text-slate-300 mb-1 uppercase">
+            Channel ID
+          </span>
+          <div className="relative">
+            <select
+              value={selectedChannelId}
+              onChange={(event) => handleChannelChange(event.target.value)}
+              className="w-full appearance-none rounded-md border border-slate-600/80 bg-slate-950 text-slate-100 px-3 pr-10 py-3 text-sm shadow-[0_2px_6px_rgba(2,6,23,0.35)] outline-none transition focus:border-sky-400 focus:ring-2 focus:ring-sky-500/35 disabled:cursor-not-allowed disabled:opacity-70 disabled:bg-slate-900"
+              style={{ colorScheme: "dark" }}
+              disabled={channelsLoading || channels.length === 0}
+            >
+              {channels.length === 0 && (
+                <option value="" style={selectOptionStyle}>
+                  {channelsLoading ? "Loading channel ids..." : "No channel ids available"}
+                </option>
+              )}
+              {channels.map((channel) => (
+                <option key={channel.id} value={channel.id} style={selectOptionStyle}>
+                  {buildChannelOptionLabel(channel)}
+                </option>
+              ))}
+            </select>
+            <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-slate-300 text-xs">
+              ▼
+            </span>
+          </div>
+        </label>
+
+        <p className="text-xs text-slate-400">Selecting a channel starts playback via local proxy.</p>
+
+        {channelsError && <p className="text-xs text-amber-300">{channelsError}</p>}
+
+        <details className="rounded-xl border border-slate-700/70 bg-slate-900/40 px-4 py-3">
+          <summary className="cursor-pointer select-none text-sm font-semibold text-slate-200">
+            Advanced Fields
+          </summary>
+
+          <div className="mt-3 space-y-3">
+            <label className="block">
+              <span className="block text-sm font-medium mb-1">Stream URL</span>
+              <input
+                type="url"
+                value={urlInput}
+                onChange={(event) => {
+                  setUrlInput(event.target.value);
+                  setHidePresetValues(false);
+                }}
+                className="w-full rounded-md border border-white/20 bg-black/30 px-3 py-2 text-sm"
+                placeholder={
+                  hidePresetValues
+                    ? "Using selected channel stream URL (hidden)"
+                    : "https://example.com/index.mpd"
+                }
+                required={!hidePresetValues}
+              />
+            </label>
+
+            <label className="block">
+              <span className="block text-sm font-medium mb-1">Widevine License URL (optional)</span>
+              <input
+                type="url"
+                value={licenseInput}
+                onChange={(event) => {
+                  const nextValue = event.target.value;
+                  setLicenseInput(nextValue);
+                  setLicenseUrl(nextValue.trim());
+                }}
+                className="w-full rounded-md border border-white/20 bg-black/30 px-3 py-2 text-sm"
+                placeholder="https://license.example.com/widevine"
+              />
+            </label>
+
+            <label className="block">
+              <span className="block text-sm font-medium mb-1">Auth Cookie / Token (optional)</span>
+              <input
+                type="password"
+                value={authCookieInput}
+                onChange={(event) => {
+                  setAuthCookieInput(event.target.value);
+                  setHidePresetValues(false);
+                }}
+                className="w-full rounded-md border border-white/20 bg-black/30 px-3 py-2 text-sm"
+                autoComplete="off"
+                spellCheck={false}
+                placeholder={
+                  hidePresetValues
+                    ? "Using selected channel token (hidden)"
+                    : "__hdnea__=..."
+                }
+              />
+            </label>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <label className="block">
+                <span className="block text-sm font-medium mb-1">ClearKey KID (optional)</span>
+                <input
+                  type="password"
+                  value={clearKeyIdInput}
+                  onChange={(event) => {
+                    setClearKeyIdInput(event.target.value);
+                    setHidePresetValues(false);
+                  }}
+                  className="w-full rounded-md border border-white/20 bg-black/30 px-3 py-2 text-sm"
+                  autoComplete="off"
+                  spellCheck={false}
+                  placeholder={
+                    hidePresetValues
+                      ? "Using selected channel KID (hidden)"
+                      : "hex keyId"
+                  }
+                />
+              </label>
+
+              <label className="block">
+                <span className="block text-sm font-medium mb-1">ClearKey KEY (optional)</span>
+                <input
+                  type="password"
+                  value={clearKeyInput}
+                  onChange={(event) => {
+                    setClearKeyInput(event.target.value);
+                    setHidePresetValues(false);
+                  }}
+                  className="w-full rounded-md border border-white/20 bg-black/30 px-3 py-2 text-sm"
+                  autoComplete="off"
+                  spellCheck={false}
+                  placeholder={
+                    hidePresetValues
+                      ? "Using selected channel key (hidden)"
+                      : "hex key"
+                  }
+                />
+              </label>
+            </div>
+
+            <button
+              type="submit"
+              className="rounded-md bg-sky-500 hover:bg-sky-400 text-black font-semibold px-4 py-2 text-sm transition"
+            >
+              Apply Advanced Fields
+            </button>
+          </div>
+        </details>
+      </form>
+
+      {normalized && (
+        <p className="mb-2 text-xs text-amber-300 text-center max-w-3xl">
+          Converted .dash segment URL to .mpd manifest for continuous playback.
+        </p>
+      )}
+
+      <p className="mb-4 text-sm text-gray-400 text-center max-w-3xl">
+        {selectedChannelId
+          ? "Active channel stream is routed through a local proxy path."
+          : "Select a channel or provide a custom stream URL in Advanced Fields."}
+      </p>
+
+      {!isDash && !isLocalPlayerStreamUrl(playableUrl) && (
+        <p className="mb-4 text-xs text-gray-400 text-center max-w-3xl">
+          Direct media URL detected. Streaming through local proxy for better playback compatibility.
+        </p>
+      )}
+
+      {isDash && !licenseUrl && (
+        <p className="mb-4 text-xs text-amber-300 text-center max-w-3xl">
+          DASH manifest detected. If this stream is encrypted, use Widevine license URL or ClearKey KID/KEY.
+        </p>
+      )}
+
+      {isDash && !authCookie && !isLocalPlayerStreamUrl(playableUrl) && (
+        <p className="mb-4 text-xs text-amber-300 text-center max-w-3xl">
+          No auth cookie set. For tokenized MPD streams, provide __hdnea__ (or equivalent) and reload.
+        </p>
+      )}
+
+      {isLocalPlayerStreamUrl(playableUrl) && !authCookie && (
+        <p className="mb-4 text-xs text-amber-300 text-center max-w-3xl">
+          If playback fails, channel token may be expired. Add a fresh auth token in Advanced Fields.
+        </p>
+      )}
+
       <div className="w-full max-w-3xl">
-        <VideoPlayer src={playableUrl} />
+        {hasPlayableSource ? (
+          isDash ? (
+            <ShakaPlayer
+              key={playerKey}
+              src={sourceUrl}
+              licenseServerUrl={licenseUrl || undefined}
+              authCookie={authCookie || undefined}
+              clearKeyId={clearKeyId || undefined}
+              clearKey={clearKey || undefined}
+              autoPlay
+            />
+          ) : (
+            <VideoPlayer key={playerKey} src={sourceUrl} autoPlay />
+          )
+        ) : (
+          <div className="rounded-lg border border-slate-700/70 bg-black/30 text-slate-300 text-sm p-6 text-center">
+            Waiting for stream source...
+          </div>
+        )}
       </div>
     </div>
   );
