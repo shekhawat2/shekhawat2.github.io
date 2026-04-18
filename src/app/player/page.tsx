@@ -12,6 +12,8 @@ const VideoPlayer = dynamic(() => import("@/components/VideoPlayer"), {
   ssr: false,
 });
 
+const CHANNEL_STATUS_REFRESH_MS = 20_000;
+
 interface ChannelOption {
   id: string;
   name: string;
@@ -23,6 +25,8 @@ interface ChannelDetails {
   id: string;
   clearKeyId: string;
   clearKey: string;
+  streamUrl: string;
+  authCookie: string;
 }
 
 function buildChannelOptionLabel(channel: ChannelOption): string {
@@ -95,6 +99,8 @@ function normalizeChannelDetails(payload: unknown): ChannelDetails | null {
     id,
     clearKeyId: String(record.clearKeyId ?? "").trim(),
     clearKey: String(record.clearKey ?? "").trim(),
+    streamUrl: String(record.streamUrl ?? "").trim(),
+    authCookie: String(record.authCookie ?? "").trim(),
   };
 }
 
@@ -243,10 +249,14 @@ function PlayerPageContent() {
   const [isDashMode, setIsDashMode] = useState(isDashManifestUrl(initialStreamUrl));
   const [hidePresetValues, setHidePresetValues] = useState(false);
   const [playerReloadNonce, setPlayerReloadNonce] = useState(0);
+  const [preferDirectChannelStream, setPreferDirectChannelStream] = useState(false);
+  const initialChannelSelectionDoneRef = useRef(false);
+  const preferDirectChannelStreamRef = useRef(false);
 
   const applySelectedChannel = useCallback(
     async (channel: ChannelOption, prefetchedDetails: ChannelDetails | null = null) => {
-      const streamUrl = channel.isDash
+      const shouldPreferDirect = preferDirectChannelStreamRef.current;
+      const proxyStreamUrl = channel.isDash
         ? `/api/player/stream/${encodeURIComponent(channel.id)}/manifest.mpd`
         : `/api/player/stream/${encodeURIComponent(channel.id)}/playlist.m3u8`;
       const {
@@ -258,6 +268,10 @@ function PlayerPageContent() {
       const manualAuthCookie = currentAuthCookieInput.trim();
       const manualClearKeyId = currentClearKeyIdInput.trim();
       const manualClearKey = currentClearKeyInput.trim();
+      let channelStreamUrl =
+        prefetchedDetails?.id === channel.id ? prefetchedDetails.streamUrl.trim() : "";
+      let channelAuthCookie =
+        prefetchedDetails?.id === channel.id ? prefetchedDetails.authCookie.trim() : "";
 
       setSelectedChannelId(channel.id);
 
@@ -267,19 +281,28 @@ function PlayerPageContent() {
 
       let effectiveClearKeyId = manualClearKeyId;
       let effectiveClearKey = manualClearKey;
+      const needsDashKeys = channel.isDash && !(manualClearKeyId && manualClearKey);
+      const needsDirectStreamDetails = shouldPreferDirect && !channelStreamUrl;
 
-      if (channel.isDash && !(manualClearKeyId && manualClearKey)) {
+      if (needsDashKeys || needsDirectStreamDetails) {
         if (prefetchedDetails?.id === channel.id) {
           effectiveClearKeyId = prefetchedDetails.clearKeyId;
           effectiveClearKey = prefetchedDetails.clearKey;
+          channelStreamUrl = prefetchedDetails.streamUrl.trim();
+          channelAuthCookie = prefetchedDetails.authCookie.trim();
         } else {
           try {
             const response = await fetch(`/api/player/channel/${encodeURIComponent(channel.id)}`);
 
             if (response.ok) {
-              const payload = (await response.json()) as Record<string, unknown>;
-              effectiveClearKeyId = String(payload.clearKeyId ?? "").trim();
-              effectiveClearKey = String(payload.clearKey ?? "").trim();
+              const payload = (await response.json()) as unknown;
+              const details = normalizeChannelDetails(payload);
+              if (details) {
+                effectiveClearKeyId = details.clearKeyId;
+                effectiveClearKey = details.clearKey;
+                channelStreamUrl = details.streamUrl;
+                channelAuthCookie = details.authCookie;
+              }
             }
           } catch {
             // Keep existing playback state; manual key entry still works.
@@ -287,15 +310,26 @@ function PlayerPageContent() {
         }
       }
 
+      const effectiveAuthCookie = manualAuthCookie || channelAuthCookie;
+      let streamUrl = proxyStreamUrl;
+
+      if (shouldPreferDirect && channelStreamUrl) {
+        const cookiePair = parseCookiePair(effectiveAuthCookie);
+        streamUrl = cookiePair
+          ? appendQueryIfMissing(channelStreamUrl, cookiePair.name, cookiePair.value)
+          : channelStreamUrl;
+      }
+
       // Apply once so playback starts immediately without an extra player restart.
       setPlayableUrl(streamUrl);
       setNormalized(false);
       setIsDashMode(channel.isDash);
       setLicenseUrl(currentLicenseInput.trim());
-      setAuthCookie(manualAuthCookie);
+      setAuthCookie(effectiveAuthCookie);
       setClearKeyId(effectiveClearKeyId);
       setClearKey(effectiveClearKey);
       setPlayerReloadNonce((current) => current + 1);
+      setChannelsError(null);
     },
     [],
   );
@@ -303,15 +337,21 @@ function PlayerPageContent() {
   useEffect(() => {
     let cancelled = false;
 
-    const loadChannels = async () => {
-      setChannelsLoading(true);
-      setChannelsError(null);
+    const loadChannels = async (showLoading: boolean) => {
+      if (showLoading) {
+        setChannelsLoading(true);
+        setChannelsError(null);
+      }
 
       try {
+        const shouldApplyInitialSelection = !initialChannelSelectionDoneRef.current;
         const detailsHint = requestedChannelId || "auto";
+        const requestUrl = shouldApplyInitialSelection
+          ? `${channelsApiUrl}?withChannelDetails=${encodeURIComponent(detailsHint)}`
+          : channelsApiUrl;
         const response = await fetch(
-          `${channelsApiUrl}?withChannelDetails=${encodeURIComponent(detailsHint)}`,
-            { cache: "force-cache" },
+          requestUrl,
+          { cache: showLoading ? "force-cache" : "no-store" },
         );
 
         if (!response.ok) {
@@ -321,6 +361,9 @@ function PlayerPageContent() {
         const payload = (await response.json()) as unknown;
         const payloadRecord = asRecord(payload);
         const normalizedChannels = normalizeChannelsResponse(payload);
+        const nextPreferDirect = payloadRecord?.preferDirectStream === true;
+        preferDirectChannelStreamRef.current = nextPreferDirect;
+        setPreferDirectChannelStream(nextPreferDirect);
         const prefetchedDetails = normalizeChannelDetails(payloadRecord?.channelDetails);
 
         if (cancelled) return;
@@ -333,44 +376,79 @@ function PlayerPageContent() {
           return;
         }
 
-        if (requestedChannelId) {
-          const requested = normalizedChannels.find((channel) => channel.id === requestedChannelId);
+        if (shouldApplyInitialSelection) {
+          if (requestedChannelId) {
+            const requested = normalizedChannels.find((channel) => channel.id === requestedChannelId);
 
-          if (requested) {
-            void applySelectedChannel(requested, prefetchedDetails);
-            return;
+            if (requested && hasLikelyValidToken(requested)) {
+              initialChannelSelectionDoneRef.current = true;
+              void applySelectedChannel(requested, prefetchedDetails);
+              return;
+            }
+
+            if (requested && !hasLikelyValidToken(requested)) {
+              setChannelsError(
+                `Channel id ${requestedChannelId} is currently expired. It will re-enable automatically when tokens refresh.`,
+              );
+            } else {
+              setChannelsError(`Channel id ${requestedChannelId} not found in source.`);
+            }
           }
 
-          setChannelsError(`Channel id ${requestedChannelId} not found in source.`);
-        }
+          if (!hasExplicitUrl) {
+            const fallbackChannel = normalizedChannels.find(hasLikelyValidToken);
+            if (fallbackChannel) {
+              const fallbackDetails =
+                prefetchedDetails?.id === fallbackChannel.id ? prefetchedDetails : null;
+              initialChannelSelectionDoneRef.current = true;
+              void applySelectedChannel(fallbackChannel, fallbackDetails);
+            } else {
+              setChannelsError(
+                "All listed channels are currently expired. They will re-enable automatically when tokens refresh.",
+              );
+            }
+          }
 
-        if (!hasExplicitUrl) {
-          const fallbackChannel = normalizedChannels.find(hasLikelyValidToken) || normalizedChannels[0];
-          const fallbackDetails =
-            prefetchedDetails?.id === fallbackChannel.id ? prefetchedDetails : null;
-          void applySelectedChannel(fallbackChannel, fallbackDetails);
+          initialChannelSelectionDoneRef.current = true;
         }
       } catch (caughtError) {
         if (cancelled) return;
 
         const message =
           caughtError instanceof Error ? caughtError.message : "Failed to load channels source.";
-        setChannels([]);
         setChannelsLoading(false);
-        setChannelsError(message);
+
+        if (showLoading) {
+          setChannels([]);
+          setChannelsError(message);
+        }
       }
     };
 
-    void loadChannels();
+    void loadChannels(true);
+
+    const refreshTimer = window.setInterval(() => {
+      void loadChannels(false);
+    }, CHANNEL_STATUS_REFRESH_MS);
 
     return () => {
       cancelled = true;
+      window.clearInterval(refreshTimer);
     };
   }, [requestedChannelId, hasExplicitUrl, applySelectedChannel]);
 
   const handleChannelChange = (channelId: string) => {
     const selected = channels.find((channel) => channel.id === channelId);
     if (!selected) return;
+
+    if (!hasLikelyValidToken(selected)) {
+      setChannelsError(
+        `Channel id ${selected.id} is currently expired. It will re-enable automatically when tokens refresh.`,
+      );
+      return;
+    }
+
+    setChannelsError(null);
 
     void applySelectedChannel(selected, null);
   };
@@ -463,8 +541,14 @@ function PlayerPageContent() {
                 </option>
               )}
               {channels.map((channel) => (
-                <option key={channel.id} value={channel.id} style={selectOptionStyle}>
+                <option
+                  key={channel.id}
+                  value={channel.id}
+                  style={selectOptionStyle}
+                  disabled={!hasLikelyValidToken(channel)}
+                >
                   {buildChannelOptionLabel(channel)}
+                  {!hasLikelyValidToken(channel) ? " (expired)" : ""}
                 </option>
               ))}
             </select>
@@ -474,7 +558,15 @@ function PlayerPageContent() {
           </div>
         </label>
 
-        <p className="text-xs leading-tight text-slate-400">Selecting a channel starts playback via local proxy.</p>
+        <p className="text-xs leading-tight text-slate-400">
+          Selecting a channel starts playback via local proxy. Expired channels are disabled and auto-refresh.
+        </p>
+
+        {preferDirectChannelStream && (
+          <p className="text-xs leading-tight text-slate-400">
+            Deployment mode detected: using direct upstream stream URLs for better compatibility.
+          </p>
+        )}
 
         {channelsError && <p className="text-xs leading-tight text-amber-300">{channelsError}</p>}
 

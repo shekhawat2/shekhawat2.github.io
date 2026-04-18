@@ -8,6 +8,7 @@ import {
 } from "@/lib/player-channels";
 
 export const dynamic = "force-dynamic";
+const SHOULD_PREFER_DIRECT_STREAM = Boolean(process.env.VERCEL);
 
 const ALLOWED_PROTOCOLS = new Set(["http:", "https:"]);
 const PASS_THROUGH_HEADERS = [
@@ -115,7 +116,9 @@ async function handleChannelsRequest(req: Request) {
     const url = new URL(req.url);
     const withChannelDetails = decodePathSegment(url.searchParams.get("withChannelDetails") || "");
 
-    let channelDetails: { id: string; clearKeyId: string; clearKey: string } | null = null;
+    let channelDetails:
+      | { id: string; clearKeyId: string; clearKey: string; streamUrl: string; authCookie: string }
+      | null = null;
 
     if (withChannelDetails && publicChannels.length > 0) {
       const resolvedChannelId = pickLikelyValidChannelId(withChannelDetails, publicChannels);
@@ -126,6 +129,8 @@ async function handleChannelsRequest(req: Request) {
           id: detailsChannel.id,
           clearKeyId: detailsChannel.keyId || "",
           clearKey: detailsChannel.key || "",
+          streamUrl: detailsChannel.url || "",
+          authCookie: detailsChannel.cookie || "",
         };
       }
     }
@@ -133,6 +138,7 @@ async function handleChannelsRequest(req: Request) {
     const response = NextResponse.json({
       channels: publicChannels,
       channelDetails,
+      preferDirectStream: SHOULD_PREFER_DIRECT_STREAM,
     });
 
     response.headers.set("Cache-Control", "public, max-age=15, stale-while-revalidate=45");
@@ -164,6 +170,8 @@ async function handleChannelDetailsRequest(path: string[]) {
     id: channel.id,
     clearKeyId: channel.keyId || "",
     clearKey: channel.key || "",
+    streamUrl: channel.url || "",
+    authCookie: channel.cookie || "",
   });
 
   response.headers.set("Cache-Control", "public, max-age=15, stale-while-revalidate=45");
