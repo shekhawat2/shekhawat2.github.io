@@ -310,7 +310,9 @@ function PlayerPageContent() {
         }
       }
 
-      const effectiveAuthCookie = manualAuthCookie || channelAuthCookie;
+      const effectiveAuthCookie = shouldPreferDirect
+        ? channelAuthCookie || manualAuthCookie
+        : manualAuthCookie || channelAuthCookie;
       let streamUrl = proxyStreamUrl;
 
       if (shouldPreferDirect && channelStreamUrl) {
