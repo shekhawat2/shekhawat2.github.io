@@ -1,15 +1,28 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
+import { FormEvent, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import ShakaPlayer from "@/components/ShakaPlayer";
-import VideoPlayer from "@/components/VideoPlayer";
+
+const ShakaPlayer = dynamic(() => import("@/components/ShakaPlayer"), {
+  ssr: false,
+});
+
+const VideoPlayer = dynamic(() => import("@/components/VideoPlayer"), {
+  ssr: false,
+});
 
 interface ChannelOption {
   id: string;
   name: string;
   isDash: boolean;
   tokenExpiryEpoch: number | null;
+}
+
+interface ChannelDetails {
+  id: string;
+  clearKeyId: string;
+  clearKey: string;
 }
 
 function buildChannelOptionLabel(channel: ChannelOption): string {
@@ -65,6 +78,24 @@ function normalizeChannelsResponse(payload: unknown): ChannelOption[] {
   }
 
   return normalized;
+}
+
+function normalizeChannelDetails(payload: unknown): ChannelDetails | null {
+  const record = asRecord(payload);
+  if (!record) {
+    return null;
+  }
+
+  const id = String(record.id ?? "").trim();
+  if (!id) {
+    return null;
+  }
+
+  return {
+    id,
+    clearKeyId: String(record.clearKeyId ?? "").trim(),
+    clearKey: String(record.clearKey ?? "").trim(),
+  };
 }
 
 function normalizePlayableUrl(rawUrl: string): { url: string; normalized: boolean } {
@@ -143,7 +174,7 @@ function hasLikelyValidToken(channel: ChannelOption): boolean {
   return channel.tokenExpiryEpoch > nowEpoch + 30;
 }
 
-export default function PlayerPage() {
+function PlayerPageContent() {
   const searchParams = useSearchParams();
 
   const channelsApiUrl = "/api/player/channels";
@@ -187,6 +218,22 @@ export default function PlayerPage() {
   const [clearKeyIdInput, setClearKeyIdInput] = useState(initialClearKeyId);
   const [clearKeyInput, setClearKeyInput] = useState(initialClearKey);
 
+  const manualChannelInputsRef = useRef({
+    authCookieInput: initialAuthCookie,
+    clearKeyIdInput: initialClearKeyId,
+    clearKeyInput: initialClearKey,
+    licenseInput: initialLicenseUrl,
+  });
+
+  useEffect(() => {
+    manualChannelInputsRef.current = {
+      authCookieInput,
+      clearKeyIdInput,
+      clearKeyInput,
+      licenseInput,
+    };
+  }, [authCookieInput, clearKeyIdInput, clearKeyInput, licenseInput]);
+
   const [playableUrl, setPlayableUrl] = useState(initialStreamUrl);
   const [licenseUrl, setLicenseUrl] = useState(initialLicenseUrl);
   const [authCookie, setAuthCookie] = useState(initialAuthCookie);
@@ -197,56 +244,61 @@ export default function PlayerPage() {
   const [hidePresetValues, setHidePresetValues] = useState(false);
   const [playerReloadNonce, setPlayerReloadNonce] = useState(0);
 
-  const applySelectedChannel = async (channel: ChannelOption) => {
-    const streamUrl = channel.isDash
-      ? `/api/player/stream/${encodeURIComponent(channel.id)}/manifest.mpd`
-      : `/api/player/stream/${encodeURIComponent(channel.id)}/playlist.m3u8`;
-    const manualAuthCookie = authCookieInput.trim();
-    const manualClearKeyId = clearKeyIdInput.trim();
-    const manualClearKey = clearKeyInput.trim();
+  const applySelectedChannel = useCallback(
+    async (channel: ChannelOption, prefetchedDetails: ChannelDetails | null = null) => {
+      const streamUrl = channel.isDash
+        ? `/api/player/stream/${encodeURIComponent(channel.id)}/manifest.mpd`
+        : `/api/player/stream/${encodeURIComponent(channel.id)}/playlist.m3u8`;
+      const {
+        authCookieInput: currentAuthCookieInput,
+        clearKeyIdInput: currentClearKeyIdInput,
+        clearKeyInput: currentClearKeyInput,
+        licenseInput: currentLicenseInput,
+      } = manualChannelInputsRef.current;
+      const manualAuthCookie = currentAuthCookieInput.trim();
+      const manualClearKeyId = currentClearKeyIdInput.trim();
+      const manualClearKey = currentClearKeyInput.trim();
 
-    setSelectedChannelId(channel.id);
+      setSelectedChannelId(channel.id);
 
-    // Keep channel values active, but hide them from editable fields by default.
-    setUrlInput("");
-    setHidePresetValues(true);
+      // Keep channel values active, but hide them from editable fields by default.
+      setUrlInput("");
+      setHidePresetValues(true);
 
-    // Apply immediately so playback starts without pressing Apply Advanced Fields.
-    setPlayableUrl(streamUrl);
-    setNormalized(false);
-    setIsDashMode(channel.isDash);
-    setLicenseUrl(licenseInput.trim());
-    setAuthCookie(manualAuthCookie);
-    setClearKeyId(manualClearKeyId);
-    setClearKey(manualClearKey);
-    setPlayerReloadNonce((current) => current + 1);
+      let effectiveClearKeyId = manualClearKeyId;
+      let effectiveClearKey = manualClearKey;
 
-    if (manualClearKeyId && manualClearKey) {
-      return;
-    }
+      if (channel.isDash && !(manualClearKeyId && manualClearKey)) {
+        if (prefetchedDetails?.id === channel.id) {
+          effectiveClearKeyId = prefetchedDetails.clearKeyId;
+          effectiveClearKey = prefetchedDetails.clearKey;
+        } else {
+          try {
+            const response = await fetch(`/api/player/channel/${encodeURIComponent(channel.id)}`);
 
-    try {
-      const response = await fetch(`/api/player/channel/${encodeURIComponent(channel.id)}`, {
-        cache: "no-store",
-      });
-
-      if (!response.ok) {
-        return;
+            if (response.ok) {
+              const payload = (await response.json()) as Record<string, unknown>;
+              effectiveClearKeyId = String(payload.clearKeyId ?? "").trim();
+              effectiveClearKey = String(payload.clearKey ?? "").trim();
+            }
+          } catch {
+            // Keep existing playback state; manual key entry still works.
+          }
+        }
       }
 
-      const payload = (await response.json()) as Record<string, unknown>;
-      const fetchedClearKeyId = String(payload.clearKeyId ?? "").trim();
-      const fetchedClearKey = String(payload.clearKey ?? "").trim();
-      const effectiveClearKeyId = manualClearKeyId || fetchedClearKeyId;
-      const effectiveClearKey = manualClearKey || fetchedClearKey;
-
+      // Apply once so playback starts immediately without an extra player restart.
+      setPlayableUrl(streamUrl);
+      setNormalized(false);
+      setIsDashMode(channel.isDash);
+      setLicenseUrl(currentLicenseInput.trim());
+      setAuthCookie(manualAuthCookie);
       setClearKeyId(effectiveClearKeyId);
       setClearKey(effectiveClearKey);
       setPlayerReloadNonce((current) => current + 1);
-    } catch {
-      // Keep existing playback state; manual key entry still works.
-    }
-  };
+    },
+    [],
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -256,14 +308,20 @@ export default function PlayerPage() {
       setChannelsError(null);
 
       try {
-        const response = await fetch(channelsApiUrl, { cache: "no-store" });
+        const detailsHint = requestedChannelId || "auto";
+        const response = await fetch(
+          `${channelsApiUrl}?withChannelDetails=${encodeURIComponent(detailsHint)}`,
+            { cache: "force-cache" },
+        );
 
         if (!response.ok) {
           throw new Error(`Failed to load channels (${response.status})`);
         }
 
         const payload = (await response.json()) as unknown;
+        const payloadRecord = asRecord(payload);
         const normalizedChannels = normalizeChannelsResponse(payload);
+        const prefetchedDetails = normalizeChannelDetails(payloadRecord?.channelDetails);
 
         if (cancelled) return;
 
@@ -279,7 +337,7 @@ export default function PlayerPage() {
           const requested = normalizedChannels.find((channel) => channel.id === requestedChannelId);
 
           if (requested) {
-            void applySelectedChannel(requested);
+            void applySelectedChannel(requested, prefetchedDetails);
             return;
           }
 
@@ -288,7 +346,9 @@ export default function PlayerPage() {
 
         if (!hasExplicitUrl) {
           const fallbackChannel = normalizedChannels.find(hasLikelyValidToken) || normalizedChannels[0];
-          void applySelectedChannel(fallbackChannel);
+          const fallbackDetails =
+            prefetchedDetails?.id === fallbackChannel.id ? prefetchedDetails : null;
+          void applySelectedChannel(fallbackChannel, fallbackDetails);
         }
       } catch (caughtError) {
         if (cancelled) return;
@@ -306,13 +366,13 @@ export default function PlayerPage() {
     return () => {
       cancelled = true;
     };
-  }, [requestedChannelId, hasExplicitUrl]);
+  }, [requestedChannelId, hasExplicitUrl, applySelectedChannel]);
 
   const handleChannelChange = (channelId: string) => {
     const selected = channels.find((channel) => channel.id === channelId);
     if (!selected) return;
 
-    void applySelectedChannel(selected);
+    void applySelectedChannel(selected, null);
   };
 
   const loadStream = (event: FormEvent<HTMLFormElement>) => {
@@ -364,10 +424,27 @@ export default function PlayerPage() {
   const selectOptionStyle = { backgroundColor: "#0f172a", color: "#e2e8f0" };
 
   return (
-    <div className="flex flex-col items-center justify-center p-8">
-      <h1 className="text-2xl font-bold mb-3">Video Player</h1>
+    <div className="flex flex-col items-center justify-center p-4 md:p-6">
+      <h1 className="text-2xl font-bold mb-2">Video Player</h1>
 
-      <form onSubmit={loadStream} className="w-full max-w-3xl mb-4 space-y-3">
+      <div className="w-full max-w-3xl mb-3">
+        {hasPlayableSource &&
+          (isDash ? (
+            <ShakaPlayer
+              key={playerKey}
+              src={sourceUrl}
+              licenseServerUrl={licenseUrl || undefined}
+              authCookie={authCookie || undefined}
+              clearKeyId={clearKeyId || undefined}
+              clearKey={clearKey || undefined}
+              autoPlay
+            />
+          ) : (
+            <VideoPlayer key={playerKey} src={sourceUrl} autoPlay />
+          ))}
+      </div>
+
+      <form onSubmit={loadStream} className="w-full max-w-3xl mb-3 space-y-2">
         <label className="block">
           <span className="block text-xs font-semibold tracking-wide text-slate-300 mb-1 uppercase">
             Channel ID
@@ -397,16 +474,16 @@ export default function PlayerPage() {
           </div>
         </label>
 
-        <p className="text-xs text-slate-400">Selecting a channel starts playback via local proxy.</p>
+        <p className="text-xs leading-tight text-slate-400">Selecting a channel starts playback via local proxy.</p>
 
-        {channelsError && <p className="text-xs text-amber-300">{channelsError}</p>}
+        {channelsError && <p className="text-xs leading-tight text-amber-300">{channelsError}</p>}
 
-        <details className="rounded-xl border border-slate-700/70 bg-slate-900/40 px-4 py-3">
+        <details className="rounded-xl border border-slate-700/70 bg-slate-900/40 px-4 py-2.5">
           <summary className="cursor-pointer select-none text-sm font-semibold text-slate-200">
             Advanced Fields
           </summary>
 
-          <div className="mt-3 space-y-3">
+          <div className="mt-2 space-y-2">
             <label className="block">
               <span className="block text-sm font-medium mb-1">Stream URL</span>
               <input
@@ -514,62 +591,54 @@ export default function PlayerPage() {
       </form>
 
       {normalized && (
-        <p className="mb-2 text-xs text-amber-300 text-center max-w-3xl">
+        <p className="mb-1 text-xs leading-tight text-amber-300 text-center max-w-3xl">
           Converted .dash segment URL to .mpd manifest for continuous playback.
         </p>
       )}
 
-      <p className="mb-4 text-sm text-gray-400 text-center max-w-3xl">
+      <p className="mb-2 text-sm leading-snug text-gray-400 text-center max-w-3xl">
         {selectedChannelId
           ? "Active channel stream is routed through a local proxy path."
           : "Select a channel or provide a custom stream URL in Advanced Fields."}
       </p>
 
       {!isDash && !isLocalPlayerStreamUrl(playableUrl) && (
-        <p className="mb-4 text-xs text-gray-400 text-center max-w-3xl">
+        <p className="mb-2 text-xs leading-snug text-gray-400 text-center max-w-3xl">
           Direct media URL detected. Streaming through local proxy for better playback compatibility.
         </p>
       )}
 
       {isDash && !licenseUrl && (
-        <p className="mb-4 text-xs text-amber-300 text-center max-w-3xl">
+        <p className="mb-2 text-xs leading-snug text-amber-300 text-center max-w-3xl">
           DASH manifest detected. If this stream is encrypted, use Widevine license URL or ClearKey KID/KEY.
         </p>
       )}
 
       {isDash && !authCookie && !isLocalPlayerStreamUrl(playableUrl) && (
-        <p className="mb-4 text-xs text-amber-300 text-center max-w-3xl">
+        <p className="mb-2 text-xs leading-snug text-amber-300 text-center max-w-3xl">
           No auth cookie set. For tokenized MPD streams, provide __hdnea__ (or equivalent) and reload.
         </p>
       )}
 
       {isLocalPlayerStreamUrl(playableUrl) && !authCookie && (
-        <p className="mb-4 text-xs text-amber-300 text-center max-w-3xl">
+        <p className="mb-2 text-xs leading-snug text-amber-300 text-center max-w-3xl">
           If playback fails, channel token may be expired. Add a fresh auth token in Advanced Fields.
         </p>
       )}
-
-      <div className="w-full max-w-3xl">
-        {hasPlayableSource ? (
-          isDash ? (
-            <ShakaPlayer
-              key={playerKey}
-              src={sourceUrl}
-              licenseServerUrl={licenseUrl || undefined}
-              authCookie={authCookie || undefined}
-              clearKeyId={clearKeyId || undefined}
-              clearKey={clearKey || undefined}
-              autoPlay
-            />
-          ) : (
-            <VideoPlayer key={playerKey} src={sourceUrl} autoPlay />
-          )
-        ) : (
-          <div className="rounded-lg border border-slate-700/70 bg-black/30 text-slate-300 text-sm p-6 text-center">
-            Waiting for stream source...
-          </div>
-        )}
-      </div>
     </div>
+  );
+}
+
+export default function PlayerPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex items-center justify-center p-4 md:p-6 text-sm text-slate-300">
+          Loading player...
+        </div>
+      }
+    >
+      <PlayerPageContent />
+    </Suspense>
   );
 }

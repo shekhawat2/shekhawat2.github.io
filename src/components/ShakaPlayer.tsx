@@ -129,6 +129,16 @@ function formatLoadError(caughtError: unknown): string {
   return "Unable to initialize DASH player.";
 }
 
+async function tryAutoPlayUnmuted(video: HTMLVideoElement): Promise<void> {
+  video.muted = false;
+
+  try {
+    await video.play();
+  } catch {
+    // Browser autoplay policy may block playback without a direct user gesture.
+  }
+}
+
 export default function ShakaPlayer({
   src,
   licenseServerUrl,
@@ -251,11 +261,7 @@ export default function ShakaPlayer({
         await player.load(streamUrl);
 
         if (autoPlay) {
-          try {
-            await mediaElement.play();
-          } catch {
-            // Browser may block autoplay with audio until user interaction.
-          }
+          await tryAutoPlayUnmuted(mediaElement);
         }
 
         if (!cancelled) {

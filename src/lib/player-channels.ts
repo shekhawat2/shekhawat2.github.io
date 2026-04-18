@@ -24,6 +24,7 @@ interface ChannelsCacheEntry {
 }
 
 const channelsCache = new Map<string, ChannelsCacheEntry>();
+const channelsRefreshInFlight = new Map<string, Promise<PlayerChannel[]>>();
 
 function asRecord(value: unknown): Record<string, unknown> | null {
   if (typeof value !== "object" || value === null) {
@@ -149,17 +150,10 @@ export function appendQueryIfMissing(urlString: string, name: string, value: str
   return `${beforeHash}${separator}${name}=${value}${hashPart}`;
 }
 
-export async function getPlayerChannels(
-  sourceUrl: string = DEFAULT_CHANNELS_SOURCE_URL,
-): Promise<PlayerChannel[]> {
-  const now = Date.now();
-  const cached = channelsCache.get(sourceUrl);
-
-  if (cached && cached.expiresAt > now) {
-    return cached.channels;
-  }
-
-  const response = await fetch(sourceUrl, { cache: "no-store" });
+async function fetchAndCacheChannels(sourceUrl: string): Promise<PlayerChannel[]> {
+  const response = await fetch(sourceUrl, {
+    next: { revalidate: Math.ceil(CHANNELS_CACHE_TTL_MS / 1000) },
+  });
 
   if (!response.ok) {
     throw new Error(`Unable to fetch channels source (${response.status}).`);
@@ -170,10 +164,43 @@ export async function getPlayerChannels(
 
   channelsCache.set(sourceUrl, {
     channels,
-    expiresAt: now + CHANNELS_CACHE_TTL_MS,
+    expiresAt: Date.now() + CHANNELS_CACHE_TTL_MS,
   });
 
   return channels;
+}
+
+function refreshChannels(sourceUrl: string): Promise<PlayerChannel[]> {
+  const inFlight = channelsRefreshInFlight.get(sourceUrl);
+  if (inFlight) {
+    return inFlight;
+  }
+
+  const refreshPromise = fetchAndCacheChannels(sourceUrl).finally(() => {
+    channelsRefreshInFlight.delete(sourceUrl);
+  });
+
+  channelsRefreshInFlight.set(sourceUrl, refreshPromise);
+  return refreshPromise;
+}
+
+export async function getPlayerChannels(
+  sourceUrl: string = DEFAULT_CHANNELS_SOURCE_URL,
+): Promise<PlayerChannel[]> {
+  const now = Date.now();
+  const cached = channelsCache.get(sourceUrl);
+
+  if (cached && cached.expiresAt > now) {
+    return cached.channels;
+  }
+
+  if (cached) {
+    // Serve stale data immediately and refresh in background to avoid blocking startup.
+    void refreshChannels(sourceUrl);
+    return cached.channels;
+  }
+
+  return refreshChannels(sourceUrl);
 }
 
 export async function getPlayerChannelById(

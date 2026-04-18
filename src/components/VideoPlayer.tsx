@@ -10,6 +10,32 @@ interface VideoPlayerProps {
   autoPlay?: boolean;
 }
 
+type VideoJsPlayer = NonNullable<ReturnType<typeof videojs>>;
+
+async function tryAutoPlayUnmuted(player: VideoJsPlayer | null): Promise<void> {
+  if (!player) {
+    return;
+  }
+
+  const setMuted = player.muted;
+  const play = player.play;
+
+  if (typeof setMuted !== "function" || typeof play !== "function") {
+    return;
+  }
+
+  setMuted.call(player, false);
+
+  try {
+    const maybePromise = play.call(player);
+    if (maybePromise && typeof (maybePromise as Promise<void>).then === "function") {
+      await maybePromise;
+    }
+  } catch {
+    // Browser autoplay policy may block playback without a direct user gesture.
+  }
+}
+
 function getSources(streamUrl: string): Array<{ src: string; type?: string }> {
   try {
     const parsed =
@@ -55,14 +81,14 @@ function getSources(streamUrl: string): Array<{ src: string; type?: string }> {
 
 export default function VideoPlayer({ src, autoPlay = true }: VideoPlayerProps) {
   const videoNode = useRef<HTMLVideoElement | null>(null);
-  const playerRef = useRef<ReturnType<typeof videojs> | null>(null);
+  const playerRef = useRef<VideoJsPlayer | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!videoNode.current) return;
 
     // Initialize Video.js
-    playerRef.current = videojs(videoNode.current, {
+    const initializedPlayer = videojs(videoNode.current, {
       controls: true,
       autoplay: autoPlay,
       preload: "auto",
@@ -73,19 +99,24 @@ export default function VideoPlayer({ src, autoPlay = true }: VideoPlayerProps) 
       },
     });
 
+    if (!initializedPlayer) {
+      setError("Unable to initialize player.");
+      return;
+    }
+
+    playerRef.current = initializedPlayer;
+
     // Load stream using type hints inferred from the URL.
-    playerRef.current.src(getSources(src));
-    playerRef.current.load();
+    initializedPlayer.src(getSources(src));
+    initializedPlayer.load();
 
     if (autoPlay) {
-      void playerRef.current.play().catch(() => {
-        // Browser may block autoplay with audio until user interaction.
-      });
+      void tryAutoPlayUnmuted(initializedPlayer);
     }
 
     // Handle errors
-    playerRef.current.on("error", () => {
-      const details = playerRef.current?.error();
+    initializedPlayer.on("error", () => {
+      const details = initializedPlayer.error();
 
       if (details?.code === 4 && src.startsWith("/api/player/stream/")) {
         setError(
@@ -104,12 +135,13 @@ export default function VideoPlayer({ src, autoPlay = true }: VideoPlayerProps) 
       setError(details?.message || "Unable to play stream.");
     });
 
-    playerRef.current.on("playing", () => {
+    initializedPlayer.on("playing", () => {
       setError(null);
     });
 
     return () => {
-      playerRef.current?.dispose();
+      initializedPlayer.dispose();
+      playerRef.current = null;
     };
   }, [src, autoPlay]);
 

@@ -92,17 +92,56 @@ function buildTargetUrl(channelUrl: string, assetPath: string, requestUrl: strin
   return target;
 }
 
-async function handleChannelsRequest() {
+function pickLikelyValidChannelId(
+  requestedId: string,
+  channels: Array<ReturnType<typeof toPublicPlayerChannel>>,
+): string {
+  if (requestedId && requestedId !== "auto") {
+    return requestedId;
+  }
+
+  const nowEpoch = Math.floor(Date.now() / 1000);
+  const candidate = channels.find(
+    (channel) => !channel.tokenExpiryEpoch || channel.tokenExpiryEpoch > nowEpoch + 30,
+  );
+
+  return candidate?.id || channels[0]?.id || "";
+}
+
+async function handleChannelsRequest(req: Request) {
   try {
     const channels = await getPlayerChannels();
+    const publicChannels = channels.map(toPublicPlayerChannel);
+    const url = new URL(req.url);
+    const withChannelDetails = decodePathSegment(url.searchParams.get("withChannelDetails") || "");
 
-    return NextResponse.json({
-      channels: channels.map(toPublicPlayerChannel),
+    let channelDetails: { id: string; clearKeyId: string; clearKey: string } | null = null;
+
+    if (withChannelDetails && publicChannels.length > 0) {
+      const resolvedChannelId = pickLikelyValidChannelId(withChannelDetails, publicChannels);
+      const detailsChannel = channels.find((channel) => channel.id === resolvedChannelId);
+
+      if (detailsChannel) {
+        channelDetails = {
+          id: detailsChannel.id,
+          clearKeyId: detailsChannel.keyId || "",
+          clearKey: detailsChannel.key || "",
+        };
+      }
+    }
+
+    const response = NextResponse.json({
+      channels: publicChannels,
+      channelDetails,
     });
+
+    response.headers.set("Cache-Control", "public, max-age=15, stale-while-revalidate=45");
+    return response;
   } catch {
     return NextResponse.json(
       {
         channels: [],
+        channelDetails: null,
         error: "Failed to load channels.",
       },
       { status: 502 },
@@ -121,11 +160,14 @@ async function handleChannelDetailsRequest(path: string[]) {
     return NextResponse.json({ error: "Channel not found." }, { status: 404 });
   }
 
-  return NextResponse.json({
+  const response = NextResponse.json({
     id: channel.id,
     clearKeyId: channel.keyId || "",
     clearKey: channel.key || "",
   });
+
+  response.headers.set("Cache-Control", "public, max-age=15, stale-while-revalidate=45");
+  return response;
 }
 
 async function handleStreamRequest(req: Request, path: string[]) {
@@ -208,7 +250,7 @@ export async function GET(
   const scope = path[0] || "";
 
   if (scope === "channels" && path.length === 1) {
-    return handleChannelsRequest();
+    return handleChannelsRequest(req);
   }
 
   if (scope === "channel" && path.length === 2) {
