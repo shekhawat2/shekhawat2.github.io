@@ -180,6 +180,75 @@ function hasLikelyValidToken(channel: ChannelOption): boolean {
   return channel.tokenExpiryEpoch > nowEpoch + 30;
 }
 
+function extractVideoCodecsFromMpd(mpdText: string): string[] {
+  const codecs = new Set<string>();
+  const adaptationSetRegex =
+    /<AdaptationSet\b[^>]*contentType\s*=\s*"video"[^>]*>([\s\S]*?)<\/AdaptationSet>/gi;
+  const codecRegex = /codecs\s*=\s*"([^"]+)"/gi;
+
+  let adaptationMatch: RegExpExecArray | null;
+  while ((adaptationMatch = adaptationSetRegex.exec(mpdText)) !== null) {
+    const block = adaptationMatch[1] || "";
+    let codecMatch: RegExpExecArray | null;
+    while ((codecMatch = codecRegex.exec(block)) !== null) {
+      const value = String(codecMatch[1] || "").trim();
+      if (value) {
+        codecs.add(value);
+      }
+    }
+  }
+
+  return Array.from(codecs);
+}
+
+function isSupportedVideoCodec(codec: string): boolean {
+  if (typeof window === "undefined") {
+    return true;
+  }
+
+  const mediaSourceLike = (window as typeof window & {
+    MediaSource?: { isTypeSupported?: (type: string) => boolean };
+  }).MediaSource;
+
+  if (!mediaSourceLike?.isTypeSupported) {
+    return true;
+  }
+
+  return mediaSourceLike.isTypeSupported(`video/mp4; codecs="${codec}"`);
+}
+
+function formatCodecLabel(codec: string): string {
+  if (/^(hvc1|hev1)/i.test(codec)) {
+    return `HEVC (${codec})`;
+  }
+
+  if (/^(avc1|avc3)/i.test(codec)) {
+    return `AVC (${codec})`;
+  }
+
+  return codec;
+}
+
+async function detectUnsupportedDashCodec(streamUrl: string): Promise<string | null> {
+  try {
+    const response = await fetch(streamUrl, { cache: "no-store" });
+    if (!response.ok) {
+      return null;
+    }
+
+    const mpdText = await response.text();
+    const codecs = extractVideoCodecsFromMpd(mpdText);
+    if (codecs.length === 0) {
+      return null;
+    }
+
+    const unsupportedCodec = codecs.find((codec) => !isSupportedVideoCodec(codec));
+    return unsupportedCodec || null;
+  } catch {
+    return null;
+  }
+}
+
 function PlayerPageContent() {
   const searchParams = useSearchParams();
 
@@ -320,6 +389,16 @@ function PlayerPageContent() {
         streamUrl = cookiePair
           ? appendQueryIfMissing(channelStreamUrl, cookiePair.name, cookiePair.value)
           : channelStreamUrl;
+      }
+
+      if (shouldPreferDirect && channel.isDash) {
+        const unsupportedCodec = await detectUnsupportedDashCodec(streamUrl);
+        if (unsupportedCodec) {
+          setChannelsError(
+            `This channel uses ${formatCodecLabel(unsupportedCodec)}, which is not supported on this device/browser.`,
+          );
+          return;
+        }
       }
 
       // Apply once so playback starts immediately without an extra player restart.
