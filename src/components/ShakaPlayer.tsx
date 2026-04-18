@@ -77,6 +77,197 @@ interface ShakaImportModule {
 }
 
 const STARTUP_BANDWIDTH_ESTIMATE = 1_600_000;
+const COMPACT_LAYOUT_BREAKPOINT = 760;
+
+const CONTROL_PANEL_COMPACT = [
+  "play_pause",
+  "mute",
+  "time_and_duration",
+  "spacer",
+  "overflow_menu",
+  "fullscreen",
+];
+
+const CONTROL_PANEL_FULL = [
+  "play_pause",
+  "mute",
+  "volume",
+  "time_and_duration",
+  "spacer",
+  "overflow_menu",
+  "quality",
+  "fullscreen",
+];
+
+const OVERFLOW_MENU_COMPACT = ["quality", "captions", "language", "playback_rate", "picture_in_picture"];
+const OVERFLOW_MENU_FULL = ["captions", "language", "playback_rate", "picture_in_picture"];
+
+interface OverlayConfiguration {
+  addSeekBar: boolean;
+  controlPanelElements: string[];
+  overflowMenuButtons: string[];
+}
+
+function applyStartupPlayerConfiguration(player: MinimalShakaPlayer): void {
+  // Startup profile: begin at a safer bitrate and smaller initial buffer,
+  // then allow ABR to ramp up quickly as throughput is measured.
+  player.configure({
+    abr: {
+      enabled: true,
+      defaultBandwidthEstimate: STARTUP_BANDWIDTH_ESTIMATE,
+      switchInterval: 4,
+      bandwidthDowngradeTarget: 0.95,
+      bandwidthUpgradeTarget: 0.85,
+    },
+    streaming: {
+      lowLatencyMode: true,
+      bufferingGoal: 8,
+      rebufferingGoal: 1.2,
+      bufferBehind: 20,
+      segmentPrefetchLimit: 2,
+      stallEnabled: true,
+      stallThreshold: 1,
+      retryParameters: {
+        maxAttempts: 3,
+        baseDelay: 250,
+        backoffFactor: 2,
+        fuzzFactor: 0.5,
+        timeout: 12000,
+      },
+    },
+  });
+}
+
+function createOverlayConfiguration(compactLayout: boolean): OverlayConfiguration {
+  return {
+    addSeekBar: true,
+    controlPanelElements: compactLayout ? CONTROL_PANEL_COMPACT : CONTROL_PANEL_FULL,
+    overflowMenuButtons: compactLayout ? OVERFLOW_MENU_COMPACT : OVERFLOW_MENU_FULL,
+  };
+}
+
+function isCompactLayout(containerElement: HTMLElement): boolean {
+  return containerElement.clientWidth < COMPACT_LAYOUT_BREAKPOINT;
+}
+
+function cleanupOverlayTimeArtifacts(containerElement: HTMLElement): void {
+  const currentTimeElements = Array.from(containerElement.querySelectorAll<HTMLElement>(".shaka-current-time"));
+
+  if (currentTimeElements.length > 1) {
+    currentTimeElements.slice(0, -1).forEach((element) => {
+      element.remove();
+    });
+  }
+
+  // Shaka auto-injects ad-time widgets with time_and_duration. In this player,
+  // they can overlap the live/current-time label, so remove them.
+  const adInfoElements = Array.from(containerElement.querySelectorAll<HTMLElement>(".shaka-ad-info"));
+  adInfoElements.forEach((element) => {
+    element.remove();
+  });
+}
+
+function attachAuthFiltersAndResolveStreamUrl(
+  player: MinimalShakaPlayer,
+  shaka: MinimalShakaModule,
+  sourceUrl: string,
+  rawAuthCookie?: string,
+): string {
+  const cookiePair = parseCookiePair(rawAuthCookie);
+  if (!cookiePair) {
+    return sourceUrl;
+  }
+
+  const networkingEngine = player.getNetworkingEngine();
+  const manifestType = shaka.net.NetworkingEngine.RequestType.MANIFEST;
+  const segmentType = shaka.net.NetworkingEngine.RequestType.SEGMENT;
+
+  if (isLocalPlayerProxyUrl(sourceUrl)) {
+    networkingEngine?.registerRequestFilter((type, request) => {
+      if (type !== manifestType && type !== segmentType) {
+        return;
+      }
+
+      request.headers["x-player-auth"] = `${cookiePair.name}=${cookiePair.value}`;
+    });
+
+    return sourceUrl;
+  }
+
+  const streamUrl = appendQueryIfMissing(sourceUrl, cookiePair.name, cookiePair.value);
+
+  networkingEngine?.registerRequestFilter((type, request) => {
+    if (type !== manifestType && type !== segmentType) {
+      return;
+    }
+
+    request.uris = request.uris.map((uri) => appendQueryIfMissing(uri, cookiePair.name, cookiePair.value));
+  });
+
+  return streamUrl;
+}
+
+function applyDrmConfiguration(
+  player: MinimalShakaPlayer,
+  options: Pick<ShakaPlayerProps, "clearKeyId" | "clearKey" | "licenseServerUrl">,
+): void {
+  const normalizedClearKeyId = normalizeHex(options.clearKeyId);
+  const normalizedClearKey = normalizeHex(options.clearKey);
+  const normalizedLicenseServerUrl = options.licenseServerUrl?.trim();
+
+  const drmConfig: {
+    drm?: {
+      clearKeys?: Record<string, string>;
+      servers?: Record<string, string>;
+    };
+  } = {};
+
+  if (normalizedClearKeyId && normalizedClearKey) {
+    drmConfig.drm = {
+      ...drmConfig.drm,
+      clearKeys: {
+        [normalizedClearKeyId]: normalizedClearKey,
+      },
+    };
+  }
+
+  if (normalizedLicenseServerUrl) {
+    drmConfig.drm = {
+      ...drmConfig.drm,
+      servers: {
+        "com.widevine.alpha": normalizedLicenseServerUrl,
+      },
+    };
+  }
+
+  if (drmConfig.drm) {
+    player.configure(drmConfig);
+  }
+}
+
+function setupOverlayResizeHandling(containerElement: HTMLElement, onLayoutChange: () => void): Teardown {
+  if (typeof ResizeObserver !== "undefined") {
+    const observer = new ResizeObserver(() => {
+      onLayoutChange();
+    });
+
+    observer.observe(containerElement);
+
+    return () => {
+      observer.disconnect();
+    };
+  }
+
+  const handleResize = () => {
+    onLayoutChange();
+  };
+
+  window.addEventListener("resize", handleResize);
+
+  return () => {
+    window.removeEventListener("resize", handleResize);
+  };
+}
 
 function formatShakaError(detail?: ShakaErrorDetail): string {
   if (!detail) {
@@ -177,7 +368,6 @@ export default function ShakaPlayer({
   const playerRef = useRef<MinimalShakaPlayer | null>(null);
   const overlayRef = useRef<MinimalShakaOverlay | null>(null);
   const resizeCleanupRef = useRef<Teardown | null>(null);
-  const lastCompactLayoutRef = useRef<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -185,8 +375,6 @@ export default function ShakaPlayer({
     let cancelled = false;
 
     const destroyInstances = async () => {
-      lastCompactLayoutRef.current = null;
-
       if (resizeCleanupRef.current) {
         resizeCleanupRef.current();
         resizeCleanupRef.current = null;
@@ -244,34 +432,7 @@ export default function ShakaPlayer({
 
         const player = new shaka.Player();
         playerRef.current = player;
-
-        // Startup profile: begin at a safer bitrate and smaller initial buffer,
-        // then allow ABR to ramp up quickly as throughput is measured.
-        player.configure({
-          abr: {
-            enabled: true,
-            defaultBandwidthEstimate: STARTUP_BANDWIDTH_ESTIMATE,
-            switchInterval: 4,
-            bandwidthDowngradeTarget: 0.95,
-            bandwidthUpgradeTarget: 0.85,
-          },
-          streaming: {
-            lowLatencyMode: true,
-            bufferingGoal: 8,
-            rebufferingGoal: 1.2,
-            bufferBehind: 20,
-            segmentPrefetchLimit: 2,
-            stallEnabled: true,
-            stallThreshold: 1,
-            retryParameters: {
-              maxAttempts: 3,
-              baseDelay: 250,
-              backoffFactor: 2,
-              fuzzFactor: 0.5,
-              timeout: 12000,
-            },
-          },
-        });
+        applyStartupPlayerConfiguration(player);
 
         const overlay = new shaka.ui.Overlay(player, containerElement, mediaElement);
         overlayRef.current = overlay;
@@ -279,68 +440,22 @@ export default function ShakaPlayer({
         mediaElement.controls = false;
         mediaElement.removeAttribute("controls");
 
-        const cleanupOverlayTimeArtifacts = () => {
-          const currentTimeEls = Array.from(
-            containerElement.querySelectorAll<HTMLElement>(".shaka-current-time"),
-          );
-
-          if (currentTimeEls.length > 1) {
-            currentTimeEls.slice(0, -1).forEach((el) => {
-              el.remove();
-            });
-          }
-
-          // Shaka auto-injects ad-time widgets with time_and_duration. In this player,
-          // they can overlap the live/current-time label, so remove them.
-          const adInfoEls = Array.from(containerElement.querySelectorAll<HTMLElement>(".shaka-ad-info"));
-          adInfoEls.forEach((el) => {
-            el.remove();
-          });
-        };
+        let lastCompactLayout: boolean | null = null;
 
         const configureOverlayControls = () => {
-          const compactLayout =
-            containerElement.clientWidth < 760 ||
-            (typeof window !== "undefined" && window.matchMedia("(max-width: 760px)").matches);
+          const compactLayout = isCompactLayout(containerElement);
 
-          if (lastCompactLayoutRef.current === compactLayout) {
+          if (lastCompactLayout === compactLayout) {
             return;
           }
 
-          lastCompactLayoutRef.current = compactLayout;
-
-          overlay.configure({
-            addSeekBar: true,
-            controlPanelElements: compactLayout
-              ? ["play_pause", "mute", "time_and_duration", "spacer", "overflow_menu", "fullscreen"]
-              : [
-                  "play_pause",
-                  "mute",
-                  "volume",
-                  "time_and_duration",
-                  "spacer",
-                  "overflow_menu",
-                  "quality",
-                  "fullscreen",
-                ],
-            overflowMenuButtons: compactLayout
-              ? ["quality", "captions", "language", "playback_rate", "picture_in_picture"]
-              : ["captions", "language", "playback_rate", "picture_in_picture"],
-          });
-
-          window.requestAnimationFrame(cleanupOverlayTimeArtifacts);
+          lastCompactLayout = compactLayout;
+          overlay.configure(createOverlayConfiguration(compactLayout));
+          window.requestAnimationFrame(() => cleanupOverlayTimeArtifacts(containerElement));
         };
 
         configureOverlayControls();
-
-        const handleResize = () => {
-          configureOverlayControls();
-        };
-
-        window.addEventListener("resize", handleResize);
-        resizeCleanupRef.current = () => {
-          window.removeEventListener("resize", handleResize);
-        };
+        resizeCleanupRef.current = setupOverlayResizeHandling(containerElement, configureOverlayControls);
 
         const controls = overlay.getControls?.();
         controls?.setEnabledNativeControls(false);
@@ -348,76 +463,34 @@ export default function ShakaPlayer({
 
         await player.attach(mediaElement);
 
-        const cookiePair = parseCookiePair(authCookie);
-        const isLocalProxy = isLocalPlayerProxyUrl(src);
-        let streamUrl = src;
-        const networkingEngine = player.getNetworkingEngine();
-        const manifestType = shaka.net.NetworkingEngine.RequestType.MANIFEST;
-        const segmentType = shaka.net.NetworkingEngine.RequestType.SEGMENT;
-
-        if (cookiePair && isLocalProxy) {
-          networkingEngine?.registerRequestFilter((type, request) => {
-            if (type !== manifestType && type !== segmentType) {
-              return;
-            }
-
-            request.headers["x-player-auth"] = `${cookiePair.name}=${cookiePair.value}`;
-          });
-        }
-
-        if (cookiePair && !isLocalProxy) {
-          streamUrl = appendQueryIfMissing(streamUrl, cookiePair.name, cookiePair.value);
-
-          networkingEngine?.registerRequestFilter((type, request) => {
-            if (type !== manifestType && type !== segmentType) {
-              return;
-            }
-
-            request.uris = request.uris.map((uri) =>
-              appendQueryIfMissing(uri, cookiePair.name, cookiePair.value),
-            );
-          });
-        }
+        const streamUrl = attachAuthFiltersAndResolveStreamUrl(player, shaka, src, authCookie);
 
         player.addEventListener("error", (event) => {
-          setError(formatShakaError(event.detail));
+          if (!cancelled) {
+            setError(formatShakaError(event.detail));
+          }
         });
 
-        const normalizedClearKeyId = normalizeHex(clearKeyId);
-        const normalizedClearKey = normalizeHex(clearKey);
-
-        if (normalizedClearKeyId && normalizedClearKey) {
-          player.configure({
-            drm: {
-              clearKeys: {
-                [normalizedClearKeyId]: normalizedClearKey,
-              },
-            },
-          });
-        }
-
-        if (licenseServerUrl?.trim()) {
-          player.configure({
-            drm: {
-              servers: {
-                "com.widevine.alpha": licenseServerUrl.trim(),
-              },
-            },
-          });
-        }
+        applyDrmConfiguration(player, {
+          clearKeyId,
+          clearKey,
+          licenseServerUrl,
+        });
 
         await player.load(streamUrl);
 
-        cleanupOverlayTimeArtifacts();
+        cleanupOverlayTimeArtifacts(containerElement);
 
         if (autoPlay) {
           await tryAutoPlayUnmuted(mediaElement);
         }
 
-        if (!cancelled) {
-          setLoading(false);
-          setError(null);
+        if (cancelled) {
+          return;
         }
+
+        setLoading(false);
+        setError(null);
       } catch (caughtError) {
         if (cancelled) return;
 
