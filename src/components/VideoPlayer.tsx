@@ -14,6 +14,8 @@ type VideoJsPlayer = NonNullable<ReturnType<typeof videojs>>;
 type Teardown = () => void;
 
 interface PictureInPictureWindowLike {
+  width?: number;
+  height?: number;
   addEventListener: (type: "resize", listener: () => void) => void;
   removeEventListener: (type: "resize", listener: () => void) => void;
 }
@@ -137,45 +139,106 @@ function setupResumeToLiveOnForeground(mediaElement: HTMLVideoElement): Teardown
 }
 
 function setupPictureInPictureSizing(mediaElement: HTMLVideoElement): Teardown {
-  const originalStyle = {
-    width: mediaElement.style.width,
-    height: mediaElement.style.height,
-    aspectRatio: mediaElement.style.aspectRatio,
-    objectFit: mediaElement.style.objectFit,
-    objectPosition: mediaElement.style.objectPosition,
-    backgroundColor: mediaElement.style.backgroundColor,
-  };
+  const trackedStyleProps = [
+    "width",
+    "height",
+    "min-width",
+    "min-height",
+    "max-width",
+    "max-height",
+    "aspect-ratio",
+    "object-fit",
+    "object-position",
+    "background-color",
+    "display",
+  ] as const;
+
+  const originalStyles = trackedStyleProps.map((prop) => ({
+    prop,
+    value: mediaElement.style.getPropertyValue(prop),
+    priority: mediaElement.style.getPropertyPriority(prop),
+  }));
+  const originalWidthAttr = mediaElement.width;
+  const originalHeightAttr = mediaElement.height;
 
   let pipWindow: PictureInPictureWindowLike | null = null;
 
+  const getPiPWindowSize = () => {
+    if (!pipWindow) {
+      return null;
+    }
+
+    const width = Number(pipWindow.width);
+    const height = Number(pipWindow.height);
+    if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
+      return null;
+    }
+
+    return {
+      width: Math.round(width),
+      height: Math.round(height),
+    };
+  };
+
   const applyPiPSizing = () => {
     // Android Chromium can keep the old render box after PiP window resize.
-    mediaElement.style.width = "100%";
-    mediaElement.style.height = "100%";
-    mediaElement.style.aspectRatio = "auto";
-    mediaElement.style.objectFit = "fill";
-    mediaElement.style.objectPosition = "center center";
-    mediaElement.style.backgroundColor = "#000";
+    // Lock to exact PiP-window pixels so browser compositor cannot keep stale bounds.
+    const pipSize = getPiPWindowSize();
+    const width = pipSize ? `${pipSize.width}px` : "100vw";
+    const height = pipSize ? `${pipSize.height}px` : "100vh";
+
+    mediaElement.style.setProperty("display", "block", "important");
+    mediaElement.style.setProperty("width", width, "important");
+    mediaElement.style.setProperty("height", height, "important");
+    mediaElement.style.setProperty("min-width", width, "important");
+    mediaElement.style.setProperty("min-height", height, "important");
+    mediaElement.style.setProperty("max-width", width, "important");
+    mediaElement.style.setProperty("max-height", height, "important");
+    mediaElement.style.setProperty("aspect-ratio", "auto", "important");
+    mediaElement.style.setProperty("object-fit", "fill", "important");
+    mediaElement.style.setProperty("object-position", "center center", "important");
+    mediaElement.style.setProperty("background-color", "#000", "important");
+
+    if (pipSize) {
+      mediaElement.width = pipSize.width;
+      mediaElement.height = pipSize.height;
+    }
   };
 
   const restoreStyles = () => {
-    mediaElement.style.width = originalStyle.width;
-    mediaElement.style.height = originalStyle.height;
-    mediaElement.style.aspectRatio = originalStyle.aspectRatio;
-    mediaElement.style.objectFit = originalStyle.objectFit;
-    mediaElement.style.objectPosition = originalStyle.objectPosition;
-    mediaElement.style.backgroundColor = originalStyle.backgroundColor;
+    originalStyles.forEach(({ prop, value, priority }) => {
+      if (!value) {
+        mediaElement.style.removeProperty(prop);
+        return;
+      }
+
+      mediaElement.style.setProperty(prop, value, priority);
+    });
+    mediaElement.width = originalWidthAttr;
+    mediaElement.height = originalHeightAttr;
+  };
+
+  const handlePiPResize = () => {
+    applyPiPSizing();
   };
 
   const handleEnterPictureInPicture = (event: Event) => {
-    applyPiPSizing();
     const pipEvent = event as EnterPictureInPictureEventLike;
     pipWindow = pipEvent.pictureInPictureWindow || null;
-    pipWindow?.addEventListener("resize", applyPiPSizing);
+    applyPiPSizing();
+    pipWindow?.addEventListener("resize", handlePiPResize);
+
+    // Re-apply after enter/resize settle; some Android builds update PiP size asynchronously.
+    window.requestAnimationFrame(() => {
+      applyPiPSizing();
+    });
+    window.setTimeout(() => {
+      applyPiPSizing();
+    }, 80);
   };
 
   const handleLeavePictureInPicture = () => {
-    pipWindow?.removeEventListener("resize", applyPiPSizing);
+    pipWindow?.removeEventListener("resize", handlePiPResize);
     pipWindow = null;
     restoreStyles();
   };
@@ -184,7 +247,7 @@ function setupPictureInPictureSizing(mediaElement: HTMLVideoElement): Teardown {
   mediaElement.addEventListener("leavepictureinpicture", handleLeavePictureInPicture);
 
   return () => {
-    pipWindow?.removeEventListener("resize", applyPiPSizing);
+    pipWindow?.removeEventListener("resize", handlePiPResize);
     mediaElement.removeEventListener("enterpictureinpicture", handleEnterPictureInPicture);
     mediaElement.removeEventListener("leavepictureinpicture", handleLeavePictureInPicture);
     restoreStyles();
