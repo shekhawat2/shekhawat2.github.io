@@ -120,6 +120,9 @@ interface OverlayConfiguration {
   addSeekBar: boolean;
   controlPanelElements: string[];
   overflowMenuButtons: string[];
+  documentPictureInPicture?: {
+    enabled: boolean;
+  };
 }
 
 function applyStartupPlayerConfiguration(player: MinimalShakaPlayer): void {
@@ -157,6 +160,10 @@ function createOverlayConfiguration(compactLayout: boolean): OverlayConfiguratio
     addSeekBar: true,
     controlPanelElements: compactLayout ? CONTROL_PANEL_COMPACT : CONTROL_PANEL_FULL,
     overflowMenuButtons: compactLayout ? OVERFLOW_MENU_COMPACT : OVERFLOW_MENU_FULL,
+    // Native PiP is more stable on Android Chrome than Document PiP.
+    documentPictureInPicture: {
+      enabled: false,
+    },
   };
 }
 
