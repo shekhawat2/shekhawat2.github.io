@@ -13,6 +13,15 @@ interface VideoPlayerProps {
 type VideoJsPlayer = NonNullable<ReturnType<typeof videojs>>;
 type Teardown = () => void;
 
+interface PictureInPictureWindowLike {
+  addEventListener: (type: "resize", listener: () => void) => void;
+  removeEventListener: (type: "resize", listener: () => void) => void;
+}
+
+interface EnterPictureInPictureEventLike extends Event {
+  pictureInPictureWindow?: PictureInPictureWindowLike;
+}
+
 async function tryAutoPlayUnmuted(player: VideoJsPlayer | null): Promise<void> {
   if (!player) {
     return;
@@ -127,6 +136,61 @@ function setupResumeToLiveOnForeground(mediaElement: HTMLVideoElement): Teardown
   };
 }
 
+function setupPictureInPictureSizing(mediaElement: HTMLVideoElement): Teardown {
+  const originalStyle = {
+    width: mediaElement.style.width,
+    height: mediaElement.style.height,
+    aspectRatio: mediaElement.style.aspectRatio,
+    objectFit: mediaElement.style.objectFit,
+    objectPosition: mediaElement.style.objectPosition,
+    backgroundColor: mediaElement.style.backgroundColor,
+  };
+
+  let pipWindow: PictureInPictureWindowLike | null = null;
+
+  const applyPiPSizing = () => {
+    // Android Chromium can keep the old render box after PiP window resize.
+    mediaElement.style.width = "100%";
+    mediaElement.style.height = "100%";
+    mediaElement.style.aspectRatio = "auto";
+    mediaElement.style.objectFit = "cover";
+    mediaElement.style.objectPosition = "center center";
+    mediaElement.style.backgroundColor = "#000";
+  };
+
+  const restoreStyles = () => {
+    mediaElement.style.width = originalStyle.width;
+    mediaElement.style.height = originalStyle.height;
+    mediaElement.style.aspectRatio = originalStyle.aspectRatio;
+    mediaElement.style.objectFit = originalStyle.objectFit;
+    mediaElement.style.objectPosition = originalStyle.objectPosition;
+    mediaElement.style.backgroundColor = originalStyle.backgroundColor;
+  };
+
+  const handleEnterPictureInPicture = (event: Event) => {
+    applyPiPSizing();
+    const pipEvent = event as EnterPictureInPictureEventLike;
+    pipWindow = pipEvent.pictureInPictureWindow || null;
+    pipWindow?.addEventListener("resize", applyPiPSizing);
+  };
+
+  const handleLeavePictureInPicture = () => {
+    pipWindow?.removeEventListener("resize", applyPiPSizing);
+    pipWindow = null;
+    restoreStyles();
+  };
+
+  mediaElement.addEventListener("enterpictureinpicture", handleEnterPictureInPicture);
+  mediaElement.addEventListener("leavepictureinpicture", handleLeavePictureInPicture);
+
+  return () => {
+    pipWindow?.removeEventListener("resize", applyPiPSizing);
+    mediaElement.removeEventListener("enterpictureinpicture", handleEnterPictureInPicture);
+    mediaElement.removeEventListener("leavepictureinpicture", handleLeavePictureInPicture);
+    restoreStyles();
+  };
+}
+
 export default function VideoPlayer({ src, autoPlay = true }: VideoPlayerProps) {
   const videoNode = useRef<HTMLVideoElement | null>(null);
   const playerRef = useRef<VideoJsPlayer | null>(null);
@@ -137,6 +201,7 @@ export default function VideoPlayer({ src, autoPlay = true }: VideoPlayerProps) 
 
     const mediaElement = videoNode.current;
     let resumeToLiveCleanup: Teardown | null = null;
+    let pipSizingCleanup: Teardown | null = null;
 
     // Initialize Video.js
     const initializedPlayer = videojs(mediaElement, {
@@ -156,6 +221,7 @@ export default function VideoPlayer({ src, autoPlay = true }: VideoPlayerProps) 
     }
 
     resumeToLiveCleanup = setupResumeToLiveOnForeground(mediaElement);
+    pipSizingCleanup = setupPictureInPictureSizing(mediaElement);
 
     playerRef.current = initializedPlayer;
 
@@ -193,6 +259,7 @@ export default function VideoPlayer({ src, autoPlay = true }: VideoPlayerProps) 
     });
 
     return () => {
+      pipSizingCleanup?.();
       resumeToLiveCleanup?.();
       initializedPlayer.dispose();
       playerRef.current = null;
