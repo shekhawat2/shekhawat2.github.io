@@ -11,6 +11,7 @@ interface VideoPlayerProps {
 }
 
 type VideoJsPlayer = NonNullable<ReturnType<typeof videojs>>;
+type Teardown = () => void;
 
 async function tryAutoPlayUnmuted(player: VideoJsPlayer | null): Promise<void> {
   if (!player) {
@@ -79,6 +80,53 @@ function getSources(streamUrl: string): Array<{ src: string; type?: string }> {
   return [{ src: streamUrl }];
 }
 
+function seekMediaElementToLiveEdge(mediaElement: HTMLVideoElement): void {
+  const duration = mediaElement.duration;
+  const isLikelyLive = duration === Number.POSITIVE_INFINITY;
+
+  if (!isLikelyLive || mediaElement.seekable.length === 0) {
+    return;
+  }
+
+  const liveEdge = mediaElement.seekable.end(mediaElement.seekable.length - 1);
+  if (!Number.isFinite(liveEdge)) {
+    return;
+  }
+
+  const targetTime = Math.max(0, liveEdge - 0.2);
+  if (Math.abs(mediaElement.currentTime - targetTime) > 0.1) {
+    mediaElement.currentTime = targetTime;
+  }
+}
+
+function setupResumeToLiveOnForeground(mediaElement: HTMLVideoElement): Teardown {
+  const seekToLive = () => {
+    seekMediaElementToLiveEdge(mediaElement);
+  };
+
+  const handleLeavePictureInPicture = () => {
+    seekToLive();
+  };
+
+  const handleVisibilityChange = () => {
+    if (document.visibilityState === "visible") {
+      seekToLive();
+    }
+  };
+
+  window.addEventListener("focus", seekToLive);
+  window.addEventListener("pageshow", seekToLive);
+  document.addEventListener("visibilitychange", handleVisibilityChange);
+  mediaElement.addEventListener("leavepictureinpicture", handleLeavePictureInPicture);
+
+  return () => {
+    window.removeEventListener("focus", seekToLive);
+    window.removeEventListener("pageshow", seekToLive);
+    document.removeEventListener("visibilitychange", handleVisibilityChange);
+    mediaElement.removeEventListener("leavepictureinpicture", handleLeavePictureInPicture);
+  };
+}
+
 export default function VideoPlayer({ src, autoPlay = true }: VideoPlayerProps) {
   const videoNode = useRef<HTMLVideoElement | null>(null);
   const playerRef = useRef<VideoJsPlayer | null>(null);
@@ -87,8 +135,11 @@ export default function VideoPlayer({ src, autoPlay = true }: VideoPlayerProps) 
   useEffect(() => {
     if (!videoNode.current) return;
 
+    const mediaElement = videoNode.current;
+    let resumeToLiveCleanup: Teardown | null = null;
+
     // Initialize Video.js
-    const initializedPlayer = videojs(videoNode.current, {
+    const initializedPlayer = videojs(mediaElement, {
       controls: true,
       autoplay: autoPlay,
       preload: "auto",
@@ -103,6 +154,8 @@ export default function VideoPlayer({ src, autoPlay = true }: VideoPlayerProps) 
       setError("Unable to initialize player.");
       return;
     }
+
+    resumeToLiveCleanup = setupResumeToLiveOnForeground(mediaElement);
 
     playerRef.current = initializedPlayer;
 
@@ -140,6 +193,7 @@ export default function VideoPlayer({ src, autoPlay = true }: VideoPlayerProps) 
     });
 
     return () => {
+      resumeToLiveCleanup?.();
       initializedPlayer.dispose();
       playerRef.current = null;
     };

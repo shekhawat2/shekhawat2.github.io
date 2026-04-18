@@ -20,6 +20,9 @@ interface MinimalShakaPlayer {
   attach: (mediaElement: HTMLMediaElement) => Promise<void>;
   addEventListener: (type: "error", listener: (event: { detail?: ShakaErrorDetail }) => void) => void;
   configure: (config: unknown) => void;
+  isLive?: () => boolean;
+  seekRange?: () => { start: number; end: number };
+  goToLive?: () => void;
   load: (manifestUri: string) => Promise<void>;
   destroy: () => Promise<void>;
   getNetworkingEngine: () => {
@@ -269,6 +272,74 @@ function setupOverlayResizeHandling(containerElement: HTMLElement, onLayoutChang
   };
 }
 
+function seekMediaElementToLiveEdge(player: MinimalShakaPlayer, mediaElement: HTMLVideoElement): void {
+  const isLiveStream =
+    (typeof player.isLive === "function" && player.isLive()) ||
+    mediaElement.duration === Number.POSITIVE_INFINITY;
+
+  if (!isLiveStream) {
+    return;
+  }
+
+  if (typeof player.goToLive === "function") {
+    player.goToLive();
+    return;
+  }
+
+  let liveEdge = Number.NaN;
+
+  if (typeof player.seekRange === "function") {
+    const range = player.seekRange();
+    if (range && Number.isFinite(range.end)) {
+      liveEdge = range.end;
+    }
+  }
+
+  if (!Number.isFinite(liveEdge) && mediaElement.seekable.length > 0) {
+    liveEdge = mediaElement.seekable.end(mediaElement.seekable.length - 1);
+  }
+
+  if (!Number.isFinite(liveEdge)) {
+    return;
+  }
+
+  const targetTime = Math.max(0, liveEdge - 0.2);
+  if (Math.abs(mediaElement.currentTime - targetTime) > 0.1) {
+    mediaElement.currentTime = targetTime;
+  }
+}
+
+function setupResumeToLiveOnForeground(
+  player: MinimalShakaPlayer,
+  mediaElement: HTMLVideoElement,
+): Teardown {
+  const seekToLive = () => {
+    seekMediaElementToLiveEdge(player, mediaElement);
+  };
+
+  const handleLeavePictureInPicture = () => {
+    seekToLive();
+  };
+
+  const handleVisibilityChange = () => {
+    if (document.visibilityState === "visible") {
+      seekToLive();
+    }
+  };
+
+  window.addEventListener("focus", seekToLive);
+  window.addEventListener("pageshow", seekToLive);
+  document.addEventListener("visibilitychange", handleVisibilityChange);
+  mediaElement.addEventListener("leavepictureinpicture", handleLeavePictureInPicture);
+
+  return () => {
+    window.removeEventListener("focus", seekToLive);
+    window.removeEventListener("pageshow", seekToLive);
+    document.removeEventListener("visibilitychange", handleVisibilityChange);
+    mediaElement.removeEventListener("leavepictureinpicture", handleLeavePictureInPicture);
+  };
+}
+
 function formatShakaError(detail?: ShakaErrorDetail): string {
   if (!detail) {
     return "Unable to play stream.";
@@ -368,6 +439,7 @@ export default function ShakaPlayer({
   const playerRef = useRef<MinimalShakaPlayer | null>(null);
   const overlayRef = useRef<MinimalShakaOverlay | null>(null);
   const resizeCleanupRef = useRef<Teardown | null>(null);
+  const resumeToLiveCleanupRef = useRef<Teardown | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -378,6 +450,11 @@ export default function ShakaPlayer({
       if (resizeCleanupRef.current) {
         resizeCleanupRef.current();
         resizeCleanupRef.current = null;
+      }
+
+      if (resumeToLiveCleanupRef.current) {
+        resumeToLiveCleanupRef.current();
+        resumeToLiveCleanupRef.current = null;
       }
 
       if (overlayRef.current) {
@@ -478,6 +555,8 @@ export default function ShakaPlayer({
         });
 
         await player.load(streamUrl);
+
+        resumeToLiveCleanupRef.current = setupResumeToLiveOnForeground(player, mediaElement);
 
         cleanupOverlayTimeArtifacts(containerElement);
 
