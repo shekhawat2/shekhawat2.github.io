@@ -513,7 +513,7 @@ export default function ShakaPlayer({
     <div ref={containerRef} className="relative w-full bg-black rounded-lg overflow-hidden">
       <video
         ref={videoRef}
-        className="w-full aspect-video block shaka-no-native-controls"
+        className="w-full aspect-video block shaka-no-native-controls pip-safe-video"
         controls={false}
         preload="auto"
         playsInline

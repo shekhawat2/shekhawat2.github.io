@@ -149,7 +149,7 @@ export default function VideoPlayer({ src, autoPlay = true }: VideoPlayerProps) 
     <div className="relative w-full">
       <video
         ref={videoNode}
-        className="video-js vjs-big-play-centered w-full"
+        className="video-js vjs-big-play-centered w-full pip-safe-video"
         autoPlay={autoPlay}
         playsInline
         crossOrigin="anonymous"

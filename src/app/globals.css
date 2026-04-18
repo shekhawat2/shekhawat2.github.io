@@ -86,3 +86,13 @@ body {
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
+
+/* Keep PiP resize gutters dark on mobile Chromium browsers (Android Edge/Chrome). */
+.pip-safe-video {
+  background-color: #000;
+}
+
+.pip-safe-video:picture-in-picture {
+  background-color: #000 !important;
+  object-fit: contain !important;
+}
