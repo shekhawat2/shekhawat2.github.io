@@ -295,11 +295,11 @@ function setupPictureInPictureSizing(mediaElement: HTMLVideoElement): Teardown {
 
   const applyPiPSizing = () => {
     // Android Chromium can keep the old render box after PiP window resize.
-    // Force the media element to fill the PiP surface on each resize.
+    // Force stretch-to-fit so PiP fills without crop bars.
     mediaElement.style.width = "100%";
     mediaElement.style.height = "100%";
     mediaElement.style.aspectRatio = "auto";
-    mediaElement.style.objectFit = "cover";
+    mediaElement.style.objectFit = "fill";
     mediaElement.style.objectPosition = "center center";
     mediaElement.style.backgroundColor = "#000";
   };

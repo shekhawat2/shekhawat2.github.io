@@ -153,7 +153,7 @@ function setupPictureInPictureSizing(mediaElement: HTMLVideoElement): Teardown {
     mediaElement.style.width = "100%";
     mediaElement.style.height = "100%";
     mediaElement.style.aspectRatio = "auto";
-    mediaElement.style.objectFit = "cover";
+    mediaElement.style.objectFit = "fill";
     mediaElement.style.objectPosition = "center center";
     mediaElement.style.backgroundColor = "#000";
   };
