@@ -318,6 +318,7 @@ function PlayerPageContent() {
   const [isDashMode, setIsDashMode] = useState(isDashManifestUrl(initialStreamUrl));
   const [hidePresetValues, setHidePresetValues] = useState(false);
   const [playerReloadNonce, setPlayerReloadNonce] = useState(0);
+  const [manualAuthOverrideEnabled, setManualAuthOverrideEnabled] = useState(false);
   const [preferDirectChannelStream, setPreferDirectChannelStream] = useState(false);
   const initialChannelSelectionDoneRef = useRef(false);
   const preferDirectChannelStreamRef = useRef(false);
@@ -334,7 +335,7 @@ function PlayerPageContent() {
         clearKeyInput: currentClearKeyInput,
         licenseInput: currentLicenseInput,
       } = manualChannelInputsRef.current;
-      const manualAuthCookie = currentAuthCookieInput.trim();
+      const manualAuthCookie = manualAuthOverrideEnabled ? currentAuthCookieInput.trim() : "";
       const manualClearKeyId = currentClearKeyIdInput.trim();
       const manualClearKey = currentClearKeyInput.trim();
       let channelStreamUrl =
@@ -412,7 +413,7 @@ function PlayerPageContent() {
       setPlayerReloadNonce((current) => current + 1);
       setChannelsError(null);
     },
-    [],
+    [manualAuthOverrideEnabled],
   );
 
   useEffect(() => {
@@ -540,7 +541,8 @@ function PlayerPageContent() {
     const rawStreamUrl = urlInput.trim() || playableUrl;
     if (!rawStreamUrl) return;
 
-    const nextAuthCookie = authCookieInput.trim() || authCookie;
+    const submittedAuthCookie = authCookieInput.trim();
+    const nextAuthCookie = submittedAuthCookie || authCookie;
     const nextClearKeyId = clearKeyIdInput.trim() || clearKeyId;
     const nextClearKey = clearKeyInput.trim() || clearKey;
 
@@ -558,6 +560,7 @@ function PlayerPageContent() {
     setNormalized(normalizedResult.normalized);
     setIsDashMode(nextIsDash);
     setLicenseUrl(licenseInput.trim());
+    setManualAuthOverrideEnabled(Boolean(submittedAuthCookie));
     setAuthCookie(nextAuthCookie);
     setClearKeyId(nextClearKeyId);
     setClearKey(nextClearKey);
@@ -701,14 +704,20 @@ function PlayerPageContent() {
                   setHidePresetValues(false);
                 }}
                 className="w-full rounded-md border border-white/20 bg-black/30 px-3 py-2 text-sm"
-                autoComplete="off"
+                name="player-auth-token"
+                autoComplete="new-password"
                 spellCheck={false}
+                autoCapitalize="none"
+                autoCorrect="off"
                 placeholder={
                   hidePresetValues
                     ? "Using selected channel token (hidden)"
                     : "__hdnea__=..."
                 }
               />
+              <p className="mt-1 text-xs text-slate-400">
+                Manual token is applied only when you click Apply Advanced Fields.
+              </p>
             </label>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
