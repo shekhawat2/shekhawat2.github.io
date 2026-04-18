@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "shaka-player/dist/controls.css";
 
 /* Light mode colors */
 :root {
@@ -64,4 +65,24 @@ body {
   -webkit-text-fill-color: inherit !important;
   caret-color: inherit;
   transition: background-color 9999s ease-in-out 0s;
+}
+
+/* Force-hide native browser controls when Shaka custom UI is active. */
+.shaka-no-native-controls::-webkit-media-controls,
+.shaka-no-native-controls::-webkit-media-controls-enclosure,
+.shaka-no-native-controls::-webkit-media-controls-panel,
+.shaka-no-native-controls::-webkit-media-controls-start-playback-button {
+  display: none !important;
+  -webkit-appearance: none;
+}
+
+.shaka-no-native-controls::-moz-media-controls,
+.shaka-no-native-controls::-ms-media-controls {
+  display: none !important;
+}
+
+/* Keep time text stable in compact control bars. */
+.shaka-current-time {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }

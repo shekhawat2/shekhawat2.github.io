@@ -27,6 +27,19 @@ interface MinimalShakaPlayer {
   } | null;
 }
 
+interface MinimalShakaOverlay {
+  configure: (config: unknown) => void;
+  destroy: (forceDisconnect?: boolean) => Promise<unknown>;
+  getControls?: () => MinimalShakaControls | null;
+}
+
+interface MinimalShakaControls {
+  setEnabledNativeControls: (enabled: boolean) => void;
+  setEnabledShakaControls: (enabled: boolean) => void;
+}
+
+type Teardown = () => void;
+
 interface ShakaErrorDetail {
   code?: number;
   message?: string;
@@ -37,6 +50,16 @@ interface MinimalShakaModule {
   Player: {
     isBrowserSupported: () => boolean;
     new (): MinimalShakaPlayer;
+  };
+  ui?: {
+    Overlay: {
+      new (
+        player: MinimalShakaPlayer,
+        videoContainer: HTMLElement,
+        video: HTMLMediaElement,
+        vrCanvas?: HTMLCanvasElement | null,
+      ): MinimalShakaOverlay;
+    };
   };
   net: {
     NetworkingEngine: {
@@ -147,15 +170,34 @@ export default function ShakaPlayer({
   clearKey,
   autoPlay = true,
 }: ShakaPlayerProps) {
+  const containerRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const playerRef = useRef<MinimalShakaPlayer | null>(null);
+  const overlayRef = useRef<MinimalShakaOverlay | null>(null);
+  const resizeCleanupRef = useRef<Teardown | null>(null);
+  const lastCompactLayoutRef = useRef<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
 
-    const destroyPlayer = async () => {
+    const destroyInstances = async () => {
+      lastCompactLayoutRef.current = null;
+
+      if (resizeCleanupRef.current) {
+        resizeCleanupRef.current();
+        resizeCleanupRef.current = null;
+      }
+
+      if (overlayRef.current) {
+        try {
+          await overlayRef.current.destroy();
+        } finally {
+          overlayRef.current = null;
+        }
+      }
+
       if (!playerRef.current) return;
 
       try {
@@ -171,13 +213,13 @@ export default function ShakaPlayer({
       setLoading(true);
       setError(null);
 
-      await destroyPlayer();
+      await destroyInstances();
 
       try {
-        const imported = (await import("shaka-player/dist/shaka-player.compiled.js")) as unknown as ShakaImportModule;
+        const imported = (await import("shaka-player/dist/shaka-player.ui.js")) as unknown as ShakaImportModule;
         const shaka = imported.default || imported["module.exports"];
 
-        if (!shaka?.Player || !shaka?.polyfill) {
+        if (!shaka?.Player || !shaka?.polyfill || !shaka?.ui?.Overlay) {
           throw new Error("Failed to load Shaka runtime module.");
         }
 
@@ -190,7 +232,9 @@ export default function ShakaPlayer({
         }
 
         const mediaElement = videoRef.current;
-        if (!mediaElement) {
+        const containerElement = containerRef.current;
+
+        if (!mediaElement || !containerElement) {
           setLoading(false);
           setError("Unable to initialize player element.");
           return;
@@ -198,6 +242,79 @@ export default function ShakaPlayer({
 
         const player = new shaka.Player();
         playerRef.current = player;
+        const overlay = new shaka.ui.Overlay(player, containerElement, mediaElement);
+        overlayRef.current = overlay;
+
+        mediaElement.controls = false;
+        mediaElement.removeAttribute("controls");
+
+        const cleanupOverlayTimeArtifacts = () => {
+          const currentTimeEls = Array.from(
+            containerElement.querySelectorAll<HTMLElement>(".shaka-current-time"),
+          );
+
+          if (currentTimeEls.length > 1) {
+            currentTimeEls.slice(0, -1).forEach((el) => {
+              el.remove();
+            });
+          }
+
+          // Shaka auto-injects ad-time widgets with time_and_duration. In this player,
+          // they can overlap the live/current-time label, so remove them.
+          const adInfoEls = Array.from(containerElement.querySelectorAll<HTMLElement>(".shaka-ad-info"));
+          adInfoEls.forEach((el) => {
+            el.remove();
+          });
+        };
+
+        const configureOverlayControls = () => {
+          const compactLayout =
+            containerElement.clientWidth < 760 ||
+            (typeof window !== "undefined" && window.matchMedia("(max-width: 760px)").matches);
+
+          if (lastCompactLayoutRef.current === compactLayout) {
+            return;
+          }
+
+          lastCompactLayoutRef.current = compactLayout;
+
+          overlay.configure({
+            addSeekBar: true,
+            controlPanelElements: compactLayout
+              ? ["play_pause", "mute", "time_and_duration", "spacer", "overflow_menu", "fullscreen"]
+              : [
+                  "play_pause",
+                  "mute",
+                  "volume",
+                  "time_and_duration",
+                  "spacer",
+                  "overflow_menu",
+                  "quality",
+                  "fullscreen",
+                ],
+            overflowMenuButtons: compactLayout
+              ? ["quality", "captions", "language", "playback_rate", "picture_in_picture"]
+              : ["captions", "language", "playback_rate", "picture_in_picture"],
+          });
+
+          window.requestAnimationFrame(cleanupOverlayTimeArtifacts);
+        };
+
+        configureOverlayControls();
+
+        const handleResize = () => {
+          configureOverlayControls();
+        };
+
+        window.addEventListener("resize", handleResize);
+        resizeCleanupRef.current = () => {
+          window.removeEventListener("resize", handleResize);
+        };
+
+        const controls = overlay.getControls?.();
+        controls?.setEnabledNativeControls(false);
+        controls?.setEnabledShakaControls(true);
+
         await player.attach(mediaElement);
 
         const cookiePair = parseCookiePair(authCookie);
@@ -260,6 +377,8 @@ export default function ShakaPlayer({
 
         await player.load(streamUrl);
 
+        cleanupOverlayTimeArtifacts();
+
         if (autoPlay) {
           await tryAutoPlayUnmuted(mediaElement);
         }
@@ -282,16 +401,16 @@ export default function ShakaPlayer({
 
     return () => {
       cancelled = true;
-      void destroyPlayer();
+      void destroyInstances();
     };
   }, [src, licenseServerUrl, authCookie, clearKeyId, clearKey, autoPlay]);
 
   return (
-    <div className="relative w-full bg-black rounded-lg overflow-hidden">
+    <div ref={containerRef} className="relative w-full bg-black rounded-lg overflow-hidden">
       <video
         ref={videoRef}
-        className="w-full aspect-video"
-        controls
+        className="w-full aspect-video block shaka-no-native-controls"
+        controls={false}
         playsInline
         autoPlay={autoPlay}
         crossOrigin="anonymous"
