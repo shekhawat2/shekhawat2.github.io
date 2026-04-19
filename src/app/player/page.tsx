@@ -128,6 +128,16 @@ function isDashManifestUrl(rawUrl: string): boolean {
   }
 }
 
+function isLikelyProgressiveMediaUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl, "https://player.local");
+    const lowerPath = parsed.pathname.toLowerCase();
+    return /\.(mp4|webm|mkv|mov|m4v|avi|flv|wmv|mpg|mpeg|m4a|mp3|aac|ogg|oga)(\?|$)/i.test(lowerPath);
+  } catch {
+    return /\.(mp4|webm|mkv|mov|m4v|avi|flv|wmv|mpg|mpeg|m4a|mp3|aac|ogg|oga)(\?|$)/i.test(rawUrl);
+  }
+}
+
 function toMediaProxyUrl(rawUrl: string): string {
   return `/api/media?url=${encodeURIComponent(rawUrl)}`;
 }
@@ -151,6 +161,9 @@ function detectPlayerInputUrlType(rawUrl: string): "source" | "stream" {
     return "source";
   }
 
+  const streamUrlPattern =
+    /\.(m3u8|m3u|m38u|mpd|dash|mp4|webm|mkv|mov|m4v|avi|flv|wmv|mpg|mpeg|m4s|ts)(\?|$)/i;
+
   try {
     const parsed = new URL(trimmedUrl, "https://player.local");
     const lowerPath = parsed.pathname.toLowerCase();
@@ -160,7 +173,7 @@ function detectPlayerInputUrlType(rawUrl: string): "source" | "stream" {
     }
 
     const isLikelyStreamPath =
-      /\.(m3u8|m3u|m38u|mpd|dash|mp4|m4s|ts)(\?|$)/i.test(lowerPath);
+      streamUrlPattern.test(lowerPath);
     if (isLikelyStreamPath) {
       return "stream";
     }
@@ -184,7 +197,7 @@ function detectPlayerInputUrlType(rawUrl: string): "source" | "stream" {
 
     return "source";
   } catch {
-    if (/\.(m3u8|m3u|m38u|mpd|dash|mp4|m4s|ts)(\?|$)/i.test(trimmedUrl)) {
+    if (streamUrlPattern.test(trimmedUrl)) {
       return "stream";
     }
 
@@ -982,13 +995,19 @@ function PlayerPageContent() {
         setChannelsLoading(false);
 
         if (normalizedChannels.length === 0) {
-          setChannelsError("No channels found in channels source.");
+          setChannelsSourceUrl("");
+          setChannels([]);
+          setSelectedChannelId("");
+          applyManualStreamUrl(nextSourceUrl);
           return;
         }
 
         const fallbackChannel = normalizedChannels.find(hasLikelyValidToken) || normalizedChannels[0];
         if (!fallbackChannel) {
-          setChannelsError("No channels found in channels source.");
+          setChannelsSourceUrl("");
+          setChannels([]);
+          setSelectedChannelId("");
+          applyManualStreamUrl(nextSourceUrl);
           return;
         }
 
@@ -996,12 +1015,15 @@ function PlayerPageContent() {
           prefetchedDetails?.id === fallbackChannel.id ? prefetchedDetails : null;
         initialChannelSelectionDoneRef.current = true;
         await applySelectedChannel(fallbackChannel, fallbackDetails);
-      } catch (caughtError) {
-        const message =
-          caughtError instanceof Error ? caughtError.message : "Failed to load channels source.";
+      } catch {
         setChannelsLoading(false);
         setChannels([]);
-        setChannelsError(message);
+        setChannelsSourceUrl("");
+        setSelectedChannelId("");
+        setChannelsError(null);
+
+        // If URL is not valid channels JSON, treat it as direct stream/video URL.
+        applyManualStreamUrl(nextSourceUrl);
       }
     };
 
@@ -1080,13 +1102,19 @@ function PlayerPageContent() {
   const hasSourceOrStreamInput = Boolean(
     primaryUrlInput.trim() || channelsSourceUrl.trim() || urlInput.trim() || playableUrlWithSource,
   );
+  const shouldBypassMediaProxy =
+    !isDash &&
+    !isLocalPlayerStreamUrl(playableUrlWithSource) &&
+    isLikelyProgressiveMediaUrl(playableUrlWithSource);
   const baseSourceUrl = !hasPlayableUrl
     ? ""
     : isDash
       ? playableUrlWithSource
       : isLocalPlayerStreamUrl(playableUrlWithSource)
         ? playableUrlWithSource
-        : toMediaProxyUrl(playableUrlWithSource);
+          : shouldBypassMediaProxy
+            ? playableUrlWithSource
+            : toMediaProxyUrl(playableUrlWithSource);
   const localAuthPair = parseCookiePair(authCookie);
   const sourceUrl =
     !isDash && isLocalPlayerStreamUrl(baseSourceUrl) && localAuthPair
@@ -1141,7 +1169,7 @@ function PlayerPageContent() {
             </button>
           </div>
           <p className="mt-1 text-[11px] leading-tight text-slate-400">
-            Auto-detects URL type. Stream manifests (m3u8/mpd/etc) play directly, otherwise URL is treated as Source.
+            Auto-detects URL type. Manifest/video links (m3u8/mpd/mp4/webm/mov/etc) play directly, others are treated as Source.
           </p>
         </div>
 
@@ -1343,11 +1371,16 @@ function PlayerPageContent() {
           : "Select a channel or provide a custom stream URL."}
       </p>
 
-      {!isDash && !isLocalPlayerStreamUrl(playableUrl) && (
-        <p className="mb-2 text-xs leading-snug text-gray-400 text-center max-w-3xl">
-          Direct media URL detected. Streaming through local proxy for better playback compatibility.
-        </p>
-      )}
+      {!isDash && !isLocalPlayerStreamUrl(playableUrlWithSource) &&
+        (shouldBypassMediaProxy ? (
+          <p className="mb-2 text-xs leading-snug text-emerald-300 text-center max-w-3xl">
+            Progressive media URL detected. Playing directly for faster buffering.
+          </p>
+        ) : (
+          <p className="mb-2 text-xs leading-snug text-gray-400 text-center max-w-3xl">
+            Streaming through local proxy for better compatibility.
+          </p>
+        ))}
 
       {isDash && !licenseUrl && (
         <p className="mb-2 text-xs leading-snug text-amber-300 text-center max-w-3xl">
