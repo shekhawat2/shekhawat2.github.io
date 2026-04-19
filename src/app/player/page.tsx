@@ -249,6 +249,90 @@ async function detectUnsupportedDashCodec(streamUrl: string): Promise<string | n
   }
 }
 
+async function copyTextToClipboard(text: string): Promise<boolean> {
+  if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // Fall back to legacy copy path.
+    }
+  }
+
+  if (typeof document === "undefined") {
+    return false;
+  }
+
+  const textArea = document.createElement("textarea");
+  textArea.value = text;
+  textArea.setAttribute("readonly", "true");
+  textArea.style.position = "fixed";
+  textArea.style.opacity = "0";
+  textArea.style.pointerEvents = "none";
+
+  document.body.appendChild(textArea);
+  textArea.select();
+  textArea.setSelectionRange(0, text.length);
+
+  let copied = false;
+  try {
+    copied = document.execCommand("copy");
+  } catch {
+    copied = false;
+  }
+
+  document.body.removeChild(textArea);
+  return copied;
+}
+
+function buildPlayerShareUrl(params: {
+  channelId: string;
+  streamUrl: string;
+  licenseUrl: string;
+  authCookie: string;
+  clearKeyId: string;
+  clearKey: string;
+  channelsSourceUrl: string;
+}): string {
+  if (typeof window === "undefined") {
+    return "";
+  }
+
+  const url = new URL(window.location.href);
+  url.search = "";
+  url.hash = "";
+
+  if (params.channelId) {
+    url.searchParams.set("id", params.channelId);
+  }
+
+  if (params.streamUrl) {
+    url.searchParams.set("url", params.streamUrl);
+  }
+
+  if (params.licenseUrl) {
+    url.searchParams.set("license", params.licenseUrl);
+  }
+
+  if (params.authCookie) {
+    url.searchParams.set("authCookie", params.authCookie);
+  }
+
+  if (params.clearKeyId) {
+    url.searchParams.set("clearKeyId", params.clearKeyId);
+  }
+
+  if (params.clearKey) {
+    url.searchParams.set("clearKey", params.clearKey);
+  }
+
+  if (params.channelsSourceUrl) {
+    url.searchParams.set("source", params.channelsSourceUrl);
+  }
+
+  return url.toString();
+}
+
 function PlayerPageContent() {
   const searchParams = useSearchParams();
 
@@ -260,6 +344,7 @@ function PlayerPageContent() {
     initialAuthCookie,
     initialClearKeyId,
     initialClearKey,
+    initialChannelsSourceUrl,
     requestedChannelId,
     hasExplicitUrl,
     normalized: normalizedOnLoad,
@@ -268,14 +353,22 @@ function PlayerPageContent() {
     const resolved = fromQuery || "";
     const normalizedResult = normalizePlayableUrl(resolved);
     const fromLicenseQuery = searchParams.get("license")?.trim();
+    const fromAuthCookieQuery =
+      searchParams.get("authCookie")?.trim() || searchParams.get("auth")?.trim();
+    const fromClearKeyIdQuery =
+      searchParams.get("clearKeyId")?.trim() || searchParams.get("kid")?.trim();
+    const fromClearKeyQuery =
+      searchParams.get("clearKey")?.trim() || searchParams.get("key")?.trim();
+    const fromSourceQuery = searchParams.get("source")?.trim();
     const fromIdQuery = searchParams.get("id")?.trim();
 
     return {
       initialStreamUrl: normalizedResult.url,
       initialLicenseUrl: fromLicenseQuery || "",
-      initialAuthCookie: "",
-      initialClearKeyId: "",
-      initialClearKey: "",
+      initialAuthCookie: fromAuthCookieQuery || "",
+      initialClearKeyId: fromClearKeyIdQuery || "",
+      initialClearKey: fromClearKeyQuery || "",
+      initialChannelsSourceUrl: fromSourceQuery || "",
       requestedChannelId: fromIdQuery || "",
       hasExplicitUrl: Boolean(fromQuery),
       normalized: normalizedResult.normalized,
@@ -285,6 +378,8 @@ function PlayerPageContent() {
   const [channels, setChannels] = useState<ChannelOption[]>([]);
   const [channelsLoading, setChannelsLoading] = useState(true);
   const [channelsError, setChannelsError] = useState<string | null>(null);
+  const [channelsSourceInput, setChannelsSourceInput] = useState(initialChannelsSourceUrl);
+  const [channelsSourceUrl, setChannelsSourceUrl] = useState(initialChannelsSourceUrl);
   const [selectedChannelId, setSelectedChannelId] = useState(requestedChannelId);
 
   const [urlInput, setUrlInput] = useState(initialStreamUrl);
@@ -318,17 +413,23 @@ function PlayerPageContent() {
   const [isDashMode, setIsDashMode] = useState(isDashManifestUrl(initialStreamUrl));
   const [hidePresetValues, setHidePresetValues] = useState(false);
   const [playerReloadNonce, setPlayerReloadNonce] = useState(0);
-  const [manualAuthOverrideEnabled, setManualAuthOverrideEnabled] = useState(false);
+  const [manualAuthOverrideEnabled, setManualAuthOverrideEnabled] = useState(Boolean(initialAuthCookie));
   const [preferDirectChannelStream, setPreferDirectChannelStream] = useState(false);
+  const [copyChannelLinkStatus, setCopyChannelLinkStatus] = useState<
+    { type: "success" | "error"; message: string } | null
+  >(null);
   const initialChannelSelectionDoneRef = useRef(false);
   const preferDirectChannelStreamRef = useRef(false);
 
   const applySelectedChannel = useCallback(
     async (channel: ChannelOption, prefetchedDetails: ChannelDetails | null = null) => {
       const shouldPreferDirect = preferDirectChannelStreamRef.current;
+      const sourceParam = channelsSourceUrl.trim()
+        ? `?source=${encodeURIComponent(channelsSourceUrl.trim())}`
+        : "";
       const proxyStreamUrl = channel.isDash
-        ? `/api/player/stream/${encodeURIComponent(channel.id)}/manifest.mpd`
-        : `/api/player/stream/${encodeURIComponent(channel.id)}/playlist.m3u8`;
+        ? `/api/player/stream/${encodeURIComponent(channel.id)}/manifest.mpd${sourceParam}`
+        : `/api/player/stream/${encodeURIComponent(channel.id)}/playlist.m3u8${sourceParam}`;
       const {
         authCookieInput: currentAuthCookieInput,
         clearKeyIdInput: currentClearKeyIdInput,
@@ -362,7 +463,10 @@ function PlayerPageContent() {
           channelAuthCookie = prefetchedDetails.authCookie.trim();
         } else {
           try {
-            const response = await fetch(`/api/player/channel/${encodeURIComponent(channel.id)}`);
+            const detailsUrl = channelsSourceUrl.trim()
+              ? `/api/player/channel/${encodeURIComponent(channel.id)}?source=${encodeURIComponent(channelsSourceUrl.trim())}`
+              : `/api/player/channel/${encodeURIComponent(channel.id)}`;
+            const response = await fetch(detailsUrl);
 
             if (response.ok) {
               const payload = (await response.json()) as unknown;
@@ -413,8 +517,24 @@ function PlayerPageContent() {
       setPlayerReloadNonce((current) => current + 1);
       setChannelsError(null);
     },
-    [manualAuthOverrideEnabled],
+    [manualAuthOverrideEnabled, channelsSourceUrl],
   );
+
+  const handleApplyChannelsSource = useCallback(() => {
+    const nextSourceUrl = channelsSourceInput.trim();
+    const currentSourceUrl = channelsSourceUrl.trim();
+
+    if (nextSourceUrl === currentSourceUrl) {
+      return;
+    }
+
+    initialChannelSelectionDoneRef.current = false;
+    setChannelsSourceUrl(nextSourceUrl);
+    setChannels([]);
+    setSelectedChannelId("");
+    setChannelsError(null);
+    setChannelsLoading(true);
+  }, [channelsSourceInput, channelsSourceUrl]);
 
   useEffect(() => {
     let cancelled = false;
@@ -428,16 +548,27 @@ function PlayerPageContent() {
       try {
         const shouldApplyInitialSelection = !initialChannelSelectionDoneRef.current;
         const detailsHint = requestedChannelId || "auto";
-        const requestUrl = shouldApplyInitialSelection
-          ? `${channelsApiUrl}?withChannelDetails=${encodeURIComponent(detailsHint)}`
-          : channelsApiUrl;
+        const queryParams = new URLSearchParams();
+        if (shouldApplyInitialSelection) {
+          queryParams.set("withChannelDetails", detailsHint);
+        }
+        if (channelsSourceUrl.trim()) {
+          queryParams.set("source", channelsSourceUrl.trim());
+        }
+        const requestQuery = queryParams.toString();
+        const requestUrl = requestQuery ? `${channelsApiUrl}?${requestQuery}` : channelsApiUrl;
         const response = await fetch(
           requestUrl,
           { cache: showLoading ? "force-cache" : "no-store" },
         );
 
         if (!response.ok) {
-          throw new Error(`Failed to load channels (${response.status})`);
+          const errorPayload = (await response.json().catch(() => null)) as unknown;
+          const payloadRecord = asRecord(errorPayload);
+          const apiErrorMessage =
+            typeof payloadRecord?.error === "string" ? payloadRecord.error.trim() : "";
+
+          throw new Error(apiErrorMessage || `Failed to load channels (${response.status})`);
         }
 
         const payload = (await response.json()) as unknown;
@@ -517,7 +648,21 @@ function PlayerPageContent() {
       cancelled = true;
       window.clearInterval(refreshTimer);
     };
-  }, [requestedChannelId, hasExplicitUrl, applySelectedChannel]);
+  }, [requestedChannelId, hasExplicitUrl, applySelectedChannel, channelsSourceUrl]);
+
+  useEffect(() => {
+    if (!copyChannelLinkStatus) {
+      return;
+    }
+
+    const timer = window.setTimeout(() => {
+      setCopyChannelLinkStatus(null);
+    }, 2500);
+
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [copyChannelLinkStatus]);
 
   const handleChannelChange = (channelId: string) => {
     const selected = channels.find((channel) => channel.id === channelId);
@@ -534,6 +679,58 @@ function PlayerPageContent() {
 
     void applySelectedChannel(selected, null);
   };
+
+  const handleCopyChannelLink = useCallback(async () => {
+    const channelId = selectedChannelId.trim();
+    const streamUrlForShare = playableUrl.trim() || urlInput.trim();
+    const licenseUrlForShare = licenseUrl.trim() || licenseInput.trim();
+    const authCookieForShare = authCookie.trim() || authCookieInput.trim();
+    const clearKeyIdForShare = clearKeyId.trim() || clearKeyIdInput.trim();
+    const clearKeyForShare = clearKey.trim() || clearKeyInput.trim();
+    const channelsSourceForShare = channelsSourceUrl.trim();
+
+    if (!channelId && !streamUrlForShare) {
+      setCopyChannelLinkStatus({
+        type: "error",
+        message: "Select a channel or load a stream before copying the link.",
+      });
+      return;
+    }
+
+    const shareUrl = buildPlayerShareUrl({
+      channelId,
+      streamUrl: streamUrlForShare,
+      licenseUrl: licenseUrlForShare,
+      authCookie: authCookieForShare,
+      clearKeyId: clearKeyIdForShare,
+      clearKey: clearKeyForShare,
+      channelsSourceUrl: channelsSourceForShare,
+    });
+    if (!shareUrl) {
+      setCopyChannelLinkStatus({ type: "error", message: "Unable to build player link in this environment." });
+      return;
+    }
+
+    const copied = await copyTextToClipboard(shareUrl);
+    setCopyChannelLinkStatus(
+      copied
+          ? { type: "success", message: "Player link copied with stream URL, keys, credentials, and source." }
+        : { type: "error", message: "Copy failed. Please copy from the address bar." },
+    );
+  }, [
+    selectedChannelId,
+    playableUrl,
+    urlInput,
+    licenseUrl,
+    licenseInput,
+    authCookie,
+    authCookieInput,
+    clearKeyId,
+    clearKeyIdInput,
+    clearKey,
+    clearKeyInput,
+    channelsSourceUrl,
+  ]);
 
   const loadStream = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -607,10 +804,51 @@ function PlayerPageContent() {
       </div>
 
       <form onSubmit={loadStream} className="w-full max-w-3xl mb-3 space-y-2">
+        <div className="rounded-lg border border-slate-700/70 bg-slate-900/40 px-3 py-2">
+          <div className="flex items-center gap-2">
+            <span className="shrink-0 text-[11px] font-semibold tracking-wide text-slate-300 uppercase">
+              Source
+            </span>
+            <input
+              type="url"
+              value={channelsSourceInput}
+              onChange={(event) => setChannelsSourceInput(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  handleApplyChannelsSource();
+                }
+              }}
+              className="min-w-0 flex-1 rounded-md border border-white/20 bg-black/30 px-2.5 py-1.5 text-xs"
+              placeholder="https://example.com/id.json (blank = default)"
+            />
+            <button
+              type="button"
+              onClick={handleApplyChannelsSource}
+              className="shrink-0 rounded-md border border-slate-500/80 bg-slate-900/70 px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 transition hover:border-sky-400 hover:text-sky-200 disabled:cursor-not-allowed disabled:opacity-60"
+              disabled={channelsSourceInput.trim() === channelsSourceUrl.trim()}
+            >
+              Use
+            </button>
+          </div>
+        </div>
+
         <label className="block">
-          <span className="block text-xs font-semibold tracking-wide text-slate-300 mb-1 uppercase">
-            Channel ID
-          </span>
+          <div className="mb-1 flex items-center justify-between gap-3">
+            <span className="block text-xs font-semibold tracking-wide text-slate-300 uppercase">
+              Channel ID
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                void handleCopyChannelLink();
+              }}
+              className="rounded-md border border-slate-500/80 bg-slate-900/70 px-2.5 py-1 text-[11px] font-semibold text-slate-200 transition hover:border-sky-400 hover:text-sky-200 disabled:cursor-not-allowed disabled:opacity-60"
+              disabled={!selectedChannelId.trim() && !playableUrl.trim() && !urlInput.trim()}
+            >
+              Copy Player Link
+            </button>
+          </div>
           <div className="relative">
             <select
               value={selectedChannelId}
@@ -641,6 +879,16 @@ function PlayerPageContent() {
             </span>
           </div>
         </label>
+
+        {copyChannelLinkStatus && (
+          <p
+            className={`text-xs leading-tight ${
+              copyChannelLinkStatus.type === "success" ? "text-emerald-300" : "text-amber-300"
+            }`}
+          >
+            {copyChannelLinkStatus.message}
+          </p>
+        )}
 
         <p className="text-xs leading-tight text-slate-400">
           Selecting a channel starts playback via local proxy. Expired channels are disabled and auto-refresh.

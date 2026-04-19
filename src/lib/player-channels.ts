@@ -1,5 +1,6 @@
-const DEFAULT_CHANNELS_SOURCE_URL = "https://binge-jiotv.pages.dev/data/id.json";
+export const DEFAULT_CHANNELS_SOURCE_URL = "https://binge-jiotv.pages.dev/data/id.json";
 const CHANNELS_CACHE_TTL_MS = 30_000;
+const ALLOWED_CHANNELS_SOURCE_PROTOCOLS = new Set(["http:", "https:"]);
 
 export interface PlayerChannel {
   id: string;
@@ -32,6 +33,26 @@ function asRecord(value: unknown): Record<string, unknown> | null {
   }
 
   return value as Record<string, unknown>;
+}
+
+function resolveChannelsSourceUrl(sourceUrl: string): string {
+  const trimmedSourceUrl = sourceUrl.trim();
+  if (!trimmedSourceUrl) {
+    return DEFAULT_CHANNELS_SOURCE_URL;
+  }
+
+  let parsedUrl: URL;
+  try {
+    parsedUrl = new URL(trimmedSourceUrl);
+  } catch {
+    throw new Error("Invalid channels source URL.");
+  }
+
+  if (!ALLOWED_CHANNELS_SOURCE_PROTOCOLS.has(parsedUrl.protocol)) {
+    throw new Error("Unsupported channels source protocol.");
+  }
+
+  return parsedUrl.toString();
 }
 
 export function normalizePlayableUrl(rawUrl: string): { url: string; normalized: boolean } {
@@ -187,8 +208,9 @@ function refreshChannels(sourceUrl: string): Promise<PlayerChannel[]> {
 export async function getPlayerChannels(
   sourceUrl: string = DEFAULT_CHANNELS_SOURCE_URL,
 ): Promise<PlayerChannel[]> {
+  const resolvedSourceUrl = resolveChannelsSourceUrl(sourceUrl);
   const now = Date.now();
-  const cached = channelsCache.get(sourceUrl);
+  const cached = channelsCache.get(resolvedSourceUrl);
 
   if (cached && cached.expiresAt > now) {
     return cached.channels;
@@ -196,11 +218,11 @@ export async function getPlayerChannels(
 
   if (cached) {
     // Serve stale data immediately and refresh in background to avoid blocking startup.
-    void refreshChannels(sourceUrl);
+    void refreshChannels(resolvedSourceUrl);
     return cached.channels;
   }
 
-  return refreshChannels(sourceUrl);
+  return refreshChannels(resolvedSourceUrl);
 }
 
 export async function getPlayerChannelById(

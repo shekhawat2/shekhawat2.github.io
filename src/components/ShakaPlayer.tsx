@@ -43,15 +43,18 @@ interface MinimalShakaControls {
 
 type Teardown = () => void;
 
-interface PictureInPictureWindowLike {
-  width?: number;
-  height?: number;
-  addEventListener: (type: "resize", listener: () => void) => void;
-  removeEventListener: (type: "resize", listener: () => void) => void;
+interface DocumentPictureInPictureWindowLike {
+  close: () => void;
 }
 
-interface EnterPictureInPictureEventLike extends Event {
-  pictureInPictureWindow?: PictureInPictureWindowLike;
+interface DocumentPictureInPictureEventLike extends Event {
+  window?: DocumentPictureInPictureWindowLike;
+}
+
+interface DocumentPictureInPictureLike {
+  window?: DocumentPictureInPictureWindowLike | null;
+  addEventListener: (type: "enter", listener: (event: DocumentPictureInPictureEventLike) => void) => void;
+  removeEventListener: (type: "enter", listener: (event: DocumentPictureInPictureEventLike) => void) => void;
 }
 
 interface ShakaErrorDetail {
@@ -290,119 +293,97 @@ function setupOverlayResizeHandling(containerElement: HTMLElement, onLayoutChang
   };
 }
 
-function setupPictureInPictureSizing(mediaElement: HTMLVideoElement): Teardown {
-  const trackedStyleProps = [
-    "width",
-    "height",
-    "min-width",
-    "min-height",
-    "max-width",
-    "max-height",
-    "aspect-ratio",
-    "object-fit",
-    "object-position",
-    "background-color",
-    "display",
-  ] as const;
+async function toggleNativePictureInPicture(mediaElement: HTMLVideoElement): Promise<void> {
+  if (!document.pictureInPictureEnabled || typeof mediaElement.requestPictureInPicture !== "function") {
+    return;
+  }
 
-  const originalStyles = trackedStyleProps.map((prop) => ({
-    prop,
-    value: mediaElement.style.getPropertyValue(prop),
-    priority: mediaElement.style.getPropertyPriority(prop),
-  }));
-  const originalWidthAttr = mediaElement.width;
-  const originalHeightAttr = mediaElement.height;
-
-  let pipWindow: PictureInPictureWindowLike | null = null;
-
-  const getPiPWindowSize = () => {
-    if (!pipWindow) {
-      return null;
+  try {
+    if (document.pictureInPictureElement === mediaElement) {
+      await document.exitPictureInPicture();
+      return;
     }
 
-    const width = Number(pipWindow.width);
-    const height = Number(pipWindow.height);
-    if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
-      return null;
+    if (document.pictureInPictureElement) {
+      await document.exitPictureInPicture();
     }
 
-    return {
-      width: Math.round(width),
-      height: Math.round(height),
-    };
-  };
+    await mediaElement.requestPictureInPicture();
+  } catch {
+    // Ignore PiP API rejections from browser policy/state races.
+  }
+}
 
-  const applyPiPSizing = () => {
-    // Android Chromium can keep the old render box after PiP window resize.
-    // Lock to exact PiP-window pixels so browser compositor cannot keep stale bounds.
-    const pipSize = getPiPWindowSize();
-    const width = pipSize ? `${pipSize.width}px` : "100vw";
-    const height = pipSize ? `${pipSize.height}px` : "100vh";
+function setupNativePiPEnforcement(containerElement: HTMLElement, mediaElement: HTMLVideoElement): Teardown {
+  if (typeof navigator === "undefined" || !/android/i.test(navigator.userAgent)) {
+    return () => {};
+  }
 
-    mediaElement.style.setProperty("display", "block", "important");
-    mediaElement.style.setProperty("width", width, "important");
-    mediaElement.style.setProperty("height", height, "important");
-    mediaElement.style.setProperty("min-width", width, "important");
-    mediaElement.style.setProperty("min-height", height, "important");
-    mediaElement.style.setProperty("max-width", width, "important");
-    mediaElement.style.setProperty("max-height", height, "important");
-    mediaElement.style.setProperty("aspect-ratio", "auto", "important");
-    mediaElement.style.setProperty("object-fit", "fill", "important");
-    mediaElement.style.setProperty("object-position", "center center", "important");
-    mediaElement.style.setProperty("background-color", "#000", "important");
+  if (!document.pictureInPictureEnabled || typeof mediaElement.requestPictureInPicture !== "function") {
+    return () => {};
+  }
 
-    if (pipSize) {
-      mediaElement.width = pipSize.width;
-      mediaElement.height = pipSize.height;
+  const handlePiPTriggerCapture = (event: Event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) {
+      return;
     }
+
+    const pipButton = target.closest(".shaka-pip-button");
+    if (!pipButton || !containerElement.contains(pipButton)) {
+      return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+    void toggleNativePictureInPicture(mediaElement);
   };
 
-  const restoreStyles = () => {
-    originalStyles.forEach(({ prop, value, priority }) => {
-      if (!value) {
-        mediaElement.style.removeProperty(prop);
-        return;
-      }
+  const handlePiPKeydownCapture = (event: KeyboardEvent) => {
+    if (event.key !== "Enter" && event.key !== " ") {
+      return;
+    }
 
-      mediaElement.style.setProperty(prop, value, priority);
-    });
-    mediaElement.width = originalWidthAttr;
-    mediaElement.height = originalHeightAttr;
+    const target = event.target;
+    if (!(target instanceof Element)) {
+      return;
+    }
+
+    const pipButton = target.closest(".shaka-pip-button");
+    if (!pipButton || !containerElement.contains(pipButton)) {
+      return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+    void toggleNativePictureInPicture(mediaElement);
   };
 
-  const handlePiPResize = () => {
-    applyPiPSizing();
+  const documentPiP = (window as typeof window & { documentPictureInPicture?: DocumentPictureInPictureLike })
+    .documentPictureInPicture;
+
+  const handleDocumentPiPEnter = (event: DocumentPictureInPictureEventLike) => {
+    const pipWindow = event.window || documentPiP?.window;
+
+    try {
+      pipWindow?.close();
+    } catch {
+      // Ignore close failures; native PiP request below is best-effort.
+    }
+
+    void toggleNativePictureInPicture(mediaElement);
   };
 
-  const handleEnterPictureInPicture = (event: Event) => {
-    const pipEvent = event as EnterPictureInPictureEventLike;
-    pipWindow = pipEvent.pictureInPictureWindow || null;
-    applyPiPSizing();
-    pipWindow?.addEventListener("resize", handlePiPResize);
-
-    // Re-apply after enter/resize settle; some Android builds update PiP size asynchronously.
-    window.requestAnimationFrame(() => {
-      applyPiPSizing();
-    });
-    window.setTimeout(() => {
-      applyPiPSizing();
-    }, 80);
-  };
-
-  const handleLeavePictureInPicture = () => {
-    pipWindow?.removeEventListener("resize", handlePiPResize);
-    pipWindow = null;
-    restoreStyles();
-  };
-
-  mediaElement.addEventListener("enterpictureinpicture", handleEnterPictureInPicture);
-  mediaElement.addEventListener("leavepictureinpicture", handleLeavePictureInPicture);
+  containerElement.addEventListener("click", handlePiPTriggerCapture, true);
+  containerElement.addEventListener("keydown", handlePiPKeydownCapture, true);
+  documentPiP?.addEventListener("enter", handleDocumentPiPEnter);
 
   return () => {
-    pipWindow?.removeEventListener("resize", handlePiPResize);
-    mediaElement.removeEventListener("enterpictureinpicture", handleEnterPictureInPicture);
-    mediaElement.removeEventListener("leavepictureinpicture", handleLeavePictureInPicture);
-    restoreStyles();
+    containerElement.removeEventListener("click", handlePiPTriggerCapture, true);
+    containerElement.removeEventListener("keydown", handlePiPKeydownCapture, true);
+    documentPiP?.removeEventListener("enter", handleDocumentPiPEnter);
   };
 }
 
@@ -574,7 +555,7 @@ export default function ShakaPlayer({
   const overlayRef = useRef<MinimalShakaOverlay | null>(null);
   const resizeCleanupRef = useRef<Teardown | null>(null);
   const resumeToLiveCleanupRef = useRef<Teardown | null>(null);
-  const pipSizingCleanupRef = useRef<Teardown | null>(null);
+  const nativePiPEnforcementCleanupRef = useRef<Teardown | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -592,9 +573,9 @@ export default function ShakaPlayer({
         resumeToLiveCleanupRef.current = null;
       }
 
-      if (pipSizingCleanupRef.current) {
-        pipSizingCleanupRef.current();
-        pipSizingCleanupRef.current = null;
+      if (nativePiPEnforcementCleanupRef.current) {
+        nativePiPEnforcementCleanupRef.current();
+        nativePiPEnforcementCleanupRef.current = null;
       }
 
       if (overlayRef.current) {
@@ -678,8 +659,9 @@ export default function ShakaPlayer({
         controls?.setEnabledNativeControls(false);
         controls?.setEnabledShakaControls(true);
 
+        nativePiPEnforcementCleanupRef.current = setupNativePiPEnforcement(containerElement, mediaElement);
+
         await player.attach(mediaElement);
-        pipSizingCleanupRef.current = setupPictureInPictureSizing(mediaElement);
 
         const streamUrl = attachAuthFiltersAndResolveStreamUrl(player, shaka, src, authCookie);
 

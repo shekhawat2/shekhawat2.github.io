@@ -32,6 +32,11 @@ function decodePathSegment(segment: string | undefined): string {
   }
 }
 
+function readSourceParam(req: Request): string {
+  const requestUrl = new URL(req.url);
+  return decodePathSegment(requestUrl.searchParams.get("source") || "");
+}
+
 function toInlineDisposition(disposition: string | null): string {
   if (!disposition || !disposition.trim()) {
     return "inline";
@@ -87,6 +92,10 @@ function buildTargetUrl(channelUrl: string, assetPath: string, requestUrl: strin
 
   const incomingUrl = new URL(requestUrl);
   for (const [key, value] of incomingUrl.searchParams.entries()) {
+    if (key === "source") {
+      continue;
+    }
+
     target.searchParams.set(key, value);
   }
 
@@ -111,9 +120,10 @@ function pickLikelyValidChannelId(
 
 async function handleChannelsRequest(req: Request) {
   try {
-    const channels = await getPlayerChannels();
-    const publicChannels = channels.map(toPublicPlayerChannel);
     const url = new URL(req.url);
+    const sourceUrl = decodePathSegment(url.searchParams.get("source") || "");
+    const channels = await getPlayerChannels(sourceUrl);
+    const publicChannels = channels.map(toPublicPlayerChannel);
     const withChannelDetails = decodePathSegment(url.searchParams.get("withChannelDetails") || "");
 
     let channelDetails:
@@ -143,39 +153,53 @@ async function handleChannelsRequest(req: Request) {
 
     response.headers.set("Cache-Control", "public, max-age=15, stale-while-revalidate=45");
     return response;
-  } catch {
+  } catch (caughtError) {
+    const message = caughtError instanceof Error ? caughtError.message : "Failed to load channels.";
+    const status = /invalid channels source url|unsupported channels source protocol/i.test(message)
+      ? 400
+      : 502;
+
     return NextResponse.json(
       {
         channels: [],
         channelDetails: null,
-        error: "Failed to load channels.",
+        error: message,
       },
-      { status: 502 },
+      { status },
     );
   }
 }
 
-async function handleChannelDetailsRequest(path: string[]) {
+async function handleChannelDetailsRequest(req: Request, path: string[]) {
   const channelId = decodePathSegment(path[1]);
   if (!channelId) {
     return NextResponse.json({ error: "Missing channel id." }, { status: 400 });
   }
 
-  const channel = await getPlayerChannelById(channelId);
-  if (!channel) {
-    return NextResponse.json({ error: "Channel not found." }, { status: 404 });
+  try {
+    const sourceUrl = readSourceParam(req);
+    const channel = await getPlayerChannelById(channelId, sourceUrl);
+    if (!channel) {
+      return NextResponse.json({ error: "Channel not found." }, { status: 404 });
+    }
+
+    const response = NextResponse.json({
+      id: channel.id,
+      clearKeyId: channel.keyId || "",
+      clearKey: channel.key || "",
+      streamUrl: channel.url || "",
+      authCookie: channel.cookie || "",
+    });
+
+    response.headers.set("Cache-Control", "public, max-age=15, stale-while-revalidate=45");
+    return response;
+  } catch (caughtError) {
+    const message = caughtError instanceof Error ? caughtError.message : "Failed to load channel details.";
+    const status = /invalid channels source url|unsupported channels source protocol/i.test(message)
+      ? 400
+      : 502;
+    return NextResponse.json({ error: message }, { status });
   }
-
-  const response = NextResponse.json({
-    id: channel.id,
-    clearKeyId: channel.keyId || "",
-    clearKey: channel.key || "",
-    streamUrl: channel.url || "",
-    authCookie: channel.cookie || "",
-  });
-
-  response.headers.set("Cache-Control", "public, max-age=15, stale-while-revalidate=45");
-  return response;
 }
 
 async function handleStreamRequest(req: Request, path: string[]) {
@@ -184,7 +208,18 @@ async function handleStreamRequest(req: Request, path: string[]) {
     return new NextResponse("Missing channel id", { status: 400 });
   }
 
-  const channel = await getPlayerChannelById(channelId);
+  const sourceUrl = readSourceParam(req);
+  let channel;
+  try {
+    channel = await getPlayerChannelById(channelId, sourceUrl);
+  } catch (caughtError) {
+    const message = caughtError instanceof Error ? caughtError.message : "Failed to load channel.";
+    const status = /invalid channels source url|unsupported channels source protocol/i.test(message)
+      ? 400
+      : 502;
+    return new NextResponse(message, { status });
+  }
+
   if (!channel) {
     return new NextResponse("Channel not found", { status: 404 });
   }
@@ -263,7 +298,7 @@ export async function GET(
   }
 
   if (scope === "channel" && path.length === 2) {
-    return handleChannelDetailsRequest(path);
+    return handleChannelDetailsRequest(req, path);
   }
 
   if (scope === "stream" && path.length >= 2) {
