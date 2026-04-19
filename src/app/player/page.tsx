@@ -138,6 +138,15 @@ function isLikelyProgressiveMediaUrl(rawUrl: string): boolean {
   }
 }
 
+function isHttpProtocolUrl(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl, "https://player.local");
+    return parsed.protocol === "http:";
+  } catch {
+    return /^http:\/\//i.test(rawUrl);
+  }
+}
+
 function toMediaProxyUrl(rawUrl: string): string {
   return `/api/media?url=${encodeURIComponent(rawUrl)}`;
 }
@@ -1105,7 +1114,8 @@ function PlayerPageContent() {
   const shouldBypassMediaProxy =
     !isDash &&
     !isLocalPlayerStreamUrl(playableUrlWithSource) &&
-    isLikelyProgressiveMediaUrl(playableUrlWithSource);
+    isLikelyProgressiveMediaUrl(playableUrlWithSource) &&
+    !isHttpProtocolUrl(playableUrlWithSource);
   const baseSourceUrl = !hasPlayableUrl
     ? ""
     : isDash

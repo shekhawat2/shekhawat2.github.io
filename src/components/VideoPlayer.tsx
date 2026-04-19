@@ -11,6 +11,38 @@ interface VideoPlayerProps {
 type Teardown = () => void;
 type TimerHandle = number;
 
+function isMediaProxyUrl(streamUrl: string): boolean {
+  try {
+    const parsed = new URL(streamUrl, "https://player.local");
+    return parsed.pathname.toLowerCase() === "/api/media";
+  } catch {
+    return false;
+  }
+}
+
+function toMediaProxyUrl(streamUrl: string): string {
+  return `/api/media?url=${encodeURIComponent(streamUrl)}`;
+}
+
+function buildProxyMediaFallbackUrl(streamUrl: string): string {
+  const trimmedUrl = streamUrl.trim();
+  if (!trimmedUrl || isLikelyHlsUrl(trimmedUrl) || isMediaProxyUrl(trimmedUrl)) {
+    return "";
+  }
+
+  try {
+    const parsed = new URL(trimmedUrl, "https://player.local");
+    const isLocalPath = parsed.origin === "https://player.local";
+    if (isLocalPath) {
+      return "";
+    }
+
+    return toMediaProxyUrl(parsed.toString());
+  } catch {
+    return "";
+  }
+}
+
 async function tryAutoPlayUnmuted(mediaElement: HTMLVideoElement | null): Promise<void> {
   if (!mediaElement) {
     return;
@@ -146,9 +178,11 @@ export default function VideoPlayer({ src, autoPlay = true }: VideoPlayerProps) 
 
     const mediaElement = videoNode.current;
     const directHlsFallbackUrl = extractDirectHlsUrlFromMediaProxy(src);
+    const proxyMediaFallbackUrl = buildProxyMediaFallbackUrl(src);
     let resumeToLiveCleanup: Teardown | null = null;
     let videoPresenceProbeTimer: TimerHandle | null = null;
     let switchedToDirectFallback = false;
+    let switchedToProxyMediaFallback = false;
     let activeSourceUrl = src;
 
     const teardownHls = () => {
@@ -253,6 +287,21 @@ export default function VideoPlayer({ src, autoPlay = true }: VideoPlayerProps) 
       return true;
     };
 
+    const switchToProxyMediaFallback = (): boolean => {
+      if (
+        switchedToProxyMediaFallback ||
+        !proxyMediaFallbackUrl ||
+        activeSourceUrl === proxyMediaFallbackUrl
+      ) {
+        return false;
+      }
+
+      switchedToProxyMediaFallback = true;
+      setError("Direct playback failed. Retrying via proxy...");
+      loadSource(proxyMediaFallbackUrl);
+      return true;
+    };
+
     const scheduleVideoPresenceProbe = () => {
       if (!directHlsFallbackUrl || switchedToDirectFallback || !isLikelyHlsUrl(activeSourceUrl)) {
         return;
@@ -279,6 +328,10 @@ export default function VideoPlayer({ src, autoPlay = true }: VideoPlayerProps) 
 
     const handleError = () => {
       if (switchToDirectHlsFallback()) {
+        return;
+      }
+
+      if (switchToProxyMediaFallback()) {
         return;
       }
 
