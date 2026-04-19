@@ -1,4 +1,4 @@
-export const DEFAULT_CHANNELS_SOURCE_URL = "https://binge-jiotv.pages.dev/data/id.json";
+export const DEFAULT_CHANNELS_SOURCE_URL = "https://small-pond-dae3.browserplay.workers.dev/api/id.json";
 const CHANNELS_CACHE_TTL_MS = 30_000;
 const ALLOWED_CHANNELS_SOURCE_PROTOCOLS = new Set(["http:", "https:"]);
 
@@ -53,6 +53,26 @@ function resolveChannelsSourceUrl(sourceUrl: string): string {
   }
 
   return parsedUrl.toString();
+}
+
+function resolveRetryOrigin(rawAllowOrigin: string | null): string | null {
+  const allowOrigin = (rawAllowOrigin || "").trim();
+  if (!allowOrigin || allowOrigin === "*" || allowOrigin.toLowerCase() === "null") {
+    return null;
+  }
+
+  let parsedOrigin: URL;
+  try {
+    parsedOrigin = new URL(allowOrigin);
+  } catch {
+    return null;
+  }
+
+  if (!ALLOWED_CHANNELS_SOURCE_PROTOCOLS.has(parsedOrigin.protocol)) {
+    return null;
+  }
+
+  return parsedOrigin.origin;
 }
 
 export function normalizePlayableUrl(rawUrl: string): { url: string; normalized: boolean } {
@@ -172,9 +192,24 @@ export function appendQueryIfMissing(urlString: string, name: string, value: str
 }
 
 async function fetchAndCacheChannels(sourceUrl: string): Promise<PlayerChannel[]> {
-  const response = await fetch(sourceUrl, {
+  const baseFetchOptions = {
     next: { revalidate: Math.ceil(CHANNELS_CACHE_TTL_MS / 1000) },
-  });
+  };
+
+  let response = await fetch(sourceUrl, baseFetchOptions);
+
+  if (!response.ok && (response.status === 401 || response.status === 403)) {
+    const retryOrigin = resolveRetryOrigin(response.headers.get("access-control-allow-origin"));
+    if (retryOrigin) {
+      response = await fetch(sourceUrl, {
+        ...baseFetchOptions,
+        headers: {
+          Origin: retryOrigin,
+          Referer: `${retryOrigin}/`,
+        },
+      });
+    }
+  }
 
   if (!response.ok) {
     throw new Error(`Unable to fetch channels source (${response.status}).`);

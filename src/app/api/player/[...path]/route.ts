@@ -34,7 +34,9 @@ function decodePathSegment(segment: string | undefined): string {
 
 function readSourceParam(req: Request): string {
   const requestUrl = new URL(req.url);
-  return decodePathSegment(requestUrl.searchParams.get("source") || "");
+  return decodePathSegment(
+    requestUrl.searchParams.get("source") || requestUrl.searchParams.get("channels") || "",
+  );
 }
 
 function toInlineDisposition(disposition: string | null): string {
@@ -92,7 +94,7 @@ function buildTargetUrl(channelUrl: string, assetPath: string, requestUrl: strin
 
   const incomingUrl = new URL(requestUrl);
   for (const [key, value] of incomingUrl.searchParams.entries()) {
-    if (key === "source") {
+    if (key === "source" || key === "channels") {
       continue;
     }
 
@@ -121,7 +123,7 @@ function pickLikelyValidChannelId(
 async function handleChannelsRequest(req: Request) {
   try {
     const url = new URL(req.url);
-    const sourceUrl = decodePathSegment(url.searchParams.get("source") || "");
+    const sourceUrl = readSourceParam(req);
     const channels = await getPlayerChannels(sourceUrl);
     const publicChannels = channels.map(toPublicPlayerChannel);
     const withChannelDetails = decodePathSegment(url.searchParams.get("withChannelDetails") || "");

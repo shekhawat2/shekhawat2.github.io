@@ -328,6 +328,7 @@ function buildPlayerShareUrl(params: {
 
   if (params.channelsSourceUrl) {
     url.searchParams.set("source", params.channelsSourceUrl);
+    url.searchParams.set("channels", params.channelsSourceUrl);
   }
 
   return url.toString();
@@ -359,7 +360,7 @@ function PlayerPageContent() {
       searchParams.get("clearKeyId")?.trim() || searchParams.get("kid")?.trim();
     const fromClearKeyQuery =
       searchParams.get("clearKey")?.trim() || searchParams.get("key")?.trim();
-    const fromSourceQuery = searchParams.get("source")?.trim();
+    const fromSourceQuery = searchParams.get("source")?.trim() || searchParams.get("channels")?.trim();
     const fromIdQuery = searchParams.get("id")?.trim();
 
     return {
@@ -609,16 +610,14 @@ function PlayerPageContent() {
           }
 
           if (!hasExplicitUrl) {
-            const fallbackChannel = normalizedChannels.find(hasLikelyValidToken);
+            const fallbackChannel = normalizedChannels.find(hasLikelyValidToken) || normalizedChannels[0];
             if (fallbackChannel) {
               const fallbackDetails =
                 prefetchedDetails?.id === fallbackChannel.id ? prefetchedDetails : null;
               initialChannelSelectionDoneRef.current = true;
               void applySelectedChannel(fallbackChannel, fallbackDetails);
             } else {
-              setChannelsError(
-                "All listed channels are currently expired. They will re-enable automatically when tokens refresh.",
-              );
+              setChannelsError("No channels found in channels source.");
             }
           }
 
