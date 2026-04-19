@@ -214,6 +214,76 @@ function detectPlayerInputUrlType(rawUrl: string): "source" | "stream" {
   }
 }
 
+function decodeUriComponentSafely(rawValue: string): string {
+  let decoded = rawValue;
+
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    if (!decoded.includes("%")) {
+      break;
+    }
+
+    try {
+      const next = decodeURIComponent(decoded);
+      if (next === decoded) {
+        break;
+      }
+
+      decoded = next;
+    } catch {
+      break;
+    }
+  }
+
+  return decoded;
+}
+
+function unwrapNestedPlayerStreamUrl(rawUrl: string): string {
+  let current = rawUrl.trim();
+  if (!current) {
+    return "";
+  }
+
+  const visited = new Set<string>();
+
+  for (let depth = 0; depth < 6; depth += 1) {
+    if (visited.has(current)) {
+      break;
+    }
+
+    visited.add(current);
+
+    let parsed: URL;
+    try {
+      parsed = new URL(current, "https://player.local");
+    } catch {
+      break;
+    }
+
+    const normalizedPath = parsed.pathname.replace(/\/+$/, "").toLowerCase();
+    if (!normalizedPath.endsWith("/player")) {
+      break;
+    }
+
+    const nestedCandidate =
+      parsed.searchParams.get("m")?.trim() ||
+      parsed.searchParams.get("u")?.trim() ||
+      parsed.searchParams.get("url")?.trim();
+
+    if (!nestedCandidate) {
+      break;
+    }
+
+    const decodedCandidate = decodeUriComponentSafely(nestedCandidate).trim();
+    if (!decodedCandidate) {
+      break;
+    }
+
+    current = decodedCandidate;
+  }
+
+  return current;
+}
+
 function appendChannelsSourceIfMissing(rawUrl: string, channelsSource: string): string {
   const trimmedUrl = rawUrl.trim();
   const trimmedSource = channelsSource.trim();
@@ -503,11 +573,11 @@ function PlayerPageContent() {
     hasExplicitUrl,
     normalized: normalizedOnLoad,
   } = useMemo(() => {
-    const fromQuery =
+    const rawFromQuery =
       searchParams.get("m")?.trim() ||
       searchParams.get("u")?.trim() ||
       searchParams.get("url")?.trim();
-    const resolved = fromQuery || "";
+    const resolved = unwrapNestedPlayerStreamUrl(rawFromQuery || "");
     const normalizedResult = normalizePlayableUrl(resolved);
     const fromLicenseQuery = searchParams.get("l")?.trim() || searchParams.get("license")?.trim();
     const fromAuthCookieQuery =
@@ -540,7 +610,7 @@ function PlayerPageContent() {
       requestedPlaylistIndex: Number.isInteger(parsedPlaylistIndex) && parsedPlaylistIndex >= 0
         ? parsedPlaylistIndex
         : null,
-      hasExplicitUrl: Boolean(fromQuery),
+      hasExplicitUrl: Boolean(rawFromQuery),
       normalized: normalizedResult.normalized,
     };
   }, [searchParams]);
@@ -1037,7 +1107,7 @@ function PlayerPageContent() {
     };
 
     const applyManualStreamUrl = (rawStreamUrlInput: string) => {
-      const rawStreamUrl = rawStreamUrlInput.trim();
+      const rawStreamUrl = unwrapNestedPlayerStreamUrl(rawStreamUrlInput);
       if (!rawStreamUrl) {
         return;
       }
@@ -1074,7 +1144,11 @@ function PlayerPageContent() {
       setPlayerReloadNonce((current) => current + 1);
     };
 
-    const enteredUrl = primaryUrlInput.trim();
+    const enteredUrl = unwrapNestedPlayerStreamUrl(primaryUrlInput);
+    if (enteredUrl && enteredUrl !== primaryUrlInput.trim()) {
+      setPrimaryUrlInput(enteredUrl);
+    }
+
     if (!enteredUrl) {
       const fallbackStreamUrl = urlInput.trim() || playableUrl.trim();
       const fallbackSourceUrl = channelsSourceUrl.trim();
