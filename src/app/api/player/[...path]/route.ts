@@ -100,7 +100,12 @@ function normalizeAssetPathForManifest(assetPath: string): string {
   }
 
   const lower = assetPath.toLowerCase();
-  if (lower.endsWith(".mpd") || lower.endsWith(".m3u8")) {
+  if (
+    lower.endsWith(".mpd") ||
+    lower.endsWith(".m3u8") ||
+    lower.endsWith(".m3u") ||
+    lower.endsWith(".m38u")
+  ) {
     return "";
   }
 

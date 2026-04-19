@@ -1,6 +1,71 @@
 import { NextResponse } from "next/server";
 
 const ALLOWED_PROTOCOLS = new Set(["http:", "https:"]);
+const HLS_MIME_MARKERS = [
+  "application/vnd.apple.mpegurl",
+  "application/x-mpegurl",
+  "application/mpegurl",
+  "audio/mpegurl",
+];
+
+function isLikelyHlsManifest(targetUrl: URL, contentType: string | null): boolean {
+  const lowerContentType = (contentType || "").toLowerCase();
+  if (HLS_MIME_MARKERS.some((marker) => lowerContentType.includes(marker))) {
+    return true;
+  }
+
+  const lowerPath = targetUrl.pathname.toLowerCase();
+  return (
+    lowerPath.endsWith(".m3u8") ||
+    lowerPath.endsWith(".m3u") ||
+    lowerPath.endsWith(".m38u")
+  );
+}
+
+function toMediaProxyUrl(rawUrl: string): string {
+  return `/api/media?url=${encodeURIComponent(rawUrl)}`;
+}
+
+function rewriteUriValueToProxy(rawUri: string, manifestBaseUrl: URL): string {
+  const trimmedUri = rawUri.trim();
+  if (!trimmedUri || trimmedUri.startsWith("data:")) {
+    return rawUri;
+  }
+
+  try {
+    const absolute = new URL(trimmedUri, manifestBaseUrl).toString();
+    return toMediaProxyUrl(absolute);
+  } catch {
+    return rawUri;
+  }
+}
+
+function rewriteHlsPlaylist(manifestText: string, manifestBaseUrl: URL): string {
+  const uriAttributeRegex = /URI=("|')([^"']+)(\1)/gi;
+  const lineBreak = manifestText.includes("\r\n") ? "\r\n" : "\n";
+  const rewrittenLines = manifestText.split(/\r?\n/).map((line) => {
+    const trimmed = line.trim();
+
+    if (!trimmed) {
+      return line;
+    }
+
+    if (trimmed.startsWith("#")) {
+      if (!trimmed.includes("URI=")) {
+        return line;
+      }
+
+      return line.replace(uriAttributeRegex, (_match, quote: string, uri: string) => {
+        const rewritten = rewriteUriValueToProxy(uri, manifestBaseUrl);
+        return `URI=${quote}${rewritten}${quote}`;
+      });
+    }
+
+    return rewriteUriValueToProxy(trimmed, manifestBaseUrl);
+  });
+
+  return rewrittenLines.join(lineBreak);
+}
 
 function toInlineDisposition(disposition: string | null): string {
   if (!disposition || !disposition.trim()) {
@@ -48,6 +113,30 @@ export async function GET(req: Request) {
   }
 
   const responseHeaders = new Headers();
+
+  const isManifestRequest = !range && isLikelyHlsManifest(targetUrl, upstream.headers.get("content-type"));
+  if (isManifestRequest) {
+    const finalManifestUrl = new URL(upstream.url || targetUrl.toString());
+    const manifestText = await upstream.text();
+    const rewrittenManifest = rewriteHlsPlaylist(manifestText, finalManifestUrl);
+
+    responseHeaders.set("content-type", "application/vnd.apple.mpegurl; charset=utf-8");
+
+    const cacheControl = upstream.headers.get("cache-control");
+    if (cacheControl) {
+      responseHeaders.set("cache-control", cacheControl);
+    }
+
+    responseHeaders.set(
+      "content-disposition",
+      toInlineDisposition(upstream.headers.get("content-disposition")),
+    );
+
+    return new NextResponse(rewrittenManifest, {
+      status: upstream.status,
+      headers: responseHeaders,
+    });
+  }
 
   const passThroughHeaders = [
     "content-type",

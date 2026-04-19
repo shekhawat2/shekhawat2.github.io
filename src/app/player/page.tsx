@@ -145,6 +145,34 @@ function hasChannelsSourceQuery(rawUrl: string): boolean {
   }
 }
 
+function appendChannelsSourceIfMissing(rawUrl: string, channelsSource: string): string {
+  const trimmedUrl = rawUrl.trim();
+  const trimmedSource = channelsSource.trim();
+
+  if (
+    !trimmedUrl ||
+    !trimmedSource ||
+    !isLocalPlayerStreamUrl(trimmedUrl) ||
+    hasChannelsSourceQuery(trimmedUrl)
+  ) {
+    return trimmedUrl;
+  }
+
+  try {
+    const parsed = new URL(trimmedUrl, "https://player.local");
+    parsed.searchParams.set("source", trimmedSource);
+
+    if (parsed.origin === "https://player.local") {
+      return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+    }
+
+    return parsed.toString();
+  } catch {
+    const separator = trimmedUrl.includes("?") ? "&" : "?";
+    return `${trimmedUrl}${separator}source=${encodeURIComponent(trimmedSource)}`;
+  }
+}
+
 function sanitizePlaylistShareStreamUrl(rawUrl: string): string {
   const trimmedUrl = rawUrl.trim();
   if (!trimmedUrl) {
@@ -627,8 +655,12 @@ function PlayerPageContent() {
         if (!sourceValue) {
           setChannels([]);
           setChannelsLoading(false);
-          if (!hasExplicitUrl || localUrlMissingSource) {
+          const needsSourceForInitialSelection =
+            localUrlMissingSource || Boolean(requestedChannelId) || requestedPlaylistIndex !== null;
+          if (needsSourceForInitialSelection) {
             setChannelsError("Channels source URL is required. Enter Source and click Use.");
+          } else {
+            setChannelsError(null);
           }
           return;
         }
@@ -882,16 +914,17 @@ function PlayerPageContent() {
     const nextClearKey = clearKeyInput.trim() || clearKey;
 
     const normalizedResult = normalizePlayableUrl(rawStreamUrl);
-    let nextIsDash = isDashManifestUrl(normalizedResult.url);
+    const playableWithSource = appendChannelsSourceIfMissing(normalizedResult.url, channelsSourceUrl);
+    let nextIsDash = isDashManifestUrl(playableWithSource);
 
-    if (isLocalPlayerStreamUrl(normalizedResult.url) && selectedChannelId) {
+    if (isLocalPlayerStreamUrl(playableWithSource) && selectedChannelId) {
       const selected = channels.find((channel) => channel.id === selectedChannelId);
       if (selected) {
         nextIsDash = selected.isDash;
       }
     }
 
-    setPlayableUrl(normalizedResult.url);
+    setPlayableUrl(playableWithSource);
     setNormalized(normalizedResult.normalized);
     setIsDashMode(nextIsDash);
     setLicenseUrl(licenseInput.trim());
@@ -900,21 +933,23 @@ function PlayerPageContent() {
     setClearKeyId(nextClearKeyId);
     setClearKey(nextClearKey);
     setHidePresetValues(false);
+    setChannelsError(null);
     setPlayerReloadNonce((current) => current + 1);
   };
 
   const isDash = isDashMode;
   const playableUrlTrimmed = playableUrl.trim();
+  const playableUrlWithSource = appendChannelsSourceIfMissing(playableUrlTrimmed, channelsSourceUrl);
   const localPlayableMissingSource =
-    isLocalPlayerStreamUrl(playableUrlTrimmed) && !hasChannelsSourceQuery(playableUrlTrimmed);
-  const hasPlayableSource = Boolean(playableUrlTrimmed) && !localPlayableMissingSource;
-  const baseSourceUrl = !hasPlayableSource
+    isLocalPlayerStreamUrl(playableUrlWithSource) && !hasChannelsSourceQuery(playableUrlWithSource);
+  const hasPlayableUrl = Boolean(playableUrlWithSource);
+  const baseSourceUrl = !hasPlayableUrl
     ? ""
     : isDash
-      ? playableUrl
-      : isLocalPlayerStreamUrl(playableUrl)
-        ? playableUrl
-        : toMediaProxyUrl(playableUrl);
+      ? playableUrlWithSource
+      : isLocalPlayerStreamUrl(playableUrlWithSource)
+        ? playableUrlWithSource
+        : toMediaProxyUrl(playableUrlWithSource);
   const localAuthPair = parseCookiePair(authCookie);
   const sourceUrl =
     !isDash && isLocalPlayerStreamUrl(baseSourceUrl) && localAuthPair
@@ -928,7 +963,7 @@ function PlayerPageContent() {
       <h1 className="text-2xl font-bold mb-2">Video Player</h1>
 
       <div className="w-full max-w-3xl mb-3">
-        {hasPlayableSource &&
+        {hasPlayableUrl &&
           (isDash ? (
             <ShakaPlayer
               key={playerKey}
@@ -961,7 +996,7 @@ function PlayerPageContent() {
                 }
               }}
               className="min-w-0 flex-1 rounded-md border border-white/20 bg-black/30 px-2.5 py-1.5 text-xs"
-              placeholder="https://example.com/id.json (required)"
+              placeholder="https://example.com/id.json (for channel mode)"
             />
             <button
               type="button"
@@ -972,6 +1007,9 @@ function PlayerPageContent() {
               Use
             </button>
           </div>
+          <p className="mt-1 text-[11px] leading-tight text-slate-400">
+            Source is required only for Channel ID/local playlist mode. Manual Stream URL playback works without Source.
+          </p>
         </div>
 
         <label className="block">
@@ -1078,6 +1116,9 @@ function PlayerPageContent() {
                 }
                 required={!hidePresetValues}
               />
+              <p className="mt-1 text-xs text-slate-400">
+                Manual mode: paste stream URL and click Apply Advanced Fields. Source is optional here.
+              </p>
             </label>
 
             <label className="block">
@@ -1211,7 +1252,7 @@ function PlayerPageContent() {
 
       {localPlayableMissingSource && (
         <p className="mb-2 text-xs leading-snug text-amber-300 text-center max-w-3xl">
-          Playlist link is missing source/channels query. Enter Source URL and click Use.
+          This local channel link is missing source/channels query. Enter Source URL and click Use.
         </p>
       )}
     </div>

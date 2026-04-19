@@ -1,34 +1,24 @@
 "use client";
 
 import { useRef, useEffect, useState } from "react";
-import videojs from "video.js";
-import "@videojs/http-streaming";
-import "video.js/dist/video-js.css";
+import Hls from "hls.js";
 
 interface VideoPlayerProps {
   src: string;
   autoPlay?: boolean;
 }
 
-type VideoJsPlayer = NonNullable<ReturnType<typeof videojs>>;
 type Teardown = () => void;
+type TimerHandle = number;
 
-async function tryAutoPlayUnmuted(player: VideoJsPlayer | null): Promise<void> {
-  if (!player) {
+async function tryAutoPlayUnmuted(mediaElement: HTMLVideoElement | null): Promise<void> {
+  if (!mediaElement) {
     return;
   }
-
-  const setMuted = player.muted;
-  const play = player.play;
-
-  if (typeof setMuted !== "function" || typeof play !== "function") {
-    return;
-  }
-
-  setMuted.call(player, false);
 
   try {
-    const maybePromise = play.call(player);
+    mediaElement.muted = false;
+    const maybePromise = mediaElement.play();
     if (maybePromise && typeof (maybePromise as Promise<void>).then === "function") {
       await maybePromise;
     }
@@ -37,47 +27,66 @@ async function tryAutoPlayUnmuted(player: VideoJsPlayer | null): Promise<void> {
   }
 }
 
-function getSources(streamUrl: string): Array<{ src: string; type?: string }> {
+function isLikelyHlsUrl(streamUrl: string): boolean {
   try {
-    const parsed =
-      typeof window !== "undefined"
-        ? new URL(streamUrl, window.location.origin)
-        : new URL(streamUrl, "http://localhost");
+    const parsed = new URL(streamUrl, "https://player.local");
     const { pathname } = parsed;
     const lowerPath = pathname.toLowerCase();
 
-    // Local proxy URLs may not include an extension, so provide fallback type hints.
     if (lowerPath.startsWith("/api/player/stream/")) {
-      return [
-        { src: streamUrl, type: "application/x-mpegURL" },
-        { src: streamUrl, type: "video/mp4" },
-        { src: streamUrl },
-      ];
+      return true;
     }
 
-    if (lowerPath.endsWith(".m3u8")) {
-      return [{ src: streamUrl, type: "application/x-mpegURL" }];
+    if (lowerPath === "/api/media") {
+      const upstreamUrl = parsed.searchParams.get("url")?.trim();
+      if (upstreamUrl) {
+        const upstreamPath = new URL(upstreamUrl, "https://player.local").pathname.toLowerCase();
+        return (
+          upstreamPath.endsWith(".m3u8") ||
+          upstreamPath.endsWith(".m3u") ||
+          upstreamPath.endsWith(".m38u")
+        );
+      }
+
+      return false;
     }
 
-    if (lowerPath.endsWith(".mpd")) {
-      return [{ src: streamUrl, type: "application/dash+xml" }];
-    }
-
-    if (lowerPath.endsWith(".dash")) {
-      return [
-        { src: streamUrl, type: "video/mp4" },
-        { src: streamUrl, type: "application/dash+xml" },
-      ];
-    }
-
-    if (lowerPath.endsWith(".mp4")) {
-      return [{ src: streamUrl, type: "video/mp4" }];
-    }
+    return (
+      lowerPath.endsWith(".m3u8") ||
+      lowerPath.endsWith(".m3u") ||
+      lowerPath.endsWith(".m38u")
+    );
   } catch {
-    // Fall back to source sniffing when URL parsing fails.
+    return /\.(?:m3u8|m3u|m38u)(\?|$)/i.test(streamUrl);
   }
+}
 
-  return [{ src: streamUrl }];
+function extractDirectHlsUrlFromMediaProxy(streamUrl: string): string {
+  try {
+    const parsed = new URL(streamUrl, "https://player.local");
+
+    if (parsed.pathname.toLowerCase() !== "/api/media") {
+      return "";
+    }
+
+    const upstreamUrl = parsed.searchParams.get("url")?.trim() || "";
+    if (!upstreamUrl) {
+      return "";
+    }
+
+    const upstreamPath = new URL(upstreamUrl, "https://player.local").pathname.toLowerCase();
+    if (
+      upstreamPath.endsWith(".m3u8") ||
+      upstreamPath.endsWith(".m3u") ||
+      upstreamPath.endsWith(".m38u")
+    ) {
+      return upstreamUrl;
+    }
+
+    return "";
+  } catch {
+    return "";
+  }
 }
 
 function seekMediaElementToLiveEdge(mediaElement: HTMLVideoElement): void {
@@ -129,84 +138,184 @@ function setupResumeToLiveOnForeground(mediaElement: HTMLVideoElement): Teardown
 
 export default function VideoPlayer({ src, autoPlay = true }: VideoPlayerProps) {
   const videoNode = useRef<HTMLVideoElement | null>(null);
-  const playerRef = useRef<VideoJsPlayer | null>(null);
+  const hlsRef = useRef<Hls | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!videoNode.current) return;
 
     const mediaElement = videoNode.current;
+    const directHlsFallbackUrl = extractDirectHlsUrlFromMediaProxy(src);
     let resumeToLiveCleanup: Teardown | null = null;
+    let videoPresenceProbeTimer: TimerHandle | null = null;
+    let switchedToDirectFallback = false;
+    let activeSourceUrl = src;
 
-    // Initialize Video.js
-    const initializedPlayer = videojs(mediaElement, {
-      controls: true,
-      autoplay: autoPlay,
-      preload: "auto",
-      fluid: true,
-      liveui: true,
-      html5: {
-        vhs: { withCredentials: false },
-      },
-    });
+    const teardownHls = () => {
+      if (hlsRef.current) {
+        hlsRef.current.destroy();
+        hlsRef.current = null;
+      }
+    };
 
-    if (!initializedPlayer) {
-      setError("Unable to initialize player.");
-      return;
-    }
+    const clearVideoProbeTimer = () => {
+      if (videoPresenceProbeTimer !== null) {
+        window.clearTimeout(videoPresenceProbeTimer);
+        videoPresenceProbeTimer = null;
+      }
+    };
+
+    const isNativeHlsSupported = (): boolean => {
+      if (typeof mediaElement.canPlayType !== "function") {
+        return false;
+      }
+
+      return Boolean(
+        mediaElement.canPlayType("application/vnd.apple.mpegurl") ||
+        mediaElement.canPlayType("application/x-mpegURL"),
+      );
+    };
+
+    const loadSource = (nextSourceUrl: string) => {
+      activeSourceUrl = nextSourceUrl;
+      clearVideoProbeTimer();
+      setError(null);
+      teardownHls();
+
+      mediaElement.pause();
+      mediaElement.removeAttribute("src");
+      mediaElement.load();
+
+      if (isLikelyHlsUrl(nextSourceUrl)) {
+        if (Hls.isSupported()) {
+          const hls = new Hls({
+            enableWorker: true,
+            lowLatencyMode: true,
+            backBufferLength: 90,
+            maxBufferLength: 30,
+            maxMaxBufferLength: 60,
+          });
+
+          hlsRef.current = hls;
+
+          hls.on(Hls.Events.MEDIA_ATTACHED, () => {
+            hls.loadSource(nextSourceUrl);
+          });
+
+          hls.on(Hls.Events.ERROR, (_event, data) => {
+            if (!data.fatal) {
+              return;
+            }
+
+            if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+              hls.recoverMediaError();
+              return;
+            }
+
+            if (switchToDirectHlsFallback()) {
+              return;
+            }
+
+            setError(`HLS playback error: ${data.details}`);
+          });
+
+          hls.attachMedia(mediaElement);
+        } else if (isNativeHlsSupported()) {
+          mediaElement.src = nextSourceUrl;
+          mediaElement.load();
+        } else {
+          setError("HLS is not supported in this browser.");
+          return;
+        }
+      } else {
+        mediaElement.src = nextSourceUrl;
+        mediaElement.load();
+      }
+
+      if (autoPlay) {
+        void tryAutoPlayUnmuted(mediaElement);
+      }
+    };
+
+    const switchToDirectHlsFallback = (): boolean => {
+      if (
+        switchedToDirectFallback ||
+        !directHlsFallbackUrl ||
+        activeSourceUrl === directHlsFallbackUrl
+      ) {
+        return false;
+      }
+
+      switchedToDirectFallback = true;
+      setError("Proxy playback looked audio-only. Retrying direct stream URL...");
+      loadSource(directHlsFallbackUrl);
+
+      return true;
+    };
+
+    const scheduleVideoPresenceProbe = () => {
+      if (!directHlsFallbackUrl || switchedToDirectFallback || !isLikelyHlsUrl(activeSourceUrl)) {
+        return;
+      }
+
+      clearVideoProbeTimer();
+
+      videoPresenceProbeTimer = window.setTimeout(() => {
+        // Some proxy/HLS combinations can play audio while reporting no decoded video frames.
+        const hasDecodedVideo = mediaElement.videoWidth > 0 && mediaElement.videoHeight > 0;
+        if (!hasDecodedVideo) {
+          const switched = switchToDirectHlsFallback();
+          if (!switched) {
+            setError("Stream is playing audio but video track did not initialize.");
+          }
+        }
+      }, 2200);
+    };
+
+    const handlePlaying = () => {
+      setError(null);
+      scheduleVideoPresenceProbe();
+    };
+
+    const handleError = () => {
+      if (switchToDirectHlsFallback()) {
+        return;
+      }
+
+      setError("Unable to play stream.");
+    };
+
+    const handleLoadedMetadata = () => {
+      scheduleVideoPresenceProbe();
+    };
 
     resumeToLiveCleanup = setupResumeToLiveOnForeground(mediaElement);
+    mediaElement.addEventListener("playing", handlePlaying);
+    mediaElement.addEventListener("error", handleError);
+    mediaElement.addEventListener("loadedmetadata", handleLoadedMetadata);
 
-    playerRef.current = initializedPlayer;
-
-    // Load stream using type hints inferred from the URL.
-    initializedPlayer.src(getSources(src));
-    initializedPlayer.load();
-
-    if (autoPlay) {
-      void tryAutoPlayUnmuted(initializedPlayer);
-    }
-
-    // Handle errors
-    initializedPlayer.on("error", () => {
-      const details = initializedPlayer.error();
-
-      if (details?.code === 4 && src.startsWith("/api/player/stream/")) {
-        setError(
-          "Proxy stream is unavailable (often expired token). Paste a fresh auth token in Advanced Fields and apply.",
-        );
-        return;
-      }
-
-      if (details?.code === 4 && src.toLowerCase().includes(".mpd")) {
-        setError(
-          "DASH stream is not playable as-is. It may require DRM (Widevine) license configuration.",
-        );
-        return;
-      }
-
-      setError(details?.message || "Unable to play stream.");
-    });
-
-    initializedPlayer.on("playing", () => {
-      setError(null);
-    });
+    loadSource(src);
 
     return () => {
+      clearVideoProbeTimer();
+      mediaElement.removeEventListener("playing", handlePlaying);
+      mediaElement.removeEventListener("error", handleError);
+      mediaElement.removeEventListener("loadedmetadata", handleLoadedMetadata);
       resumeToLiveCleanup?.();
-      initializedPlayer.dispose();
-      playerRef.current = null;
+      teardownHls();
     };
   }, [src, autoPlay]);
 
   return (
-    <div className="relative w-full">
+    <div className="relative w-full aspect-video bg-black overflow-hidden rounded-md">
       <video
         ref={videoNode}
-        className="video-js vjs-big-play-centered w-full pip-safe-video"
+        className="w-full h-full pip-safe-video"
+        controls
         autoPlay={autoPlay}
         playsInline
         crossOrigin="anonymous"
+        preload="auto"
       />
       {error && (
         <div className="absolute inset-0 flex items-center justify-center text-white text-center p-4 pointer-events-none">
