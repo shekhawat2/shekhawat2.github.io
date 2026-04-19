@@ -363,7 +363,7 @@ function buildPlayerShareUrl(params: {
   }
 
   if (params.streamUrl) {
-    url.searchParams.set("u", params.streamUrl);
+    url.searchParams.set("m", params.streamUrl);
   }
 
   if (params.licenseUrl) {
@@ -406,7 +406,10 @@ function PlayerPageContent() {
     hasExplicitUrl,
     normalized: normalizedOnLoad,
   } = useMemo(() => {
-    const fromQuery = searchParams.get("u")?.trim() || searchParams.get("url")?.trim();
+    const fromQuery =
+      searchParams.get("m")?.trim() ||
+      searchParams.get("u")?.trim() ||
+      searchParams.get("url")?.trim();
     const resolved = fromQuery || "";
     const normalizedResult = normalizePlayableUrl(resolved);
     const fromLicenseQuery = searchParams.get("l")?.trim() || searchParams.get("license")?.trim();
@@ -783,13 +786,15 @@ function PlayerPageContent() {
   const handleCopyPlaylistPageLink = useCallback(async () => {
     const rawStreamUrlForShare = playableUrl.trim() || urlInput.trim();
     const channelsSourceForShare = channelsSourceUrl.trim();
+    const selectedChannelIdForShare = selectedChannelId.trim();
     const localProxyStream = isLocalPlayerStreamUrl(rawStreamUrlForShare);
+    const useSourceOnlyPlaylist = Boolean(channelsSourceForShare && selectedChannelIdForShare);
 
-    const streamUrlForShare = localProxyStream
+    const streamUrlForShare = useSourceOnlyPlaylist || localProxyStream
       ? ""
       : sanitizePlaylistShareStreamUrl(rawStreamUrlForShare);
 
-    if (localProxyStream && !channelsSourceForShare) {
+    if (!useSourceOnlyPlaylist && localProxyStream && !channelsSourceForShare) {
       setCopyChannelLinkStatus({
         type: "error",
         message: "Playlist URL needs Source. Enter Source URL and click Use.",
@@ -797,7 +802,7 @@ function PlayerPageContent() {
       return;
     }
 
-    if (!rawStreamUrlForShare || (!localProxyStream && !streamUrlForShare)) {
+    if (!useSourceOnlyPlaylist && (!rawStreamUrlForShare || (!localProxyStream && !streamUrlForShare))) {
       setCopyChannelLinkStatus({
         type: "error",
         message: "Load a stream before copying the playlist URL.",
@@ -807,7 +812,7 @@ function PlayerPageContent() {
 
     const shareUrl = buildPlayerShareUrl({
       channelId: "",
-      streamUrl: localProxyStream ? "" : streamUrlForShare,
+      streamUrl: streamUrlForShare,
       licenseUrl: "",
       authCookie: "",
       clearKeyId: "",
@@ -830,6 +835,7 @@ function PlayerPageContent() {
     playableUrl,
     urlInput,
     channelsSourceUrl,
+    selectedChannelId,
   ]);
 
   const handleCopyChannelPageLink = useCallback(async () => {
