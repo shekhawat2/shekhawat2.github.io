@@ -680,8 +680,7 @@ function PlayerPageContent() {
     void applySelectedChannel(selected, null);
   };
 
-  const handleCopyChannelLink = useCallback(async () => {
-    const channelId = selectedChannelId.trim();
+  const handleCopyPlaylistPageLink = useCallback(async () => {
     const streamUrlForShare = playableUrl.trim() || urlInput.trim();
     const licenseUrlForShare = licenseUrl.trim() || licenseInput.trim();
     const authCookieForShare = authCookie.trim() || authCookieInput.trim();
@@ -689,16 +688,16 @@ function PlayerPageContent() {
     const clearKeyForShare = clearKey.trim() || clearKeyInput.trim();
     const channelsSourceForShare = channelsSourceUrl.trim();
 
-    if (!channelId && !streamUrlForShare) {
+    if (!streamUrlForShare) {
       setCopyChannelLinkStatus({
         type: "error",
-        message: "Select a channel or load a stream before copying the link.",
+        message: "Load a stream before copying the playlist URL.",
       });
       return;
     }
 
     const shareUrl = buildPlayerShareUrl({
-      channelId,
+      channelId: "",
       streamUrl: streamUrlForShare,
       licenseUrl: licenseUrlForShare,
       authCookie: authCookieForShare,
@@ -707,18 +706,17 @@ function PlayerPageContent() {
       channelsSourceUrl: channelsSourceForShare,
     });
     if (!shareUrl) {
-      setCopyChannelLinkStatus({ type: "error", message: "Unable to build player link in this environment." });
+      setCopyChannelLinkStatus({ type: "error", message: "Unable to build playlist URL in this environment." });
       return;
     }
 
     const copied = await copyTextToClipboard(shareUrl);
     setCopyChannelLinkStatus(
       copied
-          ? { type: "success", message: "Player link copied with stream URL, keys, credentials, and source." }
+        ? { type: "success", message: "Playlist page URL copied." }
         : { type: "error", message: "Copy failed. Please copy from the address bar." },
     );
   }, [
-    selectedChannelId,
     playableUrl,
     urlInput,
     licenseUrl,
@@ -731,6 +729,37 @@ function PlayerPageContent() {
     clearKeyInput,
     channelsSourceUrl,
   ]);
+
+  const handleCopyChannelPageLink = useCallback(async () => {
+    const channelId = selectedChannelId.trim();
+    const channelsSourceForShare = channelsSourceUrl.trim();
+
+    if (!channelId) {
+      setCopyChannelLinkStatus({ type: "error", message: "Select a channel before copying channel URL." });
+      return;
+    }
+
+    const shareUrl = buildPlayerShareUrl({
+      channelId,
+      streamUrl: "",
+      licenseUrl: "",
+      authCookie: "",
+      clearKeyId: "",
+      clearKey: "",
+      channelsSourceUrl: channelsSourceForShare,
+    });
+    if (!shareUrl) {
+      setCopyChannelLinkStatus({ type: "error", message: "Unable to build channel URL in this environment." });
+      return;
+    }
+
+    const copied = await copyTextToClipboard(shareUrl);
+    setCopyChannelLinkStatus(
+      copied
+        ? { type: "success", message: "Channel page URL copied." }
+        : { type: "error", message: "Copy failed. Please copy from the address bar." },
+    );
+  }, [selectedChannelId, channelsSourceUrl]);
 
   const loadStream = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -838,16 +867,28 @@ function PlayerPageContent() {
             <span className="block text-xs font-semibold tracking-wide text-slate-300 uppercase">
               Channel ID
             </span>
-            <button
-              type="button"
-              onClick={() => {
-                void handleCopyChannelLink();
-              }}
-              className="rounded-md border border-slate-500/80 bg-slate-900/70 px-2.5 py-1 text-[11px] font-semibold text-slate-200 transition hover:border-sky-400 hover:text-sky-200 disabled:cursor-not-allowed disabled:opacity-60"
-              disabled={!selectedChannelId.trim() && !playableUrl.trim() && !urlInput.trim()}
-            >
-              Copy Player Link
-            </button>
+            <div className="flex flex-wrap items-center justify-end gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  void handleCopyPlaylistPageLink();
+                }}
+                className="rounded-md border border-slate-500/80 bg-slate-900/70 px-2.5 py-1 text-[11px] font-semibold text-slate-200 transition hover:border-sky-400 hover:text-sky-200 disabled:cursor-not-allowed disabled:opacity-60"
+                disabled={!playableUrl.trim() && !urlInput.trim()}
+              >
+                Copy Playlist URL
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  void handleCopyChannelPageLink();
+                }}
+                className="rounded-md border border-slate-500/80 bg-slate-900/70 px-2.5 py-1 text-[11px] font-semibold text-slate-200 transition hover:border-sky-400 hover:text-sky-200 disabled:cursor-not-allowed disabled:opacity-60"
+                disabled={!selectedChannelId.trim()}
+              >
+                Copy Channel URL
+              </button>
+            </div>
           </div>
           <div className="relative">
             <select
