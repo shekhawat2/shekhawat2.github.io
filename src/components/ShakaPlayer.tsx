@@ -197,24 +197,33 @@ function attachAuthFiltersAndResolveStreamUrl(
   sourceUrl: string,
   rawAuthCookie?: string,
 ): string {
-  const cookiePair = parseCookiePair(rawAuthCookie);
-  if (!cookiePair) {
-    return sourceUrl;
-  }
-
+  const sourceParam = extractSourceParam(sourceUrl);
   const networkingEngine = player.getNetworkingEngine();
   const manifestType = shaka.net.NetworkingEngine.RequestType.MANIFEST;
   const segmentType = shaka.net.NetworkingEngine.RequestType.SEGMENT;
 
   if (isLocalPlayerProxyUrl(sourceUrl)) {
+    const cookiePair = parseCookiePair(rawAuthCookie);
+
     networkingEngine?.registerRequestFilter((type, request) => {
       if (type !== manifestType && type !== segmentType) {
         return;
       }
 
-      request.headers["x-player-auth"] = `${cookiePair.name}=${cookiePair.value}`;
+      if (cookiePair) {
+        request.headers["x-player-auth"] = `${cookiePair.name}=${cookiePair.value}`;
+      }
+
+      if (sourceParam) {
+        request.headers["x-player-source"] = sourceParam;
+      }
     });
 
+    return sourceUrl;
+  }
+
+  const cookiePair = parseCookiePair(rawAuthCookie);
+  if (!cookiePair) {
     return sourceUrl;
   }
 
@@ -513,6 +522,15 @@ function appendQueryIfMissing(urlString: string, name: string, value: string): s
 
   // Keep the original token text unencoded to avoid breaking signed URLs.
   return `${beforeHash}${separator}${name}=${value}${hashPart}`;
+}
+
+function extractSourceParam(rawUrl: string): string {
+  try {
+    const parsed = new URL(rawUrl, "https://player.local");
+    return (parsed.searchParams.get("source") || parsed.searchParams.get("channels") || "").trim();
+  } catch {
+    return "";
+  }
 }
 
 function normalizeHex(value?: string): string {

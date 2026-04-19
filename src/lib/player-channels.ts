@@ -1,4 +1,3 @@
-export const DEFAULT_CHANNELS_SOURCE_URL = "https://small-pond-dae3.browserplay.workers.dev/api/id.json";
 const CHANNELS_CACHE_TTL_MS = 30_000;
 const ALLOWED_CHANNELS_SOURCE_PROTOCOLS = new Set(["http:", "https:"]);
 
@@ -38,7 +37,7 @@ function asRecord(value: unknown): Record<string, unknown> | null {
 function resolveChannelsSourceUrl(sourceUrl: string): string {
   const trimmedSourceUrl = sourceUrl.trim();
   if (!trimmedSourceUrl) {
-    return DEFAULT_CHANNELS_SOURCE_URL;
+    throw new Error("Channels source URL is required.");
   }
 
   let parsedUrl: URL;
@@ -241,7 +240,7 @@ function refreshChannels(sourceUrl: string): Promise<PlayerChannel[]> {
 }
 
 export async function getPlayerChannels(
-  sourceUrl: string = DEFAULT_CHANNELS_SOURCE_URL,
+  sourceUrl: string,
 ): Promise<PlayerChannel[]> {
   const resolvedSourceUrl = resolveChannelsSourceUrl(sourceUrl);
   const now = Date.now();
@@ -262,7 +261,7 @@ export async function getPlayerChannels(
 
 export async function getPlayerChannelById(
   channelId: string,
-  sourceUrl: string = DEFAULT_CHANNELS_SOURCE_URL,
+  sourceUrl: string,
 ): Promise<PlayerChannel | null> {
   const channels = await getPlayerChannels(sourceUrl);
   return channels.find((channel) => channel.id === channelId) || null;

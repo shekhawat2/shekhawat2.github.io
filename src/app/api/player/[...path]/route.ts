@@ -19,6 +19,12 @@ const PASS_THROUGH_HEADERS = [
   "last-modified",
   "cache-control",
 ] as const;
+const SOURCE_INPUT_ERROR_PATTERN =
+  /invalid channels source url|unsupported channels source protocol|channels source url is required/i;
+
+function isSourceInputError(message: string): boolean {
+  return SOURCE_INPUT_ERROR_PATTERN.test(message);
+}
 
 function decodePathSegment(segment: string | undefined): string {
   if (!segment) {
@@ -32,11 +38,38 @@ function decodePathSegment(segment: string | undefined): string {
   }
 }
 
+function extractSourceFromUrl(urlValue: string): string {
+  try {
+    const parsed = new URL(urlValue);
+    return decodePathSegment(
+      parsed.searchParams.get("source") || parsed.searchParams.get("channels") || "",
+    );
+  } catch {
+    return "";
+  }
+}
+
 function readSourceParam(req: Request): string {
   const requestUrl = new URL(req.url);
-  return decodePathSegment(
+  const sourceFromQuery = decodePathSegment(
     requestUrl.searchParams.get("source") || requestUrl.searchParams.get("channels") || "",
   );
+  if (sourceFromQuery) {
+    return sourceFromQuery;
+  }
+
+  const sourceFromHeader = decodePathSegment(req.headers.get("x-player-source") || "");
+  if (sourceFromHeader) {
+    return sourceFromHeader;
+  }
+
+  const refererHeader = req.headers.get("referer") || "";
+  const sourceFromReferer = extractSourceFromUrl(refererHeader);
+  if (sourceFromReferer) {
+    return sourceFromReferer;
+  }
+
+  return "";
 }
 
 function toInlineDisposition(disposition: string | null): string {
@@ -157,9 +190,7 @@ async function handleChannelsRequest(req: Request) {
     return response;
   } catch (caughtError) {
     const message = caughtError instanceof Error ? caughtError.message : "Failed to load channels.";
-    const status = /invalid channels source url|unsupported channels source protocol/i.test(message)
-      ? 400
-      : 502;
+    const status = isSourceInputError(message) ? 400 : 502;
 
     return NextResponse.json(
       {
@@ -197,9 +228,7 @@ async function handleChannelDetailsRequest(req: Request, path: string[]) {
     return response;
   } catch (caughtError) {
     const message = caughtError instanceof Error ? caughtError.message : "Failed to load channel details.";
-    const status = /invalid channels source url|unsupported channels source protocol/i.test(message)
-      ? 400
-      : 502;
+    const status = isSourceInputError(message) ? 400 : 502;
     return NextResponse.json({ error: message }, { status });
   }
 }
@@ -216,9 +245,7 @@ async function handleStreamRequest(req: Request, path: string[]) {
     channel = await getPlayerChannelById(channelId, sourceUrl);
   } catch (caughtError) {
     const message = caughtError instanceof Error ? caughtError.message : "Failed to load channel.";
-    const status = /invalid channels source url|unsupported channels source protocol/i.test(message)
-      ? 400
-      : 502;
+    const status = isSourceInputError(message) ? 400 : 502;
     return new NextResponse(message, { status });
   }
 

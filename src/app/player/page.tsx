@@ -136,6 +136,15 @@ function isLocalPlayerStreamUrl(rawUrl: string): boolean {
   return rawUrl.startsWith("/api/player/stream/");
 }
 
+function hasChannelsSourceQuery(rawUrl: string): boolean {
+  try {
+    const parsed = new URL(rawUrl, "https://player.local");
+    return parsed.searchParams.has("source") || parsed.searchParams.has("channels");
+  } catch {
+    return /(?:^|[?&])(source|channels)=/i.test(rawUrl);
+  }
+}
+
 function parseCookiePair(rawCookie?: string): { name: string; value: string } | null {
   if (!rawCookie) return null;
 
@@ -547,15 +556,27 @@ function PlayerPageContent() {
       }
 
       try {
+        const sourceValue = channelsSourceUrl.trim();
+        const localUrlMissingSource =
+          hasExplicitUrl &&
+          isLocalPlayerStreamUrl(initialStreamUrl) &&
+          !hasChannelsSourceQuery(initialStreamUrl);
+        if (!sourceValue) {
+          setChannels([]);
+          setChannelsLoading(false);
+          if (!hasExplicitUrl || localUrlMissingSource) {
+            setChannelsError("Channels source URL is required. Enter Source and click Use.");
+          }
+          return;
+        }
+
         const shouldApplyInitialSelection = !initialChannelSelectionDoneRef.current;
         const detailsHint = requestedChannelId || "auto";
         const queryParams = new URLSearchParams();
         if (shouldApplyInitialSelection) {
           queryParams.set("withChannelDetails", detailsHint);
         }
-        if (channelsSourceUrl.trim()) {
-          queryParams.set("source", channelsSourceUrl.trim());
-        }
+        queryParams.set("source", sourceValue);
         const requestQuery = queryParams.toString();
         const requestUrl = requestQuery ? `${channelsApiUrl}?${requestQuery}` : channelsApiUrl;
         const response = await fetch(
@@ -647,7 +668,7 @@ function PlayerPageContent() {
       cancelled = true;
       window.clearInterval(refreshTimer);
     };
-  }, [requestedChannelId, hasExplicitUrl, applySelectedChannel, channelsSourceUrl]);
+  }, [requestedChannelId, hasExplicitUrl, initialStreamUrl, applySelectedChannel, channelsSourceUrl]);
 
   useEffect(() => {
     if (!copyChannelLinkStatus) {
@@ -794,7 +815,10 @@ function PlayerPageContent() {
   };
 
   const isDash = isDashMode;
-  const hasPlayableSource = Boolean(playableUrl.trim());
+  const playableUrlTrimmed = playableUrl.trim();
+  const localPlayableMissingSource =
+    isLocalPlayerStreamUrl(playableUrlTrimmed) && !hasChannelsSourceQuery(playableUrlTrimmed);
+  const hasPlayableSource = Boolean(playableUrlTrimmed) && !localPlayableMissingSource;
   const baseSourceUrl = !hasPlayableSource
     ? ""
     : isDash
@@ -848,7 +872,7 @@ function PlayerPageContent() {
                 }
               }}
               className="min-w-0 flex-1 rounded-md border border-white/20 bg-black/30 px-2.5 py-1.5 text-xs"
-              placeholder="https://example.com/id.json (blank = default)"
+              placeholder="https://example.com/id.json (required)"
             />
             <button
               type="button"
@@ -1093,6 +1117,12 @@ function PlayerPageContent() {
       {isLocalPlayerStreamUrl(playableUrl) && !authCookie && (
         <p className="mb-2 text-xs leading-snug text-amber-300 text-center max-w-3xl">
           If playback fails, channel token may be expired. Add a fresh auth token in Advanced Fields.
+        </p>
+      )}
+
+      {localPlayableMissingSource && (
+        <p className="mb-2 text-xs leading-snug text-amber-300 text-center max-w-3xl">
+          Playlist link is missing source/channels query. Enter Source URL and click Use.
         </p>
       )}
     </div>
