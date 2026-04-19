@@ -145,6 +145,53 @@ function hasChannelsSourceQuery(rawUrl: string): boolean {
   }
 }
 
+function detectPlayerInputUrlType(rawUrl: string): "source" | "stream" {
+  const trimmedUrl = rawUrl.trim();
+  if (!trimmedUrl) {
+    return "source";
+  }
+
+  try {
+    const parsed = new URL(trimmedUrl, "https://player.local");
+    const lowerPath = parsed.pathname.toLowerCase();
+
+    if (lowerPath.startsWith("/api/player/stream/")) {
+      return "stream";
+    }
+
+    const isLikelyStreamPath =
+      /\.(m3u8|m3u|m38u|mpd|dash|mp4|m4s|ts)(\?|$)/i.test(lowerPath);
+    if (isLikelyStreamPath) {
+      return "stream";
+    }
+
+    if (
+      parsed.searchParams.has("m") ||
+      parsed.searchParams.has("u") ||
+      parsed.searchParams.has("url")
+    ) {
+      return "stream";
+    }
+
+    if (
+      parsed.searchParams.has("s") ||
+      parsed.searchParams.has("source") ||
+      parsed.searchParams.has("channels") ||
+      lowerPath.endsWith(".json")
+    ) {
+      return "source";
+    }
+
+    return "source";
+  } catch {
+    if (/\.(m3u8|m3u|m38u|mpd|dash|mp4|m4s|ts)(\?|$)/i.test(trimmedUrl)) {
+      return "stream";
+    }
+
+    return "source";
+  }
+}
+
 function appendChannelsSourceIfMissing(rawUrl: string, channelsSource: string): string {
   const trimmedUrl = rawUrl.trim();
   const trimmedSource = channelsSource.trim();
@@ -479,11 +526,11 @@ function PlayerPageContent() {
   const [channels, setChannels] = useState<ChannelOption[]>([]);
   const [channelsLoading, setChannelsLoading] = useState(true);
   const [channelsError, setChannelsError] = useState<string | null>(null);
-  const [channelsSourceInput, setChannelsSourceInput] = useState(initialChannelsSourceUrl);
   const [channelsSourceUrl, setChannelsSourceUrl] = useState(initialChannelsSourceUrl);
   const [selectedChannelId, setSelectedChannelId] = useState(requestedChannelId);
 
   const [urlInput, setUrlInput] = useState(initialStreamUrl);
+  const [primaryUrlInput, setPrimaryUrlInput] = useState(initialStreamUrl || initialChannelsSourceUrl);
   const [licenseInput, setLicenseInput] = useState(initialLicenseUrl);
   const [authCookieInput, setAuthCookieInput] = useState(initialAuthCookie);
   const [clearKeyIdInput, setClearKeyIdInput] = useState(initialClearKeyId);
@@ -621,22 +668,6 @@ function PlayerPageContent() {
     [manualAuthOverrideEnabled, channelsSourceUrl],
   );
 
-  const handleApplyChannelsSource = useCallback(() => {
-    const nextSourceUrl = channelsSourceInput.trim();
-    const currentSourceUrl = channelsSourceUrl.trim();
-
-    if (nextSourceUrl === currentSourceUrl) {
-      return;
-    }
-
-    initialChannelSelectionDoneRef.current = false;
-    setChannelsSourceUrl(nextSourceUrl);
-    setChannels([]);
-    setSelectedChannelId("");
-    setChannelsError(null);
-    setChannelsLoading(true);
-  }, [channelsSourceInput, channelsSourceUrl]);
-
   useEffect(() => {
     let cancelled = false;
 
@@ -658,7 +689,7 @@ function PlayerPageContent() {
           const needsSourceForInitialSelection =
             localUrlMissingSource || Boolean(requestedChannelId) || requestedPlaylistIndex !== null;
           if (needsSourceForInitialSelection) {
-            setChannelsError("Channels source URL is required. Enter Source and click Use.");
+            setChannelsError("Channels source URL is required. Enter URL and click Apply.");
           } else {
             setChannelsError(null);
           }
@@ -902,39 +933,142 @@ function PlayerPageContent() {
     );
   }, [selectedChannelId, channelsSourceUrl]);
 
-  const loadStream = (event: FormEvent<HTMLFormElement>) => {
+  const loadStream = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    const rawStreamUrl = urlInput.trim() || playableUrl;
-    if (!rawStreamUrl) return;
-
-    const submittedAuthCookie = authCookieInput.trim();
-    const nextAuthCookie = submittedAuthCookie || authCookie;
-    const nextClearKeyId = clearKeyIdInput.trim() || clearKeyId;
-    const nextClearKey = clearKeyInput.trim() || clearKey;
-
-    const normalizedResult = normalizePlayableUrl(rawStreamUrl);
-    const playableWithSource = appendChannelsSourceIfMissing(normalizedResult.url, channelsSourceUrl);
-    let nextIsDash = isDashManifestUrl(playableWithSource);
-
-    if (isLocalPlayerStreamUrl(playableWithSource) && selectedChannelId) {
-      const selected = channels.find((channel) => channel.id === selectedChannelId);
-      if (selected) {
-        nextIsDash = selected.isDash;
+    const applySourceUrl = async (rawSourceUrl: string) => {
+      const nextSourceUrl = rawSourceUrl.trim();
+      if (!nextSourceUrl) {
+        return;
       }
+
+      setPrimaryUrlInput(nextSourceUrl);
+      setUrlInput("");
+      setHidePresetValues(false);
+      setChannels([]);
+      setChannelsLoading(true);
+      setSelectedChannelId("");
+      setChannelsError(null);
+
+      initialChannelSelectionDoneRef.current = false;
+      setChannelsSourceUrl(nextSourceUrl);
+
+      try {
+        const queryParams = new URLSearchParams();
+        queryParams.set("source", nextSourceUrl);
+        queryParams.set("withChannelDetails", "auto");
+        const requestUrl = `${channelsApiUrl}?${queryParams.toString()}`;
+        const response = await fetch(requestUrl, { cache: "force-cache" });
+
+        if (!response.ok) {
+          const errorPayload = (await response.json().catch(() => null)) as unknown;
+          const payloadRecord = asRecord(errorPayload);
+          const apiErrorMessage =
+            typeof payloadRecord?.error === "string" ? payloadRecord.error.trim() : "";
+
+          throw new Error(apiErrorMessage || `Failed to load channels (${response.status})`);
+        }
+
+        const payload = (await response.json()) as unknown;
+        const payloadRecord = asRecord(payload);
+        const normalizedChannels = normalizeChannelsResponse(payload);
+        const nextPreferDirect = payloadRecord?.preferDirectStream === true;
+        preferDirectChannelStreamRef.current = nextPreferDirect;
+        setPreferDirectChannelStream(nextPreferDirect);
+
+        const prefetchedDetails = normalizeChannelDetails(payloadRecord?.channelDetails);
+
+        setChannels(normalizedChannels);
+        setChannelsLoading(false);
+
+        if (normalizedChannels.length === 0) {
+          setChannelsError("No channels found in channels source.");
+          return;
+        }
+
+        const fallbackChannel = normalizedChannels.find(hasLikelyValidToken) || normalizedChannels[0];
+        if (!fallbackChannel) {
+          setChannelsError("No channels found in channels source.");
+          return;
+        }
+
+        const fallbackDetails =
+          prefetchedDetails?.id === fallbackChannel.id ? prefetchedDetails : null;
+        initialChannelSelectionDoneRef.current = true;
+        await applySelectedChannel(fallbackChannel, fallbackDetails);
+      } catch (caughtError) {
+        const message =
+          caughtError instanceof Error ? caughtError.message : "Failed to load channels source.";
+        setChannelsLoading(false);
+        setChannels([]);
+        setChannelsError(message);
+      }
+    };
+
+    const applyManualStreamUrl = (rawStreamUrlInput: string) => {
+      const rawStreamUrl = rawStreamUrlInput.trim();
+      if (!rawStreamUrl) {
+        return;
+      }
+
+      setPrimaryUrlInput(rawStreamUrl);
+      setUrlInput(rawStreamUrl);
+
+      const submittedAuthCookie = authCookieInput.trim();
+      const nextAuthCookie = submittedAuthCookie || authCookie;
+      const nextClearKeyId = clearKeyIdInput.trim() || clearKeyId;
+      const nextClearKey = clearKeyInput.trim() || clearKey;
+
+      const normalizedResult = normalizePlayableUrl(rawStreamUrl);
+      const playableWithSource = appendChannelsSourceIfMissing(normalizedResult.url, channelsSourceUrl);
+      let nextIsDash = isDashManifestUrl(playableWithSource);
+
+      if (isLocalPlayerStreamUrl(playableWithSource) && selectedChannelId) {
+        const selected = channels.find((channel) => channel.id === selectedChannelId);
+        if (selected) {
+          nextIsDash = selected.isDash;
+        }
+      }
+
+      setPlayableUrl(playableWithSource);
+      setNormalized(normalizedResult.normalized);
+      setIsDashMode(nextIsDash);
+      setLicenseUrl(licenseInput.trim());
+      setManualAuthOverrideEnabled(Boolean(submittedAuthCookie));
+      setAuthCookie(nextAuthCookie);
+      setClearKeyId(nextClearKeyId);
+      setClearKey(nextClearKey);
+      setHidePresetValues(false);
+      setChannelsError(null);
+      setPlayerReloadNonce((current) => current + 1);
+    };
+
+    const enteredUrl = primaryUrlInput.trim();
+    if (!enteredUrl) {
+      const fallbackStreamUrl = urlInput.trim() || playableUrl.trim();
+      const fallbackSourceUrl = channelsSourceUrl.trim();
+
+      if (fallbackStreamUrl) {
+        applyManualStreamUrl(fallbackStreamUrl);
+        return;
+      }
+
+      if (fallbackSourceUrl) {
+        setChannelsError(null);
+        return;
+      }
+
+      setChannelsError("Enter either Source URL or Stream URL.");
+      return;
     }
 
-    setPlayableUrl(playableWithSource);
-    setNormalized(normalizedResult.normalized);
-    setIsDashMode(nextIsDash);
-    setLicenseUrl(licenseInput.trim());
-    setManualAuthOverrideEnabled(Boolean(submittedAuthCookie));
-    setAuthCookie(nextAuthCookie);
-    setClearKeyId(nextClearKeyId);
-    setClearKey(nextClearKey);
-    setHidePresetValues(false);
-    setChannelsError(null);
-    setPlayerReloadNonce((current) => current + 1);
+    const detectedInputType = detectPlayerInputUrlType(enteredUrl);
+    if (detectedInputType === "source") {
+      await applySourceUrl(enteredUrl);
+      return;
+    }
+
+    applyManualStreamUrl(enteredUrl);
   };
 
   const isDash = isDashMode;
@@ -943,6 +1077,9 @@ function PlayerPageContent() {
   const localPlayableMissingSource =
     isLocalPlayerStreamUrl(playableUrlWithSource) && !hasChannelsSourceQuery(playableUrlWithSource);
   const hasPlayableUrl = Boolean(playableUrlWithSource);
+  const hasSourceOrStreamInput = Boolean(
+    primaryUrlInput.trim() || channelsSourceUrl.trim() || urlInput.trim() || playableUrlWithSource,
+  );
   const baseSourceUrl = !hasPlayableUrl
     ? ""
     : isDash
@@ -983,34 +1120,36 @@ function PlayerPageContent() {
         <div className="rounded-lg border border-slate-700/70 bg-slate-900/40 px-3 py-2">
           <div className="flex items-center gap-2">
             <span className="shrink-0 text-[11px] font-semibold tracking-wide text-slate-300 uppercase">
-              Source
+              URL
             </span>
             <input
               type="url"
-              value={channelsSourceInput}
-              onChange={(event) => setChannelsSourceInput(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter") {
-                  event.preventDefault();
-                  handleApplyChannelsSource();
-                }
+              value={primaryUrlInput}
+              onChange={(event) => {
+                setPrimaryUrlInput(event.target.value);
+                setHidePresetValues(false);
               }}
               className="min-w-0 flex-1 rounded-md border border-white/20 bg-black/30 px-2.5 py-1.5 text-xs"
-              placeholder="https://example.com/id.json (for channel mode)"
+              placeholder="Paste source URL or stream URL"
             />
             <button
-              type="button"
-              onClick={handleApplyChannelsSource}
+              type="submit"
               className="shrink-0 rounded-md border border-slate-500/80 bg-slate-900/70 px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 transition hover:border-sky-400 hover:text-sky-200 disabled:cursor-not-allowed disabled:opacity-60"
-              disabled={channelsSourceInput.trim() === channelsSourceUrl.trim()}
+              disabled={!primaryUrlInput.trim()}
             >
-              Use
+              Apply
             </button>
           </div>
           <p className="mt-1 text-[11px] leading-tight text-slate-400">
-            Source is required only for Channel ID/local playlist mode. Manual Stream URL playback works without Source.
+            Auto-detects URL type. Stream manifests (m3u8/mpd/etc) play directly, otherwise URL is treated as Source.
           </p>
         </div>
+
+        {!hasSourceOrStreamInput && (
+          <p className="text-xs leading-tight text-amber-300">
+            Enter either Source URL or Stream URL to start playback.
+          </p>
+        )}
 
         <label className="block">
           <div className="mb-1 flex items-center justify-between gap-3">
@@ -1099,28 +1238,6 @@ function PlayerPageContent() {
           </summary>
 
           <div className="mt-2 space-y-2">
-            <label className="block">
-              <span className="block text-sm font-medium mb-1">Stream URL</span>
-              <input
-                type="url"
-                value={urlInput}
-                onChange={(event) => {
-                  setUrlInput(event.target.value);
-                  setHidePresetValues(false);
-                }}
-                className="w-full rounded-md border border-white/20 bg-black/30 px-3 py-2 text-sm"
-                placeholder={
-                  hidePresetValues
-                    ? "Using selected channel stream URL (hidden)"
-                    : "https://example.com/index.mpd"
-                }
-                required={!hidePresetValues}
-              />
-              <p className="mt-1 text-xs text-slate-400">
-                Manual mode: paste stream URL and click Apply Advanced Fields. Source is optional here.
-              </p>
-            </label>
-
             <label className="block">
               <span className="block text-sm font-medium mb-1">Widevine License URL (optional)</span>
               <input
@@ -1223,7 +1340,7 @@ function PlayerPageContent() {
       <p className="mb-2 text-sm leading-snug text-gray-400 text-center max-w-3xl">
         {selectedChannelId
           ? "Active channel stream is routed through a local proxy path."
-          : "Select a channel or provide a custom stream URL in Advanced Fields."}
+          : "Select a channel or provide a custom stream URL."}
       </p>
 
       {!isDash && !isLocalPlayerStreamUrl(playableUrl) && (
