@@ -136,12 +136,67 @@ function isLocalPlayerStreamUrl(rawUrl: string): boolean {
   return rawUrl.startsWith("/api/player/stream/");
 }
 
+function extractChannelIdFromLocalStreamUrl(rawUrl: string): string {
+  const match = rawUrl.match(/^\/api\/player\/stream\/([^/?#]+)/i);
+  if (!match) {
+    return "";
+  }
+
+  try {
+    return decodeURIComponent(match[1]).trim();
+  } catch {
+    return String(match[1] || "").trim();
+  }
+}
+
 function hasChannelsSourceQuery(rawUrl: string): boolean {
   try {
     const parsed = new URL(rawUrl, "https://player.local");
-    return parsed.searchParams.has("source") || parsed.searchParams.has("channels");
+    return parsed.searchParams.has("s") || parsed.searchParams.has("source") || parsed.searchParams.has("channels");
   } catch {
-    return /(?:^|[?&])(source|channels)=/i.test(rawUrl);
+    return /(?:^|[?&])(s|source|channels)=/i.test(rawUrl);
+  }
+}
+
+function sanitizePlaylistShareStreamUrl(rawUrl: string): string {
+  const trimmedUrl = rawUrl.trim();
+  if (!trimmedUrl) {
+    return "";
+  }
+
+  const sensitiveParams = [
+    "s",
+    "source",
+    "channels",
+    "auth",
+    "token",
+    "cookie",
+    "__hdnea__",
+    "hdnea",
+    "key",
+    "kid",
+    "clearKey",
+    "clearKeyId",
+    "license",
+    "drmLicense",
+  ];
+
+  try {
+    const parsed = new URL(trimmedUrl, "https://player.local");
+    sensitiveParams.forEach((param) => parsed.searchParams.delete(param));
+
+    if (parsed.origin === "https://player.local") {
+      return `${parsed.pathname}${parsed.search}${parsed.hash}`;
+    }
+
+    return parsed.toString();
+  } catch {
+    let sanitized = trimmedUrl;
+    sensitiveParams.forEach((param) => {
+      sanitized = sanitized.replace(new RegExp(`([?&])${param}=[^&#]*`, "gi"), "$1");
+    });
+
+    return sanitized.replace(/[?&]+/g, (match) => (match.includes("?") ? "?" : "&")).replace(/\?&/, "?").replace(/[?&]$/, "");
   }
 }
 
@@ -302,6 +357,7 @@ function buildPlayerShareUrl(params: {
   clearKeyId: string;
   clearKey: string;
   channelsSourceUrl: string;
+  playlistIndex: number | null;
 }): string {
   if (typeof window === "undefined") {
     return "";
@@ -311,33 +367,36 @@ function buildPlayerShareUrl(params: {
   url.search = "";
   url.hash = "";
 
+  if (typeof params.playlistIndex === "number" && Number.isInteger(params.playlistIndex) && params.playlistIndex >= 0) {
+    url.searchParams.set("p", String(params.playlistIndex));
+  }
+
   if (params.channelId) {
-    url.searchParams.set("id", params.channelId);
+    url.searchParams.set("c", params.channelId);
   }
 
   if (params.streamUrl) {
-    url.searchParams.set("url", params.streamUrl);
+    url.searchParams.set("u", params.streamUrl);
   }
 
   if (params.licenseUrl) {
-    url.searchParams.set("license", params.licenseUrl);
+    url.searchParams.set("l", params.licenseUrl);
   }
 
   if (params.authCookie) {
-    url.searchParams.set("authCookie", params.authCookie);
+    url.searchParams.set("a", params.authCookie);
   }
 
   if (params.clearKeyId) {
-    url.searchParams.set("clearKeyId", params.clearKeyId);
+    url.searchParams.set("kid", params.clearKeyId);
   }
 
   if (params.clearKey) {
-    url.searchParams.set("clearKey", params.clearKey);
+    url.searchParams.set("k", params.clearKey);
   }
 
   if (params.channelsSourceUrl) {
-    url.searchParams.set("source", params.channelsSourceUrl);
-    url.searchParams.set("channels", params.channelsSourceUrl);
+    url.searchParams.set("s", params.channelsSourceUrl);
   }
 
   return url.toString();
@@ -356,21 +415,32 @@ function PlayerPageContent() {
     initialClearKey,
     initialChannelsSourceUrl,
     requestedChannelId,
+    requestedPlaylistIndex,
     hasExplicitUrl,
     normalized: normalizedOnLoad,
   } = useMemo(() => {
-    const fromQuery = searchParams.get("url")?.trim();
+    const fromQuery = searchParams.get("u")?.trim() || searchParams.get("url")?.trim();
     const resolved = fromQuery || "";
     const normalizedResult = normalizePlayableUrl(resolved);
-    const fromLicenseQuery = searchParams.get("license")?.trim();
+    const fromLicenseQuery = searchParams.get("l")?.trim() || searchParams.get("license")?.trim();
     const fromAuthCookieQuery =
-      searchParams.get("authCookie")?.trim() || searchParams.get("auth")?.trim();
+      searchParams.get("a")?.trim() ||
+      searchParams.get("authCookie")?.trim() ||
+      searchParams.get("auth")?.trim();
     const fromClearKeyIdQuery =
-      searchParams.get("clearKeyId")?.trim() || searchParams.get("kid")?.trim();
+      searchParams.get("kid")?.trim() || searchParams.get("clearKeyId")?.trim() || searchParams.get("i")?.trim();
     const fromClearKeyQuery =
-      searchParams.get("clearKey")?.trim() || searchParams.get("key")?.trim();
-    const fromSourceQuery = searchParams.get("source")?.trim() || searchParams.get("channels")?.trim();
-    const fromIdQuery = searchParams.get("id")?.trim();
+      searchParams.get("k")?.trim() || searchParams.get("clearKey")?.trim() || searchParams.get("key")?.trim();
+    const fromSourceQuery =
+      searchParams.get("s")?.trim() ||
+      searchParams.get("source")?.trim() ||
+      searchParams.get("channels")?.trim();
+    const fromIdQuery = searchParams.get("c")?.trim() || searchParams.get("id")?.trim();
+    const fromPlaylistIndexQuery = searchParams.get("p")?.trim();
+    const parsedPlaylistIndex =
+      fromPlaylistIndexQuery && /^\d+$/.test(fromPlaylistIndexQuery)
+        ? Number.parseInt(fromPlaylistIndexQuery, 10)
+        : Number.NaN;
 
     return {
       initialStreamUrl: normalizedResult.url,
@@ -380,6 +450,9 @@ function PlayerPageContent() {
       initialClearKey: fromClearKeyQuery || "",
       initialChannelsSourceUrl: fromSourceQuery || "",
       requestedChannelId: fromIdQuery || "",
+      requestedPlaylistIndex: Number.isInteger(parsedPlaylistIndex) && parsedPlaylistIndex >= 0
+        ? parsedPlaylistIndex
+        : null,
       hasExplicitUrl: Boolean(fromQuery),
       normalized: normalizedResult.normalized,
     };
@@ -612,6 +685,19 @@ function PlayerPageContent() {
         }
 
         if (shouldApplyInitialSelection) {
+          if (requestedPlaylistIndex !== null) {
+            const channelByIndex = normalizedChannels[requestedPlaylistIndex] || null;
+            if (channelByIndex) {
+              const detailsByIndex =
+                prefetchedDetails?.id === channelByIndex.id ? prefetchedDetails : null;
+              initialChannelSelectionDoneRef.current = true;
+              void applySelectedChannel(channelByIndex, detailsByIndex);
+              return;
+            }
+
+            setChannelsError(`Playlist index ${requestedPlaylistIndex} not found in source.`);
+          }
+
           if (requestedChannelId) {
             const requested = normalizedChannels.find((channel) => channel.id === requestedChannelId);
 
@@ -668,7 +754,14 @@ function PlayerPageContent() {
       cancelled = true;
       window.clearInterval(refreshTimer);
     };
-  }, [requestedChannelId, hasExplicitUrl, initialStreamUrl, applySelectedChannel, channelsSourceUrl]);
+  }, [
+    requestedChannelId,
+    requestedPlaylistIndex,
+    hasExplicitUrl,
+    initialStreamUrl,
+    applySelectedChannel,
+    channelsSourceUrl,
+  ]);
 
   useEffect(() => {
     if (!copyChannelLinkStatus) {
@@ -701,14 +794,31 @@ function PlayerPageContent() {
   };
 
   const handleCopyPlaylistPageLink = useCallback(async () => {
-    const streamUrlForShare = playableUrl.trim() || urlInput.trim();
-    const licenseUrlForShare = licenseUrl.trim() || licenseInput.trim();
-    const authCookieForShare = authCookie.trim() || authCookieInput.trim();
-    const clearKeyIdForShare = clearKeyId.trim() || clearKeyIdInput.trim();
-    const clearKeyForShare = clearKey.trim() || clearKeyInput.trim();
+    const rawStreamUrlForShare = playableUrl.trim() || urlInput.trim();
     const channelsSourceForShare = channelsSourceUrl.trim();
+    const localProxyStream = isLocalPlayerStreamUrl(rawStreamUrlForShare);
 
-    if (!streamUrlForShare) {
+    const localChannelId = isLocalPlayerStreamUrl(rawStreamUrlForShare)
+      ? extractChannelIdFromLocalStreamUrl(rawStreamUrlForShare)
+      : "";
+    const shareChannelId = selectedChannelId.trim() || localChannelId;
+    const shareChannelIndex = shareChannelId
+      ? channels.findIndex((channel) => channel.id === shareChannelId)
+      : -1;
+    const usePlaylistIndexShare = shareChannelIndex >= 0;
+    const streamUrlForShare = localProxyStream
+      ? ""
+      : sanitizePlaylistShareStreamUrl(rawStreamUrlForShare);
+
+    if (localProxyStream && !usePlaylistIndexShare) {
+      setCopyChannelLinkStatus({
+        type: "error",
+        message: "Playlist URL needs loaded channel list. Select Source and channel, then retry.",
+      });
+      return;
+    }
+
+    if (!rawStreamUrlForShare || (!streamUrlForShare && !usePlaylistIndexShare)) {
       setCopyChannelLinkStatus({
         type: "error",
         message: "Load a stream before copying the playlist URL.",
@@ -718,12 +828,13 @@ function PlayerPageContent() {
 
     const shareUrl = buildPlayerShareUrl({
       channelId: "",
-      streamUrl: streamUrlForShare,
-      licenseUrl: licenseUrlForShare,
-      authCookie: authCookieForShare,
-      clearKeyId: clearKeyIdForShare,
-      clearKey: clearKeyForShare,
+      streamUrl: usePlaylistIndexShare ? "" : streamUrlForShare,
+      licenseUrl: "",
+      authCookie: "",
+      clearKeyId: "",
+      clearKey: "",
       channelsSourceUrl: channelsSourceForShare,
+      playlistIndex: usePlaylistIndexShare ? shareChannelIndex : null,
     });
     if (!shareUrl) {
       setCopyChannelLinkStatus({ type: "error", message: "Unable to build playlist URL in this environment." });
@@ -733,20 +844,14 @@ function PlayerPageContent() {
     const copied = await copyTextToClipboard(shareUrl);
     setCopyChannelLinkStatus(
       copied
-        ? { type: "success", message: "Playlist page URL copied." }
+        ? { type: "success", message: "Playlist page URL copied (compact, no keys/tokens)." }
         : { type: "error", message: "Copy failed. Please copy from the address bar." },
     );
   }, [
     playableUrl,
     urlInput,
-    licenseUrl,
-    licenseInput,
-    authCookie,
-    authCookieInput,
-    clearKeyId,
-    clearKeyIdInput,
-    clearKey,
-    clearKeyInput,
+    selectedChannelId,
+    channels,
     channelsSourceUrl,
   ]);
 
@@ -767,6 +872,7 @@ function PlayerPageContent() {
       clearKeyId: "",
       clearKey: "",
       channelsSourceUrl: channelsSourceForShare,
+      playlistIndex: null,
     });
     if (!shareUrl) {
       setCopyChannelLinkStatus({ type: "error", message: "Unable to build channel URL in this environment." });

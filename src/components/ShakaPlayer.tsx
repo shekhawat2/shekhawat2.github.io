@@ -527,7 +527,12 @@ function appendQueryIfMissing(urlString: string, name: string, value: string): s
 function extractSourceParam(rawUrl: string): string {
   try {
     const parsed = new URL(rawUrl, "https://player.local");
-    return (parsed.searchParams.get("source") || parsed.searchParams.get("channels") || "").trim();
+    return (
+      parsed.searchParams.get("s") ||
+      parsed.searchParams.get("source") ||
+      parsed.searchParams.get("channels") ||
+      ""
+    ).trim();
   } catch {
     return "";
   }

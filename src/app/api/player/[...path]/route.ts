@@ -42,7 +42,10 @@ function extractSourceFromUrl(urlValue: string): string {
   try {
     const parsed = new URL(urlValue);
     return decodePathSegment(
-      parsed.searchParams.get("source") || parsed.searchParams.get("channels") || "",
+      parsed.searchParams.get("s") ||
+      parsed.searchParams.get("source") ||
+      parsed.searchParams.get("channels") ||
+      "",
     );
   } catch {
     return "";
@@ -52,7 +55,10 @@ function extractSourceFromUrl(urlValue: string): string {
 function readSourceParam(req: Request): string {
   const requestUrl = new URL(req.url);
   const sourceFromQuery = decodePathSegment(
-    requestUrl.searchParams.get("source") || requestUrl.searchParams.get("channels") || "",
+    requestUrl.searchParams.get("s") ||
+      requestUrl.searchParams.get("source") ||
+      requestUrl.searchParams.get("channels") ||
+      "",
   );
   if (sourceFromQuery) {
     return sourceFromQuery;
