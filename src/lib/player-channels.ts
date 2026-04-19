@@ -1,5 +1,9 @@
 const CHANNELS_CACHE_TTL_MS = 30_000;
 const ALLOWED_CHANNELS_SOURCE_PROTOCOLS = new Set(["http:", "https:"]);
+const TOKEN_EXPIRY_MIN_VALID_EPOCH_SECONDS = 1_000_000_000;
+const TOKEN_EXPIRY_MAX_VALID_EPOCH_SECONDS = 9_999_999_999;
+const TOKEN_EXPIRY_MATCHER = /(?:^|[~;])exp=([^~;]+)/i;
+const NUMERIC_TOKEN_EXPIRY_MATCHER = /^\d+(?:\.\d+)?$/;
 
 export interface PlayerChannel {
   id: string;
@@ -23,8 +27,39 @@ interface ChannelsCacheEntry {
   channels: PlayerChannel[];
 }
 
+interface PlayerChannelsFetchOptions {
+  preferFresh?: boolean;
+  allowStaleOnError?: boolean;
+}
+
 const channelsCache = new Map<string, ChannelsCacheEntry>();
 const channelsRefreshInFlight = new Map<string, Promise<PlayerChannel[]>>();
+
+function tryDecodeURIComponent(rawValue: string): string {
+  try {
+    return decodeURIComponent(rawValue);
+  } catch {
+    return rawValue;
+  }
+}
+
+function toValidTokenExpiryEpochSeconds(rawValue: number): number | null {
+  if (!Number.isFinite(rawValue)) {
+    return null;
+  }
+
+  const candidateSeconds =
+    rawValue >= 1_000_000_000_000 ? Math.floor(rawValue / 1000) : Math.floor(rawValue);
+
+  if (
+    candidateSeconds < TOKEN_EXPIRY_MIN_VALID_EPOCH_SECONDS ||
+    candidateSeconds > TOKEN_EXPIRY_MAX_VALID_EPOCH_SECONDS
+  ) {
+    return null;
+  }
+
+  return candidateSeconds;
+}
 
 function asRecord(value: unknown): Record<string, unknown> | null {
   if (typeof value !== "object" || value === null) {
@@ -168,13 +203,28 @@ function extractCookieExpiryEpoch(rawCookie?: string): number | null {
     return null;
   }
 
-  const match = rawCookie.match(/(?:^|[~;])exp=(\d+)/i);
+  const normalizedCookie = tryDecodeURIComponent(rawCookie);
+
+  const match = normalizedCookie.match(TOKEN_EXPIRY_MATCHER);
   if (!match) {
     return null;
   }
 
-  const parsed = Number(match[1]);
-  return Number.isFinite(parsed) ? parsed : null;
+  const rawExpiry = String(match[1] || "").trim();
+  if (!rawExpiry) {
+    return null;
+  }
+
+  if (NUMERIC_TOKEN_EXPIRY_MATCHER.test(rawExpiry)) {
+    return toValidTokenExpiryEpochSeconds(Number(rawExpiry));
+  }
+
+  const dateParsed = Date.parse(rawExpiry);
+  if (Number.isFinite(dateParsed)) {
+    return toValidTokenExpiryEpochSeconds(dateParsed);
+  }
+
+  return null;
 }
 
 export function appendQueryIfMissing(urlString: string, name: string, value: string): string {
@@ -241,29 +291,44 @@ function refreshChannels(sourceUrl: string): Promise<PlayerChannel[]> {
 
 export async function getPlayerChannels(
   sourceUrl: string,
+  options: PlayerChannelsFetchOptions = {},
 ): Promise<PlayerChannel[]> {
   const resolvedSourceUrl = resolveChannelsSourceUrl(sourceUrl);
   const now = Date.now();
   const cached = channelsCache.get(resolvedSourceUrl);
+  const preferFresh = options.preferFresh === true;
+  const allowStaleOnError = options.allowStaleOnError !== false;
+  const hasFreshCache = Boolean(cached && cached.expiresAt > now);
 
-  if (cached && cached.expiresAt > now) {
+  const fetchLatestChannels = async (): Promise<PlayerChannel[]> => {
+    try {
+      return await refreshChannels(resolvedSourceUrl);
+    } catch (error) {
+      if (allowStaleOnError && cached) {
+        return cached.channels;
+      }
+
+      throw error;
+    }
+  };
+
+  if (preferFresh) {
+    return fetchLatestChannels();
+  }
+
+  if (hasFreshCache && cached) {
     return cached.channels;
   }
 
-  if (cached) {
-    // Serve stale data immediately and refresh in background to avoid blocking startup.
-    void refreshChannels(resolvedSourceUrl);
-    return cached.channels;
-  }
-
-  return refreshChannels(resolvedSourceUrl);
+  return fetchLatestChannels();
 }
 
 export async function getPlayerChannelById(
   channelId: string,
   sourceUrl: string,
+  options: PlayerChannelsFetchOptions = {},
 ): Promise<PlayerChannel | null> {
-  const channels = await getPlayerChannels(sourceUrl);
+  const channels = await getPlayerChannels(sourceUrl, options);
   return channels.find((channel) => channel.id === channelId) || null;
 }
 

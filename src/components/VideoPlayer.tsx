@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import Hls from "hls.js";
 
 interface VideoPlayerProps {
@@ -10,6 +10,11 @@ interface VideoPlayerProps {
 
 type Teardown = () => void;
 type TimerHandle = number;
+
+const SEEK_STEP_SHORT_SECONDS = 5;
+const SEEK_STEP_LONG_SECONDS = 10;
+const PLAYBACK_SPEED_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2] as const;
+const VIDEO_PRESENCE_PROBE_DELAY_MS = 2200;
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
@@ -32,61 +37,64 @@ function formatClock(totalSeconds: number): string {
   return `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
 }
 
+function isInputTargetElement(target: HTMLElement): boolean {
+  const tagName = target.tagName.toLowerCase();
+  return tagName === "input" || tagName === "select" || target.isContentEditable;
+}
+
 interface IconProps {
   className?: string;
 }
 
-function PlayIcon({ className = "h-4 w-4" }: IconProps) {
+function PlayIcon({ className = "h-[20px] w-[20px]" }: IconProps) {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" className={className} fill="currentColor">
-      <path d="M8 5.5v13l10.5-6.5L8 5.5Z" />
+      <path d="M8 5v14l11-7z" />
     </svg>
   );
 }
 
-function PauseIcon({ className = "h-4 w-4" }: IconProps) {
+function PauseIcon({ className = "h-[20px] w-[20px]" }: IconProps) {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" className={className} fill="currentColor">
-      <path d="M7 5.5h4v13H7v-13Zm6 0h4v13h-4v-13Z" />
+      <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
     </svg>
   );
 }
 
-function SkipBackIcon({ className = "h-4 w-4" }: IconProps) {
+function SkipBackIcon({ className = "h-[20px] w-[20px]" }: IconProps) {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" className={className} fill="currentColor">
-      <path d="M11.5 6 5 12l6.5 6V6Zm8 0-6.5 6 6.5 6V6Z" />
+      <path d="M6 6h2v12H6V6zm3.5 6L18 18V6l-8.5 6z" />
     </svg>
   );
 }
 
-function SkipForwardIcon({ className = "h-4 w-4" }: IconProps) {
+function SkipForwardIcon({ className = "h-[20px] w-[20px]" }: IconProps) {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" className={className} fill="currentColor">
-      <path d="M12.5 6v12L19 12l-6.5-6ZM5 6v12l6.5-6L5 6Z" />
+      <path d="M16 6h2v12h-2V6zM6 18l8.5-6L6 6v12z" />
     </svg>
   );
 }
 
-function VolumeOnIcon({ className = "h-4 w-4" }: IconProps) {
+function VolumeOnIcon({ className = "h-[20px] w-[20px]" }: IconProps) {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" className={className}>
-      <path d="M11 6.5 7.5 9.5H5v5h2.5L11 17.5v-11Z" fill="currentColor" />
+      <path d="M3 9v6h4l5 5V4L7 9H3z" fill="currentColor" />
+      <path d="M14 7.77v8.46c1.73-.82 3-2.58 3-4.23s-1.27-3.41-3-4.23z" fill="currentColor" />
       <path
-        d="M15.5 10a3 3 0 0 1 0 4m2.5-6a6 6 0 0 1 0 8"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
+        d="M14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"
+        fill="currentColor"
       />
     </svg>
   );
 }
 
-function VolumeOffIcon({ className = "h-4 w-4" }: IconProps) {
+function VolumeOffIcon({ className = "h-[20px] w-[20px]" }: IconProps) {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" className={className}>
-      <path d="M11 6.5 7.5 9.5H5v5h2.5L11 17.5v-11Z" fill="currentColor" />
+      <path d="M3 9v6h4l5 5V4L7 9H3z" fill="currentColor" />
       <path
         d="m16 9 5 5m0-5-5 5"
         fill="none"
@@ -98,45 +106,64 @@ function VolumeOffIcon({ className = "h-4 w-4" }: IconProps) {
   );
 }
 
-function PipIcon({ className = "h-4 w-4" }: IconProps) {
+function PipIcon({ className = "h-[20px] w-[20px]" }: IconProps) {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" className={className}>
-      <rect x="3.5" y="5" width="17" height="14" rx="1.8" fill="none" stroke="currentColor" strokeWidth="2" />
-      <rect x="13" y="12" width="5" height="4" rx="0.8" fill="currentColor" />
+      <path
+        d="M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+      />
+      <rect x="12.5" y="11.5" width="6" height="4.5" rx="0.8" fill="currentColor" />
     </svg>
   );
 }
 
-function ExitPipIcon({ className = "h-4 w-4" }: IconProps) {
+function ExitPipIcon({ className = "h-[20px] w-[20px]" }: IconProps) {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" className={className}>
-      <rect x="3.5" y="5" width="17" height="14" rx="1.8" fill="none" stroke="currentColor" strokeWidth="2" />
-      <rect x="12.5" y="11.5" width="5.5" height="4.8" rx="0.8" fill="none" stroke="currentColor" strokeWidth="2" />
-      <path d="m13.7 12.8 3.1 3.1m0-3.1-3.1 3.1" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+      <path
+        d="M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+      />
+      <rect x="12.2" y="11.3" width="6.3" height="4.9" rx="0.8" fill="none" stroke="currentColor" strokeWidth="1.6" />
+      <path d="m13.8 12.8 3 3m0-3-3 3" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" />
     </svg>
   );
 }
 
-function FullscreenIcon({ className = "h-4 w-4" }: IconProps) {
+function FullscreenIcon({ className = "h-[20px] w-[20px]" }: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className={className}>
-      <path d="M4.5 9V4.5H9M15 4.5h4.5V9M19.5 15v4.5H15M9 19.5H4.5V15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={className} fill="currentColor">
+      <path d="M7 14H5v5h5v-2H7v-3zm0-4h2V7h3V5H5v5h2V7zm10 7h-3v2h5v-5h-2v3zm0-12h-3v2h3v3h2V5h-2z" />
     </svg>
   );
 }
 
-function ExitFullscreenIcon({ className = "h-4 w-4" }: IconProps) {
+function ExitFullscreenIcon({ className = "h-[20px] w-[20px]" }: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className={className}>
-      <path d="M9 4.5V9H4.5M15 4.5V9h4.5M9 19.5V15H4.5M15 19.5V15h4.5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={className} fill="currentColor">
+      <path d="M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z" />
     </svg>
   );
 }
 
-function LiveDotIcon({ className = "h-4 w-4" }: IconProps) {
+function LiveDotIcon({ className = "h-[20px] w-[20px]" }: IconProps) {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" className={className}>
+      <circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" strokeWidth="1.6" opacity="0.7" />
       <circle cx="12" cy="12" r="4" fill="currentColor" />
+    </svg>
+  );
+}
+
+function MenuIcon({ className = "h-[20px] w-[20px]" }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={className} fill="currentColor">
+      <path d="M12 8a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm0 6a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm0 6a2 2 0 1 0 0-4 2 2 0 0 0 0 4z" />
     </svg>
   );
 }
@@ -277,6 +304,7 @@ function setupResumeToLiveOnForeground(mediaElement: HTMLVideoElement): Teardown
 
 export default function VideoPlayer({ src, autoPlay = true }: VideoPlayerProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
   const videoNode = useRef<HTMLVideoElement | null>(null);
   const hlsRef = useRef<Hls | null>(null);
 
@@ -293,6 +321,8 @@ export default function VideoPlayer({ src, autoPlay = true }: VideoPlayerProps) 
   const [bufferedTime, setBufferedTime] = useState(0);
   const [isPictureInPicture, setIsPictureInPicture] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isControlsMenuOpen, setIsControlsMenuOpen] = useState(false);
+  const [isSystemDarkTheme, setIsSystemDarkTheme] = useState(true);
 
   const seekSpan = useMemo(
     () => Math.max(0, seekWindowEnd - seekWindowStart),
@@ -319,6 +349,8 @@ export default function VideoPlayer({ src, autoPlay = true }: VideoPlayerProps) 
   const isLive = !Number.isFinite(duration) && seekWindowEnd > 0;
   const liveLagSeconds = Math.max(0, seekWindowEnd - currentTime);
   const isNearLiveEdge = liveLagSeconds < 2;
+  const showJumpToLiveMenuAction = isLive && !isNearLiveEdge;
+  const hasMenuActions = showJumpToLiveMenuAction;
   const currentTimeLabel = formatClock(currentTime);
   const durationLabel = Number.isFinite(duration)
     ? formatClock(duration)
@@ -406,6 +438,16 @@ export default function VideoPlayer({ src, autoPlay = true }: VideoPlayerProps) 
     setPlaybackRate(boundedRate);
   };
 
+  const cyclePlaybackSpeed = () => {
+    const currentIndex = PLAYBACK_SPEED_STEPS.findIndex((step) => Math.abs(step - playbackRate) < 0.001);
+    const nextRate = PLAYBACK_SPEED_STEPS[
+      (currentIndex + 1 + PLAYBACK_SPEED_STEPS.length) % PLAYBACK_SPEED_STEPS.length
+    ] || 1;
+    setPlaybackSpeed(nextRate);
+  };
+
+  const playbackRateLabel = `${String(playbackRate).replace(/\.0+$/, "")}x`;
+
   const goToLiveEdge = () => {
     if (!canSeek) {
       return;
@@ -464,10 +506,9 @@ export default function VideoPlayer({ src, autoPlay = true }: VideoPlayerProps) 
     }
   };
 
-  const handleKeyboardShortcuts = async (event: KeyboardEvent<HTMLDivElement>) => {
+  const handleKeyboardShortcuts = async (event: ReactKeyboardEvent<HTMLDivElement>) => {
     const target = event.target as HTMLElement;
-    const tagName = target.tagName.toLowerCase();
-    if (tagName === "input" || tagName === "select" || target.isContentEditable) {
+    if (isInputTargetElement(target)) {
       return;
     }
 
@@ -481,25 +522,25 @@ export default function VideoPlayer({ src, autoPlay = true }: VideoPlayerProps) 
 
     if (key === "j") {
       event.preventDefault();
-      seekBySeconds(-10);
+      seekBySeconds(-SEEK_STEP_LONG_SECONDS);
       return;
     }
 
     if (key === "l") {
       event.preventDefault();
-      seekBySeconds(10);
+      seekBySeconds(SEEK_STEP_LONG_SECONDS);
       return;
     }
 
     if (key === "arrowleft") {
       event.preventDefault();
-      seekBySeconds(-5);
+      seekBySeconds(-SEEK_STEP_SHORT_SECONDS);
       return;
     }
 
     if (key === "arrowright") {
       event.preventDefault();
-      seekBySeconds(5);
+      seekBySeconds(SEEK_STEP_SHORT_SECONDS);
       return;
     }
 
@@ -519,7 +560,77 @@ export default function VideoPlayer({ src, autoPlay = true }: VideoPlayerProps) 
       event.preventDefault();
       await togglePictureInPicture();
     }
+
+    if (key === "escape") {
+      setIsControlsMenuOpen(false);
+    }
   };
+
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
+      return;
+    }
+
+    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+    const syncTheme = () => {
+      setIsSystemDarkTheme(mediaQuery.matches);
+    };
+
+    syncTheme();
+
+    if (typeof mediaQuery.addEventListener === "function") {
+      const handleChange = (event: MediaQueryListEvent) => {
+        setIsSystemDarkTheme(event.matches);
+      };
+
+      mediaQuery.addEventListener("change", handleChange);
+      return () => {
+        mediaQuery.removeEventListener("change", handleChange);
+      };
+    }
+
+    const legacyChangeHandler = () => {
+      setIsSystemDarkTheme(mediaQuery.matches);
+    };
+
+    mediaQuery.addListener(legacyChangeHandler);
+    return () => {
+      mediaQuery.removeListener(legacyChangeHandler);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isControlsMenuOpen || typeof document === "undefined") {
+      return;
+    }
+
+    const handlePointerDown = (event: MouseEvent) => {
+      const targetNode = event.target as Node;
+      if (!menuRef.current?.contains(targetNode)) {
+        setIsControlsMenuOpen(false);
+      }
+    };
+
+    const handleEscape = (event: globalThis.KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsControlsMenuOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handlePointerDown);
+    document.addEventListener("keydown", handleEscape);
+
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, [isControlsMenuOpen]);
+
+  useEffect(() => {
+    if (!hasMenuActions && isControlsMenuOpen) {
+      setIsControlsMenuOpen(false);
+    }
+  }, [hasMenuActions, isControlsMenuOpen]);
 
   useEffect(() => {
     if (!videoNode.current) return;
@@ -725,7 +836,7 @@ export default function VideoPlayer({ src, autoPlay = true }: VideoPlayerProps) 
             setError("Stream is playing audio but video track did not initialize.");
           }
         }
-      }, 2200);
+      }, VIDEO_PRESENCE_PROBE_DELAY_MS);
     };
 
     const handlePlay = () => {
@@ -841,17 +952,34 @@ export default function VideoPlayer({ src, autoPlay = true }: VideoPlayerProps) 
     };
   }, [src, autoPlay]);
 
-  const iconButtonClass =
-    "inline-flex h-8 w-8 items-center justify-center rounded-md border border-white/30 bg-white/10 text-white transition hover:bg-white/20 disabled:cursor-not-allowed disabled:opacity-40";
-  const materialSelectStyle = {
-    backgroundColor: "#263238",
-    borderColor: "#64B5F6",
-    color: "#E3F2FD",
-  };
-  const materialOptionStyle = {
-    backgroundColor: "#102027",
-    color: "#E3F2FD",
-  };
+  const panelGradientClass = isSystemDarkTheme
+    ? "bg-gradient-to-t from-black/84 via-black/46 to-transparent"
+    : "bg-gradient-to-t from-white/90 via-white/56 to-transparent";
+  const iconColorClass = isSystemDarkTheme ? "text-slate-100" : "text-slate-900";
+  const iconButtonClass = `inline-flex h-9 w-9 items-center justify-center rounded-full ${iconColorClass} transition disabled:cursor-not-allowed disabled:opacity-45 ${
+    isSystemDarkTheme ? "hover:bg-white/18 active:bg-white/24" : "hover:bg-slate-900/14 active:bg-slate-900/24"
+  }`;
+  const speedButtonClass = `inline-flex h-9 min-w-[52px] items-center justify-center rounded-full px-2 text-xs font-semibold ${iconColorClass} transition ${
+    isSystemDarkTheme ? "hover:bg-white/18 active:bg-white/24" : "hover:bg-slate-900/14 active:bg-slate-900/24"
+  }`;
+  const timelineTrackClass = isSystemDarkTheme ? "bg-white/20" : "bg-slate-900/20";
+  const timelineBufferedClass = isSystemDarkTheme ? "bg-white/35" : "bg-slate-900/35";
+  const timelineProgressClass = isSystemDarkTheme ? "bg-sky-400" : "bg-blue-600";
+  const timePillClass = isSystemDarkTheme
+    ? "rounded-full bg-black/45 px-2 py-1 text-[10px] font-semibold tracking-wide text-slate-100"
+    : "rounded-full bg-white/80 px-2 py-1 text-[10px] font-semibold tracking-wide text-slate-900";
+  const volumeSliderClass = `h-1.5 w-16 cursor-pointer ${
+    isSystemDarkTheme ? "accent-sky-300" : "accent-blue-600"
+  }`;
+  const menuPanelClass = isSystemDarkTheme
+    ? "absolute bottom-10 right-0 z-20 w-52 rounded-xl border border-slate-600/70 bg-slate-900/95 p-2.5 shadow-xl"
+    : "absolute bottom-10 right-0 z-20 w-52 rounded-xl border border-slate-300/80 bg-slate-50/95 p-2.5 shadow-xl";
+  const menuHeadingClass = isSystemDarkTheme
+    ? "mb-1 text-[10px] font-semibold uppercase tracking-wide text-slate-300"
+    : "mb-1 text-[10px] font-semibold uppercase tracking-wide text-slate-600";
+  const menuButtonClass = isSystemDarkTheme
+    ? "w-full rounded-md px-2 py-1.5 text-left text-[11px] font-medium text-slate-100 transition hover:bg-white/12"
+    : "w-full rounded-md px-2 py-1.5 text-left text-[11px] font-medium text-slate-900 transition hover:bg-slate-900/10";
 
   return (
     <div
@@ -883,19 +1011,23 @@ export default function VideoPlayer({ src, autoPlay = true }: VideoPlayerProps) 
 
       {isBuffering && !error && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-          <div className="h-10 w-10 animate-spin rounded-full border-2 border-white/30 border-t-sky-400" />
+          <div
+            className={`h-10 w-10 animate-spin rounded-full border-2 ${
+              isSystemDarkTheme ? "border-white/30 border-t-sky-300" : "border-slate-900/25 border-t-blue-600"
+            }`}
+          />
         </div>
       )}
 
       <div className="pointer-events-none absolute inset-0 flex flex-col justify-end">
-        <div className="pointer-events-auto bg-gradient-to-t from-black/86 via-black/48 to-transparent px-2.5 pb-2 pt-2">
-          <div className="relative h-1.5 overflow-hidden rounded bg-white/20">
+        <div className={`pointer-events-auto px-2.5 pb-2 pt-2 ${panelGradientClass}`}>
+          <div className={`relative h-1.5 overflow-hidden rounded ${timelineTrackClass}`}>
             <div
-              className="absolute inset-y-0 left-0 bg-white/35"
+              className={`absolute inset-y-0 left-0 ${timelineBufferedClass}`}
               style={{ width: `${bufferedPercent}%` }}
             />
             <div
-              className="absolute inset-y-0 left-0 bg-sky-400"
+              className={`absolute inset-y-0 left-0 ${timelineProgressClass}`}
               style={{ width: `${progressPercent}%` }}
             />
             <input
@@ -929,7 +1061,7 @@ export default function VideoPlayer({ src, autoPlay = true }: VideoPlayerProps) 
 
               <button
                 type="button"
-                onClick={() => seekBySeconds(-10)}
+                onClick={() => seekBySeconds(-SEEK_STEP_LONG_SECONDS)}
                 disabled={!canSeek}
                 aria-label="Back 10 seconds"
                 title="Back 10 seconds"
@@ -940,7 +1072,7 @@ export default function VideoPlayer({ src, autoPlay = true }: VideoPlayerProps) 
 
               <button
                 type="button"
-                onClick={() => seekBySeconds(10)}
+                onClick={() => seekBySeconds(SEEK_STEP_LONG_SECONDS)}
                 disabled={!canSeek}
                 aria-label="Forward 10 seconds"
                 title="Forward 10 seconds"
@@ -957,18 +1089,18 @@ export default function VideoPlayer({ src, autoPlay = true }: VideoPlayerProps) 
                   title={isNearLiveEdge ? "At live edge" : "Go to live edge"}
                   className={`${iconButtonClass} ${
                     isNearLiveEdge
-                      ? "border-red-300/70 bg-red-500/25"
-                      : "border-white/30 bg-white/10"
+                      ? (isSystemDarkTheme ? "bg-red-500/28 text-red-100" : "bg-red-600/20 text-red-700")
+                      : ""
                   }`}
                 >
-                  <LiveDotIcon className="h-3.5 w-3.5" />
+                  <LiveDotIcon className="h-[18px] w-[18px]" />
                 </button>
               )}
             </div>
 
-            <div className="rounded-md bg-black/35 px-2 py-1 text-[10px] font-semibold tracking-wide text-slate-200">
+            <div className={timePillClass}>
               <span>{currentTimeLabel}</span>
-              <span className="mx-1 text-slate-400">/</span>
+              <span className={`mx-1 ${isSystemDarkTheme ? "text-slate-400" : "text-slate-600"}`}>/</span>
               <span>
                 {isLive
                   ? isNearLiveEdge
@@ -999,26 +1131,18 @@ export default function VideoPlayer({ src, autoPlay = true }: VideoPlayerProps) 
                   setVolumeFromSlider(Number(event.target.value));
                 }}
                 aria-label="Volume"
-                className="h-1.5 w-16 cursor-pointer accent-[#64B5F6]"
+                className={volumeSliderClass}
               />
 
-              <label className="sr-only" htmlFor="speed-select">Playback speed</label>
-              <select
-                id="speed-select"
-                value={String(playbackRate)}
-                onChange={(event) => {
-                  setPlaybackSpeed(Number(event.target.value));
-                }}
-                className="h-8 min-w-[74px] rounded-md border px-2 text-[11px] font-semibold outline-none focus:ring-2 focus:ring-[#64B5F6]/60"
-                style={materialSelectStyle}
+              <button
+                type="button"
+                onClick={cyclePlaybackSpeed}
+                aria-label={`Playback speed ${playbackRateLabel}. Click to cycle speed.`}
+                title={`Speed ${playbackRateLabel}`}
+                className={speedButtonClass}
               >
-                <option value="0.5" style={materialOptionStyle}>0.5x</option>
-                <option value="0.75" style={materialOptionStyle}>0.75x</option>
-                <option value="1" style={materialOptionStyle}>1x</option>
-                <option value="1.25" style={materialOptionStyle}>1.25x</option>
-                <option value="1.5" style={materialOptionStyle}>1.5x</option>
-                <option value="2" style={materialOptionStyle}>2x</option>
-              </select>
+                {playbackRateLabel}
+              </button>
 
               <button
                 type="button"
@@ -1043,6 +1167,41 @@ export default function VideoPlayer({ src, autoPlay = true }: VideoPlayerProps) 
               >
                 {isFullscreen ? <ExitFullscreenIcon /> : <FullscreenIcon />}
               </button>
+
+              {hasMenuActions && (
+                <div ref={menuRef} className="relative">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsControlsMenuOpen((current) => !current);
+                    }}
+                    aria-label="Open player menu"
+                    title="Player menu"
+                    aria-expanded={isControlsMenuOpen}
+                    className={iconButtonClass}
+                  >
+                    <MenuIcon />
+                  </button>
+
+                  {isControlsMenuOpen && (
+                    <div className={menuPanelClass}>
+                      <p className={menuHeadingClass}>Playback Menu</p>
+                      {showJumpToLiveMenuAction && (
+                        <button
+                          type="button"
+                          className={menuButtonClass}
+                          onClick={() => {
+                            goToLiveEdge();
+                            setIsControlsMenuOpen(false);
+                          }}
+                        >
+                          Jump to live edge
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         </div>

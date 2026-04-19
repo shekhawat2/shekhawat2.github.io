@@ -95,6 +95,7 @@ interface ShakaImportModule {
 
 const STARTUP_BANDWIDTH_ESTIMATE = 1_600_000;
 const COMPACT_LAYOUT_BREAKPOINT = 760;
+const PLAYER_SOURCE_PARAM_KEYS = ["s", "source", "channels"] as const;
 
 const CONTROL_PANEL_COMPACT = [
   "play_pause",
@@ -332,14 +333,17 @@ function setupNativePiPEnforcement(containerElement: HTMLElement, mediaElement: 
     return () => {};
   }
 
-  const handlePiPTriggerCapture = (event: Event) => {
-    const target = event.target;
+  const isPiPButtonTarget = (target: EventTarget | null): boolean => {
     if (!(target instanceof Element)) {
-      return;
+      return false;
     }
 
     const pipButton = target.closest(".shaka-pip-button");
-    if (!pipButton || !containerElement.contains(pipButton)) {
+    return Boolean(pipButton && containerElement.contains(pipButton));
+  };
+
+  const handlePiPTriggerCapture = (event: Event) => {
+    if (!isPiPButtonTarget(event.target)) {
       return;
     }
 
@@ -354,13 +358,7 @@ function setupNativePiPEnforcement(containerElement: HTMLElement, mediaElement: 
       return;
     }
 
-    const target = event.target;
-    if (!(target instanceof Element)) {
-      return;
-    }
-
-    const pipButton = target.closest(".shaka-pip-button");
-    if (!pipButton || !containerElement.contains(pipButton)) {
+    if (!isPiPButtonTarget(event.target)) {
       return;
     }
 
@@ -527,12 +525,14 @@ function appendQueryIfMissing(urlString: string, name: string, value: string): s
 function extractSourceParam(rawUrl: string): string {
   try {
     const parsed = new URL(rawUrl, "https://player.local");
-    return (
-      parsed.searchParams.get("s") ||
-      parsed.searchParams.get("source") ||
-      parsed.searchParams.get("channels") ||
-      ""
-    ).trim();
+    for (const key of PLAYER_SOURCE_PARAM_KEYS) {
+      const value = parsed.searchParams.get(key);
+      if (value && value.trim()) {
+        return value.trim();
+      }
+    }
+
+    return "";
   } catch {
     return "";
   }

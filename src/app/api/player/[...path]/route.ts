@@ -11,6 +11,7 @@ export const dynamic = "force-dynamic";
 const SHOULD_PREFER_DIRECT_STREAM = Boolean(process.env.VERCEL);
 
 const ALLOWED_PROTOCOLS = new Set(["http:", "https:"]);
+const TOKEN_EXPIRY_CLOCK_SKEW_SECONDS = 180;
 const PASS_THROUGH_HEADERS = [
   "content-type",
   "content-range",
@@ -21,6 +22,14 @@ const PASS_THROUGH_HEADERS = [
 ] as const;
 const SOURCE_INPUT_ERROR_PATTERN =
   /invalid channels source url|unsupported channels source protocol|channels source url is required/i;
+
+interface ChannelDetailsPayload {
+  id: string;
+  clearKeyId: string;
+  clearKey: string;
+  streamUrl: string;
+  authCookie: string;
+}
 
 function isSourceInputError(message: string): boolean {
   return SOURCE_INPUT_ERROR_PATTERN.test(message);
@@ -76,6 +85,23 @@ function readSourceParam(req: Request): string {
   }
 
   return "";
+}
+
+function isTruthyQueryValue(value: string | null): boolean {
+  if (!value) {
+    return false;
+  }
+
+  const normalized = value.trim().toLowerCase();
+  return normalized === "1" || normalized === "true" || normalized === "yes";
+}
+
+function shouldForceLatestChannelsFetch(req: Request): boolean {
+  const requestUrl = new URL(req.url);
+  return (
+    isTruthyQueryValue(requestUrl.searchParams.get("fresh")) ||
+    isTruthyQueryValue(requestUrl.searchParams.get("latest"))
+  );
 }
 
 function toInlineDisposition(disposition: string | null): string {
@@ -148,6 +174,44 @@ function buildTargetUrl(channelUrl: string, assetPath: string, requestUrl: strin
   return target;
 }
 
+function toChannelDetailsPayload(channel: {
+  id: string;
+  keyId?: string;
+  key?: string;
+  url?: string;
+  cookie?: string;
+}): ChannelDetailsPayload {
+  return {
+    id: channel.id,
+    clearKeyId: channel.keyId || "",
+    clearKey: channel.key || "",
+    streamUrl: channel.url || "",
+    authCookie: channel.cookie || "",
+  };
+}
+
+function withNoStore(response: NextResponse): NextResponse {
+  response.headers.set("Cache-Control", "no-store, max-age=0");
+  return response;
+}
+
+function buildTargetUrlWithCookie(
+  channelUrl: string,
+  assetPath: string,
+  requestUrl: string,
+  cookiePair: { name: string; value: string } | null,
+): URL {
+  let targetUrl = buildTargetUrl(channelUrl, assetPath, requestUrl);
+
+  if (cookiePair) {
+    targetUrl = new URL(
+      appendQueryIfMissing(targetUrl.toString(), cookiePair.name, cookiePair.value),
+    );
+  }
+
+  return targetUrl;
+}
+
 function pickLikelyValidChannelId(
   requestedId: string,
   channels: Array<ReturnType<typeof toPublicPlayerChannel>>,
@@ -158,7 +222,7 @@ function pickLikelyValidChannelId(
 
   const nowEpoch = Math.floor(Date.now() / 1000);
   const candidate = channels.find(
-    (channel) => !channel.tokenExpiryEpoch || channel.tokenExpiryEpoch > nowEpoch + 30,
+    (channel) => !channel.tokenExpiryEpoch || channel.tokenExpiryEpoch > nowEpoch - TOKEN_EXPIRY_CLOCK_SKEW_SECONDS,
   );
 
   return candidate?.id || channels[0]?.id || "";
@@ -168,37 +232,30 @@ async function handleChannelsRequest(req: Request) {
   try {
     const url = new URL(req.url);
     const sourceUrl = readSourceParam(req);
-    const channels = await getPlayerChannels(sourceUrl);
+    const forceLatest = shouldForceLatestChannelsFetch(req);
+    const channels = await getPlayerChannels(sourceUrl, {
+      preferFresh: true,
+      allowStaleOnError: !forceLatest,
+    });
     const publicChannels = channels.map(toPublicPlayerChannel);
     const withChannelDetails = decodePathSegment(url.searchParams.get("withChannelDetails") || "");
 
-    let channelDetails:
-      | { id: string; clearKeyId: string; clearKey: string; streamUrl: string; authCookie: string }
-      | null = null;
+    let channelDetails: ChannelDetailsPayload | null = null;
 
     if (withChannelDetails && publicChannels.length > 0) {
       const resolvedChannelId = pickLikelyValidChannelId(withChannelDetails, publicChannels);
       const detailsChannel = channels.find((channel) => channel.id === resolvedChannelId);
 
       if (detailsChannel) {
-        channelDetails = {
-          id: detailsChannel.id,
-          clearKeyId: detailsChannel.keyId || "",
-          clearKey: detailsChannel.key || "",
-          streamUrl: detailsChannel.url || "",
-          authCookie: detailsChannel.cookie || "",
-        };
+        channelDetails = toChannelDetailsPayload(detailsChannel);
       }
     }
 
-    const response = NextResponse.json({
+    return withNoStore(NextResponse.json({
       channels: publicChannels,
       channelDetails,
       preferDirectStream: SHOULD_PREFER_DIRECT_STREAM,
-    });
-
-    response.headers.set("Cache-Control", "public, max-age=15, stale-while-revalidate=45");
-    return response;
+    }));
   } catch (caughtError) {
     const message = caughtError instanceof Error ? caughtError.message : "Failed to load channels.";
     const status = isSourceInputError(message) ? 400 : 502;
@@ -222,21 +279,16 @@ async function handleChannelDetailsRequest(req: Request, path: string[]) {
 
   try {
     const sourceUrl = readSourceParam(req);
-    const channel = await getPlayerChannelById(channelId, sourceUrl);
+    const forceLatest = shouldForceLatestChannelsFetch(req);
+    const channel = await getPlayerChannelById(channelId, sourceUrl, {
+      preferFresh: true,
+      allowStaleOnError: !forceLatest,
+    });
     if (!channel) {
       return NextResponse.json({ error: "Channel not found." }, { status: 404 });
     }
 
-    const response = NextResponse.json({
-      id: channel.id,
-      clearKeyId: channel.keyId || "",
-      clearKey: channel.key || "",
-      streamUrl: channel.url || "",
-      authCookie: channel.cookie || "",
-    });
-
-    response.headers.set("Cache-Control", "public, max-age=15, stale-while-revalidate=45");
-    return response;
+    return withNoStore(NextResponse.json(toChannelDetailsPayload(channel)));
   } catch (caughtError) {
     const message = caughtError instanceof Error ? caughtError.message : "Failed to load channel details.";
     const status = isSourceInputError(message) ? 400 : 502;
@@ -250,10 +302,25 @@ async function handleStreamRequest(req: Request, path: string[]) {
     return new NextResponse("Missing channel id", { status: 400 });
   }
 
+  const rawAssetPath = toAssetPath(path.slice(2));
+  const assetPath = normalizeAssetPathForManifest(rawAssetPath);
+  if (isUnsupportedAssetPath(assetPath)) {
+    return new NextResponse("Unsupported stream path", { status: 400 });
+  }
+
+  // Manifest requests are the best point to force a latest source refresh once
+  // before playback, while leaving segment fetches cache-friendly.
+  const channelFetchOptions = assetPath
+    ? undefined
+    : {
+      preferFresh: true,
+      allowStaleOnError: false,
+    };
+
   const sourceUrl = readSourceParam(req);
   let channel;
   try {
-    channel = await getPlayerChannelById(channelId, sourceUrl);
+    channel = await getPlayerChannelById(channelId, sourceUrl, channelFetchOptions);
   } catch (caughtError) {
     const message = caughtError instanceof Error ? caughtError.message : "Failed to load channel.";
     const status = isSourceInputError(message) ? 400 : 502;
@@ -264,25 +331,13 @@ async function handleStreamRequest(req: Request, path: string[]) {
     return new NextResponse("Channel not found", { status: 404 });
   }
 
-  const rawAssetPath = toAssetPath(path.slice(2));
-  const assetPath = normalizeAssetPathForManifest(rawAssetPath);
-  if (isUnsupportedAssetPath(assetPath)) {
-    return new NextResponse("Unsupported stream path", { status: 400 });
-  }
-
-  let targetUrl: URL;
-  try {
-    targetUrl = buildTargetUrl(channel.url, assetPath, req.url);
-  } catch {
-    return new NextResponse("Failed to build stream URL", { status: 400 });
-  }
-
   const requestCookiePair = parseCookiePair(req.headers.get("x-player-auth") || undefined);
   const cookiePair = requestCookiePair || parseCookiePair(channel.cookie);
-  if (cookiePair) {
-    targetUrl = new URL(
-      appendQueryIfMissing(targetUrl.toString(), cookiePair.name, cookiePair.value),
-    );
+  let targetUrl: URL;
+  try {
+    targetUrl = buildTargetUrlWithCookie(channel.url, assetPath, req.url, cookiePair);
+  } catch {
+    return new NextResponse("Failed to build stream URL", { status: 400 });
   }
 
   const upstreamHeaders = new Headers();
@@ -294,10 +349,36 @@ async function handleStreamRequest(req: Request, path: string[]) {
 
   upstreamHeaders.set("User-Agent", "Mozilla/5.0");
 
-  const upstream = await fetch(targetUrl.toString(), {
+  let upstream = await fetch(targetUrl.toString(), {
     headers: upstreamHeaders,
     redirect: "follow",
   });
+
+  if ((upstream.status === 401 || upstream.status === 403) && sourceUrl) {
+    try {
+      const refreshedChannel = await getPlayerChannelById(channelId, sourceUrl, {
+        preferFresh: true,
+        allowStaleOnError: false,
+      });
+
+      if (refreshedChannel) {
+        const refreshedCookiePair = requestCookiePair || parseCookiePair(refreshedChannel.cookie);
+        const refreshedTargetUrl = buildTargetUrlWithCookie(
+          refreshedChannel.url,
+          assetPath,
+          req.url,
+          refreshedCookiePair,
+        );
+
+        upstream = await fetch(refreshedTargetUrl.toString(), {
+          headers: upstreamHeaders,
+          redirect: "follow",
+        });
+      }
+    } catch {
+      // Keep original upstream response when refresh/retry fails.
+    }
+  }
 
   if (!upstream.ok && upstream.status !== 206) {
     return new NextResponse("Upstream stream request failed", {

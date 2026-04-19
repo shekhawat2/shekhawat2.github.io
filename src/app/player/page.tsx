@@ -13,6 +13,9 @@ const VideoPlayer = dynamic(() => import("@/components/VideoPlayer"), {
 });
 
 const CHANNEL_STATUS_REFRESH_MS = 20_000;
+const TOKEN_EXPIRY_CLOCK_SKEW_SECONDS = 180;
+const TOKEN_EXPIRY_MIN_VALID_EPOCH_SECONDS = 1_000_000_000;
+const TOKEN_EXPIRY_MAX_VALID_EPOCH_SECONDS = 9_999_999_999;
 
 interface ChannelOption {
   id: string;
@@ -27,6 +30,33 @@ interface ChannelDetails {
   clearKey: string;
   streamUrl: string;
   authCookie: string;
+}
+
+function normalizeTokenExpiryEpoch(rawTokenExpiryEpoch: unknown): number | null {
+  const numericTokenExpiryEpoch =
+    typeof rawTokenExpiryEpoch === "number"
+      ? rawTokenExpiryEpoch
+      : typeof rawTokenExpiryEpoch === "string" && rawTokenExpiryEpoch.trim()
+        ? Number(rawTokenExpiryEpoch)
+        : Number.NaN;
+
+  let tokenExpiryEpoch = Number.isFinite(numericTokenExpiryEpoch)
+    ? Math.floor(numericTokenExpiryEpoch)
+    : null;
+
+  if (tokenExpiryEpoch !== null && tokenExpiryEpoch >= 1_000_000_000_000) {
+    tokenExpiryEpoch = Math.floor(tokenExpiryEpoch / 1000);
+  }
+
+  if (
+    tokenExpiryEpoch !== null &&
+    (tokenExpiryEpoch < TOKEN_EXPIRY_MIN_VALID_EPOCH_SECONDS ||
+      tokenExpiryEpoch > TOKEN_EXPIRY_MAX_VALID_EPOCH_SECONDS)
+  ) {
+    tokenExpiryEpoch = null;
+  }
+
+  return tokenExpiryEpoch;
 }
 
 function buildChannelOptionLabel(channel: ChannelOption): string {
@@ -71,11 +101,7 @@ function normalizeChannelsResponse(payload: unknown): ChannelOption[] {
     const rawIsDash = record.isDash;
     const fallbackUrl = String(record.url ?? record.channel_url ?? "").trim();
     const isDash = typeof rawIsDash === "boolean" ? rawIsDash : isDashManifestUrl(fallbackUrl);
-    const rawTokenExpiryEpoch = record.tokenExpiryEpoch;
-    const tokenExpiryEpoch =
-      typeof rawTokenExpiryEpoch === "number" && Number.isFinite(rawTokenExpiryEpoch)
-        ? rawTokenExpiryEpoch
-        : null;
+    const tokenExpiryEpoch = normalizeTokenExpiryEpoch(record.tokenExpiryEpoch);
 
     seenIds.add(id);
     normalized.push({ id, name, isDash, tokenExpiryEpoch });
@@ -395,7 +421,7 @@ function hasLikelyValidToken(channel: ChannelOption): boolean {
   }
 
   const nowEpoch = Math.floor(Date.now() / 1000);
-  return channel.tokenExpiryEpoch > nowEpoch + 30;
+  return channel.tokenExpiryEpoch > nowEpoch - TOKEN_EXPIRY_CLOCK_SKEW_SECONDS;
 }
 
 function extractVideoCodecsFromMpd(mpdText: string): string[] {
@@ -556,6 +582,53 @@ function buildPlayerShareUrl(params: {
   return url.toString();
 }
 
+function buildChannelsRequestUrl(
+  channelsApiUrl: string,
+  sourceUrl: string,
+  withChannelDetails?: string,
+  forceLatest = false,
+): string {
+  const queryParams = new URLSearchParams();
+  queryParams.set("source", sourceUrl.trim());
+
+  if (withChannelDetails) {
+    queryParams.set("withChannelDetails", withChannelDetails);
+  }
+
+  if (forceLatest) {
+    queryParams.set("fresh", "1");
+  }
+
+  return `${channelsApiUrl}?${queryParams.toString()}`;
+}
+
+function buildChannelDetailsUrl(channelId: string, sourceUrl: string, forceLatest = false): string {
+  const encodedChannelId = encodeURIComponent(channelId);
+  const trimmedSource = sourceUrl.trim();
+  const queryParams = new URLSearchParams();
+
+  if (trimmedSource) {
+    queryParams.set("source", trimmedSource);
+  }
+
+  if (forceLatest) {
+    queryParams.set("fresh", "1");
+  }
+
+  const query = queryParams.toString();
+
+  if (!query) {
+    return `/api/player/channel/${encodedChannelId}`;
+  }
+
+  return `/api/player/channel/${encodedChannelId}?${query}`;
+}
+
+function extractApiErrorMessage(errorPayload: unknown): string {
+  const payloadRecord = asRecord(errorPayload);
+  return typeof payloadRecord?.error === "string" ? payloadRecord.error.trim() : "";
+}
+
 function PlayerPageContent() {
   const searchParams = useSearchParams();
 
@@ -619,6 +692,7 @@ function PlayerPageContent() {
   const [channelsLoading, setChannelsLoading] = useState(true);
   const [channelsError, setChannelsError] = useState<string | null>(null);
   const [channelsSourceUrl, setChannelsSourceUrl] = useState(initialChannelsSourceUrl);
+  const channelsSourceUrlRef = useRef(initialChannelsSourceUrl);
   const [selectedChannelId, setSelectedChannelId] = useState(requestedChannelId);
 
   const [urlInput, setUrlInput] = useState(initialStreamUrl);
@@ -644,6 +718,10 @@ function PlayerPageContent() {
     };
   }, [authCookieInput, clearKeyIdInput, clearKeyInput, licenseInput]);
 
+  useEffect(() => {
+    channelsSourceUrlRef.current = channelsSourceUrl;
+  }, [channelsSourceUrl]);
+
   const [playableUrl, setPlayableUrl] = useState(initialStreamUrl);
   const [licenseUrl, setLicenseUrl] = useState(initialLicenseUrl);
   const [authCookie, setAuthCookie] = useState(initialAuthCookie);
@@ -661,11 +739,40 @@ function PlayerPageContent() {
   const initialChannelSelectionDoneRef = useRef(false);
   const preferDirectChannelStreamRef = useRef(false);
 
+  const fetchLatestChannelsSnapshot = useCallback(
+    async (sourceValue: string, withChannelDetails?: string) => {
+      const requestUrl = buildChannelsRequestUrl(
+        channelsApiUrl,
+        sourceValue,
+        withChannelDetails,
+        true,
+      );
+
+      const response = await fetch(requestUrl, { cache: "no-store" });
+      if (!response.ok) {
+        const errorPayload = (await response.json().catch(() => null)) as unknown;
+        const apiErrorMessage = extractApiErrorMessage(errorPayload);
+        throw new Error(apiErrorMessage || `Failed to load channels (${response.status})`);
+      }
+
+      const payload = (await response.json()) as unknown;
+      const payloadRecord = asRecord(payload);
+
+      return {
+        normalizedChannels: normalizeChannelsResponse(payload),
+        prefetchedDetails: normalizeChannelDetails(payloadRecord?.channelDetails),
+        nextPreferDirect: payloadRecord?.preferDirectStream === true,
+      };
+    },
+    [channelsApiUrl],
+  );
+
   const applySelectedChannel = useCallback(
     async (channel: ChannelOption, prefetchedDetails: ChannelDetails | null = null) => {
       const shouldPreferDirect = preferDirectChannelStreamRef.current;
-      const sourceParam = channelsSourceUrl.trim()
-        ? `?source=${encodeURIComponent(channelsSourceUrl.trim())}`
+      const activeChannelsSourceUrl = channelsSourceUrlRef.current.trim();
+      const sourceParam = activeChannelsSourceUrl
+        ? `?source=${encodeURIComponent(activeChannelsSourceUrl)}`
         : "";
       const proxyStreamUrl = channel.isDash
         ? `/api/player/stream/${encodeURIComponent(channel.id)}/manifest.mpd${sourceParam}`
@@ -703,10 +810,8 @@ function PlayerPageContent() {
           channelAuthCookie = prefetchedDetails.authCookie.trim();
         } else {
           try {
-            const detailsUrl = channelsSourceUrl.trim()
-              ? `/api/player/channel/${encodeURIComponent(channel.id)}?source=${encodeURIComponent(channelsSourceUrl.trim())}`
-              : `/api/player/channel/${encodeURIComponent(channel.id)}`;
-            const response = await fetch(detailsUrl);
+            const detailsUrl = buildChannelDetailsUrl(channel.id, activeChannelsSourceUrl, true);
+            const response = await fetch(detailsUrl, { cache: "no-store" });
 
             if (response.ok) {
               const payload = (await response.json()) as unknown;
@@ -757,7 +862,7 @@ function PlayerPageContent() {
       setPlayerReloadNonce((current) => current + 1);
       setChannelsError(null);
     },
-    [manualAuthOverrideEnabled, channelsSourceUrl],
+    [manualAuthOverrideEnabled],
   );
 
   useEffect(() => {
@@ -790,34 +895,12 @@ function PlayerPageContent() {
 
         const shouldApplyInitialSelection = !initialChannelSelectionDoneRef.current;
         const detailsHint = requestedChannelId || "auto";
-        const queryParams = new URLSearchParams();
-        if (shouldApplyInitialSelection) {
-          queryParams.set("withChannelDetails", detailsHint);
-        }
-        queryParams.set("source", sourceValue);
-        const requestQuery = queryParams.toString();
-        const requestUrl = requestQuery ? `${channelsApiUrl}?${requestQuery}` : channelsApiUrl;
-        const response = await fetch(
-          requestUrl,
-          { cache: showLoading ? "force-cache" : "no-store" },
+        const { normalizedChannels, prefetchedDetails, nextPreferDirect } = await fetchLatestChannelsSnapshot(
+          sourceValue,
+          shouldApplyInitialSelection ? detailsHint : undefined,
         );
-
-        if (!response.ok) {
-          const errorPayload = (await response.json().catch(() => null)) as unknown;
-          const payloadRecord = asRecord(errorPayload);
-          const apiErrorMessage =
-            typeof payloadRecord?.error === "string" ? payloadRecord.error.trim() : "";
-
-          throw new Error(apiErrorMessage || `Failed to load channels (${response.status})`);
-        }
-
-        const payload = (await response.json()) as unknown;
-        const payloadRecord = asRecord(payload);
-        const normalizedChannels = normalizeChannelsResponse(payload);
-        const nextPreferDirect = payloadRecord?.preferDirectStream === true;
         preferDirectChannelStreamRef.current = nextPreferDirect;
         setPreferDirectChannelStream(nextPreferDirect);
-        const prefetchedDetails = normalizeChannelDetails(payloadRecord?.channelDetails);
 
         if (cancelled) return;
 
@@ -905,6 +988,7 @@ function PlayerPageContent() {
     hasExplicitUrl,
     initialStreamUrl,
     applySelectedChannel,
+    fetchLatestChannelsSnapshot,
     channelsSourceUrl,
   ]);
 
@@ -926,16 +1010,44 @@ function PlayerPageContent() {
     const selected = channels.find((channel) => channel.id === channelId);
     if (!selected) return;
 
-    if (!hasLikelyValidToken(selected)) {
+    const applySelection = async () => {
+      if (hasLikelyValidToken(selected)) {
+        setChannelsError(null);
+        await applySelectedChannel(selected, null);
+        return;
+      }
+
+      const sourceValue = channelsSourceUrlRef.current.trim();
+      if (sourceValue) {
+        try {
+          const { normalizedChannels, prefetchedDetails, nextPreferDirect } = await fetchLatestChannelsSnapshot(
+            sourceValue,
+            channelId,
+          );
+
+          setChannels(normalizedChannels);
+          preferDirectChannelStreamRef.current = nextPreferDirect;
+          setPreferDirectChannelStream(nextPreferDirect);
+
+          const refreshedChannel = normalizedChannels.find((channel) => channel.id === channelId);
+          if (refreshedChannel && hasLikelyValidToken(refreshedChannel)) {
+            setChannelsError(null);
+            const refreshedDetails =
+              prefetchedDetails?.id === refreshedChannel.id ? prefetchedDetails : null;
+            await applySelectedChannel(refreshedChannel, refreshedDetails);
+            return;
+          }
+        } catch {
+          // Fall through and keep the user-facing expiry message below.
+        }
+      }
+
       setChannelsError(
         `Channel id ${selected.id} is currently expired. It will re-enable automatically when tokens refresh.`,
       );
-      return;
-    }
+    };
 
-    setChannelsError(null);
-
-    void applySelectedChannel(selected, null);
+    void applySelection();
   };
 
   const handleCopyPlaylistPageLink = useCallback(async () => {
@@ -1043,37 +1155,22 @@ function PlayerPageContent() {
       setChannelsError(null);
 
       initialChannelSelectionDoneRef.current = false;
+      channelsSourceUrlRef.current = nextSourceUrl;
       setChannelsSourceUrl(nextSourceUrl);
 
       try {
-        const queryParams = new URLSearchParams();
-        queryParams.set("source", nextSourceUrl);
-        queryParams.set("withChannelDetails", "auto");
-        const requestUrl = `${channelsApiUrl}?${queryParams.toString()}`;
-        const response = await fetch(requestUrl, { cache: "force-cache" });
-
-        if (!response.ok) {
-          const errorPayload = (await response.json().catch(() => null)) as unknown;
-          const payloadRecord = asRecord(errorPayload);
-          const apiErrorMessage =
-            typeof payloadRecord?.error === "string" ? payloadRecord.error.trim() : "";
-
-          throw new Error(apiErrorMessage || `Failed to load channels (${response.status})`);
-        }
-
-        const payload = (await response.json()) as unknown;
-        const payloadRecord = asRecord(payload);
-        const normalizedChannels = normalizeChannelsResponse(payload);
-        const nextPreferDirect = payloadRecord?.preferDirectStream === true;
+        const { normalizedChannels, prefetchedDetails, nextPreferDirect } = await fetchLatestChannelsSnapshot(
+          nextSourceUrl,
+          "auto",
+        );
         preferDirectChannelStreamRef.current = nextPreferDirect;
         setPreferDirectChannelStream(nextPreferDirect);
-
-        const prefetchedDetails = normalizeChannelDetails(payloadRecord?.channelDetails);
 
         setChannels(normalizedChannels);
         setChannelsLoading(false);
 
         if (normalizedChannels.length === 0) {
+          channelsSourceUrlRef.current = "";
           setChannelsSourceUrl("");
           setChannels([]);
           setSelectedChannelId("");
@@ -1083,6 +1180,7 @@ function PlayerPageContent() {
 
         const fallbackChannel = normalizedChannels.find(hasLikelyValidToken) || normalizedChannels[0];
         if (!fallbackChannel) {
+          channelsSourceUrlRef.current = "";
           setChannelsSourceUrl("");
           setChannels([]);
           setSelectedChannelId("");
@@ -1097,6 +1195,7 @@ function PlayerPageContent() {
       } catch {
         setChannelsLoading(false);
         setChannels([]);
+        channelsSourceUrlRef.current = "";
         setChannelsSourceUrl("");
         setSelectedChannelId("");
         setChannelsError(null);
