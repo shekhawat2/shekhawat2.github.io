@@ -136,19 +136,6 @@ function isLocalPlayerStreamUrl(rawUrl: string): boolean {
   return rawUrl.startsWith("/api/player/stream/");
 }
 
-function extractChannelIdFromLocalStreamUrl(rawUrl: string): string {
-  const match = rawUrl.match(/^\/api\/player\/stream\/([^/?#]+)/i);
-  if (!match) {
-    return "";
-  }
-
-  try {
-    return decodeURIComponent(match[1]).trim();
-  } catch {
-    return String(match[1] || "").trim();
-  }
-}
-
 function hasChannelsSourceQuery(rawUrl: string): boolean {
   try {
     const parsed = new URL(rawUrl, "https://player.local");
@@ -798,27 +785,19 @@ function PlayerPageContent() {
     const channelsSourceForShare = channelsSourceUrl.trim();
     const localProxyStream = isLocalPlayerStreamUrl(rawStreamUrlForShare);
 
-    const localChannelId = isLocalPlayerStreamUrl(rawStreamUrlForShare)
-      ? extractChannelIdFromLocalStreamUrl(rawStreamUrlForShare)
-      : "";
-    const shareChannelId = selectedChannelId.trim() || localChannelId;
-    const shareChannelIndex = shareChannelId
-      ? channels.findIndex((channel) => channel.id === shareChannelId)
-      : -1;
-    const usePlaylistIndexShare = shareChannelIndex >= 0;
     const streamUrlForShare = localProxyStream
       ? ""
       : sanitizePlaylistShareStreamUrl(rawStreamUrlForShare);
 
-    if (localProxyStream && !usePlaylistIndexShare) {
+    if (localProxyStream && !channelsSourceForShare) {
       setCopyChannelLinkStatus({
         type: "error",
-        message: "Playlist URL needs loaded channel list. Select Source and channel, then retry.",
+        message: "Playlist URL needs Source. Enter Source URL and click Use.",
       });
       return;
     }
 
-    if (!rawStreamUrlForShare || (!streamUrlForShare && !usePlaylistIndexShare)) {
+    if (!rawStreamUrlForShare || (!localProxyStream && !streamUrlForShare)) {
       setCopyChannelLinkStatus({
         type: "error",
         message: "Load a stream before copying the playlist URL.",
@@ -828,13 +807,13 @@ function PlayerPageContent() {
 
     const shareUrl = buildPlayerShareUrl({
       channelId: "",
-      streamUrl: usePlaylistIndexShare ? "" : streamUrlForShare,
+      streamUrl: localProxyStream ? "" : streamUrlForShare,
       licenseUrl: "",
       authCookie: "",
       clearKeyId: "",
       clearKey: "",
       channelsSourceUrl: channelsSourceForShare,
-      playlistIndex: usePlaylistIndexShare ? shareChannelIndex : null,
+      playlistIndex: null,
     });
     if (!shareUrl) {
       setCopyChannelLinkStatus({ type: "error", message: "Unable to build playlist URL in this environment." });
@@ -850,8 +829,6 @@ function PlayerPageContent() {
   }, [
     playableUrl,
     urlInput,
-    selectedChannelId,
-    channels,
     channelsSourceUrl,
   ]);
 
