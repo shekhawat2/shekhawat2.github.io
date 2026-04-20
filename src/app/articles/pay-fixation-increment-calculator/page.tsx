@@ -136,6 +136,16 @@ type PostPayFixation = {
     level?: string;
   };
   acpSpecialRuleFile?: string;
+  acpSpecialRule?: AcpSpecialRule;
+};
+
+type AcpSpecialRule = {
+  rule: string;
+  effectiveDate: string;
+  fromGradePay?: number;
+  toGradePays?: number[];
+  description?: string;
+  [key: string]: unknown;
 };
 
 type PostPayFixationsFile =
@@ -186,7 +196,6 @@ const ACP_102030_WINDOW_START = new Date(1998, 6, 1);
 const ACP_102030_ORDER_DATE_2001 = new Date(2001, 6, 6);
 const ACP_102030_WINDOW_END = new Date(2006, 0, 1);
 const MAIN_TABLE_ACP_REVISED_EFFECTIVE_DATE = new Date(2013, 6, 1);
-const TEACHER_ACP_GP_3200_EFFECTIVE_DATE = new Date(2013, 6, 1);
 const ACP_AMENDMENT_ORDER_DATE = new Date(2013, 3, 6);
 const SEVENTH_START = new Date(2016, 0, 1);
 const SEVENTH_ORDER_DATE = new Date(2017, 9, 30);
@@ -836,18 +845,12 @@ function applySixthAcpTransition(
   currentGradePay: number,
   sixthGradePaySteps: number[],
   forceLegacyMapping = false,
-  isTeacherPost = false
+  applyDouble26aBeforeAcp = false
 ): PayState {
-  const rule26AIncrementedBasic = applySixthIncrement(state.basic, currentGradePay);
-
-  // Teacher-specific handling: ACP GP 3200 is revised to 3600 under amendment context.
-  const teacherMappedGp =
-    !forceLegacyMapping &&
-    isTeacherPost &&
-    eventDate >= TEACHER_ACP_GP_3200_EFFECTIVE_DATE &&
-    currentGradePay === 3200
-      ? 3600
-      : undefined;
+  let rule26AIncrementedBasic = applySixthIncrement(state.basic, currentGradePay);
+  if (applyDouble26aBeforeAcp) {
+    rule26AIncrementedBasic = applySixthIncrement(rule26AIncrementedBasic, currentGradePay);
+  }
 
   const mappedByAmendment =
     !forceLegacyMapping &&
@@ -856,10 +859,7 @@ function applySixthAcpTransition(
       ? ACP_AMENDMENT_2013_TRANSITION_MAP[currentGradePay]
       : undefined;
 
-  const nextGp =
-    teacherMappedGp ??
-    mappedByAmendment ??
-    (sixthGradePaySteps.find((step) => step > currentGradePay) ?? currentGradePay);
+  const nextGp = mappedByAmendment ?? (sixthGradePaySteps.find((step) => step > currentGradePay) ?? currentGradePay);
 
   return {
     commission: "sixth",
@@ -1202,6 +1202,35 @@ async function loadAllData() {
 
   const postPayFixations = normalizePostPayFixations(rawPostPayFixations);
 
+  // Preload any ACP special rule files referenced by posts so client code
+  // can access the parsed rule objects synchronously during calculation.
+  try {
+    const ruleFiles = Array.from(
+      new Set(postPayFixations.map((p) => p.acpSpecialRuleFile).filter(Boolean) as string[])
+    );
+    if (ruleFiles.length) {
+      const ruleMap: Record<string, AcpSpecialRule | null> = {};
+      await Promise.all(
+        ruleFiles.map((fn) =>
+          fetch(`/files/rules/pay-scale-rules/${fn}`)
+            .then((r) => (r.ok ? r.json() : null))
+            .catch(() => null)
+            .then((json) => {
+              ruleMap[fn] = (json as AcpSpecialRule) ?? null;
+            })
+        )
+      );
+
+      for (const post of postPayFixations) {
+        if (post.acpSpecialRuleFile && ruleMap[post.acpSpecialRuleFile]) {
+          post.acpSpecialRule = ruleMap[post.acpSpecialRuleFile] ?? undefined;
+        }
+      }
+    }
+  } catch {
+    // Non-fatal: if preloading fails, posts will simply not have acpSpecialRule.
+  }
+
   pay1989TablesCache = pay1989Tables;
   fifthTablesCache = fifthTables;
   sixthTablesCache = sixthTables;
@@ -1247,6 +1276,7 @@ export default function PayFixationIncrementCalculatorPage() {
 
   const [sixthBasic, setSixthBasic] = useState("4750");
   const [sixthGradePay, setSixthGradePay] = useState("1300");
+  // debug panel removed in production flow
 
   useEffect(() => {
     loadAllData()
@@ -1283,6 +1313,8 @@ export default function PayFixationIncrementCalculatorPage() {
         setLoading(false);
       });
   }, []);
+
+  // debug panel useEffect removed
 
   useEffect(() => {
     return () => {
@@ -1641,7 +1673,8 @@ export default function PayFixationIncrementCalculatorPage() {
     const commission = resolveStartingCommission(join);
     const transitionDate = getNextCommissionDate(commission);
     const selectedRevised = selectedPay1989Revised;
-    const isTeacherPost = selectedPost?.id?.includes("teacher") ?? false;
+    // Post-specific behavior is driven from `selectedPost.acpSpecialRule` in the data.
+    // Avoid any hardcoded checks for post ids.
     const acpMilestones = computeAcpMilestones(join);
     const usedAcpYears = new Set<number>();
 
@@ -2503,14 +2536,18 @@ export default function PayFixationIncrementCalculatorPage() {
             const acpYear = findAcpMilestone(sixthHiddenDate, acpMilestones, sixthHiddenUsedAcpYears);
 
             if (acpYear) {
-              sixthHiddenState = applySixthAcpTransition(
-                sixthHiddenState,
-                sixthHiddenDate,
-                gp,
-                sixthGradePaySteps,
-                false,
-                isTeacherPost
-              );
+              {
+                const acpIndex = acpMilestones.findIndex((m) => m.years === acpYear);
+                const isThirdAcp = acpIndex === acpMilestones.length - 1;
+                sixthHiddenState = applySixthAcpTransition(
+                  sixthHiddenState,
+                  sixthHiddenDate,
+                  gp,
+                  sixthGradePaySteps,
+                  false,
+                  isThirdAcp
+                );
+              }
               sixthHiddenUsedAcpYears.add(acpYear);
 
               sixthHiddenTimeline.push({
@@ -2602,14 +2639,18 @@ export default function PayFixationIncrementCalculatorPage() {
           if (acpYear) {
             const noAcpFirst = applySixthIncrement(legacySixthState.basic, gp);
             const noAcpSecond = applySixthIncrement(noAcpFirst, gp);
-            legacySixthState = applySixthAcpTransition(
-              legacySixthState,
-              legacySixthDate,
-              gp,
-              sixthGradePaySteps,
-              true,
-              isTeacherPost
-            );
+            {
+              const acpIndex = legacySixthAcpMilestones.findIndex((m) => m.years === acpYear);
+              const isThirdAcp = acpIndex === legacySixthAcpMilestones.length - 1;
+              legacySixthState = applySixthAcpTransition(
+                legacySixthState,
+                legacySixthDate,
+                gp,
+                sixthGradePaySteps,
+                true,
+                isThirdAcp
+              );
+            }
             legacyUsedAcpYears.add(acpYear);
 
             legacySixthTimeline.push({
@@ -2729,57 +2770,82 @@ export default function PayFixationIncrementCalculatorPage() {
             }
             // Now apply GP revision
             const currentGp = state.gradePay ?? 0;
-            let revisedGp = getMainTableRevisedCurrentGp(runningDate, currentGp);
-            let teacherDoubleAcp = false;
-            // Refactored: Use acpSpecialRuleFile from post-pay-fixations.json for teacher ACP double-jump
-            let teacherSpecialRule: any = null;
-            if (isTeacherPost && selectedPost?.acpSpecialRuleFile && Array.isArray(postPayFixations)) {
-              // Try to find the rule in the loaded postPayFixations (preloaded in memory)
-              // The rule file is small and loaded at startup, so we can require it synchronously
-              try {
-                // eslint-disable-next-line @typescript-eslint/no-var-requires
-                teacherSpecialRule = require(`public/files/rules/pay-scale-rules/${selectedPost.acpSpecialRuleFile}`);
-              } catch {}
-            }
+            const revisedGp = getMainTableRevisedCurrentGp(runningDate, currentGp);
+            let specialRuleDoubleAcp = false;
+            // Use the post-provided `acpSpecialRule` when present (data-driven).
+            const acpSpecialRule: AcpSpecialRule | null = (selectedPost?.acpSpecialRule as AcpSpecialRule) ?? null;
+
+            const acpSpecialRuleEffDate = acpSpecialRule?.effectiveDate
+              ? parseInputDate(String(acpSpecialRule.effectiveDate))
+              : null;
 
             if (
-              teacherSpecialRule &&
-              teacherSpecialRule.rule === "acp-double-jump" &&
-              currentGp === teacherSpecialRule.fromGradePay &&
-              gpRevisionDate.getTime() === incDate.getTime() &&
-              runningDate >= new Date(teacherSpecialRule.effectiveDate)
+              acpSpecialRule &&
+              acpSpecialRule.rule === "acp-double-jump" &&
+              Array.isArray(acpSpecialRule.toGradePays) &&
+              acpSpecialRule.toGradePays.length >= 2 &&
+              acpSpecialRuleEffDate &&
+              runningDate >= acpSpecialRuleEffDate
             ) {
-              // Step 1: Revise to first GP in toGradePays
-              state = {
-                commission: "sixth",
-                basic: state.basic,
-                gradePay: teacherSpecialRule.toGradePays[0],
-                total: state.basic + teacherSpecialRule.toGradePays[0],
-              };
-              timeline.push({
-                date: formatDate(runningDate),
-                event: `Grade Pay revised as per ACP amendment order (effective ${formatDate(MAIN_TABLE_ACP_REVISED_EFFECTIVE_DATE)})`,
-                commission: "SIXTH",
-                basic: state.basic,
-                gradePay: teacherSpecialRule.toGradePays[0],
-                total: state.basic + teacherSpecialRule.toGradePays[0],
-              });
-              // Step 2: Immediately grant ACP to second GP in toGradePays
-              state = {
-                commission: "sixth",
-                basic: state.basic,
-                gradePay: teacherSpecialRule.toGradePays[1],
-                total: state.basic + teacherSpecialRule.toGradePays[1],
-              };
-              timeline.push({
-                date: formatDate(runningDate),
-                event: teacherSpecialRule.description ?? `ACP granted: ${teacherSpecialRule.toGradePays[0]} → ${teacherSpecialRule.toGradePays[1]}`,
-                commission: "SIXTH",
-                basic: state.basic,
-                gradePay: teacherSpecialRule.toGradePays[1],
-                total: state.basic + teacherSpecialRule.toGradePays[1],
-              });
-              teacherDoubleAcp = true;
+              const fromGp = Number(acpSpecialRule.fromGradePay);
+              const firstToGp = Number(acpSpecialRule.toGradePays[0]);
+              const secondToGp = Number(acpSpecialRule.toGradePays[1]);
+              const currGpNum = Number(currentGp);
+              const revisedGpNum = Number(revisedGp);
+
+              const matchesFromOrFirst =
+                currGpNum === fromGp ||
+                revisedGpNum === fromGp ||
+                currGpNum === firstToGp ||
+                revisedGpNum === firstToGp;
+
+              // Only apply if we are not already at the final GP
+              if (matchesFromOrFirst && Number(state.gradePay ?? 0) !== secondToGp) {
+                // Step 1: Revise to first GP in toGradePays if not already there
+                if (Number(state.gradePay ?? 0) !== firstToGp) {
+                  state = {
+                    commission: "sixth",
+                    basic: state.basic,
+                    gradePay: firstToGp,
+                    total: state.basic + firstToGp,
+                  };
+                  timeline.push({
+                    date: formatDate(runningDate),
+                    event: `Grade Pay revised as per ACP amendment order (effective ${formatDate(MAIN_TABLE_ACP_REVISED_EFFECTIVE_DATE)})`,
+                    commission: "SIXTH",
+                    basic: state.basic,
+                    gradePay: firstToGp,
+                    total: state.basic + firstToGp,
+                  });
+                } else {
+                  // Even if already at firstToGp, emit a descriptive row so both steps are visible
+                  timeline.push({
+                    date: formatDate(runningDate),
+                    event: `Grade Pay treated as ${firstToGp} as per ACP amendment order (effective ${formatDate(MAIN_TABLE_ACP_REVISED_EFFECTIVE_DATE)})`,
+                    commission: "SIXTH",
+                    basic: state.basic,
+                    gradePay: firstToGp,
+                    total: state.basic + firstToGp,
+                  });
+                }
+
+                // Step 2: Immediately grant ACP to second GP in toGradePays
+                state = {
+                  commission: "sixth",
+                  basic: state.basic,
+                  gradePay: secondToGp,
+                  total: state.basic + secondToGp,
+                };
+                timeline.push({
+                  date: formatDate(runningDate),
+                  event: acpSpecialRule.description ?? `ACP granted: ${firstToGp} → ${secondToGp}`,
+                  commission: "SIXTH",
+                  basic: state.basic,
+                  gradePay: secondToGp,
+                  total: state.basic + secondToGp,
+                });
+                specialRuleDoubleAcp = true;
+              }
             } else if (revisedGp !== currentGp) {
               state = {
                 commission: "sixth",
@@ -2797,8 +2863,9 @@ export default function PayFixationIncrementCalculatorPage() {
               });
             }
             sixthGpRevisionApplied = true;
-            // If only GP revision (not increment), skip to next event
-            if (gpRevisionDate < incDate || teacherDoubleAcp) {
+            // If only GP revision (not increment), or GP revision coincides with the increment
+            // we already applied the increment above — skip further processing for this date
+            if (gpRevisionDate <= incDate || specialRuleDoubleAcp) {
               continue;
             }
           }
@@ -2812,7 +2879,11 @@ export default function PayFixationIncrementCalculatorPage() {
           if (acpYear) {
             const noAcpFirst = applySixthIncrement(state.basic, gp);
             const noAcpSecond = applySixthIncrement(noAcpFirst, gp);
-            state = applySixthAcpTransition(state, runningDate, gp, sixthGradePaySteps, false, isTeacherPost);
+            {
+              const acpIndex = acpMilestones.findIndex((m) => m.years === acpYear);
+              const isThirdAcp = acpIndex === acpMilestones.length - 1;
+              state = applySixthAcpTransition(state, runningDate, gp, sixthGradePaySteps, false, isThirdAcp);
+            }
             usedAcpYears.add(acpYear);
 
             timeline.push({
@@ -3312,7 +3383,11 @@ export default function PayFixationIncrementCalculatorPage() {
         if (acpYear) {
           const noAcpFirst = applySixthIncrement(state.basic, gp);
           const noAcpSecond = applySixthIncrement(noAcpFirst, gp);
-          state = applySixthAcpTransition(state, cursor, gp, sixthGradePaySteps, false, isTeacherPost);
+          {
+            const acpIndex = acpMilestones.findIndex((m) => m.years === acpYear);
+            const isThirdAcp = acpIndex === acpMilestones.length - 1;
+                state = applySixthAcpTransition(state, cursor, gp, sixthGradePaySteps, false, isThirdAcp);
+          }
           usedAcpYears.add(acpYear);
 
           timeline.push({
@@ -4139,6 +4214,7 @@ export default function PayFixationIncrementCalculatorPage() {
               </div>
             </div>
           )}
+          {/* Debug panel removed */}
         </section>
       </div>
     </article>
