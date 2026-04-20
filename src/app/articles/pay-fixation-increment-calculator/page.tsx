@@ -242,13 +242,6 @@ const ORDER_RULES: OrderRuleConfig = {
       timelineSource: "fifth-pre-sixth-order-old",
     },
     {
-      id: "sixth-retrospective",
-      title: "Retro old progression (Sixth from 01-09-2006 till 06-04-2013)",
-      revisionEffectiveDate: SIXTH_RETRO_START,
-      orderDate: SIXTH_CURRENT_RETRO_END,
-      timelineSource: "fifth-pre-sixth-order",
-    },
-    {
       id: "legacy-acp-retrospective",
       title: "Retro revised fixation (ACP amendment order)",
       revisionEffectiveDate: SIXTH_START,
