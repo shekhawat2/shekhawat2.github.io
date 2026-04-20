@@ -48,7 +48,8 @@
       },
       "seventh": {
         "level": "L-8"
-      }
+      },
+      "acpSpecialRuleFile": "teacher-acp-special-rule.json"
     },
     {
       "id": "teacher-grade2",
@@ -80,7 +81,8 @@
       },
       "seventh": {
         "level": "L-11"
-      }
+      },
+      "acpSpecialRuleFile": "teacher-acp-special-rule.json"
     }
   ]
 }

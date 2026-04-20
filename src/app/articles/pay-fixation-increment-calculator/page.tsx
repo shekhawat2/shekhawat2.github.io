@@ -135,6 +135,7 @@ type PostPayFixation = {
   seventh?: {
     level?: string;
   };
+  acpSpecialRuleFile?: string;
 };
 
 type PostPayFixationsFile =
@@ -2708,17 +2709,84 @@ export default function PayFixationIncrementCalculatorPage() {
               gpRevisionDate.getMonth(),
               gpRevisionDate.getDate()
             );
+            // If increment and GP revision are on the same date, apply increment first
+            if (gpRevisionDate.getTime() === incDate.getTime()) {
+              // Apply increment first
+              const incrementedBasic = applySixthIncrement(state.basic, state.gradePay ?? 0);
+              timeline.push({
+                date: formatDate(runningDate),
+                event: "Annual increment (3%)",
+                commission: "SIXTH",
+                basic: incrementedBasic,
+                gradePay: state.gradePay,
+                total: incrementedBasic + (state.gradePay ?? 0),
+              });
+              state = {
+                ...state,
+                basic: incrementedBasic,
+                total: incrementedBasic + (state.gradePay ?? 0),
+              };
+            }
+            // Now apply GP revision
             const currentGp = state.gradePay ?? 0;
-            const revisedGp = getMainTableRevisedCurrentGp(runningDate, currentGp);
+            let revisedGp = getMainTableRevisedCurrentGp(runningDate, currentGp);
+            let teacherDoubleAcp = false;
+            // Refactored: Use acpSpecialRuleFile from post-pay-fixations.json for teacher ACP double-jump
+            let teacherSpecialRule: any = null;
+            if (isTeacherPost && selectedPost?.acpSpecialRuleFile && Array.isArray(postPayFixations)) {
+              // Try to find the rule in the loaded postPayFixations (preloaded in memory)
+              // The rule file is small and loaded at startup, so we can require it synchronously
+              try {
+                // eslint-disable-next-line @typescript-eslint/no-var-requires
+                teacherSpecialRule = require(`public/files/rules/pay-scale-rules/${selectedPost.acpSpecialRuleFile}`);
+              } catch {}
+            }
 
-            if (revisedGp !== currentGp) {
+            if (
+              teacherSpecialRule &&
+              teacherSpecialRule.rule === "acp-double-jump" &&
+              currentGp === teacherSpecialRule.fromGradePay &&
+              gpRevisionDate.getTime() === incDate.getTime() &&
+              runningDate >= new Date(teacherSpecialRule.effectiveDate)
+            ) {
+              // Step 1: Revise to first GP in toGradePays
+              state = {
+                commission: "sixth",
+                basic: state.basic,
+                gradePay: teacherSpecialRule.toGradePays[0],
+                total: state.basic + teacherSpecialRule.toGradePays[0],
+              };
+              timeline.push({
+                date: formatDate(runningDate),
+                event: `Grade Pay revised as per ACP amendment order (effective ${formatDate(MAIN_TABLE_ACP_REVISED_EFFECTIVE_DATE)})`,
+                commission: "SIXTH",
+                basic: state.basic,
+                gradePay: teacherSpecialRule.toGradePays[0],
+                total: state.basic + teacherSpecialRule.toGradePays[0],
+              });
+              // Step 2: Immediately grant ACP to second GP in toGradePays
+              state = {
+                commission: "sixth",
+                basic: state.basic,
+                gradePay: teacherSpecialRule.toGradePays[1],
+                total: state.basic + teacherSpecialRule.toGradePays[1],
+              };
+              timeline.push({
+                date: formatDate(runningDate),
+                event: teacherSpecialRule.description ?? `ACP granted: ${teacherSpecialRule.toGradePays[0]} → ${teacherSpecialRule.toGradePays[1]}`,
+                commission: "SIXTH",
+                basic: state.basic,
+                gradePay: teacherSpecialRule.toGradePays[1],
+                total: state.basic + teacherSpecialRule.toGradePays[1],
+              });
+              teacherDoubleAcp = true;
+            } else if (revisedGp !== currentGp) {
               state = {
                 commission: "sixth",
                 basic: state.basic,
                 gradePay: revisedGp,
                 total: state.basic + revisedGp,
               };
-
               timeline.push({
                 date: formatDate(runningDate),
                 event: `Grade Pay revised as per ACP amendment order (effective ${formatDate(MAIN_TABLE_ACP_REVISED_EFFECTIVE_DATE)})`,
@@ -2728,9 +2796,9 @@ export default function PayFixationIncrementCalculatorPage() {
                 total: state.total,
               });
             }
-
             sixthGpRevisionApplied = true;
-            if (gpRevisionDate < incDate) {
+            // If only GP revision (not increment), skip to next event
+            if (gpRevisionDate < incDate || teacherDoubleAcp) {
               continue;
             }
           }

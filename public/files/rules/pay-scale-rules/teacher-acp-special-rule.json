@@ -1,0 +1,7 @@
+{
+  "rule": "acp-double-jump",
+  "effectiveDate": "2013-07-01",
+  "fromGradePay": 3600,
+  "toGradePays": [4200, 4800],
+  "description": "On 01.07.2013, revise GP 3600 to 4200, then immediately grant ACP to 4800 for teachers as per Example 2."
+}
