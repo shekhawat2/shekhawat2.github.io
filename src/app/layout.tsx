@@ -37,6 +37,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
 
   return (
     <html lang="en">
+      <head>
+        <link rel="preload" href="/anand.svg" as="image" />
+        <link rel="preload" href="/shekhawat.svg" as="image" />
+      </head>
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
         <ClientPageProvider timestamps={timestamps}>
           <div className="flex flex-col min-h-screen">

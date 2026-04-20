@@ -55,6 +55,9 @@ export default function Footer() {
           className="dark:invert"
           width={100}
           height={20}
+          style={{ height: '100%', width: 'auto', color: 'transparent' }}
+          loading="eager"
+          priority
         />
       </Link>
     </footer>
