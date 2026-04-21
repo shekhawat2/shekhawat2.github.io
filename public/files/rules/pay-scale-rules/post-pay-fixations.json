@@ -48,13 +48,6 @@
       },
       "seventh": {
         "level": "L-8"
-      },
-      "acpSpecialRule": {
-        "rule": "acp-double-jump",
-        "effectiveDate": "2013-07-01",
-        "fromGradePay": 3600,
-        "toGradePays": [4200, 4800],
-        "description": "On 01.07.2013 teachers: treat GP 3600 as 4200, then immediately grant ACP to 4800 as per Example 2."
       }
     },
     {
@@ -87,13 +80,6 @@
       },
       "seventh": {
         "level": "L-11"
-      },
-      "acpSpecialRule": {
-        "rule": "acp-double-jump",
-        "effectiveDate": "2013-07-01",
-        "fromGradePay": 3600,
-        "toGradePays": [4200, 4800],
-        "description": "On 01.07.2013 teachers: treat GP 3600 as 4200, then immediately grant ACP to 4800 as per Example 2."
       }
     }
   ]
