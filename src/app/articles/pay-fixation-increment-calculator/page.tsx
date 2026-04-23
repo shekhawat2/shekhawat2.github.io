@@ -162,7 +162,7 @@ type PostPayFixationsFile =
 
 type RetrospectiveTimelineSource =
   | "pay1989-pre-fifth-order"
-  | "fifth-pre-acp-order-2001"
+  | "fifth-pre-acp-order"
   | "fifth-pre-sixth-order-old"
   | "fifth-pre-sixth-order"
   | "legacy-acp-before-amendment"
@@ -262,11 +262,11 @@ const ORDER_RULES: OrderRuleConfig = {
       timelineSource: "pay1989-pre-fifth-order",
     },
     {
-      id: "fifth-acp-order-2001-retrospective",
+      id: "fifth-acp-retrospective",
       title: "Retro Fifth increments (01-07-1998 to 06-07-2001)",
       revisionEffectiveDate: ACP_102030_WINDOW_START,
       orderDate: ACP_102030_ORDER_DATE_2001,
-      timelineSource: "fifth-pre-acp-order-2001",
+      timelineSource: "fifth-pre-acp-order",
     },
     {
       id: "fifth-to-sixth-old-retrospective",
@@ -895,7 +895,7 @@ function buildOrderContextsFromMainTimeline(timeline: TimelineEntry[]): Retrospe
       revisionEffectiveDate: ctx.revisionEffectiveDate,
       orderDate: ctx.orderDate,
       timeline:
-        ctx.id === "fifth-acp-order-2001-retrospective"
+        ctx.id === "fifth-acp-retrospective"
           ? getTimelineWithCarryForward(
               timeline,
               ctx.revisionEffectiveDate,
@@ -2399,11 +2399,11 @@ export default function PayFixationIncrementCalculatorPage() {
           }
         }
 
-        const fifthAcpOrder2001RetroEnd = asOf < ACP_102030_ORDER_DATE_2001 ? asOf : ACP_102030_ORDER_DATE_2001;
-        const fifthAcpOrder2001RetroTimeline: TimelineEntry[] = [];
+        const fifthAcpRetroEnd = asOf < ACP_102030_ORDER_DATE_2001 ? asOf : ACP_102030_ORDER_DATE_2001;
+        const fifthAcpRetroTimeline: TimelineEntry[] = [];
         let fifthCounterfactualAtSep2006: { basic: number; scaleNo: string } | null = null;
 
-        if (fifthAcpOrder2001RetroEnd >= ACP_102030_WINDOW_START) {
+        if (fifthAcpRetroEnd >= ACP_102030_WINDOW_START) {
           let retroDate = new Date(
             noRevisedSeedDate.getFullYear(),
             noRevisedSeedDate.getMonth(),
@@ -2465,16 +2465,16 @@ export default function PayFixationIncrementCalculatorPage() {
             retroScaleNo = silentRevisedScaleNo;
           }
 
-          fifthAcpOrder2001RetroTimeline.push({
+          fifthAcpRetroTimeline.push({
             date: formatDate(ACP_102030_WINDOW_START),
             event: "Carry forward from previous increments",
             commission: "FIFTH",
             basic: retroState.basic,
           });
 
-          while (retroDate < fifthAcpOrder2001RetroEnd) {
+          while (retroDate < fifthAcpRetroEnd) {
             const inc = nextAnniversaryDate(join, retroDate);
-            if (inc > fifthAcpOrder2001RetroEnd) break;
+            if (inc > fifthAcpRetroEnd) break;
 
             retroDate = inc;
             const acpYear = findAcpMilestone(retroDate, acpMilestones, retroUsedAcpYears);
@@ -2490,7 +2490,7 @@ export default function PayFixationIncrementCalculatorPage() {
                 basic: annualIncremented,
               };
 
-              fifthAcpOrder2001RetroTimeline.push({
+              fifthAcpRetroTimeline.push({
                 date: formatDate(retroDate),
                 event: "Annual increment",
                 commission: "FIFTH",
@@ -2507,7 +2507,7 @@ export default function PayFixationIncrementCalculatorPage() {
               if (acpResult.currentFifthScaleNo) retroScaleNo = acpResult.currentFifthScaleNo;
               retroUsedAcpYears.add(acpYear);
 
-              fifthAcpOrder2001RetroTimeline.push({
+              fifthAcpRetroTimeline.push({
                 date: formatDate(retroDate),
                 event: `${getAcpOrdinal(acpYear)} ACP after ${acpYear} years ${getAcpPolicyNote(acpYear)} (Rule 26A increment, then next pay scale to Scale ${retroScaleNo}, revised pay ${extractRangeLabel(fifthTables[retroScaleNo]?.revisedRange)})`,
                 commission: "FIFTH",
@@ -2522,7 +2522,7 @@ export default function PayFixationIncrementCalculatorPage() {
                 ),
               };
 
-              fifthAcpOrder2001RetroTimeline.push({
+              fifthAcpRetroTimeline.push({
                 date: formatDate(retroDate),
                 event: "Annual increment",
                 commission: "FIFTH",
@@ -2595,8 +2595,8 @@ export default function PayFixationIncrementCalculatorPage() {
                   timeline:
                     ctx.timelineSource === "pay1989-pre-fifth-order"
                       ? hiddenTimeline
-                      : ctx.timelineSource === "fifth-pre-acp-order-2001"
-                        ? fifthAcpOrder2001RetroTimeline
+                      : ctx.timelineSource === "fifth-pre-acp-order"
+                        ? fifthAcpRetroTimeline
                         : [],
                 }))
                 .filter((ctx) => ctx.timeline.length > 0),
@@ -3249,8 +3249,8 @@ export default function PayFixationIncrementCalculatorPage() {
                   timeline:
                     ctx.timelineSource === "pay1989-pre-fifth-order"
                       ? hiddenTimeline
-                      : ctx.timelineSource === "fifth-pre-acp-order-2001"
-                        ? fifthAcpOrder2001RetroTimeline
+                      : ctx.timelineSource === "fifth-pre-acp-order"
+                        ? fifthAcpRetroTimeline
                       : ctx.timelineSource === "fifth-pre-sixth-order-old"
                         ? fifthOnlyRetroTimeline
                         : ctx.timelineSource === "fifth-pre-sixth-order"
@@ -3457,8 +3457,8 @@ export default function PayFixationIncrementCalculatorPage() {
                 timeline:
                   ctx.timelineSource === "pay1989-pre-fifth-order"
                     ? hiddenTimeline
-                    : ctx.timelineSource === "fifth-pre-acp-order-2001"
-                      ? fifthAcpOrder2001RetroTimeline
+                    : ctx.timelineSource === "fifth-pre-acp-order"
+                      ? fifthAcpRetroTimeline
                     : ctx.timelineSource === "fifth-pre-sixth-order-old"
                       ? fifthOnlyRetroTimeline
                       : ctx.timelineSource === "fifth-pre-sixth-order"
@@ -4515,7 +4515,7 @@ export default function PayFixationIncrementCalculatorPage() {
                             return isFixationRow && isSameDay(rowDate, ctx.revisionEffectiveDate);
                           }
 
-                          if (ctx.id === "fifth-acp-order-2001-retrospective") {
+                          if (ctx.id === "fifth-acp-retrospective") {
                             return rowDate >= ctx.revisionEffectiveDate && (!prevRowDate || prevRowDate < ctx.revisionEffectiveDate);
                           }
 
