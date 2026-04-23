@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, useEffect, useRef, useCallback } from "react";
+import { extractBasics } from "@/lib/pay-utils";
 
 type PayFixationResult = {
   basicPay: number;
@@ -79,8 +80,7 @@ function getValidBasicPayAmounts(scaleNo: string): number[] | null {
   }
 
   // Get unique basic pay amounts and sort them
-  const basicPays = Array.from(new Set(scaleData.entries.map(entry => entry.basicPay)));
-  return basicPays.sort((a, b) => a - b);
+  return extractBasics(scaleData.entries ?? [], (entry) => entry.basicPay);
 }
 
 function getDaRuleForBasicPay(basicPay: number): { rate: number; min: number } {

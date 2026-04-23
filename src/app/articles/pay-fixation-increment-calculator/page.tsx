@@ -2,6 +2,7 @@
 
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { formatDate as formatDateIST } from "@/lib/time";
+import { getNextBasic, extractBasics, nextAnniversaryDate, iterateAnniversaryDates, cloneWithDate, cloneDateToYear } from "@/lib/pay-utils";
 
 type Commission = "pay1989" | "fifth" | "sixth" | "seventh";
 
@@ -446,19 +447,7 @@ function isSameDay(a: Date, b: Date): boolean {
   );
 }
 
-function nextAnniversaryDate(joiningDate: Date, currentDate: Date): Date {
-  const anniversary = new Date(
-    currentDate.getFullYear(),
-    joiningDate.getMonth(),
-    joiningDate.getDate()
-  );
-
-  if (anniversary <= currentDate) {
-    anniversary.setFullYear(anniversary.getFullYear() + 1);
-  }
-
-  return anniversary;
-}
+// Use `nextAnniversaryDate` from `src/lib/pay-utils` to avoid duplicated logic.
 
 function nextJulyIncrementDate(currentDate: Date): Date {
   const year = currentDate.getFullYear();
@@ -498,14 +487,7 @@ function getNextCommissionDate(commission: Commission): Date | null {
 }
 
 function getNext1989Basic(sortedBasics: number[], currentBasic: number): number {
-  const idx = sortedBasics.findIndex((v) => v === currentBasic);
-  if (idx === -1) {
-    return sortedBasics[0];
-  }
-  if (idx >= sortedBasics.length - 1) {
-    return sortedBasics[idx];
-  }
-  return sortedBasics[idx + 1];
+  return getNextBasic(sortedBasics, currentBasic);
 }
 
 function getFirstBasicAtOrAbove(sortedBasics: number[], floorBasic: number): number {
@@ -513,23 +495,14 @@ function getFirstBasicAtOrAbove(sortedBasics: number[], floorBasic: number): num
 }
 
 function getNextFifthBasic(sortedBasics: number[], currentBasic: number): number {
-  const idx = sortedBasics.findIndex((v) => v === currentBasic);
-  if (idx === -1) {
-    return sortedBasics[0];
-  }
-  if (idx >= sortedBasics.length - 1) {
-    return sortedBasics[idx];
-  }
-  return sortedBasics[idx + 1];
+  return getNextBasic(sortedBasics, currentBasic);
 }
 
 function getFifthBasicsForScale(
   fifthTables: Record<string, FifthScale>,
   scaleNo: string
 ): number[] {
-  return Array.from(new Set((fifthTables[scaleNo]?.entries ?? []).map((row) => row.revisedPay))).sort(
-    (a, b) => a - b
-  );
+  return extractBasics(fifthTables[scaleNo]?.entries ?? [], (row) => row.revisedPay);
 }
 
 function normalizeQualificationConfig(
@@ -775,13 +748,13 @@ function getPay1989BasicsForOption(
   revisedScale: string,
   revisedRange: string
 ): number[] {
-  const basicsSet = new Set<number>();
+  const rows: Array<{ revisedPay: number }> = [];
   for (const table of Object.values(pay1989Tables)) {
     if (String(table.revisedScale) === revisedScale && table.revisedRange === revisedRange) {
-      for (const row of table.entries) basicsSet.add(row.revisedPay);
+      rows.push(...(table.entries ?? []));
     }
   }
-  return Array.from(basicsSet).sort((a, b) => a - b);
+  return extractBasics(rows, (r) => r.revisedPay);
 }
 
 function getTimelineWithCarryForward(
@@ -852,10 +825,7 @@ function getTimelineWithCarryForward(
       clonedDateStr = firstRow?.date ?? lastBefore.date;
     }
 
-    const lastBeforeCopy: TimelineEntry = {
-      ...lastBefore,
-      date: clonedDateStr,
-    };
+    const lastBeforeCopy = cloneWithDate(lastBefore, clonedDateStr);
 
     // If the first in-range row is the Sixth fixation on the revision effective date,
     // replace the generic carry-forward row with a labelled "Fifth to Sixth fixation (retro)"
@@ -1523,28 +1493,21 @@ export default function PayFixationIncrementCalculatorPage() {
 
   const pay1989Basics = useMemo(() => {
     if (!selectedPay1989Revised) return [] as number[];
-
-    const basicsSet = new Set<number>();
+    const rows: Array<{ revisedPay: number }> = [];
     for (const table of Object.values(pay1989Tables)) {
       if (
         String(table.revisedScale) === selectedPay1989Revised.revisedScale &&
         table.revisedRange === selectedPay1989Revised.revisedRange
       ) {
-        for (const row of table.entries) {
-          basicsSet.add(row.revisedPay);
-        }
+        rows.push(...(table.entries ?? []));
       }
     }
 
-    const basics = Array.from(basicsSet);
-    return basics.sort((a, b) => a - b);
+    return extractBasics(rows, (r) => r.revisedPay);
   }, [selectedPay1989Revised, pay1989Tables]);
 
   const fifthBasics = useMemo(() => {
-    const table = fifthTables[fifthScaleNo];
-    if (!table?.entries?.length) return [] as number[];
-    const basics = Array.from(new Set(table.entries.map((row) => row.revisedPay)));
-    return basics.sort((a, b) => a - b);
+    return extractBasics(fifthTables[fifthScaleNo]?.entries ?? [], (r) => r.revisedPay);
   }, [fifthScaleNo, fifthTables]);
 
   const fifthToSixthCandidates = useMemo(() => {
@@ -2020,10 +1983,8 @@ export default function PayFixationIncrementCalculatorPage() {
     let cursor = new Date(join.getFullYear(), join.getMonth(), join.getDate());
 
     if (commission === "pay1989") {
-      while (cursor < transitionDate && cursor < asOf) {
-        const inc = nextAnniversaryDate(join, cursor);
-        if (inc > asOf || inc >= transitionDate) break;
-
+      const endExclusive = new Date(Math.min(transitionDate.getTime(), asOf.getTime() + 24 * 60 * 60 * 1000));
+      for (const inc of iterateAnniversaryDates(join, cursor, endExclusive)) {
         cursor = inc;
         const acpYear = findAcpMilestone(cursor, acpMilestones, usedAcpYears);
 
@@ -2082,19 +2043,19 @@ export default function PayFixationIncrementCalculatorPage() {
             commission: "1989",
             basic: state.basic,
             noAcpProjection: [
-              {
-                date: formatDate(cursor),
-                event: "No ACP: annual increment",
-                commission: "1989",
-                basic: annualIncremented,
-              },
-              {
-                date: formatDate(nextAnniversaryDate(join, cursor)),
-                event: "No ACP: annual increment",
-                commission: "1989",
-                basic: getNext1989Basic(sourceBasics, annualIncremented),
-              },
-            ],
+                {
+                  date: formatDate(cursor),
+                  event: "No ACP: annual increment",
+                  commission: "1989",
+                  basic: annualIncremented,
+                },
+                {
+                  date: formatDate(nextAnniversaryDate(join, cursor)),
+                  event: "No ACP: annual increment",
+                  commission: "1989",
+                  basic: getNext1989Basic(sourceBasics, annualIncremented),
+                },
+              ],
           });
         } else {
           state = {
@@ -2178,22 +2139,22 @@ export default function PayFixationIncrementCalculatorPage() {
           basic: preFixation1989Basic,
         };
 
-        while (hiddenCursor < FIFTH_ORDER_DATE) {
-          const inc = nextAnniversaryDate(join, hiddenCursor);
-          if (inc > FIFTH_ORDER_DATE) break;
+        {
+          const endExclusive = new Date(FIFTH_ORDER_DATE.getTime() + 24 * 60 * 60 * 1000);
+          for (const inc of iterateAnniversaryDates(join, hiddenCursor, endExclusive)) {
+            hiddenCursor = inc;
+            hiddenState = {
+              commission: "pay1989",
+              basic: getNext1989Basic(pay1989Basics, hiddenState.basic),
+            };
 
-          hiddenCursor = inc;
-          hiddenState = {
-            commission: "pay1989",
-            basic: getNext1989Basic(pay1989Basics, hiddenState.basic),
-          };
-
-          hiddenTimeline.push({
-            date: formatDate(hiddenCursor),
-            event: "1989 Pay annual increment",
-            commission: "1989",
-            basic: hiddenState.basic,
-          });
+            hiddenTimeline.push({
+              date: formatDate(hiddenCursor),
+              event: "1989 Pay annual increment",
+              commission: "1989",
+              basic: hiddenState.basic,
+            });
+          }
         }
 
         const fifthProgressionBasics = getFifthBasicsForScale(fifthTables, currentFifthScaleNo);
@@ -2206,80 +2167,80 @@ export default function PayFixationIncrementCalculatorPage() {
         }
 
         let preOrderDate = new Date(transitionDate.getFullYear(), transitionDate.getMonth(), transitionDate.getDate());
-        while (preOrderDate < FIFTH_ORDER_DATE && preOrderDate < asOf) {
-          const inc = nextAnniversaryDate(join, preOrderDate);
-          if (inc > FIFTH_ORDER_DATE || inc > asOf) break;
+        {
+          const endExclusive = new Date(Math.min(FIFTH_ORDER_DATE.getTime(), asOf.getTime()) + 24 * 60 * 60 * 1000);
+          for (const inc of iterateAnniversaryDates(join, preOrderDate, endExclusive)) {
+            preOrderDate = inc;
+            const acpYear = findAcpMilestone(preOrderDate, acpMilestones, usedAcpYears);
 
-          preOrderDate = inc;
-          const acpYear = findAcpMilestone(preOrderDate, acpMilestones, usedAcpYears);
-
-          if (acpYear) {
-            const annualIncremented = getNextFifthBasic(
-              getFifthBasicsForScale(fifthTables, currentFifthScaleNo),
-              state.basic
-            );
-
-            state = {
-              commission: "fifth",
-              basic: annualIncremented,
-            };
-
-            timeline.push({
-              date: formatDate(preOrderDate),
-              event: "Annual increment (pre-order)",
-              commission: "FIFTH",
-              basic: state.basic,
-            });
-
-            const projectionScaleNo = currentFifthScaleNo;
-            const acpResult = applyAcpTransition(state, preOrderDate, {
-              currentFifthScaleNo,
-              fifthTables,
-              fifthScaleNos,
-              acpSpecialRule: selectedPost?.acpSpecialRule ?? null,
-            });
-            state = acpResult.state;
-            if (acpResult.currentFifthScaleNo) currentFifthScaleNo = acpResult.currentFifthScaleNo;
-            usedAcpYears.add(acpYear);
-
-            timeline.push({
-              date: formatDate(preOrderDate),
-              event: `${getAcpOrdinal(acpYear)} ACP after ${acpYear} years ${getAcpPolicyNote(acpYear)} (Rule 26A increment, then next pay scale to Scale ${currentFifthScaleNo}, revised pay ${extractRangeLabel(fifthTables[currentFifthScaleNo]?.revisedRange)})`,
-              commission: "FIFTH",
-              basic: state.basic,
-              noAcpProjection: [
-                {
-                  date: formatDate(preOrderDate),
-                  event: "No ACP: annual increment",
-                  commission: "FIFTH",
-                  basic: annualIncremented,
-                },
-                {
-                  date: formatDate(nextAnniversaryDate(join, preOrderDate)),
-                  event: "No ACP: annual increment",
-                  commission: "FIFTH",
-                  basic: getNextFifthBasic(
-                    getFifthBasicsForScale(fifthTables, projectionScaleNo),
-                    annualIncremented
-                  ),
-                },
-              ],
-            });
-          } else {
-            state = {
-              commission: "fifth",
-              basic: getNextFifthBasic(
+            if (acpYear) {
+              const annualIncremented = getNextFifthBasic(
                 getFifthBasicsForScale(fifthTables, currentFifthScaleNo),
                 state.basic
-              ),
-            };
+              );
 
-            timeline.push({
-              date: formatDate(preOrderDate),
-              event: "Annual increment (pre-order)",
-              commission: "FIFTH",
-              basic: state.basic,
-            });
+              state = {
+                commission: "fifth",
+                basic: annualIncremented,
+              };
+
+              timeline.push({
+                date: formatDate(preOrderDate),
+                event: "Annual increment (pre-order)",
+                commission: "FIFTH",
+                basic: state.basic,
+              });
+
+              const projectionScaleNo = currentFifthScaleNo;
+              const acpResult = applyAcpTransition(state, preOrderDate, {
+                currentFifthScaleNo,
+                fifthTables,
+                fifthScaleNos,
+                acpSpecialRule: selectedPost?.acpSpecialRule ?? null,
+              });
+              state = acpResult.state;
+              if (acpResult.currentFifthScaleNo) currentFifthScaleNo = acpResult.currentFifthScaleNo;
+              usedAcpYears.add(acpYear);
+
+              timeline.push({
+                date: formatDate(preOrderDate),
+                event: `${getAcpOrdinal(acpYear)} ACP after ${acpYear} years ${getAcpPolicyNote(acpYear)} (Rule 26A increment, then next pay scale to Scale ${currentFifthScaleNo}, revised pay ${extractRangeLabel(fifthTables[currentFifthScaleNo]?.revisedRange)})`,
+                commission: "FIFTH",
+                basic: state.basic,
+                noAcpProjection: [
+                  {
+                    date: formatDate(preOrderDate),
+                    event: "No ACP: annual increment",
+                    commission: "FIFTH",
+                    basic: annualIncremented,
+                  },
+                  {
+                    date: formatDate(nextAnniversaryDate(join, preOrderDate)),
+                    event: "No ACP: annual increment",
+                    commission: "FIFTH",
+                    basic: getNextFifthBasic(
+                      getFifthBasicsForScale(fifthTables, projectionScaleNo),
+                      annualIncremented
+                    ),
+                  },
+                ],
+              });
+            } else {
+              state = {
+                commission: "fifth",
+                basic: getNextFifthBasic(
+                  getFifthBasicsForScale(fifthTables, currentFifthScaleNo),
+                  state.basic
+                ),
+              };
+
+              timeline.push({
+                date: formatDate(preOrderDate),
+                event: "Annual increment (pre-order)",
+                commission: "FIFTH",
+                basic: state.basic,
+              });
+            }
           }
         }
 
@@ -2322,80 +2283,80 @@ export default function PayFixationIncrementCalculatorPage() {
           }
         }
 
-        while (runningDate < SIXTH_START && runningDate < asOf) {
-          const inc = nextAnniversaryDate(join, runningDate);
-          if (inc >= SIXTH_START || inc > asOf) break;
+        {
+          const endExclusive = new Date(Math.min(SIXTH_START.getTime(), asOf.getTime()) + 24 * 60 * 60 * 1000);
+          for (const inc of iterateAnniversaryDates(join, runningDate, endExclusive)) {
+            runningDate = inc;
+            const acpYear = findAcpMilestone(runningDate, acpMilestones, usedAcpYears);
 
-          runningDate = inc;
-          const acpYear = findAcpMilestone(runningDate, acpMilestones, usedAcpYears);
-
-          if (acpYear) {
-            const annualIncremented = getNextFifthBasic(
-              getFifthBasicsForScale(fifthTables, currentFifthScaleNo),
-              state.basic
-            );
-
-            state = {
-              commission: "fifth",
-              basic: annualIncremented,
-            };
-
-            timeline.push({
-              date: formatDate(runningDate),
-              event: "Annual increment",
-              commission: "FIFTH",
-              basic: state.basic,
-            });
-
-            const projectionScaleNo = currentFifthScaleNo;
-            const acpResult = applyAcpTransition(state, runningDate, {
-              currentFifthScaleNo,
-              fifthTables,
-              fifthScaleNos,
-              acpSpecialRule: selectedPost?.acpSpecialRule ?? null,
-            });
-            state = acpResult.state;
-            if (acpResult.currentFifthScaleNo) currentFifthScaleNo = acpResult.currentFifthScaleNo;
-            usedAcpYears.add(acpYear);
-
-            timeline.push({
-              date: formatDate(runningDate),
-              event: `${getAcpOrdinal(acpYear)} ACP after ${acpYear} years ${getAcpPolicyNote(acpYear)} (Rule 26A increment, then next pay scale to Scale ${currentFifthScaleNo}, revised pay ${extractRangeLabel(fifthTables[currentFifthScaleNo]?.revisedRange)})`,
-              commission: "FIFTH",
-              basic: state.basic,
-              noAcpProjection: [
-                {
-                  date: formatDate(runningDate),
-                  event: "No ACP: annual increment",
-                  commission: "FIFTH",
-                  basic: annualIncremented,
-                },
-                {
-                  date: formatDate(nextAnniversaryDate(join, runningDate)),
-                  event: "No ACP: annual increment",
-                  commission: "FIFTH",
-                  basic: getNextFifthBasic(
-                    getFifthBasicsForScale(fifthTables, projectionScaleNo),
-                    annualIncremented
-                  ),
-                },
-              ],
-            });
-          } else {
-            state = {
-              commission: "fifth",
-              basic: getNextFifthBasic(
+            if (acpYear) {
+              const annualIncremented = getNextFifthBasic(
                 getFifthBasicsForScale(fifthTables, currentFifthScaleNo),
                 state.basic
-              ),
-            };
+              );
 
-            timeline.push({
-              date: formatDate(runningDate),
-              event: "Annual increment",
-              commission: "FIFTH",
-              basic: state.basic,
-            });
+              state = {
+                commission: "fifth",
+                basic: annualIncremented,
+              };
+
+              timeline.push({
+                date: formatDate(runningDate),
+                event: "Annual increment",
+                commission: "FIFTH",
+                basic: state.basic,
+              });
+
+              const projectionScaleNo = currentFifthScaleNo;
+              const acpResult = applyAcpTransition(state, runningDate, {
+                currentFifthScaleNo,
+                fifthTables,
+                fifthScaleNos,
+                acpSpecialRule: selectedPost?.acpSpecialRule ?? null,
+              });
+              state = acpResult.state;
+              if (acpResult.currentFifthScaleNo) currentFifthScaleNo = acpResult.currentFifthScaleNo;
+              usedAcpYears.add(acpYear);
+
+              timeline.push({
+                date: formatDate(runningDate),
+                event: `${getAcpOrdinal(acpYear)} ACP after ${acpYear} years ${getAcpPolicyNote(acpYear)} (Rule 26A increment, then next pay scale to Scale ${currentFifthScaleNo}, revised pay ${extractRangeLabel(fifthTables[currentFifthScaleNo]?.revisedRange)})`,
+                commission: "FIFTH",
+                basic: state.basic,
+                noAcpProjection: [
+                  {
+                    date: formatDate(runningDate),
+                    event: "No ACP: annual increment",
+                    commission: "FIFTH",
+                    basic: annualIncremented,
+                  },
+                  {
+                    date: formatDate(nextAnniversaryDate(join, runningDate)),
+                    event: "No ACP: annual increment",
+                    commission: "FIFTH",
+                    basic: getNextFifthBasic(
+                      getFifthBasicsForScale(fifthTables, projectionScaleNo),
+                      annualIncremented
+                    ),
+                  },
+                ],
+              });
+            } else {
+              state = {
+                commission: "fifth",
+                basic: getNextFifthBasic(
+                  getFifthBasicsForScale(fifthTables, currentFifthScaleNo),
+                  state.basic
+                ),
+              };
+
+              timeline.push({
+                date: formatDate(runningDate),
+                event: "Annual increment",
+                commission: "FIFTH",
+                basic: state.basic,
+              });
+            }
           }
         }
 
@@ -2416,40 +2377,40 @@ export default function PayFixationIncrementCalculatorPage() {
           let retroScaleNo = noRevisedSeedScaleNo;
           const retroUsedAcpYears = new Set<number>(noRevisedUsedAcpYears);
 
-          while (retroDate < ACP_102030_WINDOW_START) {
-            const inc = nextAnniversaryDate(join, retroDate);
-            if (inc > ACP_102030_WINDOW_START) break;
+          {
+            const endExclusive = new Date(ACP_102030_WINDOW_START.getTime() + 24 * 60 * 60 * 1000);
+            for (const inc of iterateAnniversaryDates(join, retroDate, endExclusive)) {
+              retroDate = inc;
+              const acpYear = findAcpMilestone(retroDate, acpMilestones, retroUsedAcpYears);
 
-            retroDate = inc;
-            const acpYear = findAcpMilestone(retroDate, acpMilestones, retroUsedAcpYears);
-
-            if (acpYear) {
-              const annualIncremented = getNextFifthBasic(
-                getFifthBasicsForScale(fifthTables, retroScaleNo),
-                retroState.basic
-              );
-              retroState = {
-                commission: "fifth",
-                basic: annualIncremented,
-              };
-
-              const acpResult = applyAcpTransition(retroState, retroDate, {
-                currentFifthScaleNo: retroScaleNo,
-                fifthTables,
-                fifthScaleNos,
-                acpSpecialRule: selectedPost?.acpSpecialRule ?? null,
-              });
-              retroState = acpResult.state;
-              if (acpResult.currentFifthScaleNo) retroScaleNo = acpResult.currentFifthScaleNo;
-              retroUsedAcpYears.add(acpYear);
-            } else {
-              retroState = {
-                commission: "fifth",
-                basic: getNextFifthBasic(
+              if (acpYear) {
+                const annualIncremented = getNextFifthBasic(
                   getFifthBasicsForScale(fifthTables, retroScaleNo),
                   retroState.basic
-                ),
-              };
+                );
+                retroState = {
+                  commission: "fifth",
+                  basic: annualIncremented,
+                };
+
+                const acpResult = applyAcpTransition(retroState, retroDate, {
+                  currentFifthScaleNo: retroScaleNo,
+                  fifthTables,
+                  fifthScaleNos,
+                  acpSpecialRule: selectedPost?.acpSpecialRule ?? null,
+                });
+                retroState = acpResult.state;
+                if (acpResult.currentFifthScaleNo) retroScaleNo = acpResult.currentFifthScaleNo;
+                retroUsedAcpYears.add(acpYear);
+              } else {
+                retroState = {
+                  commission: "fifth",
+                  basic: getNextFifthBasic(
+                    getFifthBasicsForScale(fifthTables, retroScaleNo),
+                    retroState.basic
+                  ),
+                };
+              }
             }
           }
 
@@ -2472,102 +2433,102 @@ export default function PayFixationIncrementCalculatorPage() {
             basic: retroState.basic,
           });
 
-          while (retroDate < fifthAcpRetroEnd) {
-            const inc = nextAnniversaryDate(join, retroDate);
-            if (inc > fifthAcpRetroEnd) break;
+          {
+            const endExclusive = new Date(fifthAcpRetroEnd.getTime() + 24 * 60 * 60 * 1000);
+            for (const inc of iterateAnniversaryDates(join, retroDate, endExclusive)) {
+              retroDate = inc;
+              const acpYear = findAcpMilestone(retroDate, acpMilestones, retroUsedAcpYears);
 
-            retroDate = inc;
-            const acpYear = findAcpMilestone(retroDate, acpMilestones, retroUsedAcpYears);
-
-            if (acpYear) {
-              const annualIncremented = getNextFifthBasic(
-                getFifthBasicsForScale(fifthTables, retroScaleNo),
-                retroState.basic
-              );
-
-              retroState = {
-                commission: "fifth",
-                basic: annualIncremented,
-              };
-
-              fifthAcpRetroTimeline.push({
-                date: formatDate(retroDate),
-                event: "Annual increment",
-                commission: "FIFTH",
-                basic: retroState.basic,
-              });
-
-              const acpResult = applyAcpTransition(retroState, retroDate, {
-                currentFifthScaleNo: retroScaleNo,
-                fifthTables,
-                fifthScaleNos,
-                acpSpecialRule: selectedPost?.acpSpecialRule ?? null,
-              });
-              retroState = acpResult.state;
-              if (acpResult.currentFifthScaleNo) retroScaleNo = acpResult.currentFifthScaleNo;
-              retroUsedAcpYears.add(acpYear);
-
-              fifthAcpRetroTimeline.push({
-                date: formatDate(retroDate),
-                event: `${getAcpOrdinal(acpYear)} ACP after ${acpYear} years ${getAcpPolicyNote(acpYear)} (Rule 26A increment, then next pay scale to Scale ${retroScaleNo}, revised pay ${extractRangeLabel(fifthTables[retroScaleNo]?.revisedRange)})`,
-                commission: "FIFTH",
-                basic: retroState.basic,
-              });
-            } else {
-              retroState = {
-                commission: "fifth",
-                basic: getNextFifthBasic(
+              if (acpYear) {
+                const annualIncremented = getNextFifthBasic(
                   getFifthBasicsForScale(fifthTables, retroScaleNo),
                   retroState.basic
-                ),
-              };
+                );
 
-              fifthAcpRetroTimeline.push({
-                date: formatDate(retroDate),
-                event: "Annual increment",
-                commission: "FIFTH",
-                basic: retroState.basic,
-              });
-            }
-          }
+                retroState = {
+                  commission: "fifth",
+                  basic: annualIncremented,
+                };
 
-          // Continue the same counterfactual Fifth progression up to 01-09-2006
-          // so Old Sixth retro fixation starts from the correct carried basic.
-          while (retroDate < SIXTH_RETRO_START) {
-            const inc = nextAnniversaryDate(join, retroDate);
-            if (inc > SIXTH_RETRO_START) break;
+                fifthAcpRetroTimeline.push({
+                  date: formatDate(retroDate),
+                  event: "Annual increment",
+                  commission: "FIFTH",
+                  basic: retroState.basic,
+                });
 
-            retroDate = inc;
-            const acpYear = findAcpMilestone(retroDate, acpMilestones, retroUsedAcpYears);
-
-            if (acpYear) {
-              const annualIncremented = getNextFifthBasic(
-                getFifthBasicsForScale(fifthTables, retroScaleNo),
-                retroState.basic
-              );
-
-              retroState = {
-                commission: "fifth",
-                basic: annualIncremented,
-              };
-
-              const acpResult = applyAcpTransition(retroState, retroDate, {
+                const acpResult = applyAcpTransition(retroState, retroDate, {
                   currentFifthScaleNo: retroScaleNo,
                   fifthTables,
                   fifthScaleNos,
                   acpSpecialRule: selectedPost?.acpSpecialRule ?? null,
                 });
-              retroState = acpResult.state;
-              if (acpResult.currentFifthScaleNo) retroScaleNo = acpResult.currentFifthScaleNo;
-              retroUsedAcpYears.add(acpYear);
-            } else {
-              retroState = {
-                commission: "fifth",
-                basic: getNextFifthBasic(
+                retroState = acpResult.state;
+                if (acpResult.currentFifthScaleNo) retroScaleNo = acpResult.currentFifthScaleNo;
+                retroUsedAcpYears.add(acpYear);
+
+                fifthAcpRetroTimeline.push({
+                  date: formatDate(retroDate),
+                  event: `${getAcpOrdinal(acpYear)} ACP after ${acpYear} years ${getAcpPolicyNote(acpYear)} (Rule 26A increment, then next pay scale to Scale ${retroScaleNo}, revised pay ${extractRangeLabel(fifthTables[retroScaleNo]?.revisedRange)})`,
+                  commission: "FIFTH",
+                  basic: retroState.basic,
+                });
+              } else {
+                retroState = {
+                  commission: "fifth",
+                  basic: getNextFifthBasic(
+                    getFifthBasicsForScale(fifthTables, retroScaleNo),
+                    retroState.basic
+                  ),
+                };
+
+                fifthAcpRetroTimeline.push({
+                  date: formatDate(retroDate),
+                  event: "Annual increment",
+                  commission: "FIFTH",
+                  basic: retroState.basic,
+                });
+              }
+            }
+          }
+
+          // Continue the same counterfactual Fifth progression up to 01-09-2006
+          // so Old Sixth retro fixation starts from the correct carried basic.
+          {
+            const endExclusive = new Date(SIXTH_RETRO_START.getTime() + 24 * 60 * 60 * 1000);
+            for (const inc of iterateAnniversaryDates(join, retroDate, endExclusive)) {
+              retroDate = inc;
+              const acpYear = findAcpMilestone(retroDate, acpMilestones, retroUsedAcpYears);
+
+              if (acpYear) {
+                const annualIncremented = getNextFifthBasic(
                   getFifthBasicsForScale(fifthTables, retroScaleNo),
                   retroState.basic
-                ),
-              };
+                );
+
+                retroState = {
+                  commission: "fifth",
+                  basic: annualIncremented,
+                };
+
+                const acpResult = applyAcpTransition(retroState, retroDate, {
+                  currentFifthScaleNo: retroScaleNo,
+                  fifthTables,
+                  fifthScaleNos,
+                  acpSpecialRule: selectedPost?.acpSpecialRule ?? null,
+                });
+                retroState = acpResult.state;
+                if (acpResult.currentFifthScaleNo) retroScaleNo = acpResult.currentFifthScaleNo;
+                retroUsedAcpYears.add(acpYear);
+              } else {
+                retroState = {
+                  commission: "fifth",
+                  basic: getNextFifthBasic(
+                    getFifthBasicsForScale(fifthTables, retroScaleNo),
+                    retroState.basic
+                  ),
+                };
+              }
             }
           }
 
@@ -2638,45 +2599,44 @@ export default function PayFixationIncrementCalculatorPage() {
           let fifthOnlyState = state;
           const fifthOnlyUsedAcpYears = new Set<number>();
 
-          while (fifthOnlyDate < fifthOnlyRetroEnd) {
-            const incDate = nextAnniversaryDate(join, fifthOnlyDate);
+          {
+            const endExclusive = new Date(fifthOnlyRetroEnd.getTime() + 24 * 60 * 60 * 1000);
+            for (const incDate of iterateAnniversaryDates(join, fifthOnlyDate, endExclusive)) {
+              fifthOnlyDate = incDate;
+              const acpYear = findAcpMilestone(fifthOnlyDate, acpMilestones, fifthOnlyUsedAcpYears);
 
-            if (incDate > fifthOnlyRetroEnd) break;
+              if (acpYear) {
+                const acpResult = applyAcpTransition(fifthOnlyState, fifthOnlyDate, {
+                  currentFifthScaleNo,
+                  fifthTables,
+                  fifthScaleNos,
+                  acpSpecialRule: selectedPost?.acpSpecialRule ?? null,
+                });
+                fifthOnlyState = acpResult.state;
+                fifthOnlyUsedAcpYears.add(acpYear);
 
-            fifthOnlyDate = incDate;
-            const acpYear = findAcpMilestone(fifthOnlyDate, acpMilestones, fifthOnlyUsedAcpYears);
+                fifthOnlyRetroTimeline.push({
+                  date: formatDate(fifthOnlyDate),
+                  event: `${getAcpOrdinal(acpYear)} ACP after ${acpYear} years ${getAcpPolicyNote(acpYear)}`,
+                  commission: "FIFTH",
+                  basic: fifthOnlyState.basic,
+                });
+              } else {
+                fifthOnlyState = {
+                  commission: "fifth",
+                  basic: getNextFifthBasic(
+                    getFifthBasicsForScale(fifthTables, currentFifthScaleNo),
+                    fifthOnlyState.basic
+                  ),
+                };
 
-            if (acpYear) {
-              const acpResult = applyAcpTransition(fifthOnlyState, fifthOnlyDate, {
-                currentFifthScaleNo,
-                fifthTables,
-                fifthScaleNos,
-                acpSpecialRule: selectedPost?.acpSpecialRule ?? null,
-              });
-              fifthOnlyState = acpResult.state;
-              fifthOnlyUsedAcpYears.add(acpYear);
-
-              fifthOnlyRetroTimeline.push({
-                date: formatDate(fifthOnlyDate),
-                event: `${getAcpOrdinal(acpYear)} ACP after ${acpYear} years ${getAcpPolicyNote(acpYear)}`,
-                commission: "FIFTH",
-                basic: fifthOnlyState.basic,
-              });
-            } else {
-              fifthOnlyState = {
-                commission: "fifth",
-                basic: getNextFifthBasic(
-                  getFifthBasicsForScale(fifthTables, currentFifthScaleNo),
-                  fifthOnlyState.basic
-                ),
-              };
-
-              fifthOnlyRetroTimeline.push({
-                date: formatDate(fifthOnlyDate),
-                event: "Annual increment",
-                commission: "FIFTH",
-                basic: fifthOnlyState.basic,
-              });
+                fifthOnlyRetroTimeline.push({
+                  date: formatDate(fifthOnlyDate),
+                  event: "Annual increment",
+                  commission: "FIFTH",
+                  basic: fifthOnlyState.basic,
+                });
+              }
             }
           }
         }
@@ -3263,8 +3223,8 @@ export default function PayFixationIncrementCalculatorPage() {
                                   }).at(-1);
                                   if (prev) {
                                     const prevDate = parseDisplayDate(prev.date) as Date;
-                                    const clonedDate = new Date(ctx.revisionEffectiveDate.getFullYear(), prevDate.getMonth(), prevDate.getDate());
-                                    const cloned: TimelineEntry = { ...prev, date: formatDate(clonedDate) };
+                                      const clonedDate = cloneDateToYear(prevDate, ctx.revisionEffectiveDate.getFullYear());
+                                      const cloned: TimelineEntry = { ...prev, date: formatDate(clonedDate) };
                                     return [cloned, ...sixthHiddenTimeline];
                                   }
                                   return sixthHiddenTimeline;
@@ -3509,80 +3469,80 @@ export default function PayFixationIncrementCalculatorPage() {
         }
       }
 
-      while (cursor < transitionDate && cursor < asOf) {
-        const inc = nextAnniversaryDate(join, cursor);
-        if (inc >= transitionDate || inc > asOf) break;
+      {
+        const endExclusive = new Date(Math.min(transitionDate.getTime(), asOf.getTime()) + 24 * 60 * 60 * 1000);
+        for (const inc of iterateAnniversaryDates(join, cursor, endExclusive)) {
+          cursor = inc;
+          const acpYear = findAcpMilestone(cursor, acpMilestones, usedAcpYears);
 
-        cursor = inc;
-        const acpYear = findAcpMilestone(cursor, acpMilestones, usedAcpYears);
-
-        if (acpYear) {
-          const annualIncremented = getNextFifthBasic(
-            getFifthBasicsForScale(fifthTables, currentFifthScaleNo),
-            state.basic
-          );
-
-          state = {
-            commission: "fifth",
-            basic: annualIncremented,
-          };
-
-          timeline.push({
-            date: formatDate(cursor),
-            event: "Annual increment",
-            commission: "FIFTH",
-            basic: state.basic,
-          });
-
-          const projectionScaleNo = currentFifthScaleNo;
-          const acpResult = applyAcpTransition(state, cursor, {
-            currentFifthScaleNo,
-            fifthTables,
-            fifthScaleNos,
-            acpSpecialRule: selectedPost?.acpSpecialRule ?? null,
-          });
-          state = acpResult.state;
-          if (acpResult.currentFifthScaleNo) currentFifthScaleNo = acpResult.currentFifthScaleNo;
-          usedAcpYears.add(acpYear);
-
-          timeline.push({
-            date: formatDate(cursor),
-            event: `${getAcpOrdinal(acpYear)} ACP after ${acpYear} years ${getAcpPolicyNote(acpYear)} (Rule 26A increment, then next pay scale to Scale ${currentFifthScaleNo}, revised pay ${extractRangeLabel(fifthTables[currentFifthScaleNo]?.revisedRange)})`,
-            commission: "FIFTH",
-            basic: state.basic,
-            noAcpProjection: [
-              {
-                date: formatDate(cursor),
-                event: "No ACP: annual increment",
-                commission: "FIFTH",
-                basic: annualIncremented,
-              },
-              {
-                date: formatDate(nextAnniversaryDate(join, cursor)),
-                event: "No ACP: annual increment",
-                commission: "FIFTH",
-                basic: getNextFifthBasic(
-                  getFifthBasicsForScale(fifthTables, projectionScaleNo),
-                  annualIncremented
-                ),
-              },
-            ],
-          });
-        } else {
-          state = {
-            commission: "fifth",
-            basic: getNextFifthBasic(
+          if (acpYear) {
+            const annualIncremented = getNextFifthBasic(
               getFifthBasicsForScale(fifthTables, currentFifthScaleNo),
               state.basic
-            ),
-          };
+            );
 
-          timeline.push({
-            date: formatDate(cursor),
-            event: "Annual increment",
-            commission: "FIFTH",
-            basic: state.basic,
-          });
+            state = {
+              commission: "fifth",
+              basic: annualIncremented,
+            };
+
+            timeline.push({
+              date: formatDate(cursor),
+              event: "Annual increment",
+              commission: "FIFTH",
+              basic: state.basic,
+            });
+
+            const projectionScaleNo = currentFifthScaleNo;
+            const acpResult = applyAcpTransition(state, cursor, {
+              currentFifthScaleNo,
+              fifthTables,
+              fifthScaleNos,
+              acpSpecialRule: selectedPost?.acpSpecialRule ?? null,
+            });
+            state = acpResult.state;
+            if (acpResult.currentFifthScaleNo) currentFifthScaleNo = acpResult.currentFifthScaleNo;
+            usedAcpYears.add(acpYear);
+
+            timeline.push({
+              date: formatDate(cursor),
+              event: `${getAcpOrdinal(acpYear)} ACP after ${acpYear} years ${getAcpPolicyNote(acpYear)} (Rule 26A increment, then next pay scale to Scale ${currentFifthScaleNo}, revised pay ${extractRangeLabel(fifthTables[currentFifthScaleNo]?.revisedRange)})`,
+              commission: "FIFTH",
+              basic: state.basic,
+              noAcpProjection: [
+                {
+                  date: formatDate(cursor),
+                  event: "No ACP: annual increment",
+                  commission: "FIFTH",
+                  basic: annualIncremented,
+                },
+                {
+                  date: formatDate(nextAnniversaryDate(join, cursor)),
+                  event: "No ACP: annual increment",
+                  commission: "FIFTH",
+                  basic: getNextFifthBasic(
+                    getFifthBasicsForScale(fifthTables, projectionScaleNo),
+                    annualIncremented
+                  ),
+                },
+              ],
+            });
+          } else {
+            state = {
+              commission: "fifth",
+              basic: getNextFifthBasic(
+                getFifthBasicsForScale(fifthTables, currentFifthScaleNo),
+                state.basic
+              ),
+            };
+
+            timeline.push({
+              date: formatDate(cursor),
+              event: "Annual increment",
+              commission: "FIFTH",
+              basic: state.basic,
+            });
+          }
         }
       }
 
