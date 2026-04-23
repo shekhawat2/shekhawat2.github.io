@@ -73,7 +73,7 @@ function getValidBasicPayAmounts(scaleNo: string): number[] | null {
   }
 
   // Get unique basic pay amounts and sort them
-  return getBasicsFromTables(fixationTables, (_table, key) => key === scaleNo, (entry: any) => entry.basicPay);
+  return getBasicsFromTables(fixationTables, (_table, key) => key === scaleNo, (entry) => Number(entry.basicPay));
 }
 
 function getDaRuleForBasicPay(basicPay: number): { rate: number; min: number } {

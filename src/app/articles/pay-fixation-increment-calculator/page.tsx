@@ -13,21 +13,16 @@ import {
   getAcpPolicyNote,
   computeAcpMilestones,
   findAcpMilestone,
-  getNextScaleNo,
   getBasicsFromTables,
   applySixthIncrement,
-  applySixthAcpTransition,
-  applyFifthAcpPromotion,
   applyAcpTransition,
   applySeventhIncrement,
   applySeventhAcpTransition,
   ACP_102030_WINDOW_START,
   ACP_102030_ORDER_DATE_2001,
-  ACP_102030_WINDOW_END,
   MAIN_TABLE_ACP_REVISED_EFFECTIVE_DATE,
   ACP_AMENDMENT_ORDER_DATE,
   ACP_AMENDMENT_2013_TRANSITION_MAP,
-  ACP_AMENDMENT_2013_CURRENT_GP_MAP,
   getMainTableRevisedCurrentGp,
 } from "@/lib/pay-utils";
 import { parseInputDate, parseDisplayDate, isoToDisplayDate, dateToIso, formatDateInput, validateDisplayDate } from "@/lib/date-utils";
@@ -517,7 +512,7 @@ function applyFifthRevisedOrderIfEligible(params: {
   }
 
   const updatedDate = new Date(effectiveDate.getFullYear(), effectiveDate.getMonth(), effectiveDate.getDate());
-  const revisedBasics = getBasicsFromTables(fifthTables, (_table, key) => key === fifthRevisedScaleNo, (row: any) => row.revisedPay);
+  const revisedBasics = getBasicsFromTables(fifthTables, (_table, key) => key === fifthRevisedScaleNo);
   const revisedBasic = getFirstBasicAtOrAbove(revisedBasics, state.basic);
   const updatedState: PayState = {
     commission: "fifth",
@@ -1101,13 +1096,15 @@ export default function PayFixationIncrementCalculatorPage() {
     const opt = selectedPay1989Revised;
     return getBasicsFromTables(
       pay1989Tables,
-      (table: any) => String(table?.revisedScale) === opt.revisedScale && table?.revisedRange === opt.revisedRange,
-      (r: any) => r.revisedPay
+      (table) => {
+        const t = table as unknown as { revisedScale?: string; revisedRange?: string };
+        return String(t.revisedScale) === opt.revisedScale && t.revisedRange === opt.revisedRange;
+      }
     );
   }, [selectedPay1989Revised, pay1989Tables]);
 
   const fifthBasics = useMemo(() => {
-    return getBasicsFromTables(fifthTables, (_table, key) => key === fifthScaleNo, (r: any) => r.revisedPay);
+    return getBasicsFromTables(fifthTables, (_table, key) => key === fifthScaleNo);
   }, [fifthScaleNo, fifthTables]);
 
   const fifthToSixthCandidates = useMemo(() => {
@@ -1594,8 +1591,10 @@ export default function PayFixationIncrementCalculatorPage() {
           if (opt) {
             sourceBasics = getBasicsFromTables(
               pay1989Tables,
-              (table: any) => String(table?.revisedScale) === opt.revisedScale && table?.revisedRange === opt.revisedRange,
-              (r: any) => r.revisedPay
+              (table) => {
+                const t = table as unknown as { revisedScale?: string; revisedRange?: string };
+                return String(t.revisedScale) === opt.revisedScale && t.revisedRange === opt.revisedRange;
+              }
             );
           }
           const annualIncremented = getNext1989Basic(sourceBasics, state.basic);
@@ -1629,8 +1628,10 @@ export default function PayFixationIncrementCalculatorPage() {
           const targetBasics = nextOption
             ? getBasicsFromTables(
                 pay1989Tables,
-                (table: any) => String(table?.revisedScale) === nextOption.revisedScale && table?.revisedRange === nextOption.revisedRange,
-                (r: any) => r.revisedPay
+                (table) => {
+                  const t = table as unknown as { revisedScale?: string; revisedRange?: string };
+                  return String(t.revisedScale) === nextOption.revisedScale && t.revisedRange === nextOption.revisedRange;
+                }
               )
             : sourceBasics;
           const movedBasic = targetBasics.find((v) => v >= rule26AIncremented) ?? targetBasics[targetBasics.length - 1] ?? rule26AIncremented;
@@ -1708,7 +1709,7 @@ export default function PayFixationIncrementCalculatorPage() {
         };
 
           if (fifthTransitionQualificationFloor) {
-          const fifthScaleBasics = getBasicsFromTables(fifthTables, (_table, key) => key === fixed.fifthScaleNo, (row: any) => row.revisedPay);
+          const fifthScaleBasics = getBasicsFromTables(fifthTables, (_table, key) => key === fixed.fifthScaleNo);
           if (fifthScaleBasics.length) {
             const floorTarget = Math.max(fixed.basic, fifthTransitionQualificationFloor);
             state.basic = getFirstBasicAtOrAbove(fifthScaleBasics, floorTarget);
@@ -1763,7 +1764,7 @@ export default function PayFixationIncrementCalculatorPage() {
           }
         }
 
-        const fifthProgressionBasics = getBasicsFromTables(fifthTables, (_table, key) => key === currentFifthScaleNo, (row: any) => row.revisedPay);
+        const fifthProgressionBasics = getBasicsFromTables(fifthTables, (_table, key) => key === currentFifthScaleNo);
 
         if (!fifthProgressionBasics.length) {
           return {
@@ -1781,7 +1782,7 @@ export default function PayFixationIncrementCalculatorPage() {
 
             if (acpYear) {
               const annualIncremented = getNextFifthBasic(
-                getBasicsFromTables(fifthTables, (_table, key) => key === currentFifthScaleNo, (row: any) => row.revisedPay),
+                getBasicsFromTables(fifthTables, (_table, key) => key === currentFifthScaleNo),
                 state.basic
               );
 
@@ -1825,7 +1826,7 @@ export default function PayFixationIncrementCalculatorPage() {
                     event: "No ACP: annual increment",
                     commission: "FIFTH",
                     basic: getNextFifthBasic(
-                      getBasicsFromTables(fifthTables, (_table, key) => key === projectionScaleNo, (row: any) => row.revisedPay),
+                      getBasicsFromTables(fifthTables, (_table, key) => key === projectionScaleNo),
                       annualIncremented
                     ),
                   },
@@ -1835,7 +1836,7 @@ export default function PayFixationIncrementCalculatorPage() {
                 state = {
                 commission: "fifth",
                 basic: getNextFifthBasic(
-                  getBasicsFromTables(fifthTables, (_table, key) => key === currentFifthScaleNo, (row: any) => row.revisedPay),
+                  getBasicsFromTables(fifthTables, (_table, key) => key === currentFifthScaleNo),
                   state.basic
                 ),
               };
@@ -1897,7 +1898,7 @@ export default function PayFixationIncrementCalculatorPage() {
 
             if (acpYear) {
               const annualIncremented = getNextFifthBasic(
-                getBasicsFromTables(fifthTables, (_table, key) => key === currentFifthScaleNo, (row: any) => row.revisedPay),
+                getBasicsFromTables(fifthTables, (_table, key) => key === currentFifthScaleNo),
                 state.basic
               );
 
@@ -1941,7 +1942,7 @@ export default function PayFixationIncrementCalculatorPage() {
                     event: "No ACP: annual increment",
                     commission: "FIFTH",
                     basic: getNextFifthBasic(
-                      getBasicsFromTables(fifthTables, (_table, key) => key === projectionScaleNo, (row: any) => row.revisedPay),
+                      getBasicsFromTables(fifthTables, (_table, key) => key === projectionScaleNo),
                       annualIncremented
                     ),
                   },
@@ -1951,7 +1952,7 @@ export default function PayFixationIncrementCalculatorPage() {
               state = {
                 commission: "fifth",
                 basic: getNextFifthBasic(
-                  getBasicsFromTables(fifthTables, (_table, key) => key === currentFifthScaleNo, (row: any) => row.revisedPay),
+                  getBasicsFromTables(fifthTables, (_table, key) => key === currentFifthScaleNo),
                   state.basic
                 ),
               };
@@ -1991,7 +1992,7 @@ export default function PayFixationIncrementCalculatorPage() {
 
               if (acpYear) {
                 const annualIncremented = getNextFifthBasic(
-                  getBasicsFromTables(fifthTables, (_table, key) => key === retroScaleNo, (row: any) => row.revisedPay),
+                  getBasicsFromTables(fifthTables, (_table, key) => key === retroScaleNo),
                   retroState.basic
                 );
                 retroState = {
@@ -2012,7 +2013,7 @@ export default function PayFixationIncrementCalculatorPage() {
                 retroState = {
                   commission: "fifth",
                   basic: getNextFifthBasic(
-                    getBasicsFromTables(fifthTables, (_table, key) => key === retroScaleNo, (row: any) => row.revisedPay),
+                    getBasicsFromTables(fifthTables, (_table, key) => key === retroScaleNo),
                     retroState.basic
                   ),
                 };
@@ -2024,7 +2025,7 @@ export default function PayFixationIncrementCalculatorPage() {
           // scale state transition at 01-07-1998 without showing the order row.
           const silentRevisedScaleNo = getFifthRevisedScaleNo(selectedPost, retroScaleNo, fifthTables);
           if (silentRevisedScaleNo && fifthTables[silentRevisedScaleNo]) {
-              const revisedBasics = getBasicsFromTables(fifthTables, (_table, key) => key === silentRevisedScaleNo, (row: any) => row.revisedPay);
+              const revisedBasics = getBasicsFromTables(fifthTables, (_table, key) => key === silentRevisedScaleNo);
               retroState = {
                 commission: "fifth",
                 basic: getFirstBasicAtOrAbove(revisedBasics, retroState.basic),
@@ -2047,7 +2048,7 @@ export default function PayFixationIncrementCalculatorPage() {
 
               if (acpYear) {
                 const annualIncremented = getNextFifthBasic(
-                  getBasicsFromTables(fifthTables, (_table, key) => key === retroScaleNo, (row: any) => row.revisedPay),
+                  getBasicsFromTables(fifthTables, (_table, key) => key === retroScaleNo),
                   retroState.basic
                 );
 
@@ -2083,7 +2084,7 @@ export default function PayFixationIncrementCalculatorPage() {
                 retroState = {
                   commission: "fifth",
                   basic: getNextFifthBasic(
-                    getBasicsFromTables(fifthTables, (_table, key) => key === retroScaleNo, (row: any) => row.revisedPay),
+                    getBasicsFromTables(fifthTables, (_table, key) => key === retroScaleNo),
                     retroState.basic
                   ),
                 };
@@ -2108,7 +2109,7 @@ export default function PayFixationIncrementCalculatorPage() {
 
               if (acpYear) {
                 const annualIncremented = getNextFifthBasic(
-                  getBasicsFromTables(fifthTables, (_table, key) => key === retroScaleNo, (row: any) => row.revisedPay),
+                  getBasicsFromTables(fifthTables, (_table, key) => key === retroScaleNo),
                   retroState.basic
                 );
 
@@ -2130,7 +2131,7 @@ export default function PayFixationIncrementCalculatorPage() {
                 retroState = {
                   commission: "fifth",
                   basic: getNextFifthBasic(
-                    getBasicsFromTables(fifthTables, (_table, key) => key === retroScaleNo, (row: any) => row.revisedPay),
+                    getBasicsFromTables(fifthTables, (_table, key) => key === retroScaleNo),
                     retroState.basic
                   ),
                 };
@@ -2231,7 +2232,7 @@ export default function PayFixationIncrementCalculatorPage() {
                 fifthOnlyState = {
                   commission: "fifth",
                   basic: getNextFifthBasic(
-                    getBasicsFromTables(fifthTables, (_table, key) => key === currentFifthScaleNo, (row: any) => row.revisedPay),
+                    getBasicsFromTables(fifthTables, (_table, key) => key === currentFifthScaleNo),
                     fifthOnlyState.basic
                   ),
                 };
@@ -3083,7 +3084,7 @@ export default function PayFixationIncrementCalculatorPage() {
 
           if (acpYear) {
             const annualIncremented = getNextFifthBasic(
-              getBasicsFromTables(fifthTables, (_table, key) => key === currentFifthScaleNo, (row: any) => row.revisedPay),
+              getBasicsFromTables(fifthTables, (_table, key) => key === currentFifthScaleNo),
               state.basic
             );
 
@@ -3127,7 +3128,7 @@ export default function PayFixationIncrementCalculatorPage() {
                   event: "No ACP: annual increment",
                   commission: "FIFTH",
                   basic: getNextFifthBasic(
-                    getBasicsFromTables(fifthTables, (_table, key) => key === projectionScaleNo, (row: any) => row.revisedPay),
+                    getBasicsFromTables(fifthTables, (_table, key) => key === projectionScaleNo),
                     annualIncremented
                   ),
                 },
@@ -3137,7 +3138,7 @@ export default function PayFixationIncrementCalculatorPage() {
             state = {
               commission: "fifth",
               basic: getNextFifthBasic(
-                getBasicsFromTables(fifthTables, (_table, key) => key === currentFifthScaleNo, (row: any) => row.revisedPay),
+                getBasicsFromTables(fifthTables, (_table, key) => key === currentFifthScaleNo),
                 state.basic
               ),
             };

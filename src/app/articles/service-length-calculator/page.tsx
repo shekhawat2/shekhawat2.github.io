@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useState, useRef } from "react";
-import { formatMonthName } from "@/lib/time";
 import { parseLocalDate, getServiceLength, getTodayInInputFormat, formatDateInput, validateDateInput } from "@/lib/date-utils";
 
 type ServiceLength = {

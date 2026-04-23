@@ -3,6 +3,28 @@
  */
 import { parseInputDate } from "./date-utils";
 
+export type TableEntry = {
+  revisedPay?: number | string;
+  basicPay?: number | string;
+  basic?: number | string;
+  gradePay?: number | string;
+  totalPay?: number | string;
+  [k: string]: unknown;
+};
+
+export type PayState = {
+  commission: "pay1989" | "fifth" | "sixth" | "seventh";
+  basic: number;
+  gradePay?: number;
+  total?: number;
+  level?: string;
+};
+
+export type SeventhTableData = {
+  payMatrix: Record<string, { steps?: number[] }>;
+  fitmentFactor?: number;
+};
+
 export const ACP_102030_WINDOW_START = new Date(1998, 6, 1);
 export const ACP_102030_ORDER_DATE_2001 = new Date(2001, 6, 6);
 export const ACP_102030_WINDOW_END = new Date(2006, 0, 1);
@@ -58,7 +80,7 @@ export function iterateAnniversaryDates(joiningDate: Date, startDate: Date, endE
 
 // Generic shallow clone helper that replaces the `date` property.
 export function cloneWithDate<T extends { date?: string }>(row: T, dateStr: string): T {
-  return { ...(row as any), date: dateStr } as T;
+  return { ...(row as unknown as Record<string, unknown>), date: dateStr } as T;
 }
 
 function isLeapYear(year: number): boolean {
@@ -162,32 +184,27 @@ export function getNextScaleNo(currentScaleNo: string, availableScales: string[]
  * - `matchFn` decides which table entries to include (receives table, key).
  * - `accessor` extracts the numeric value from each entry (defaults to `revisedPay`).
  */
-export function getBasicsFromTables(
-  tables: Record<string, any> | undefined,
-  matchFn: (table: any, key: string) => boolean,
-  accessor: (row: any) => number = (r: any) => r.revisedPay
+export function getBasicsFromTables<T extends { entries?: TableEntry[] }>(
+  tables: Record<string, T> | undefined,
+  matchFn: (table: T, key: string) => boolean,
+  accessor: (row: TableEntry) => number = (r) => Number(r.revisedPay ?? r.basicPay ?? r.basic)
 ): number[] {
-  const rows: any[] = [];
+  const rows: TableEntry[] = [];
   if (!tables) return [];
-  for (const [key, table] of Object.entries(tables)) {
+  for (const key in tables) {
+    if (!Object.prototype.hasOwnProperty.call(tables, key)) continue;
+    const table = tables[key];
     try {
       if (!matchFn(table, key)) continue;
-    } catch (_) {
+    } catch {
       continue;
     }
-    if (table && Array.isArray((table as any).entries)) rows.push(...((table as any).entries as any[]));
+    if (table && Array.isArray(table.entries)) rows.push(...(table.entries as TableEntry[]));
   }
   const set = new Set<number>();
-  if (!rows || rows.length === 0) return [];
+  if (!rows.length) return [];
   for (const row of rows) {
-    let val: any;
-    if (accessor) val = accessor(row);
-    else {
-      const r: any = row as any;
-      val = r.revisedPay ?? r.basicPay ?? r.basic ?? undefined;
-    }
-    if (val === undefined || val === null) continue;
-    const n = Number(val);
+    const n = accessor(row);
     if (Number.isFinite(n)) set.add(n);
   }
   return Array.from(set).sort((a, b) => a - b);
@@ -206,12 +223,12 @@ function rule26AIncrement(basic: number, addon: number, percent = 0.03, roundTo 
 }
 
 export function applySixthAcpTransition(
-  state: any,
+  state: PayState,
   eventDate: Date,
   currentGradePay: number,
   sixthGradePaySteps: number[],
   forceLegacyMapping = false
-): any {
+): PayState {
   const rule26AIncrementedBasic = applySixthIncrement(state.basic, currentGradePay);
 
   const mappedByAmendment =
@@ -232,16 +249,16 @@ export function applySixthAcpTransition(
 }
 
 export function applyFifthAcpPromotion(
-  state: any,
+  state: PayState,
   currentFifthScaleNo: string,
-  fifthTables: Record<string, any>,
+  fifthTables: Record<string, { entries?: TableEntry[] }>,
   fifthScaleNos: string[]
-): { state: any; currentFifthScaleNo: string } {
-  const revisedBasics = getBasicsFromTables(fifthTables, (_table, key) => key === currentFifthScaleNo, (row: any) => row.revisedPay);
+): { state: PayState; currentFifthScaleNo: string } {
+  const revisedBasics = getBasicsFromTables(fifthTables, (_table, key) => key === currentFifthScaleNo);
   const rule26AIncremented = getNextBasic(revisedBasics, state.basic);
 
   const nextScaleNo = getNextScaleNo(currentFifthScaleNo, fifthScaleNos);
-  const nextScaleBasics = getBasicsFromTables(fifthTables, (_table, key) => key === nextScaleNo, (row: any) => row.revisedPay);
+  const nextScaleBasics = getBasicsFromTables(fifthTables, (_table, key) => key === nextScaleNo);
   const movedBasic = nextScaleBasics.find((v) => v >= rule26AIncremented) ?? nextScaleBasics[nextScaleBasics.length - 1] ?? rule26AIncremented;
 
   return {
@@ -254,18 +271,18 @@ export function applyFifthAcpPromotion(
 }
 
 export function applyAcpTransition(
-  state: any,
+  state: PayState,
   eventDate: Date,
   params: {
     currentGradePay?: number;
     sixthGradePaySteps?: number[];
     forceLegacyMapping?: boolean;
-    acpSpecialRule?: any | null;
+    acpSpecialRule?: Record<string, unknown> | null;
     currentFifthScaleNo?: string;
-    fifthTables?: Record<string, any>;
+    fifthTables?: Record<string, { entries?: TableEntry[] }>;
     fifthScaleNos?: string[];
   }
-): { state: any; currentFifthScaleNo?: string } {
+): { state: PayState; currentFifthScaleNo?: string } {
   if (state.commission === "sixth") {
     const gp = params.currentGradePay ?? state.gradePay ?? 0;
     const newState = applySixthAcpTransition(
@@ -295,7 +312,7 @@ export function applyAcpTransition(
 export function applySeventhIncrement(
   basic: number,
   level: string,
-  seventhData: any
+  seventhData: SeventhTableData
 ): number {
   const steps: number[] = seventhData.payMatrix[level]?.steps ?? [];
   if (!steps.length) return basic;
@@ -313,7 +330,7 @@ export function applySeventhIncrement(
   return steps[steps.length - 1] ?? basic;
 }
 
-export function applySeventhAcpTransition(state: any, level: string, seventhData: any): any {
+export function applySeventhAcpTransition(state: PayState, level: string, seventhData: SeventhTableData): PayState {
   const rule26AIncremented = applySeventhIncrement(state.basic, level, seventhData);
   const nextLevelPay = (function findNextLevelPay() {
     const getLevelNumber = (lv: string) => Number(lv.replace("L-", ""));
@@ -345,7 +362,7 @@ export function applySeventhAcpTransition(state: any, level: string, seventhData
 export function getMainTableRevisedCurrentGp(
   eventDate: Date,
   currentGradePay: number,
-  acpSpecialRule?: any | null
+  acpSpecialRule?: { effectiveDate?: string; fromGradePay?: number; toGradePays?: number[] } | null
 ): number {
   if (eventDate < MAIN_TABLE_ACP_REVISED_EFFECTIVE_DATE) {
     return currentGradePay;
