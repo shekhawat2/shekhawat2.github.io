@@ -2,6 +2,7 @@
 
 import { useMemo, useState, useEffect, useRef, useCallback } from "react";
 import { extractBasics } from "@/lib/pay-utils";
+import { formatCurrency } from "@/lib/format";
 
 type PayFixationResult = {
   basicPay: number;
@@ -45,12 +46,12 @@ async function loadFixationTables() {
   if (Object.keys(fixationTables).length > 0) {
     return; // Already loaded
   }
-  
+
   try {
     const response = await fetch('/files/rules/pay-scale-rules/fifth/fixation-tables.json');
     const data = await response.json();
     fixationTables = data;
-    
+
     // Build SCALE_INFO from loaded data
     for (const [scaleNo, scaleData] of Object.entries(fixationTables)) {
       SCALE_INFO[scaleNo] = {
@@ -63,14 +64,6 @@ async function loadFixationTables() {
   } catch (error) {
     console.error('Failed to load fixation tables:', error);
   }
-}
-
-function formatCurrency(num: number): string {
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: 'INR',
-    maximumFractionDigits: 0
-  }).format(num);
 }
 
 function getValidBasicPayAmounts(scaleNo: string): number[] | null {
@@ -103,7 +96,7 @@ function calculateFixation(scaleNo: string, basicPay: number): PayFixationResult
 
   // Find exact match or closest lower match
   let match = scaleData.entries.find(row => row.basicPay === basicPay);
-  
+
   if (!match) {
     // Find closest lower value
     const lower = scaleData.entries
@@ -293,10 +286,10 @@ export default function FifthPayCommissionCalculatorPage() {
                     setBasicPay("");
                     return;
                   }
-                  
+
                   // allow only numbers
                   if (!/^\d+$/.test(value)) return;
-                  
+
                   // allow any numeric input - validation happens in calculation
                   setBasicPay(value);
                 }}

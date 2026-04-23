@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, useRef } from "react";
+import { formatCurrency } from "@/lib/format";
 
 type PayFixationResult = {
   existingBasicPay: number;
@@ -48,7 +49,7 @@ async function loadFixationData() {
   if (fixationDataCache) {
     return fixationDataCache;
   }
-  
+
   try {
     const response = await fetch('/files/rules/pay-scale-rules/seventh/fixation-tables.json');
     const data: FixationData = await response.json();
@@ -60,21 +61,13 @@ async function loadFixationData() {
   }
 }
 
-function formatCurrency(num: number): string {
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: 'INR',
-    maximumFractionDigits: 0
-  }).format(num);
-}
-
 function roundToNearestRupee(num: number): number {
   return Math.round(num);
 }
 
 function resolveLevelFromScaleAndGradePay(
   payScaleData: PayScaleConfig[] | null,
-  payScale: string, 
+  payScale: string,
   gradePay: number
 ): string | null {
   if (!payScaleData) return null;
@@ -158,7 +151,7 @@ export default function SeventhPayCommissionCalculator() {
   const scaleGradePayOptions = useMemo(() => {
     if (!fixationData) return [] as Array<{ scale: string; gradePay: number; label: string }>;
     const options: Array<{ scale: string; gradePay: number; label: string }> = [];
-    
+
     for (const scaleConfig of fixationData.payScales) {
       for (const mapping of scaleConfig.gradePayMappings) {
         options.push({
@@ -168,7 +161,7 @@ export default function SeventhPayCommissionCalculator() {
         });
       }
     }
-    
+
     return options.sort((a, b) => {
       if (a.gradePay !== b.gradePay) return a.gradePay - b.gradePay;
       return a.scale.localeCompare(b.scale);
@@ -197,8 +190,8 @@ export default function SeventhPayCommissionCalculator() {
     }
 
     const result = calculateSeventhPayFixation(
-      basicPayNum, 
-      payScale, 
+      basicPayNum,
+      payScale,
       gradePayNum,
       fixationData.payScales,
       fixationData.payMatrix,

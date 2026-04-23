@@ -3,6 +3,8 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { formatDate as formatDateIST } from "@/lib/time";
 import { getNextBasic, extractBasics, nextAnniversaryDate, iterateAnniversaryDates, cloneWithDate, cloneDateToYear } from "@/lib/pay-utils";
+import { parseInputDate, parseDisplayDate, isoToDisplayDate, dateToIso, formatDateInput, validateDisplayDate } from "@/lib/date-utils";
+import { formatCurrency } from "@/lib/format";
 
 type Commission = "pay1989" | "fifth" | "sixth" | "seventh";
 
@@ -306,125 +308,7 @@ let sixthTablesCache: Record<string, SixthScale> | null = null;
 let seventhDataCache: SeventhFixationData | null = null;
 let postPayFixationsCache: PostPayFixation[] | null = null;
 
-function parseInputDate(value: string): Date | null {
-  if (!value) return null;
-  const [year, month, day] = value.split("-").map(Number);
-  if (!year || !month || !day) return null;
-
-  const dt = new Date(year, month - 1, day);
-  if (
-    dt.getFullYear() !== year ||
-    dt.getMonth() !== month - 1 ||
-    dt.getDate() !== day
-  ) {
-    return null;
-  }
-
-  return dt;
-}
-
-function parseDisplayDate(value: string): Date | null {
-  if (!value) return null;
-
-  // Supports both input format (DD/MM/YYYY) and timeline format (DD Mon YYYY).
-  if (value.includes("/")) {
-    const [day, month, year] = value.split("/").map(Number);
-    if (!year || !month || !day) return null;
-    if (month < 1 || month > 12 || day < 1 || day > 31) return null;
-
-    const parsedDate = new Date(year, month - 1, day);
-    if (
-      parsedDate.getFullYear() !== year ||
-      parsedDate.getMonth() !== month - 1 ||
-      parsedDate.getDate() !== day
-    ) {
-      return null;
-    }
-
-    return parsedDate;
-  }
-
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return null;
-  return new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
-}
-
-function isoToDisplayDate(value: string): string {
-  const date = parseInputDate(value);
-  if (!date) return "";
-
-  const day = String(date.getDate()).padStart(2, "0");
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const year = date.getFullYear();
-  return `${day}/${month}/${year}`;
-}
-
-function dateToIso(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
-function formatDateInput(value: string, previousValue?: string): string {
-  const numbers = value.replace(/\D/g, "").slice(0, 8);
-  const isDeleting = value.length < (previousValue?.length || 0);
-
-  if (numbers.length > 4) {
-    return `${numbers.slice(0, 2)}/${numbers.slice(2, 4)}/${numbers.slice(4)}`;
-  }
-
-  if (numbers.length === 4) {
-    return isDeleting
-      ? `${numbers.slice(0, 2)}/${numbers.slice(2)}`
-      : `${numbers.slice(0, 2)}/${numbers.slice(2)}/`;
-  }
-
-  if (numbers.length > 2) {
-    return `${numbers.slice(0, 2)}/${numbers.slice(2)}`;
-  }
-
-  if (numbers.length === 2) {
-    return isDeleting ? numbers : `${numbers}/`;
-  }
-
-  return numbers;
-}
-
-function validateDisplayDate(value: string): string {
-  if (!value) return "Joining date is required.";
-
-  const parts = value.split("/");
-  if (parts.length !== 3) return "Use format DD/MM/YYYY";
-
-  const [dayStr, monthStr, yearStr] = parts;
-  if (dayStr.length !== 2) return "Day (DD) must be 2 characters";
-  if (monthStr.length !== 2) return "Month (MM) must be 2 characters";
-  if (yearStr.length !== 4) return "Year (YYYY) must be 4 characters";
-
-  const day = Number(dayStr);
-  const month = Number(monthStr);
-  const year = Number(yearStr);
-
-  if (day < 1) return "Day must be at least 01";
-  if (month < 1 || month > 12) return "Month must be between 01 and 12";
-
-  const daysInMonth = new Date(year, month, 0).getDate();
-  if (day > daysInMonth) {
-    return `Day must be between 01 and ${daysInMonth}`;
-  }
-
-  if (!parseDisplayDate(value)) return "Invalid date";
-  return "";
-}
-
-function formatCurrency(value: number): string {
-  return new Intl.NumberFormat("en-IN", {
-    style: "currency",
-    currency: "INR",
-    maximumFractionDigits: 0,
-  }).format(value);
-}
+// Use `formatCurrency` from `src/lib/format`.
 
 function extractRangeLabel(rangeText?: string): string {
   if (!rangeText) return "-";

@@ -2,6 +2,7 @@
 
 import { useMemo, useState, useRef } from "react";
 import { formatMonthName } from "@/lib/time";
+import { parseLocalDate, getServiceLength, getTodayInInputFormat, formatDateInput, validateDateInput } from "@/lib/date-utils";
 
 type ServiceLength = {
   years: number;
@@ -10,186 +11,25 @@ type ServiceLength = {
   totalDays: number;
 };
 
-function parseLocalDate(value: string): Date | null {
-  if (!value) {
-    return null;
-  }
-
-  // Parse DD/MM/YYYY format
-  const [day, month, year] = value.split("/").map(Number);
-  if (!year || !month || !day) {
-    return null;
-  }
-
-  // Validate ranges
-  if (month < 1 || month > 12 || day < 1 || day > 31) {
-    return null;
-  }
-
-  const parsedDate = new Date(year, month - 1, day);
-  if (
-    parsedDate.getFullYear() !== year ||
-    parsedDate.getMonth() !== month - 1 ||
-    parsedDate.getDate() !== day
-  ) {
-    return null;
-  }
-
-  return parsedDate;
-}
-
-function getServiceLength(startDate: Date, endDate: Date): ServiceLength {
-  const start = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
-  const end = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate());
-
-  const millisecondsInDay = 1000 * 60 * 60 * 24;
-  const totalDays = Math.floor((end.getTime() - start.getTime()) / millisecondsInDay) + 1;
-
-  if (start.getFullYear() === end.getFullYear() && start.getMonth() === end.getMonth()) {
-    return { years: 0, months: 0, days: totalDays, totalDays };
-  }
-
-  const daysInStartMonth = new Date(start.getFullYear(), start.getMonth() + 1, 0).getDate();
-  const daysInEndMonth = new Date(end.getFullYear(), end.getMonth() + 1, 0).getDate();
-
-  let days = daysInStartMonth - start.getDate() + 1;
-  let totalMonths = 0;
-
-  const monthCursor = new Date(start.getFullYear(), start.getMonth() + 1, 1);
-  const endMonthStart = new Date(end.getFullYear(), end.getMonth(), 1);
-
-  while (monthCursor < endMonthStart) {
-    totalMonths += 1;
-    monthCursor.setMonth(monthCursor.getMonth() + 1);
-  }
-
-  if (end.getDate() === daysInEndMonth) {
-    totalMonths += 1;
-  } else {
-    days += end.getDate();
-  }
-
-  if (start.getDate() === 1 && days >= daysInStartMonth) {
-    days -= daysInStartMonth;
-    totalMonths += 1;
-  }
-
-  if (days >= 30) {
-    const extraMonthsFromDays = Math.floor(days / 30);
-    totalMonths += extraMonthsFromDays;
-    days = days % 30;
-  }
-
-  const years = Math.floor(totalMonths / 12);
-  const months = totalMonths % 12;
-
-  return { years, months, days, totalDays };
-}
-
-function getTodayInInputFormat() {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-  return `${day}/${month}/${year}`;
-}
-
-function formatDateInput(value: string, previousValue?: string): string {
-  // Remove all non-numeric characters
-  const numbers = value.replace(/\D/g, "");
-  
-  // Limit to 8 digits (DDMMYYYY)
-  const limited = numbers.slice(0, 8);
-  
-  // Detect if user is deleting by comparing raw input lengths
-  const isDeleting = value.length < (previousValue?.length || 0);
-  
-  // Add slashes with trailing slash after 2nd and 4th digit, but not when deleting
-  if (limited.length > 4) {
-    return `${limited.slice(0, 2)}/${limited.slice(2, 4)}/${limited.slice(4)}`;
-  } else if (limited.length === 4) {
-    return isDeleting ? `${limited.slice(0, 2)}/${limited.slice(2)}` : `${limited.slice(0, 2)}/${limited.slice(2)}/`;
-  } else if (limited.length > 2) {
-    return `${limited.slice(0, 2)}/${limited.slice(2)}`;
-  } else if (limited.length === 2) {
-    return isDeleting ? limited : `${limited}/`;
-  } else {
-    return limited;
-  }
-}
-
 export default function LengthOfServicePage() {
   const [joiningDateInput, setJoiningDateInput] = useState("");
   const [joiningTime, setJoiningTime] = useState<"before-noon" | "after-noon">("before-noon");
   const [retirementDateInput, setRetirementDateInput] = useState(getTodayInInputFormat());
   const [joiningDateError, setJoiningDateError] = useState("");
   const [retirementDateError, setRetirementDateError] = useState("");
-  
+
   const joiningDatePickerRef = useRef<HTMLInputElement>(null);
   const retirementDatePickerRef = useRef<HTMLInputElement>(null);
   const joiningInputRef = useRef<HTMLInputElement>(null);
   const retirementInputRef = useRef<HTMLInputElement>(null);
 
-  const validateDateInput = (value: string): string => {
-    if (!value) return "";
-    
-    const parts = value.split("/");
-    
-    if (parts.length !== 3) {
-      return "Use format DD/MM/YYYY";
-    }
-    
-    const [dayStr, monthStr, yearStr] = parts;
-    
-    // Check format: DD must be 2 chars, MM must be 2 chars, YYYY must be 4 chars
-    if (dayStr.length !== 2) {
-      return "Day (DD) must be 2 characters";
-    }
-    
-    if (monthStr.length !== 2) {
-      return "Month (MM) must be 2 characters";
-    }
-    
-    if (yearStr.length !== 4) {
-      return "Year (YYYY) must be 4 characters";
-    }
-    
-    const [day, month, year] = [dayStr, monthStr, yearStr].map(Number);
-    
-    if (day < 1) {
-      return "Day must be at least 01";
-    }
-    
-    if (month > 12 || month < 1) {
-      return "Month must be between 01 and 12";
-    }
-    
-    // Get the actual number of days in the given month/year
-    const daysInMonth = new Date(year, month, 0).getDate();
-    
-    if (day > daysInMonth) {
-      return `Day must be between 01 and ${daysInMonth} for ${formatMonthName(new Date(year, month - 1, 1))}`;
-    }
-    
-    const parsedDate = new Date(year, month - 1, day);
-    if (
-      parsedDate.getFullYear() !== year ||
-      parsedDate.getMonth() !== month - 1 ||
-      parsedDate.getDate() !== day
-    ) {
-      return "Invalid date";
-    }
-    
-    return "";
-  };
-
   const handleDateChange = (value: string, previousValue: string, inputRef: React.RefObject<HTMLInputElement | null>) => {
     const cursorPosition = inputRef.current?.selectionStart || 0;
     const formatted = formatDateInput(value, previousValue);
-    
+
     // Update state
     inputRef.current?.focus();
-    
+
     // Restore cursor position after state update
     setTimeout(() => {
       if (inputRef.current) {
@@ -199,7 +39,7 @@ export default function LengthOfServicePage() {
         inputRef.current.setSelectionRange(newPosition, newPosition);
       }
     }, 0);
-    
+
     return formatted;
   };
 
@@ -242,13 +82,13 @@ export default function LengthOfServicePage() {
     }
 
     const result = getServiceLength(effectiveJoiningDate, retirementDate);
-    
+
     // Generate breakdown
     const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
     const daysInStartMonth = new Date(effectiveJoiningDate.getFullYear(), effectiveJoiningDate.getMonth() + 1, 0).getDate();
     const daysInEndMonth = new Date(retirementDate.getFullYear(), retirementDate.getMonth() + 1, 0).getDate();
     const remainingDaysInStartMonth = daysInStartMonth - effectiveJoiningDate.getDate() + 1;
-    
+
     // Calculate actual days in end month for display
     const isEndMonthComplete = retirementDate.getDate() === daysInEndMonth;
     const endMonthDays = isEndMonthComplete ? 0 : retirementDate.getDate();
@@ -258,7 +98,7 @@ export default function LengthOfServicePage() {
       rawLeftoverDays -= daysInStartMonth;
     }
     const convertedMonthFromDays = rawLeftoverDays >= 30;
-    
+
     const breakdown = {
       startMonth: monthNames[effectiveJoiningDate.getMonth()],
       startYear: effectiveJoiningDate.getFullYear(),
@@ -512,7 +352,7 @@ export default function LengthOfServicePage() {
           <span className="text-2xl">📚</span>
           सेवा अवधि की गणना कैसे होती है?
         </h3>
-        
+
         <div className="space-y-4 text-amber-900 dark:text-amber-100">
           <div className="rounded-lg bg-white dark:bg-amber-900 p-4 border border-amber-200 dark:border-amber-700">
             <h4 className="font-bold text-lg mb-3">✓ गणना की विधि:</h4>

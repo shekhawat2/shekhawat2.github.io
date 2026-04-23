@@ -2,6 +2,8 @@
 
 import { useMemo, useState, useRef } from "react";
 import { formatMonthName } from "@/lib/time";
+import { parseLocalDate, getServiceLength, getTodayInInputFormat, formatDateInput, validateDateInput } from "@/lib/date-utils";
+import { formatCurrency } from "@/lib/format";
 
 type GratuityResult = {
   retirementGratuity: number;
@@ -30,106 +32,6 @@ const MAX_GRATUITY = 2500000; // Rs. 25,00,000 (w.e.f. 01-04-2024, Order F.12(4)
 const FULL_PENSION_SERVICE_YEARS = 25; // w.e.f. 01-04-2023
 const MIN_MONTHLY_PENSION = 8850; // latest reference in available 7th PC framework
 
-function parseLocalDate(value: string): Date | null {
-  if (!value) {
-    return null;
-  }
-
-  const [day, month, year] = value.split("/").map(Number);
-  if (!year || !month || !day) {
-    return null;
-  }
-
-  if (month < 1 || month > 12 || day < 1 || day > 31) {
-    return null;
-  }
-
-  const parsedDate = new Date(year, month - 1, day);
-  if (
-    parsedDate.getFullYear() !== year ||
-    parsedDate.getMonth() !== month - 1 ||
-    parsedDate.getDate() !== day
-  ) {
-    return null;
-  }
-
-  return parsedDate;
-}
-
-function getServiceLength(startDate: Date, endDate: Date): ServiceLength {
-  const start = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
-  const end = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate());
-
-  const millisecondsInDay = 1000 * 60 * 60 * 24;
-  const totalDays = Math.floor((end.getTime() - start.getTime()) / millisecondsInDay) + 1;
-
-  if (start.getFullYear() === end.getFullYear() && start.getMonth() === end.getMonth()) {
-    return { years: 0, months: 0, days: totalDays };
-  }
-
-  const daysInStartMonth = new Date(start.getFullYear(), start.getMonth() + 1, 0).getDate();
-  const daysInEndMonth = new Date(end.getFullYear(), end.getMonth() + 1, 0).getDate();
-
-  let days = daysInStartMonth - start.getDate() + 1;
-  let totalMonths = 0;
-
-  const monthCursor = new Date(start.getFullYear(), start.getMonth() + 1, 1);
-  const endMonthStart = new Date(end.getFullYear(), end.getMonth(), 1);
-
-  while (monthCursor < endMonthStart) {
-    totalMonths += 1;
-    monthCursor.setMonth(monthCursor.getMonth() + 1);
-  }
-
-  if (end.getDate() === daysInEndMonth) {
-    totalMonths += 1;
-  } else {
-    days += end.getDate();
-  }
-
-  if (start.getDate() === 1 && days >= daysInStartMonth) {
-    days -= daysInStartMonth;
-    totalMonths += 1;
-  }
-
-  if (days >= 30) {
-    const extraMonthsFromDays = Math.floor(days / 30);
-    totalMonths += extraMonthsFromDays;
-    days = days % 30;
-  }
-
-  const years = Math.floor(totalMonths / 12);
-  const months = totalMonths % 12;
-
-  return { years, months, days };
-}
-
-function getTodayInInputFormat() {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, "0");
-  const day = String(now.getDate()).padStart(2, "0");
-  return `${day}/${month}/${year}`;
-}
-
-function formatDateInput(value: string, previousValue?: string): string {
-  const numbers = value.replace(/\D/g, "");
-  const limited = numbers.slice(0, 8);
-  const isDeleting = value.length < (previousValue?.length || 0);
-
-  if (limited.length > 4) {
-    return `${limited.slice(0, 2)}/${limited.slice(2, 4)}/${limited.slice(4)}`;
-  } else if (limited.length === 4) {
-    return isDeleting ? `${limited.slice(0, 2)}/${limited.slice(2)}` : `${limited.slice(0, 2)}/${limited.slice(2)}/`;
-  } else if (limited.length > 2) {
-    return `${limited.slice(0, 2)}/${limited.slice(2)}`;
-  } else if (limited.length === 2) {
-    return isDeleting ? limited : `${limited}/`;
-  } else {
-    return limited;
-  }
-}
-
 function calculateGratuity(
   basicPay: number,
   da: number,
@@ -148,7 +50,7 @@ function calculateGratuity(
   // Calculate retirement gratuity (1/4 of emoluments for each 6-month period)
   const retirementGratuityBeforeCap = (emoluments / 4) * sixMonthlyPeriods;
   const maxRetirementGratuity = emoluments * 16.5; // Maximum 16.5 times emoluments
-  
+
   let retirementGratuity = Math.min(retirementGratuityBeforeCap, maxRetirementGratuity);
   retirementGratuity = Math.min(retirementGratuity, MAX_GRATUITY); // Apply overall cap
 
@@ -217,72 +119,21 @@ export default function GratuityCalculatorPage() {
   const [npa, setNpa] = useState("");
   const [specialPay, setSpecialPay] = useState("");
   const [gratuityType, setGratuityType] = useState<"retirement" | "death">("retirement");
-  
+
   const [joiningDateError, setJoiningDateError] = useState("");
   const [retirementDateError, setRetirementDateError] = useState("");
-  
+
   const joiningDatePickerRef = useRef<HTMLInputElement>(null);
   const retirementDatePickerRef = useRef<HTMLInputElement>(null);
   const joiningInputRef = useRef<HTMLInputElement>(null);
   const retirementInputRef = useRef<HTMLInputElement>(null);
 
-  const validateDateInput = (value: string): string => {
-    if (!value) return "";
-    
-    const parts = value.split("/");
-    
-    if (parts.length !== 3) {
-      return "Use format DD/MM/YYYY";
-    }
-    
-    const [dayStr, monthStr, yearStr] = parts;
-    
-    if (dayStr.length !== 2) {
-      return "Day (DD) must be 2 characters";
-    }
-    
-    if (monthStr.length !== 2) {
-      return "Month (MM) must be 2 characters";
-    }
-    
-    if (yearStr.length !== 4) {
-      return "Year (YYYY) must be 4 characters";
-    }
-    
-    const [day, month, year] = [dayStr, monthStr, yearStr].map(Number);
-    
-    if (day < 1) {
-      return "Day must be at least 01";
-    }
-    
-    if (month > 12 || month < 1) {
-      return "Month must be between 01 and 12";
-    }
-    
-    const daysInMonth = new Date(year, month, 0).getDate();
-    
-    if (day > daysInMonth) {
-      return `Day must be between 01 and ${daysInMonth} for ${formatMonthName(new Date(year, month - 1, 1))}`;
-    }
-    
-    const parsedDate = new Date(year, month - 1, day);
-    if (
-      parsedDate.getFullYear() !== year ||
-      parsedDate.getMonth() !== month - 1 ||
-      parsedDate.getDate() !== day
-    ) {
-      return "Invalid date";
-    }
-    
-    return "";
-  };
-
   const handleDateChange = (value: string, previousValue: string, inputRef: React.RefObject<HTMLInputElement | null>) => {
     const cursorPosition = inputRef.current?.selectionStart || 0;
     const formatted = formatDateInput(value, previousValue);
-    
+
     inputRef.current?.focus();
-    
+
     setTimeout(() => {
       if (inputRef.current) {
         const diff = formatted.length - value.length;
@@ -290,16 +141,8 @@ export default function GratuityCalculatorPage() {
         inputRef.current.setSelectionRange(newPosition, newPosition);
       }
     }, 0);
-    
-    return formatted;
-  };
 
-  const formatCurrency = (num: number): string => {
-    return new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: 'INR',
-      maximumFractionDigits: 0
-    }).format(num);
+    return formatted;
   };
 
   const calculation = useMemo(() => {
@@ -728,13 +571,13 @@ export default function GratuityCalculatorPage() {
                 <span className="text-2xl">💰</span>
                 {gratuityType === "retirement" ? "Retirement Gratuity" : "Death Gratuity"}
               </h2>
-              
+
               <div className="rounded-xl bg-white dark:bg-gray-900 p-6 border border-green-200 dark:border-green-800 shadow-md mb-6">
                 <p className="text-xs font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400 mb-3">
                   Gratuity Amount
                 </p>
                 <p className="text-4xl font-bold text-green-600 dark:text-green-300 font-mono">
-                  {gratuityType === "retirement" 
+                  {gratuityType === "retirement"
                     ? formatCurrency(calculation.result.retirementGratuity)
                     : formatCurrency(calculation.result.deathGratuity)}
                 </p>
@@ -801,7 +644,7 @@ export default function GratuityCalculatorPage() {
                 <span className="text-xl">📊</span>
                 Calculation Breakdown
               </h3>
-              
+
               <div className="space-y-3 text-sm text-gray-700 dark:text-gray-300">
                 {gratuityType === "retirement" ? (
                   <>
@@ -811,7 +654,7 @@ export default function GratuityCalculatorPage() {
                         Gratuity = (Emoluments ÷ 4) × Completed six-monthly periods
                       </p>
                     </div>
-                    
+
                     <div className="rounded-lg bg-white dark:bg-gray-900 p-4 border border-blue-200 dark:border-blue-800">
                       <p className="font-medium mb-2">Calculation:</p>
                       <p>Emoluments: <span className="font-bold text-blue-600 dark:text-blue-300">{formatCurrency(calculation.result.emoluments)}</span></p>
@@ -847,7 +690,7 @@ export default function GratuityCalculatorPage() {
                         <p>20+ years: <span className="font-bold">0.5 × Emoluments × Six-monthly periods (max 33)</span></p>
                       )}
                     </div>
-                    
+
                     <div className="rounded-lg bg-white dark:bg-gray-900 p-4 border border-blue-200 dark:border-blue-800">
                       <p className="font-medium mb-2">Calculation:</p>
                       <p>Emoluments: <span className="font-bold text-blue-600 dark:text-blue-300">{formatCurrency(calculation.result.emoluments)}</span></p>
@@ -875,7 +718,7 @@ export default function GratuityCalculatorPage() {
           <span className="text-2xl">📚</span>
           ग्रेच्युटी की गणना कैसे होती है?
         </h3>
-        
+
         <div className="space-y-4 text-amber-900 dark:text-amber-100">
           <div className="rounded-lg bg-white dark:bg-amber-900 p-4 border border-amber-200 dark:border-amber-700">
             <h4 className="font-bold text-lg mb-3">✓ सेवानिवृत्ति ग्रेच्युटी (Retirement Gratuity):</h4>

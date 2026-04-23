@@ -2,6 +2,7 @@
 
 import { useMemo, useState, useEffect, useRef, useCallback } from "react";
 import { extractBasics } from "@/lib/pay-utils";
+import { formatCurrency } from "@/lib/format";
 
 type PayFixationResult = {
   basicPay: number;
@@ -34,21 +35,13 @@ async function loadFixationTables() {
   if (Object.keys(fixationTables).length > 0) {
     return; // Already loaded
   }
-  
+
   try {
     const response = await fetch('/files/rules/pay-scale-rules/sixth/fixation-tables.json');
     fixationTables = await response.json();
   } catch (error) {
     console.error('Failed to load fixation tables:', error);
   }
-}
-
-function formatCurrency(num: number): string {
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: 'INR',
-    maximumFractionDigits: 0
-  }).format(num);
 }
 
 function getValidBasicPayAmounts(scaleNo: string): number[] | null {
@@ -69,7 +62,7 @@ function calculateFixation(tableNo: string, basicPay: number): PayFixationResult
 
   // Find exact match or closest lower match in Sixth Pay table
   let match = sixthPayTable.entries.find(row => row.basicPay === basicPay);
-  
+
   if (!match) {
     const lowerEntries = sixthPayTable.entries.filter(row => row.basicPay <= basicPay);
     if (lowerEntries.length > 0) {
@@ -251,10 +244,10 @@ export default function SixthPayCommissionCalculator() {
                     setBasicPay("");
                     return;
                   }
-                  
+
                   // allow only numbers
                   if (!/^\d+$/.test(value)) return;
-                  
+
                   // allow any numeric input - validation happens in calculation
                   setBasicPay(value);
                 }}
@@ -442,7 +435,6 @@ export default function SixthPayCommissionCalculator() {
             This calculator is provided for informational purposes only. The calculations are based on Schedule III of the Rajasthan Civil Services (Revised Pay Rules) 2008. For official verification, please refer to the actual government orders and consult your pay fixation authority.
           </p>
         </div>
-
 
       </div>
     </article>
