@@ -20,19 +20,15 @@ export const ACP_AMENDMENT_2013_CURRENT_GP_MAP: Record<number, number> = {
   3600: 4200,
   4200: 4800,
 };
-function advanceToNext<T>(sorted: T[], value: T): T {
-  const idx = sorted.findIndex((v) => v === value);
-  if (idx === -1) {
-    return sorted[0];
-  }
-  if (idx >= sorted.length - 1) {
-    return sorted[idx];
-  }
-  return sorted[idx + 1];
-}
-
 export function getNextBasic(sortedBasics: number[], currentBasic: number): number {
-  return advanceToNext<number>(sortedBasics, currentBasic);
+  const idx = sortedBasics.findIndex((v) => v === currentBasic);
+  if (idx === -1) {
+    return sortedBasics[0];
+  }
+  if (idx >= sortedBasics.length - 1) {
+    return sortedBasics[idx];
+  }
+  return sortedBasics[idx + 1];
 }
 
 // `extractBasics` removed; logic inlined into `getBasicsFromTables` to reduce API surface.
