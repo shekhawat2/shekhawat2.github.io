@@ -19,8 +19,8 @@ export default function BirthdayBanner() {
 
   useEffect(() => {
     let mounted = true;
-    let timeoutId: number | null = null;
-    let intervalId: number | null = null;
+    let timeoutId: number | NodeJS.Timeout | null = null;
+    let intervalId: number | NodeJS.Timeout | null = null;
 
     const fetchNow = async () => {
       try {
@@ -55,7 +55,7 @@ export default function BirthdayBanner() {
       timeoutId = window.setTimeout(() => {
         fetchNow();
         intervalId = window.setInterval(fetchNow, 24 * 60 * 60 * 1000);
-      }, delay) as unknown as number;
+      }, delay);
     };
 
     schedule();

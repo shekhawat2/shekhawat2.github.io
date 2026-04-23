@@ -1094,12 +1094,9 @@ export default function PayFixationIncrementCalculatorPage() {
   const pay1989Basics = useMemo(() => {
     if (!selectedPay1989Revised) return [] as number[];
     const opt = selectedPay1989Revised;
-    return getBasicsFromTables(
+    return getBasicsFromTables<Pay1989Scale>(
       pay1989Tables,
-      (table) => {
-        const t = table as unknown as { revisedScale?: string; revisedRange?: string };
-        return String(t.revisedScale) === opt.revisedScale && t.revisedRange === opt.revisedRange;
-      }
+      (table) => String(table?.revisedScale) === opt.revisedScale && table?.revisedRange === opt.revisedRange
     );
   }, [selectedPay1989Revised, pay1989Tables]);
 
@@ -1589,12 +1586,9 @@ export default function PayFixationIncrementCalculatorPage() {
           let sourceBasics = pay1989Basics;
           const opt = currentPay1989Option;
           if (opt) {
-            sourceBasics = getBasicsFromTables(
+            sourceBasics = getBasicsFromTables<Pay1989Scale>(
               pay1989Tables,
-              (table) => {
-                const t = table as unknown as { revisedScale?: string; revisedRange?: string };
-                return String(t.revisedScale) === opt.revisedScale && t.revisedRange === opt.revisedRange;
-              }
+              (table) => String(table?.revisedScale) === opt.revisedScale && table?.revisedRange === opt.revisedRange
             );
           }
           const annualIncremented = getNext1989Basic(sourceBasics, state.basic);
@@ -1626,12 +1620,9 @@ export default function PayFixationIncrementCalculatorPage() {
               : currentPay1989Option;
 
           const targetBasics = nextOption
-            ? getBasicsFromTables(
+            ? getBasicsFromTables<Pay1989Scale>(
                 pay1989Tables,
-                (table) => {
-                  const t = table as unknown as { revisedScale?: string; revisedRange?: string };
-                  return String(t.revisedScale) === nextOption.revisedScale && t.revisedRange === nextOption.revisedRange;
-                }
+                (table) => String(table?.revisedScale) === nextOption.revisedScale && table?.revisedRange === nextOption.revisedRange
               )
             : sourceBasics;
           const movedBasic = targetBasics.find((v) => v >= rule26AIncremented) ?? targetBasics[targetBasics.length - 1] ?? rule26AIncremented;

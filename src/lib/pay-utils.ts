@@ -80,7 +80,7 @@ export function iterateAnniversaryDates(joiningDate: Date, startDate: Date, endE
 
 // Generic shallow clone helper that replaces the `date` property.
 export function cloneWithDate<T extends { date?: string }>(row: T, dateStr: string): T {
-  return { ...(row as unknown as Record<string, unknown>), date: dateStr } as T;
+  return { ...row, date: dateStr } as T;
 }
 
 function isLeapYear(year: number): boolean {
