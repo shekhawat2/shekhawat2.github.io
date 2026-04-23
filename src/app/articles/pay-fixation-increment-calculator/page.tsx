@@ -3254,10 +3254,24 @@ export default function PayFixationIncrementCalculatorPage() {
                       : ctx.timelineSource === "fifth-pre-sixth-order-old"
                         ? fifthOnlyRetroTimeline
                         : ctx.timelineSource === "fifth-pre-sixth-order"
-                          ? sixthHiddenTimeline
-                          : ctx.timelineSource === "legacy-acp-before-amendment"
-                            ? getTimelineWithCarryForward(legacySixthTimeline, ctx.revisionEffectiveDate, ctx.orderDate, "SIXTH", 0, false, true, timeline[0]?.date, fifthOnlyRetroTimeline)
-                            : [],
+                            ? sixthHiddenTimeline
+                            : ctx.id === "sixth-retrospective"
+                              ? (() => {
+                                  const prev = (fifthOnlyRetroTimeline ?? []).filter((r) => {
+                                    const rd = parseDisplayDate(r.date);
+                                    return !!rd && rd < ctx.revisionEffectiveDate;
+                                  }).at(-1);
+                                  if (prev) {
+                                    const prevDate = parseDisplayDate(prev.date) as Date;
+                                    const clonedDate = new Date(ctx.revisionEffectiveDate.getFullYear(), prevDate.getMonth(), prevDate.getDate());
+                                    const cloned: TimelineEntry = { ...prev, date: formatDate(clonedDate) };
+                                    return [cloned, ...sixthHiddenTimeline];
+                                  }
+                                  return sixthHiddenTimeline;
+                                })()
+                              : ctx.timelineSource === "legacy-acp-before-amendment"
+                                ? getTimelineWithCarryForward(legacySixthTimeline, ctx.revisionEffectiveDate, ctx.orderDate, "SIXTH", 0, false, true, timeline[0]?.date, fifthOnlyRetroTimeline)
+                                : [],
                 }))
                 .filter((ctx) => ctx.timeline.length > 0),
             },
@@ -3449,9 +3463,23 @@ export default function PayFixationIncrementCalculatorPage() {
                       ? fifthOnlyRetroTimeline
                       : ctx.timelineSource === "fifth-pre-sixth-order"
                         ? sixthHiddenTimeline
-                          : ctx.timelineSource === "legacy-acp-before-amendment"
-                          ? getTimelineWithCarryForward(legacySixthTimeline, ctx.revisionEffectiveDate, ctx.orderDate, "SIXTH", 0, false, true, timeline[0]?.date, fifthOnlyRetroTimeline)
-                          : seventhHiddenTimeline,
+                          : ctx.id === "sixth-retrospective"
+                            ? (() => {
+                                const prev = (fifthOnlyRetroTimeline ?? []).filter((r) => {
+                                  const rd = parseDisplayDate(r.date);
+                                  return !!rd && rd < ctx.revisionEffectiveDate;
+                                }).at(-1);
+                                if (prev) {
+                                  const prevDate = parseDisplayDate(prev.date) as Date;
+                                  const clonedDate = new Date(ctx.revisionEffectiveDate.getFullYear(), prevDate.getMonth(), prevDate.getDate());
+                                  const cloned: TimelineEntry = { ...prev, date: formatDate(clonedDate) };
+                                  return [cloned, ...sixthHiddenTimeline];
+                                }
+                                return sixthHiddenTimeline;
+                              })()
+                            : ctx.timelineSource === "legacy-acp-before-amendment"
+                              ? getTimelineWithCarryForward(legacySixthTimeline, ctx.revisionEffectiveDate, ctx.orderDate, "SIXTH", 0, false, true, timeline[0]?.date, fifthOnlyRetroTimeline)
+                              : seventhHiddenTimeline,
               }))
               .filter((ctx) => ctx.timeline.length > 0),
           },
