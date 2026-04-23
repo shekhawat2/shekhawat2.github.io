@@ -20,7 +20,7 @@ export const ACP_AMENDMENT_2013_CURRENT_GP_MAP: Record<number, number> = {
   3600: 4200,
   4200: 4800,
 };
-export function advanceToNext<T>(sorted: T[], value: T): T {
+function advanceToNext<T>(sorted: T[], value: T): T {
   const idx = sorted.findIndex((v) => v === value);
   if (idx === -1) {
     return sorted[0];
@@ -35,23 +35,7 @@ export function getNextBasic(sortedBasics: number[], currentBasic: number): numb
   return advanceToNext<number>(sortedBasics, currentBasic);
 }
 
-export function extractBasics<T>(entries: T[] | undefined, accessor?: (row: T) => number): number[] {
-  const set = new Set<number>();
-  if (!entries || entries.length === 0) return [];
-  for (const row of entries) {
-    let val: any;
-    if (accessor) val = accessor(row);
-    else {
-      // Try common property names
-      const r: any = row as any;
-      val = r.revisedPay ?? r.basicPay ?? r.basic ?? undefined;
-    }
-    if (val === undefined || val === null) continue;
-    const n = Number(val);
-    if (Number.isFinite(n)) set.add(n);
-  }
-  return Array.from(set).sort((a, b) => a - b);
-}
+// `extractBasics` removed; logic inlined into `getBasicsFromTables` to reduce API surface.
 
 // Anniversary helpers
 export function nextAnniversaryDate(joiningDate: Date, currentDate: Date): Date {
@@ -81,7 +65,7 @@ export function cloneWithDate<T extends { date?: string }>(row: T, dateStr: stri
   return { ...(row as any), date: dateStr } as T;
 }
 
-export function isLeapYear(year: number): boolean {
+function isLeapYear(year: number): boolean {
   return (year % 4 === 0 && year % 100 !== 0) || (year % 400 === 0);
 }
 
@@ -197,7 +181,20 @@ export function getBasicsFromTables(
     }
     if (table && Array.isArray((table as any).entries)) rows.push(...((table as any).entries as any[]));
   }
-  return extractBasics(rows, accessor as (r: any) => number);
+  const set = new Set<number>();
+  if (!rows || rows.length === 0) return [];
+  for (const row of rows) {
+    let val: any;
+    if (accessor) val = accessor(row);
+    else {
+      const r: any = row as any;
+      val = r.revisedPay ?? r.basicPay ?? r.basic ?? undefined;
+    }
+    if (val === undefined || val === null) continue;
+    const n = Number(val);
+    if (Number.isFinite(n)) set.add(n);
+  }
+  return Array.from(set).sort((a, b) => a - b);
 }
 
 // Thin wrappers removed: use `getBasicsFromTables` directly from callers.
@@ -206,7 +203,7 @@ export function applySixthIncrement(basic: number, gradePay: number): number {
   return rule26AIncrement(basic, gradePay);
 }
 
-export function rule26AIncrement(basic: number, addon: number, percent = 0.03, roundTo = 10): number {
+function rule26AIncrement(basic: number, addon: number, percent = 0.03, roundTo = 10): number {
   const incrementRaw = (basic + addon) * percent;
   const rounded = Math.ceil(incrementRaw / roundTo) * roundTo;
   return basic + rounded;

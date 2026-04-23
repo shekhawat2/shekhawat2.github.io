@@ -4,7 +4,6 @@ import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { formatDate as formatDateIST } from "@/lib/time";
 import {
   getNextBasic,
-  extractBasics,
   nextAnniversaryDate,
   iterateAnniversaryDates,
   cloneWithDate,
@@ -1099,21 +1098,16 @@ export default function PayFixationIncrementCalculatorPage() {
 
   const pay1989Basics = useMemo(() => {
     if (!selectedPay1989Revised) return [] as number[];
-    const rows: Array<{ revisedPay: number }> = [];
-    for (const table of Object.values(pay1989Tables)) {
-      if (
-        String(table.revisedScale) === selectedPay1989Revised.revisedScale &&
-        table.revisedRange === selectedPay1989Revised.revisedRange
-      ) {
-        rows.push(...(table.entries ?? []));
-      }
-    }
-
-    return extractBasics(rows, (r) => r.revisedPay);
+    const opt = selectedPay1989Revised;
+    return getBasicsFromTables(
+      pay1989Tables,
+      (table: any) => String(table?.revisedScale) === opt.revisedScale && table?.revisedRange === opt.revisedRange,
+      (r: any) => r.revisedPay
+    );
   }, [selectedPay1989Revised, pay1989Tables]);
 
   const fifthBasics = useMemo(() => {
-    return extractBasics(fifthTables[fifthScaleNo]?.entries ?? [], (r) => r.revisedPay);
+    return getBasicsFromTables(fifthTables, (_table, key) => key === fifthScaleNo, (r: any) => r.revisedPay);
   }, [fifthScaleNo, fifthTables]);
 
   const fifthToSixthCandidates = useMemo(() => {
