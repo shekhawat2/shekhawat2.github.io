@@ -4,7 +4,7 @@ import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { formatDate as formatDateIST } from "@/lib/time";
 import {
   getNextBasic,
-  nextAnniversaryDate,
+  nextIncrementDate,
   iterateAnniversaryDates,
   cloneWithDate,
   cloneDateToYear,
@@ -303,17 +303,10 @@ function formatDate(date: Date): string {
 
 
 
-// Use `nextAnniversaryDate` from `src/lib/pay-utils` to avoid duplicated logic.
+// Use `nextIncrementDate` from `src/lib/pay-utils` to avoid duplicated logic.
 
-function nextJulyIncrementDate(currentDate: Date): Date {
-  const year = currentDate.getFullYear();
-  const july = new Date(year, 6, 1);
-  if (july <= currentDate) {
-    return new Date(year + 1, 6, 1);
-  }
-  return july;
-}
 
+const JULY_1_ANCHOR = new Date(2000, 6, 1);
 function getJulyIncrementEligibilityDate(entryDate: Date): Date {
   const firstJuly = new Date(entryDate.getFullYear(), 6, 1);
   const monthsBeforeFirstJuly =
@@ -1824,7 +1817,7 @@ export default function PayFixationIncrementCalculatorPage() {
               cursor,
               annualIncremented,
               (b) => getNextBasic(sourceBasics, b),
-              (d) => nextAnniversaryDate(join, d)
+              (d) => nextIncrementDate(join, d)
             ),
           });
         } else {
@@ -1988,7 +1981,7 @@ export default function PayFixationIncrementCalculatorPage() {
                       getBasicsFromTables(fifthTables, (_table, key) => key === projectionScaleNo),
                       b
                     ),
-                  (d) => nextAnniversaryDate(join, d)
+                  (d) => nextIncrementDate(join, d)
                 ),
               });
             } else {
@@ -2099,7 +2092,7 @@ export default function PayFixationIncrementCalculatorPage() {
                       getBasicsFromTables(fifthTables, (_table, key) => key === projectionScaleNo),
                       b
                     ),
-                  (d) => nextAnniversaryDate(join, d)
+                  (d) => nextIncrementDate(join, d)
                 ),
               });
             } else {
@@ -2433,7 +2426,7 @@ export default function PayFixationIncrementCalculatorPage() {
           });
 
           // Add 2006 increment if it falls within retro end
-          const firstIncDate = nextAnniversaryDate(join, SIXTH_RETRO_START);
+          const firstIncDate = nextIncrementDate(join, SIXTH_RETRO_START);
           if (firstIncDate <= sixthRetroEnd && firstIncDate > SIXTH_RETRO_START) {
             const firstIncBasic = applySixthIncrement(sixthHiddenState.basic, sixthHiddenState.gradePay ?? 0);
             sixthHiddenTimeline.push({
@@ -2455,10 +2448,10 @@ export default function PayFixationIncrementCalculatorPage() {
 
           while (sixthHiddenDate < sixthRetroEnd) {
             const annualIncDate = sixthHiddenFirstDone
-              ? nextJulyIncrementDate(sixthHiddenDate)
+              ? nextIncrementDate(JULY_1_ANCHOR, sixthHiddenDate)
               : sixthHiddenFirstEligible > sixthHiddenDate
                 ? sixthHiddenFirstEligible
-                : nextJulyIncrementDate(sixthHiddenDate);
+                : nextIncrementDate(JULY_1_ANCHOR, sixthHiddenDate);
 
             const nextAcp = acpMilestones
               .filter((m) => !sixthHiddenUsedAcpYears.has(m.years) && m.date > sixthHiddenDate)
@@ -2579,10 +2572,10 @@ export default function PayFixationIncrementCalculatorPage() {
 
         while (legacySixthDate < MAIN_TABLE_ACP_REVISED_EFFECTIVE_DATE) {
           const annualIncDate = legacyFirstDone
-            ? nextJulyIncrementDate(legacySixthDate)
+            ? nextIncrementDate(JULY_1_ANCHOR, legacySixthDate)
             : legacyFirstEligible > legacySixthDate
               ? legacyFirstEligible
-              : nextJulyIncrementDate(legacySixthDate);
+              : nextIncrementDate(JULY_1_ANCHOR, legacySixthDate);
 
           const nextLegacyAcp = legacySixthAcpMilestones
             .filter((m) => !legacyUsedAcpYears.has(m.years) && m.date > legacySixthDate)
@@ -2644,7 +2637,7 @@ export default function PayFixationIncrementCalculatorPage() {
                 legacySixthDate,
                 noAcpFirst,
                 (b) => applySixthIncrement(b, gp),
-                (d) => nextJulyIncrementDate(d),
+                (d) => nextIncrementDate(JULY_1_ANCHOR, d),
                 { gradePay: gp }
               ),
             });
@@ -2694,10 +2687,10 @@ export default function PayFixationIncrementCalculatorPage() {
         while (runningDate < SEVENTH_START && runningDate < asOf) {
           applyMacpIfNeeded();
           const annualIncDate = sixthFirstDone
-            ? nextJulyIncrementDate(runningDate)
+            ? nextIncrementDate(JULY_1_ANCHOR, runningDate)
             : sixthFirstEligible > runningDate
               ? sixthFirstEligible
-              : nextJulyIncrementDate(runningDate);
+              : nextIncrementDate(JULY_1_ANCHOR, runningDate);
 
           const nextAcp = acpMilestones
             .filter((m) => !usedAcpYears.has(m.years) && m.date > runningDate)
@@ -2869,7 +2862,7 @@ export default function PayFixationIncrementCalculatorPage() {
                 runningDate,
                 noAcpFirst,
                 (b) => applySixthIncrement(b, gp),
-                (d) => nextJulyIncrementDate(d),
+                (d) => nextIncrementDate(JULY_1_ANCHOR, d),
                 { gradePay: gp }
               ),
             });
@@ -2968,10 +2961,10 @@ export default function PayFixationIncrementCalculatorPage() {
 
         while (seventhHiddenDate < seventhRetroEnd) {
           const annualIncDate = seventhHiddenFirstDone
-            ? nextJulyIncrementDate(seventhHiddenDate)
+            ? nextIncrementDate(JULY_1_ANCHOR, seventhHiddenDate)
             : seventhHiddenFirstEligible > seventhHiddenDate
               ? seventhHiddenFirstEligible
-              : nextJulyIncrementDate(seventhHiddenDate);
+              : nextIncrementDate(JULY_1_ANCHOR, seventhHiddenDate);
 
           if (annualIncDate > seventhRetroEnd) break;
 
@@ -3031,10 +3024,10 @@ export default function PayFixationIncrementCalculatorPage() {
           while (seventhDate < asOf) {
             applyMacpIfNeeded();
             const annualIncDate = firstDone
-              ? nextJulyIncrementDate(seventhDate)
+              ? nextIncrementDate(JULY_1_ANCHOR, seventhDate)
               : firstEligible > seventhDate
                 ? firstEligible
-                : nextJulyIncrementDate(seventhDate);
+                : nextIncrementDate(JULY_1_ANCHOR, seventhDate);
 
             const nextAcp = acpMilestones
               .filter((m) => !usedAcpYears.has(m.years) && m.date > seventhDate)
@@ -3068,7 +3061,7 @@ export default function PayFixationIncrementCalculatorPage() {
                   seventhDate,
                   noAcpFirst,
                   (b) => applySeventhIncrement(b, level, seventhData),
-                  (d) => nextJulyIncrementDate(d),
+                  (d) => nextIncrementDate(JULY_1_ANCHOR, d),
                   { level }
                 ),
               });
@@ -3216,7 +3209,7 @@ export default function PayFixationIncrementCalculatorPage() {
                     getBasicsFromTables(fifthTables, (_table, key) => key === projectionScaleNo),
                     b
                   ),
-                (d) => nextAnniversaryDate(join, d)
+                (d) => nextIncrementDate(join, d)
               ),
             });
           } else {
@@ -3298,10 +3291,10 @@ export default function PayFixationIncrementCalculatorPage() {
       while (cursor < transitionDate && cursor < asOf) {
         applyMacpIfNeeded();
         const annualIncDate = firstDone
-          ? nextJulyIncrementDate(cursor)
+          ? nextIncrementDate(JULY_1_ANCHOR, cursor)
           : firstEligible > cursor
             ? firstEligible
-            : nextJulyIncrementDate(cursor);
+            : nextIncrementDate(JULY_1_ANCHOR, cursor);
 
         const nextAcp = acpMilestones
           .filter((m) => !usedAcpYears.has(m.years) && m.date > cursor)
@@ -3463,7 +3456,7 @@ export default function PayFixationIncrementCalculatorPage() {
               cursor,
               noAcpFirst,
               (b) => applySixthIncrement(b, gp),
-              (d) => nextJulyIncrementDate(d),
+              (d) => nextIncrementDate(JULY_1_ANCHOR, d),
               { gradePay: gp }
             ),
           });
@@ -3524,10 +3517,10 @@ export default function PayFixationIncrementCalculatorPage() {
           while (seventhDate < asOf) {
             applyMacpIfNeeded();
             const annualIncDate = firstDone
-              ? nextJulyIncrementDate(seventhDate)
+              ? nextIncrementDate(JULY_1_ANCHOR, seventhDate)
               : firstEligible > seventhDate
                 ? firstEligible
-                : nextJulyIncrementDate(seventhDate);
+                : nextIncrementDate(JULY_1_ANCHOR, seventhDate);
 
             const nextAcp = acpMilestones
               .filter((m) => !usedAcpYears.has(m.years) && m.date > seventhDate)
@@ -3561,7 +3554,7 @@ export default function PayFixationIncrementCalculatorPage() {
                   seventhDate,
                   noAcpFirst,
                   (b) => applySeventhIncrement(b, level, seventhData),
-                  (d) => nextJulyIncrementDate(d),
+                  (d) => nextIncrementDate(JULY_1_ANCHOR, d),
                   { level }
                 ),
               });

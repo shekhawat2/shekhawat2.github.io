@@ -56,7 +56,7 @@ export function getNextBasic(sortedBasics: number[], currentBasic: number): numb
 // `extractBasics` removed; logic inlined into `getBasicsFromTables` to reduce API surface.
 
 // Anniversary helpers
-export function nextAnniversaryDate(joiningDate: Date, currentDate: Date): Date {
+export function nextIncrementDate(joiningDate: Date, currentDate: Date): Date {
   const anniversary = new Date(currentDate.getFullYear(), joiningDate.getMonth(), joiningDate.getDate());
 
   if (anniversary <= currentDate) {
@@ -70,7 +70,7 @@ export function iterateAnniversaryDates(joiningDate: Date, startDate: Date, endE
   const dates: Date[] = [];
   let cursor = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
   while (true) {
-    const inc = nextAnniversaryDate(joiningDate, cursor);
+    const inc = nextIncrementDate(joiningDate, cursor);
     if (inc >= endExclusive) break;
     dates.push(inc);
     cursor = inc;
