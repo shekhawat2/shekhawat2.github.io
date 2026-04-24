@@ -346,6 +346,15 @@ function getFirstBasicAtOrAbove(sortedBasics: number[], floorBasic: number): num
   return sortedBasics.find((v) => v >= floorBasic) ?? sortedBasics[sortedBasics.length - 1] ?? floorBasic;
 }
 
+function matchFixationEntry<T extends { basicPay: number }>(
+  entries: T[],
+  inputBasic: number
+): T | null {
+  if (!entries.length) return null;
+  const sorted = [...entries].sort((a, b) => a.basicPay - b.basicPay);
+  return sorted.filter((row) => row.basicPay <= inputBasic).at(-1) ?? sorted[0];
+}
+
 // `getFifthBasicsForScale` moved to `src/lib/pay-utils.ts` and is imported above.
 
 function normalizeQualificationConfig(
@@ -782,12 +791,8 @@ function applyFifthToSixthFixation(
 
   const selected = sixthTables[selectedTableNo];
 
-  if (!selected?.entries?.length) return null;
-
-  const sorted = [...selected.entries].sort((a, b) => a.basicPay - b.basicPay);
-  const matched = sorted
-    .filter((row) => row.basicPay <= fifthBasic)
-    .at(-1) ?? sorted[0];
+  const matched = matchFixationEntry(selected?.entries ?? [], fifthBasic);
+  if (!matched) return null;
 
   return {
     basic: matched.revisedPay,
@@ -853,13 +858,7 @@ function apply1989ToFifthFixation(
       : fallbackScaleNo;
 
   const selected = fifthTables[selectedScaleNo];
-  if (!selected?.entries?.length) return null;
-
-  const sorted = [...selected.entries].sort((a, b) => a.basicPay - b.basicPay);
-  const matched = sorted
-    .filter((row) => row.basicPay <= pay1989Basic)
-    .at(-1) ?? sorted[0];
-
+  const matched = matchFixationEntry(selected?.entries ?? [], pay1989Basic);
   if (!matched) return null;
 
   return {
