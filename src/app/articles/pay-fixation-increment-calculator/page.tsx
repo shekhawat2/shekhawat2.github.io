@@ -1533,7 +1533,7 @@ export default function PayFixationIncrementCalculatorPage() {
             return state.commission;
           };
           state = {
-            commission: mapCommission(lastRowOnOrBefore.commission as string) as any,
+            commission: mapCommission(lastRowOnOrBefore.commission as string) as Commission,
             basic: Number(lastRowOnOrBefore.basic ?? state.basic),
             gradePay: lastRowOnOrBefore.gradePay ?? state.gradePay,
             total: lastRowOnOrBefore.total ?? state.total,
