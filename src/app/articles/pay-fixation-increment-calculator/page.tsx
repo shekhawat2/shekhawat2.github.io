@@ -1446,6 +1446,113 @@ export default function PayFixationIncrementCalculatorPage() {
     // Avoid any hardcoded checks for post ids.
     const acpMilestones = computeAcpMilestones(join);
     const usedAcpYears = new Set<number>();
+
+    // Helper: apply MACP insertion if last ACP is in 01-01-2016..31-03-2023
+    function applyMacpIfNeeded() {
+      try {
+        const macpWindowStart = new Date(2016, 0, 1);
+        const macpWindowEnd = new Date(2023, 2, 31); // 31 Mar 2023
+        const macpEffective = new Date(2023, 3, 1); // 01 Apr 2023
+
+        const acpRows = timeline.filter((r) => /ACP/i.test(r.event ?? ""));
+        const acpDates = acpRows
+          .map((r) => parseDisplayDate(r.date))
+          .filter((d): d is Date => Boolean(d))
+          .sort((a, b) => a.getTime() - b.getTime());
+        const lastAcpDate = acpDates.length ? acpDates[acpDates.length - 1] : null;
+
+        if (!lastAcpDate) return;
+        if (!(lastAcpDate >= macpWindowStart && lastAcpDate <= macpWindowEnd)) return;
+        if (macpEffective > asOf) return;
+
+        if (!seventhData) return;
+
+        const alreadyHas = timeline.some((r) => {
+          const d = parseDisplayDate(r.date);
+          return d && isSameDay(d, macpEffective) && /MACP/i.test(r.event ?? "");
+        });
+        if (alreadyHas) return;
+
+        const insertIndex = timeline.findIndex((r) => {
+          const d = parseDisplayDate(r.date);
+          return d && d.getTime() >= macpEffective.getTime();
+        });
+
+        const beforeRow = timeline
+          .filter((r) => {
+            const d = parseDisplayDate(r.date);
+            return d && d.getTime() < macpEffective.getTime();
+          })
+          .at(-1) ?? timeline[0];
+
+        if (!beforeRow) return;
+
+        const prevBasic = Number(beforeRow.basic ?? 0);
+        let prevLevel = beforeRow.level ?? null;
+        if (!prevLevel && beforeRow.gradePay && seventhData) {
+          prevLevel = resolveLevelFromGradePay(seventhData, Number(beforeRow.gradePay ?? 0));
+        }
+
+        if (!prevLevel) return;
+
+        const currentLevelNumber = Number(prevLevel.replace("L-", ""));
+        const nextLevel = `L-${currentLevelNumber + 1}`;
+        const nextSteps = seventhData.payMatrix[nextLevel]?.steps ?? [];
+        if (!nextSteps.length) return;
+
+        const nextBasic = nextSteps.find((s) => s > prevBasic) ?? nextSteps[nextSteps.length - 1] ?? prevBasic;
+        const macpEntry: TimelineEntry = {
+          date: formatDate(macpEffective),
+          event: `MACP: pay level change effective ${formatDate(macpEffective)} (shifted to ${nextLevel} at basic ₹${nextBasic})`,
+          commission: "SEVENTH",
+          basic: nextBasic,
+          level: nextLevel,
+          total: nextBasic,
+        };
+
+        if (insertIndex === -1) {
+          timeline.push(macpEntry);
+        } else {
+          timeline.splice(insertIndex, 0, macpEntry);
+        }
+
+        // Ensure timeline stays in chronological order after inserting MACP.
+        timeline.sort((a, b) => {
+          const da = parseDisplayDate(a.date);
+          const db = parseDisplayDate(b.date);
+          if (!da || !db) return 0;
+          return da.getTime() - db.getTime();
+        });
+
+        const lastRowOnOrBefore = timeline
+          .filter((r) => {
+            const d = parseDisplayDate(r.date);
+            return d && d.getTime() <= asOf.getTime();
+          })
+          .at(-1);
+
+        if (lastRowOnOrBefore) {
+          const mapCommission = (c?: string) => {
+            if (!c) return state.commission;
+            const cu = c.toUpperCase();
+            if (cu === "1989") return "pay1989";
+            if (cu === "FIFTH") return "fifth";
+            if (cu === "SIXTH") return "sixth";
+            if (cu === "SEVENTH") return "seventh";
+            return state.commission;
+          };
+          state = {
+            commission: mapCommission(lastRowOnOrBefore.commission as string) as any,
+            basic: Number(lastRowOnOrBefore.basic ?? state.basic),
+            gradePay: lastRowOnOrBefore.gradePay ?? state.gradePay,
+            total: lastRowOnOrBefore.total ?? state.total,
+            level: lastRowOnOrBefore.level ?? state.level,
+          };
+        }
+      } catch {
+        // non-fatal: leave timeline unchanged on error
+      }
+    }
     const promotionDates = (promotions || [])
       .map((p) => parseInputDate(p))
       .filter((d): d is Date => d !== null)
@@ -1563,6 +1670,7 @@ export default function PayFixationIncrementCalculatorPage() {
     }
 
     if (!transitionDate) {
+      applyMacpIfNeeded();
       return {
         error: null,
         result: {
@@ -1578,9 +1686,10 @@ export default function PayFixationIncrementCalculatorPage() {
 
     if (commission === "pay1989") {
       const endExclusive = new Date(Math.min(transitionDate.getTime(), asOf.getTime() + 24 * 60 * 60 * 1000));
-      for (const inc of iterateAnniversaryDates(join, cursor, endExclusive)) {
-        cursor = inc;
-        const acpYear = findAcpMilestone(cursor, acpMilestones, usedAcpYears);
+          for (const inc of iterateAnniversaryDates(join, cursor, endExclusive)) {
+            cursor = inc;
+            applyMacpIfNeeded();
+            const acpYear = findAcpMilestone(cursor, acpMilestones, usedAcpYears);
 
         if (acpYear) {
           let sourceBasics = pay1989Basics;
@@ -1741,6 +1850,7 @@ export default function PayFixationIncrementCalculatorPage() {
           const endExclusive = new Date(FIFTH_ORDER_DATE.getTime() + 24 * 60 * 60 * 1000);
           for (const inc of iterateAnniversaryDates(join, hiddenCursor, endExclusive)) {
             hiddenCursor = inc;
+            applyMacpIfNeeded();
             hiddenState = {
               commission: "pay1989",
               basic: getNext1989Basic(pay1989Basics, hiddenState.basic),
@@ -1769,6 +1879,7 @@ export default function PayFixationIncrementCalculatorPage() {
           const endExclusive = new Date(Math.min(FIFTH_ORDER_DATE.getTime(), asOf.getTime()) + 24 * 60 * 60 * 1000);
           for (const inc of iterateAnniversaryDates(join, preOrderDate, endExclusive)) {
             preOrderDate = inc;
+            applyMacpIfNeeded();
             const acpYear = findAcpMilestone(preOrderDate, acpMilestones, usedAcpYears);
 
             if (acpYear) {
@@ -1885,6 +1996,7 @@ export default function PayFixationIncrementCalculatorPage() {
           const endExclusive = new Date(Math.min(SIXTH_START.getTime(), asOf.getTime()) + 24 * 60 * 60 * 1000);
           for (const inc of iterateAnniversaryDates(join, runningDate, endExclusive)) {
             runningDate = inc;
+            applyMacpIfNeeded();
             const acpYear = findAcpMilestone(runningDate, acpMilestones, usedAcpYears);
 
             if (acpYear) {
@@ -2563,6 +2675,7 @@ export default function PayFixationIncrementCalculatorPage() {
         let sixthGpRevisionApplied = runningDate >= MAIN_TABLE_ACP_REVISED_EFFECTIVE_DATE;
 
         while (runningDate < SEVENTH_START && runningDate < asOf) {
+          applyMacpIfNeeded();
           const annualIncDate = sixthFirstDone
             ? nextJulyIncrementDate(runningDate)
             : sixthFirstEligible > runningDate
@@ -2921,6 +3034,7 @@ export default function PayFixationIncrementCalculatorPage() {
           let firstDone = false;
 
           while (seventhDate < asOf) {
+            applyMacpIfNeeded();
             const annualIncDate = firstDone
               ? nextJulyIncrementDate(seventhDate)
               : firstEligible > seventhDate
@@ -2998,6 +3112,7 @@ export default function PayFixationIncrementCalculatorPage() {
           }
         }
 
+        applyMacpIfNeeded();
         return {
           error: null,
           result: {
@@ -3182,6 +3297,7 @@ export default function PayFixationIncrementCalculatorPage() {
           total: fixed.total,
         });
 
+        applyMacpIfNeeded();
         return {
           error: null,
           result: {
@@ -3201,6 +3317,7 @@ export default function PayFixationIncrementCalculatorPage() {
       let sixthGpRevisionApplied = cursor >= MAIN_TABLE_ACP_REVISED_EFFECTIVE_DATE;
 
       while (cursor < transitionDate && cursor < asOf) {
+        applyMacpIfNeeded();
         const annualIncDate = firstDone
           ? nextJulyIncrementDate(cursor)
           : firstEligible > cursor
@@ -3448,6 +3565,7 @@ export default function PayFixationIncrementCalculatorPage() {
           let firstDone = false;
 
           while (seventhDate < asOf) {
+            applyMacpIfNeeded();
             const annualIncDate = firstDone
               ? nextJulyIncrementDate(seventhDate)
               : firstEligible > seventhDate
@@ -3538,6 +3656,9 @@ export default function PayFixationIncrementCalculatorPage() {
       }
     }
 
+    
+
+    applyMacpIfNeeded();
     return {
       error: null,
       result: {
