@@ -355,6 +355,45 @@ function matchFixationEntry<T extends { basicPay: number }>(
   return sorted.filter((row) => row.basicPay <= inputBasic).at(-1) ?? sorted[0];
 }
 
+function applySixthPromotion(
+  state: PayState,
+  eventDate: Date,
+  gp: number,
+  sixthGradePaySteps: number[],
+  acpMilestones: Array<{ years: number; date: Date }>,
+  usedAcpYears: Set<number>,
+  timeline: TimelineEntry[],
+  annualIncDate: Date,
+  firstDone: boolean
+): { state: PayState; firstDone: boolean } {
+  const nextGp = sixthGradePaySteps.find((step) => step > gp) ?? gp;
+  const newState: PayState = {
+    ...state,
+    gradePay: nextGp,
+    total: state.basic + nextGp,
+  };
+
+  timeline.push({
+    date: formatDate(eventDate),
+    event: `Promotion: grade pay increased to ${nextGp}`,
+    commission: "SIXTH",
+    basic: newState.basic,
+    gradePay: newState.gradePay,
+    total: newState.total,
+  });
+
+  const nextAcpAfterPromo = acpMilestones
+    .filter((m) => !usedAcpYears.has(m.years) && m.date > eventDate)
+    .sort((a, b) => a.date.getTime() - b.date.getTime())[0];
+  if (nextAcpAfterPromo) usedAcpYears.add(nextAcpAfterPromo.years);
+
+  return {
+    state: newState,
+    firstDone:
+      isSameDay(eventDate, annualIncDate) || eventDate > annualIncDate ? true : firstDone,
+  };
+}
+
 // `getFifthBasicsForScale` moved to `src/lib/pay-utils.ts` and is imported above.
 
 function normalizeQualificationConfig(
@@ -2419,31 +2458,19 @@ export default function PayFixationIncrementCalculatorPage() {
             // Promotion handling: on promotion date, grant next grade-pay and skip the next ACP
             const isPromotion = nextPromotion && isSameDay(sixthHiddenDate, nextPromotion);
             if (isPromotion) {
-              const nextGp = sixthGradePaySteps.find((step) => step > gp) ?? gp;
-              sixthHiddenState = {
-                ...sixthHiddenState,
-                gradePay: nextGp,
-                total: sixthHiddenState.basic + nextGp,
-              };
-
-              sixthHiddenTimeline.push({
-                date: formatDate(sixthHiddenDate),
-                event: `Promotion: grade pay increased to ${nextGp}`,
-                commission: "SIXTH",
-                basic: sixthHiddenState.basic,
-                gradePay: sixthHiddenState.gradePay,
-                total: sixthHiddenState.total,
-              });
-
-              const nextAcpAfterPromo = acpMilestones
-                .filter((m) => !sixthHiddenUsedAcpYears.has(m.years) && m.date > sixthHiddenDate)
-                .sort((a, b) => a.date.getTime() - b.date.getTime())[0];
-              if (nextAcpAfterPromo) sixthHiddenUsedAcpYears.add(nextAcpAfterPromo.years);
-
-              if (isSameDay(sixthHiddenDate, annualIncDate) || sixthHiddenDate > annualIncDate) {
-                sixthHiddenFirstDone = true;
-              }
-
+              const promoResult = applySixthPromotion(
+                sixthHiddenState,
+                sixthHiddenDate,
+                gp,
+                sixthGradePaySteps,
+                acpMilestones,
+                sixthHiddenUsedAcpYears,
+                sixthHiddenTimeline,
+                annualIncDate,
+                sixthHiddenFirstDone
+              );
+              sixthHiddenState = promoResult.state;
+              sixthHiddenFirstDone = promoResult.firstDone;
               continue;
             }
 
@@ -2554,31 +2581,19 @@ export default function PayFixationIncrementCalculatorPage() {
 
           const isPromotion = nextPromotion && isSameDay(legacySixthDate, nextPromotion);
           if (isPromotion) {
-            const nextGp = sixthGradePaySteps.find((step) => step > gp) ?? gp;
-            legacySixthState = {
-              ...legacySixthState,
-              gradePay: nextGp,
-              total: legacySixthState.basic + nextGp,
-            };
-
-            legacySixthTimeline.push({
-              date: formatDate(legacySixthDate),
-              event: `Promotion: grade pay increased to ${nextGp}`,
-              commission: "SIXTH",
-              basic: legacySixthState.basic,
-              gradePay: legacySixthState.gradePay,
-              total: legacySixthState.total,
-            });
-
-            const nextAcpAfterPromo = legacySixthAcpMilestones
-              .filter((m) => !legacyUsedAcpYears.has(m.years) && m.date > legacySixthDate)
-              .sort((a, b) => a.date.getTime() - b.date.getTime())[0];
-            if (nextAcpAfterPromo) legacyUsedAcpYears.add(nextAcpAfterPromo.years);
-
-            if (isSameDay(legacySixthDate, annualIncDate) || legacySixthDate > annualIncDate) {
-              legacyFirstDone = true;
-            }
-
+            const promoResult = applySixthPromotion(
+              legacySixthState,
+              legacySixthDate,
+              gp,
+              sixthGradePaySteps,
+              legacySixthAcpMilestones,
+              legacyUsedAcpYears,
+              legacySixthTimeline,
+              annualIncDate,
+              legacyFirstDone
+            );
+            legacySixthState = promoResult.state;
+            legacyFirstDone = promoResult.firstDone;
             continue;
           }
 
@@ -2801,31 +2816,19 @@ export default function PayFixationIncrementCalculatorPage() {
           // Promotion handling: if this event is a promotion, apply next GP and skip next ACP
           const isPromotion = nextPromotion && isSameDay(runningDate, nextPromotion);
           if (isPromotion) {
-            const nextGp = sixthGradePaySteps.find((step) => step > gp) ?? gp;
-            state = {
-              ...state,
-              gradePay: nextGp,
-              total: state.basic + nextGp,
-            };
-
-            timeline.push({
-              date: formatDate(runningDate),
-              event: `Promotion: grade pay increased to ${nextGp}`,
-              commission: "SIXTH",
-              basic: state.basic,
-              gradePay: state.gradePay,
-              total: state.total,
-            });
-
-            const nextAcpAfterPromo = acpMilestones
-              .filter((m) => !usedAcpYears.has(m.years) && m.date > runningDate)
-              .sort((a, b) => a.date.getTime() - b.date.getTime())[0];
-            if (nextAcpAfterPromo) usedAcpYears.add(nextAcpAfterPromo.years);
-
-            if (isSameDay(runningDate, annualIncDate) || runningDate > annualIncDate) {
-              sixthFirstDone = true;
-            }
-
+            const promoResult = applySixthPromotion(
+              state,
+              runningDate,
+              gp,
+              sixthGradePaySteps,
+              acpMilestones,
+              usedAcpYears,
+              timeline,
+              annualIncDate,
+              sixthFirstDone
+            );
+            state = promoResult.state;
+            sixthFirstDone = promoResult.firstDone;
             continue;
           }
 
@@ -3433,31 +3436,19 @@ export default function PayFixationIncrementCalculatorPage() {
 
         const isPromotion = nextPromotion && isSameDay(cursor, nextPromotion);
         if (isPromotion) {
-          const nextGp = sixthGradePaySteps.find((step) => step > gp) ?? gp;
-          state = {
-            ...state,
-            gradePay: nextGp,
-            total: state.basic + nextGp,
-          };
-
-          timeline.push({
-            date: formatDate(cursor),
-            event: `Promotion: grade pay increased to ${nextGp}`,
-            commission: "SIXTH",
-            basic: state.basic,
-            gradePay: state.gradePay,
-            total: state.total,
-          });
-
-          const nextAcpAfterPromo = acpMilestones
-            .filter((m) => !usedAcpYears.has(m.years) && m.date > cursor)
-            .sort((a, b) => a.date.getTime() - b.date.getTime())[0];
-          if (nextAcpAfterPromo) usedAcpYears.add(nextAcpAfterPromo.years);
-
-          if (isSameDay(cursor, annualIncDate) || cursor > annualIncDate) {
-            firstDone = true;
-          }
-
+          const promoResult = applySixthPromotion(
+            state,
+            cursor,
+            gp,
+            sixthGradePaySteps,
+            acpMilestones,
+            usedAcpYears,
+            timeline,
+            annualIncDate,
+            firstDone
+          );
+          state = promoResult.state;
+          firstDone = promoResult.firstDone;
           continue;
         }
 
