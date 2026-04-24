@@ -355,6 +355,46 @@ function matchFixationEntry<T extends { basicPay: number }>(
   return sorted.filter((row) => row.basicPay <= inputBasic).at(-1) ?? sorted[0];
 }
 
+function buildNoAcpProjection(
+  commission: "pay1989" | "fifth" | "sixth" | "seventh",
+  currentDate: Date,
+  basic: number,
+  getNextBasicFn: (b: number) => number,
+  nextDateFn: (d: Date) => Date,
+  options?: { gradePay?: number; level?: string; seventhData?: SeventhFixationData }
+): TimelineEntry[] {
+  const firstBasic = getNextBasicFn(basic);
+  const secondBasic = getNextBasicFn(firstBasic);
+
+  const base = (b: number, date: Date): TimelineEntry => {
+    const common: TimelineEntry = {
+      date: formatDate(date),
+      event:
+        commission === "seventh"
+          ? "No ACP: annual increment (next cell in level)"
+          : commission === "sixth"
+            ? "No ACP: annual increment (3%)"
+            : "No ACP: annual increment",
+      commission: commission === "pay1989" ? "1989" : commission.toUpperCase(),
+      basic: b,
+    };
+
+    if (commission === "sixth" && options?.gradePay !== undefined) {
+      const gp = options.gradePay;
+      return { ...common, gradePay: gp, total: b + gp };
+    }
+    if (commission === "seventh" && options?.level) {
+      return { ...common, level: options.level, total: b };
+    }
+    return common;
+  };
+
+  return [
+    base(firstBasic, currentDate),
+    base(secondBasic, nextDateFn(currentDate)),
+  ];
+}
+
 function applySixthPromotion(
   state: PayState,
   eventDate: Date,
@@ -1779,20 +1819,13 @@ export default function PayFixationIncrementCalculatorPage() {
             event: `${getAcpOrdinal(acpYear)} ACP after ${acpYear} years ${getAcpPolicyNote(acpYear)} (Rule 26A increment, then next pay scale${currentPay1989Option ? ` to Scale ${currentPay1989Option.revisedScale}, revised pay ${extractRangeLabel(currentPay1989Option.revisedRange)}` : ""})`,
             commission: "1989",
             basic: state.basic,
-            noAcpProjection: [
-                {
-                  date: formatDate(cursor),
-                  event: "No ACP: annual increment",
-                  commission: "1989",
-                  basic: annualIncremented,
-                },
-                {
-                  date: formatDate(nextAnniversaryDate(join, cursor)),
-                  event: "No ACP: annual increment",
-                  commission: "1989",
-                  basic: getNextBasic(sourceBasics, annualIncremented),
-                },
-              ],
+            noAcpProjection: buildNoAcpProjection(
+              "pay1989",
+              cursor,
+              annualIncremented,
+              (b) => getNextBasic(sourceBasics, b),
+              (d) => nextAnniversaryDate(join, d)
+            ),
           });
         } else {
           state = {
@@ -1946,23 +1979,17 @@ export default function PayFixationIncrementCalculatorPage() {
                 event: `${getAcpOrdinal(acpYear)} ACP after ${acpYear} years ${getAcpPolicyNote(acpYear)} (Rule 26A increment, then next pay scale to Scale ${currentFifthScaleNo}, revised pay ${extractRangeLabel(fifthTables[currentFifthScaleNo]?.revisedRange)})`,
                 commission: "FIFTH",
                 basic: state.basic,
-                noAcpProjection: [
-                  {
-                    date: formatDate(preOrderDate),
-                    event: "No ACP: annual increment",
-                    commission: "FIFTH",
-                    basic: annualIncremented,
-                  },
-                  {
-                    date: formatDate(nextAnniversaryDate(join, preOrderDate)),
-                    event: "No ACP: annual increment",
-                    commission: "FIFTH",
-                    basic: getNextBasic(
+                noAcpProjection: buildNoAcpProjection(
+                  "fifth",
+                  preOrderDate,
+                  annualIncremented,
+                  (b) =>
+                    getNextBasic(
                       getBasicsFromTables(fifthTables, (_table, key) => key === projectionScaleNo),
-                      annualIncremented
+                      b
                     ),
-                  },
-                ],
+                  (d) => nextAnniversaryDate(join, d)
+                ),
               });
             } else {
                 state = {
@@ -2063,23 +2090,17 @@ export default function PayFixationIncrementCalculatorPage() {
                 event: `${getAcpOrdinal(acpYear)} ACP after ${acpYear} years ${getAcpPolicyNote(acpYear)} (Rule 26A increment, then next pay scale to Scale ${currentFifthScaleNo}, revised pay ${extractRangeLabel(fifthTables[currentFifthScaleNo]?.revisedRange)})`,
                 commission: "FIFTH",
                 basic: state.basic,
-                noAcpProjection: [
-                  {
-                    date: formatDate(runningDate),
-                    event: "No ACP: annual increment",
-                    commission: "FIFTH",
-                    basic: annualIncremented,
-                  },
-                  {
-                    date: formatDate(nextAnniversaryDate(join, runningDate)),
-                    event: "No ACP: annual increment",
-                    commission: "FIFTH",
-                    basic: getNextBasic(
+                noAcpProjection: buildNoAcpProjection(
+                  "fifth",
+                  runningDate,
+                  annualIncremented,
+                  (b) =>
+                    getNextBasic(
                       getBasicsFromTables(fifthTables, (_table, key) => key === projectionScaleNo),
-                      annualIncremented
+                      b
                     ),
-                  },
-                ],
+                  (d) => nextAnniversaryDate(join, d)
+                ),
               });
             } else {
               state = {
@@ -2618,24 +2639,14 @@ export default function PayFixationIncrementCalculatorPage() {
               basic: legacySixthState.basic,
               gradePay: legacySixthState.gradePay,
               total: legacySixthState.total,
-              noAcpProjection: [
-                {
-                  date: formatDate(legacySixthDate),
-                  event: "No ACP: annual increment (3%)",
-                  commission: "SIXTH",
-                  basic: noAcpFirst,
-                  gradePay: gp,
-                  total: noAcpFirst + gp,
-                },
-                {
-                  date: formatDate(nextJulyIncrementDate(legacySixthDate)),
-                  event: "No ACP: annual increment (3%)",
-                  commission: "SIXTH",
-                  basic: noAcpSecond,
-                  gradePay: gp,
-                  total: noAcpSecond + gp,
-                },
-              ],
+              noAcpProjection: buildNoAcpProjection(
+                "sixth",
+                legacySixthDate,
+                noAcpFirst,
+                (b) => applySixthIncrement(b, gp),
+                (d) => nextJulyIncrementDate(d),
+                { gradePay: gp }
+              ),
             });
           } else {
             const nextBasic = applySixthIncrement(legacySixthState.basic, gp);
@@ -2853,24 +2864,14 @@ export default function PayFixationIncrementCalculatorPage() {
               basic: state.basic,
               gradePay: state.gradePay,
               total: state.total,
-              noAcpProjection: [
-                {
-                  date: formatDate(runningDate),
-                  event: "No ACP: annual increment (3%)",
-                  commission: "SIXTH",
-                  basic: noAcpFirst,
-                  gradePay: gp,
-                  total: noAcpFirst + gp,
-                },
-                {
-                  date: formatDate(nextJulyIncrementDate(runningDate)),
-                  event: "No ACP: annual increment (3%)",
-                  commission: "SIXTH",
-                  basic: noAcpSecond,
-                  gradePay: gp,
-                  total: noAcpSecond + gp,
-                },
-              ],
+              noAcpProjection: buildNoAcpProjection(
+                "sixth",
+                runningDate,
+                noAcpFirst,
+                (b) => applySixthIncrement(b, gp),
+                (d) => nextJulyIncrementDate(d),
+                { gradePay: gp }
+              ),
             });
           } else {
             const nextBasic = applySixthIncrement(state.basic, gp);
@@ -3062,24 +3063,14 @@ export default function PayFixationIncrementCalculatorPage() {
                 basic: state.basic,
                 total: state.total,
                 level: state.level,
-                noAcpProjection: [
-                  {
-                    date: formatDate(seventhDate),
-                    event: "No ACP: annual increment (next cell in level)",
-                    commission: "SEVENTH",
-                    basic: noAcpFirst,
-                    level,
-                    total: noAcpFirst,
-                  },
-                  {
-                    date: formatDate(nextJulyIncrementDate(seventhDate)),
-                    event: "No ACP: annual increment (next cell in level)",
-                    commission: "SEVENTH",
-                    basic: noAcpSecond,
-                    level,
-                    total: noAcpSecond,
-                  },
-                ],
+                noAcpProjection: buildNoAcpProjection(
+                  "seventh",
+                  seventhDate,
+                  noAcpFirst,
+                  (b) => applySeventhIncrement(b, level, seventhData),
+                  (d) => nextJulyIncrementDate(d),
+                  { level }
+                ),
               });
             } else {
               const nextBasic = applySeventhIncrement(state.basic, level, seventhData);
@@ -3216,23 +3207,17 @@ export default function PayFixationIncrementCalculatorPage() {
               event: `${getAcpOrdinal(acpYear)} ACP after ${acpYear} years ${getAcpPolicyNote(acpYear)} (Rule 26A increment, then next pay scale to Scale ${currentFifthScaleNo}, revised pay ${extractRangeLabel(fifthTables[currentFifthScaleNo]?.revisedRange)})`,
               commission: "FIFTH",
               basic: state.basic,
-              noAcpProjection: [
-                {
-                  date: formatDate(cursor),
-                  event: "No ACP: annual increment",
-                  commission: "FIFTH",
-                  basic: annualIncremented,
-                },
-                {
-                  date: formatDate(nextAnniversaryDate(join, cursor)),
-                  event: "No ACP: annual increment",
-                  commission: "FIFTH",
-                  basic: getNextBasic(
+              noAcpProjection: buildNoAcpProjection(
+                "fifth",
+                cursor,
+                annualIncremented,
+                (b) =>
+                  getNextBasic(
                     getBasicsFromTables(fifthTables, (_table, key) => key === projectionScaleNo),
-                    annualIncremented
+                    b
                   ),
-                },
-              ],
+                (d) => nextAnniversaryDate(join, d)
+              ),
             });
           } else {
             state = {
@@ -3473,24 +3458,14 @@ export default function PayFixationIncrementCalculatorPage() {
             basic: state.basic,
             gradePay: state.gradePay,
             total: state.total,
-            noAcpProjection: [
-              {
-                date: formatDate(cursor),
-                event: "No ACP: annual increment (3%)",
-                commission: "SIXTH",
-                basic: noAcpFirst,
-                gradePay: gp,
-                total: noAcpFirst + gp,
-              },
-              {
-                date: formatDate(nextJulyIncrementDate(cursor)),
-                event: "No ACP: annual increment (3%)",
-                commission: "SIXTH",
-                basic: noAcpSecond,
-                gradePay: gp,
-                total: noAcpSecond + gp,
-              },
-            ],
+            noAcpProjection: buildNoAcpProjection(
+              "sixth",
+              cursor,
+              noAcpFirst,
+              (b) => applySixthIncrement(b, gp),
+              (d) => nextJulyIncrementDate(d),
+              { gradePay: gp }
+            ),
           });
         } else {
           const nextBasic = applySixthIncrement(state.basic, gp);
@@ -3581,24 +3556,14 @@ export default function PayFixationIncrementCalculatorPage() {
                 basic: state.basic,
                 total: state.total,
                 level: state.level,
-                noAcpProjection: [
-                  {
-                    date: formatDate(seventhDate),
-                    event: "No ACP: annual increment (next cell in level)",
-                    commission: "SEVENTH",
-                    basic: noAcpFirst,
-                    level,
-                    total: noAcpFirst,
-                  },
-                  {
-                    date: formatDate(nextJulyIncrementDate(seventhDate)),
-                    event: "No ACP: annual increment (next cell in level)",
-                    commission: "SEVENTH",
-                    basic: noAcpSecond,
-                    level,
-                    total: noAcpSecond,
-                  },
-                ],
+                noAcpProjection: buildNoAcpProjection(
+                  "seventh",
+                  seventhDate,
+                  noAcpFirst,
+                  (b) => applySeventhIncrement(b, level, seventhData),
+                  (d) => nextJulyIncrementDate(d),
+                  { level }
+                ),
               });
             } else {
               const nextBasic = applySeventhIncrement(state.basic, level, seventhData);
