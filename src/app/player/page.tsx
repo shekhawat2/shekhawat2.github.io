@@ -16,6 +16,7 @@ const CHANNEL_STATUS_REFRESH_MS = 20_000;
 const TOKEN_EXPIRY_CLOCK_SKEW_SECONDS = 180;
 const TOKEN_EXPIRY_MIN_VALID_EPOCH_SECONDS = 1_000_000_000;
 const TOKEN_EXPIRY_MAX_VALID_EPOCH_SECONDS = 9_999_999_999;
+const WORKER_BASE = "https://routes.shekhawat2.workers.dev";
 
 interface ChannelOption {
   id: string;
@@ -775,8 +776,8 @@ function PlayerPageContent() {
         ? `?source=${encodeURIComponent(activeChannelsSourceUrl)}`
         : "";
       const proxyStreamUrl = channel.isDash
-        ? `/api/player/stream/${encodeURIComponent(channel.id)}/manifest.mpd${sourceParam}`
-        : `/api/player/stream/${encodeURIComponent(channel.id)}/playlist.m3u8${sourceParam}`;
+        ? `${WORKER_BASE}/api/player/stream/${encodeURIComponent(channel.id)}/manifest.mpd${sourceParam}`
+        : `${WORKER_BASE}/api/player/stream/${encodeURIComponent(channel.id)}/playlist.m3u8${sourceParam}`;
       const {
         authCookieInput: currentAuthCookieInput,
         clearKeyIdInput: currentClearKeyIdInput,
