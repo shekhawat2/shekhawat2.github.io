@@ -597,9 +597,9 @@ function applyFifthRevisedOrderIfEligible(params: {
     event: `${ORDER_RULES.fifthRevisedOrder.eventPrefix} dated ${formatDate(ORDER_RULES.fifthRevisedOrder.orderDate)} (effective ${formatDate(ORDER_RULES.fifthRevisedOrder.effectiveDate)}) to Scale ${fifthRevisedScaleNo}, revised pay ${extractRangeLabel(fifthTables[fifthRevisedScaleNo]?.revisedRange)}`,
     commission: "FIFTH",
     basic: updatedState.basic,
-  };
+    };
 
-  return {
+    return {
     currentDate: updatedDate,
     state: updatedState,
     currentFifthScaleNo: fifthRevisedScaleNo,
@@ -1733,7 +1733,6 @@ export default function PayFixationIncrementCalculatorPage() {
     }
 
     if (!transitionDate) {
-      applyMacpIfNeeded();
       return {
         error: null,
         result: {
@@ -1751,7 +1750,6 @@ export default function PayFixationIncrementCalculatorPage() {
       const endExclusive = new Date(Math.min(transitionDate.getTime(), asOf.getTime() + 24 * 60 * 60 * 1000));
           for (const inc of iterateAnniversaryDates(join, cursor, endExclusive)) {
             cursor = inc;
-            applyMacpIfNeeded();
             const acpYear = findAcpMilestone(cursor, acpMilestones, usedAcpYears);
 
         if (acpYear) {
@@ -1906,7 +1904,6 @@ export default function PayFixationIncrementCalculatorPage() {
           const endExclusive = new Date(FIFTH_ORDER_DATE.getTime() + 24 * 60 * 60 * 1000);
           for (const inc of iterateAnniversaryDates(join, hiddenCursor, endExclusive)) {
             hiddenCursor = inc;
-            applyMacpIfNeeded();
             hiddenState = {
               commission: "pay1989",
               basic: getNextBasic(pay1989Basics, hiddenState.basic),
@@ -1935,7 +1932,6 @@ export default function PayFixationIncrementCalculatorPage() {
           const endExclusive = new Date(Math.min(FIFTH_ORDER_DATE.getTime(), asOf.getTime()) + 24 * 60 * 60 * 1000);
           for (const inc of iterateAnniversaryDates(join, preOrderDate, endExclusive)) {
             preOrderDate = inc;
-            applyMacpIfNeeded();
             const acpYear = findAcpMilestone(preOrderDate, acpMilestones, usedAcpYears);
 
             if (acpYear) {
@@ -2046,7 +2042,6 @@ export default function PayFixationIncrementCalculatorPage() {
           const endExclusive = new Date(Math.min(SIXTH_START.getTime(), asOf.getTime()) + 24 * 60 * 60 * 1000);
           for (const inc of iterateAnniversaryDates(join, runningDate, endExclusive)) {
             runningDate = inc;
-            applyMacpIfNeeded();
             const acpYear = findAcpMilestone(runningDate, acpMilestones, usedAcpYears);
 
             if (acpYear) {
@@ -2685,7 +2680,6 @@ export default function PayFixationIncrementCalculatorPage() {
         let sixthGpRevisionApplied = runningDate >= MAIN_TABLE_ACP_REVISED_EFFECTIVE_DATE;
 
         while (runningDate < SEVENTH_START && runningDate < asOf) {
-          applyMacpIfNeeded();
           const annualIncDate = sixthFirstDone
             ? nextIncrementDate(JULY_1_ANCHOR, runningDate)
             : sixthFirstEligible > runningDate
@@ -3022,7 +3016,6 @@ export default function PayFixationIncrementCalculatorPage() {
           let firstDone = false;
 
           while (seventhDate < asOf) {
-            applyMacpIfNeeded();
             const annualIncDate = firstDone
               ? nextIncrementDate(JULY_1_ANCHOR, seventhDate)
               : firstEligible > seventhDate
@@ -3269,7 +3262,6 @@ export default function PayFixationIncrementCalculatorPage() {
           total: fixed.total,
         });
 
-        applyMacpIfNeeded();
         return {
           error: null,
           result: {
@@ -3289,7 +3281,6 @@ export default function PayFixationIncrementCalculatorPage() {
       let sixthGpRevisionApplied = cursor >= MAIN_TABLE_ACP_REVISED_EFFECTIVE_DATE;
 
       while (cursor < transitionDate && cursor < asOf) {
-        applyMacpIfNeeded();
         const annualIncDate = firstDone
           ? nextIncrementDate(JULY_1_ANCHOR, cursor)
           : firstEligible > cursor
@@ -3515,7 +3506,6 @@ export default function PayFixationIncrementCalculatorPage() {
           let firstDone = false;
 
           while (seventhDate < asOf) {
-            applyMacpIfNeeded();
             const annualIncDate = firstDone
               ? nextIncrementDate(JULY_1_ANCHOR, seventhDate)
               : firstEligible > seventhDate
@@ -3598,7 +3588,6 @@ export default function PayFixationIncrementCalculatorPage() {
 
     
 
-    applyMacpIfNeeded();
     return {
       error: null,
       result: {
