@@ -231,6 +231,13 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
     }
   }, [rows]);
 
+  const visibleHeaders = useMemo(() => {
+    return headers.filter((header) => {
+      const normalizedHeader = header.toLowerCase().replace(/[^a-z0-9]/g, "");
+      return normalizedHeader !== "dob";
+    });
+  }, [headers]);
+
   const displayRows =
     rows.length === 0 && searchQuery && isServerSearchLoading
       ? lastNonEmptyRowsRef.current
@@ -248,14 +255,14 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
       mobile: { percentage: 1, minWidth: 1 },
     };
 
-    return headers.map((header) => {
+    return visibleHeaders.map((header) => {
       const normalizedHeader = header.toLowerCase().replace(/[^a-z0-9]/g, "");
       const explicitWidth = widthByHeader[normalizedHeader];
       if (explicitWidth) return explicitWidth;
 
       return { percentage: 1, minWidth: 1 };
     });
-  }, [headers]);
+  }, [visibleHeaders]);
 
   const loadMoreRows = useCallback(() => {
     if (isInitialLoading || isServerSearchLoading || isLoadingMore) {
@@ -453,7 +460,7 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
           key={`${rowIndex}-${row.sno ?? rowIndex}`}
           className="border-b border-orange-100 transition-all duration-300 ease-out last:border-b-0 hover:bg-orange-50/60 dark:border-orange-900/60 dark:hover:bg-orange-950/30 animate-in fade-in-0 slide-in-from-top-1"
         >
-          {headers.map((header, idx) => {
+          {visibleHeaders.map((header, idx) => {
             const normalizedHeader = header.toLowerCase().replace(/[^a-z0-9]/g, "");
             const raw = row[header] ?? "-";
             const displayValue: string | number = raw;
@@ -474,7 +481,7 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
           })}
         </tr>
       )),
-    [columnWidths, headers, visibleRows]
+    [columnWidths, visibleHeaders, visibleRows]
   );
 
   return (
@@ -561,7 +568,7 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
             <table className="w-full border-collapse text-[11px] max-[1024px]:landscape:text-[11px] sm:text-sm" style={{ tableLayout: 'auto' }}>
               <thead className="sticky top-0 z-10 bg-orange-100/90 backdrop-blur dark:bg-orange-950/80">
                 <tr className="border-b border-orange-200 dark:border-orange-900/70">
-                  {headers.map((header, idx) => (
+                  {visibleHeaders.map((header, idx) => (
                     <th
                       key={header}
                       className="border-r border-orange-200 px-1.5 py-1.5 text-center font-semibold overflow-hidden whitespace-normal break-words text-slate-900 last:border-r-0 dark:border-orange-900/70 dark:text-slate-100 sm:px-3 sm:py-2"
