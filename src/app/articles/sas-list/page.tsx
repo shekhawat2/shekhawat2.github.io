@@ -3,6 +3,7 @@ import SearchableTable from "./SearchableTable";
 import BirthdayBanner from "@/components/BirthdayBanner";
 import AuthProvider from "@/components/AuthProvider";
 import LoginWidget from "@/components/LoginWidget";
+import LoginReminder from "@/components/LoginReminder";
 
 const RSACS_RELATIVE_DIR = "files/rsacs";
 
@@ -37,6 +38,8 @@ export default async function SaSJRAListPage() {
             </Link>
           </div>
         </div>
+
+        <LoginReminder />
 
         <div className="mb-0.1">
           <BirthdayBanner />

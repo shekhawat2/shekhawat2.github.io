@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useAuth } from "./AuthProvider";
 import Link from "next/link";
 
@@ -11,6 +11,18 @@ export default function LoginWidget() {
   const [dob, setDob] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const handler = () => setOpen(true);
+    window.addEventListener("sas-login-open", handler as EventListener);
+    return () => window.removeEventListener("sas-login-open", handler as EventListener);
+  }, []);
+
+  useEffect(() => {
+    if (user) {
+      setOpen(false);
+    }
+  }, [user]);
 
   const handleSubmit = async (e?: React.FormEvent) => {
     e?.preventDefault();
