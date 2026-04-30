@@ -43,7 +43,7 @@ export default function LoginReminder() {
       <div className="relative z-10 w-[min(560px,95%)] rounded-lg bg-white p-4 shadow-lg dark:bg-slate-900">
         <h3 className="mb-2 text-lg font-semibold text-slate-800 dark:text-slate-100">See all details — please login</h3>
         <p className="mb-3 text-sm text-slate-600 dark:text-slate-400">
-          To view Link No, Mobile and DOB, please login with your mobile number and DOB.
+          Mobile numbers are visible to everyone. To view Link No and DOB, please login with your mobile number and DOB.
         </p>
         <p className="mb-3 text-sm text-slate-600 dark:text-slate-400">
           If your mobile number or DOB is wrong or not updated, please <Link href="/articles/sas-list/request-edit" className="font-semibold text-amber-700">request an edit</Link>.

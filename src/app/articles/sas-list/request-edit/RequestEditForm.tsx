@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useAuth } from "@/components/AuthProvider";
 import { formatDateTime, formatTime } from "@/lib/time";
 
 type SheetData = {
@@ -22,6 +23,40 @@ function normalizeHeader(value: string) {
   return value.toLowerCase().replace(/[^a-z0-9]/g, "");
 }
 
+function placeholderFor(header: string) {
+  const n = normalizeHeader(header);
+  const map: Record<string, string> = {
+    dob: "Date of birth",
+    dateofbirth: "Date of birth",
+    birthdate: "Date of birth",
+    birth: "Date of birth",
+    mobile: "Mobile number",
+    mobileno: "Mobile number",
+    mobilenumber: "Mobile number",
+    phone: "Mobile number",
+    contact: "Mobile number",
+    linkno: "Link No",
+    linknumber: "Link No",
+    sno: "Serial No.",
+    serialno: "Serial No.",
+    srno: "Serial No.",
+    name: "Name",
+    presentposting: "Present posting",
+    joiningatpresentposting: "Joining at present posting",
+    post: "Post",
+    email: "Email",
+  };
+
+  if (map[n]) return map[n];
+
+  // Fallback: title-case the header string
+  return header
+    .replace(/[_-]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/\w\S*/g, (w) => w.charAt(0).toUpperCase() + w.substr(1).toLowerCase());
+}
+
 export default function RequestEditForm({ initialData }: { initialData?: SheetData }) {
   const [sheet, setSheet] = useState<SheetData | null>(initialData ?? null);
   const [loadingData, setLoadingData] = useState(!initialData);
@@ -41,6 +76,7 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const { user } = useAuth();
 
   const pendingCheckAbortControllerRef = useRef<AbortController | null>(null);
   const hasCheckedPendingRef = useRef(false);
@@ -122,10 +158,12 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
     return new Map(
       serialOptions.map((option) => [
         option.key,
-        `S.No. ${option.serial} | ${option.name || "No name"} | Link No: ${option.linkNo || "N/A"}`,
+        user
+          ? `S.No. ${option.serial} | ${option.name || "No name"} | Link No: ${option.linkNo || "N/A"}`
+          : `S.No. ${option.serial} | ${option.name || "No name"}`,
       ])
     );
-  }, [serialOptions]);
+  }, [serialOptions, user]);
 
   const filteredRowOptions = useMemo(() => {
     const query = rowSearchText.trim().toLowerCase();
@@ -282,13 +320,21 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
       }
 
       const initialValues = Object.fromEntries(
-        sheet.headers.map((header) => [header, row[header] ?? ""])
+        sheet.headers.map((header) => {
+          const normalized = normalizeHeader(header);
+          const value = row[header] ?? "";
+          // Do not pre-fill sensitive fields for unauthenticated users
+          if (!user && (normalized === "dob" || normalized === "linkno")) {
+            return [header, ""];
+          }
+          return [header, value];
+        })
       );
       setFormValues(initialValues);
       setRowSearchText(rowLabelByKey.get(value) ?? "");
       setShowRowSuggestions(false);
     },
-    [sheet, rowLabelByKey, resetPendingState]
+    [sheet, rowLabelByKey, resetPendingState, user]
   );
 
   const handleRowSearchChange = useCallback((value: string) => {
@@ -318,9 +364,9 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
       const serial = (row[serialHeader] || "").trim() || `Row ${rowIndex + 1}`;
       const nameValue = (row[nameHeader] || "").trim() || "No name";
       const linkNo = (row[linkNoHeader] || "").trim() || "N/A";
-      return `S.No. ${serial} | ${nameValue} | Link No: ${linkNo}`;
+      return user ? `S.No. ${serial} | ${nameValue} | Link No: ${linkNo}` : `S.No. ${serial} | ${nameValue}`;
     },
-    [serialHeader, nameHeader, linkNoHeader]
+    [serialHeader, nameHeader, linkNoHeader, user]
   );
 
   const fetchLatestSelectedRowSnapshot = useCallback(async (rowKeyOverride?: string): Promise<Record<string, string> | null> => {
@@ -540,12 +586,23 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
       });
 
       if (options?.overwriteFormValues !== false) {
-        setFormValues(Object.fromEntries(headersSnapshot.map((header) => [header, latestRow[header] ?? ""])));
+        setFormValues(
+          Object.fromEntries(
+            headersSnapshot.map((header) => {
+              const normalized = normalizeHeader(header);
+              if (!user && (normalized === "dob" || normalized === "linkno")) {
+                return [header, ""];
+              }
+
+              return [header, latestRow[header] ?? ""];
+            })
+          )
+        );
       }
 
       setRowSearchText(buildRowLabel(latestRow, rowIndex));
     },
-    [fetchLatestSelectedRowSnapshot, buildRowLabel]
+    [fetchLatestSelectedRowSnapshot, buildRowLabel, user]
   );
 
   useEffect(() => {
@@ -700,26 +757,33 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
       ) : (
         <div className="space-y-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {sheet.headers.map((header) => (
-              <label key={header} className="space-y-1">
-                <span className="text-xs font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-300">
-                  {header}
-                </span>
-                <input
-                  value={formValues[header] ?? ""}
-                  onChange={(e) => handleFieldChange(header, e.target.value)}
-                  readOnly={normalizeHeader(header) === normalizeHeader(serialHeader)}
-                  className={`w-full rounded-lg border px-3 py-2 text-sm text-slate-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-500 dark:bg-slate-900 dark:text-slate-100 ${
-                    normalizeHeader(header) === normalizeHeader(serialHeader)
-                      ? "cursor-not-allowed border-slate-300 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
-                      : "border-amber-200 bg-white dark:border-amber-900/70"
-                  }`}
-                />
-                {normalizeHeader(header) === normalizeHeader(serialHeader) && (
-                  <span className="text-[11px] text-slate-500 dark:text-slate-400">Locked serial number</span>
-                )}
-              </label>
-            ))}
+            {sheet.headers.map((header) => {
+              const normalized = normalizeHeader(header);
+              const isSerial = normalizeHeader(header) === normalizeHeader(serialHeader);
+              const isSensitive = normalized === "dob" || normalized === "linkno";
+
+              const displayValue = isSensitive && !user ? "" : formValues[header] ?? "";
+
+              return (
+                <label key={header} className="space-y-1">
+                  <span className="text-xs font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-300">{header}</span>
+                  <input
+                    value={displayValue}
+                    onChange={(e) => handleFieldChange(header, e.target.value)}
+                    readOnly={isSerial}
+                    placeholder={placeholderFor(header)}
+                    className={`w-full rounded-lg border px-3 py-2 text-sm text-slate-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-500 dark:bg-slate-900 dark:text-slate-100 ${
+                      isSerial
+                        ? "cursor-not-allowed border-slate-300 bg-slate-100 text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                        : "border-amber-200 bg-white dark:border-amber-900/70"
+                    }`}
+                  />
+                  {isSerial && (
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400">Locked serial number</span>
+                  )}
+                </label>
+              );
+            })}
           </div>
 
           <label className="space-y-1 block">

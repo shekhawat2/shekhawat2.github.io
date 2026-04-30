@@ -1,5 +1,6 @@
 import Link from "next/link";
 import RequestEditForm from "./RequestEditForm";
+import AuthProvider from "@/components/AuthProvider";
 
 export default function SasRequestEditPage() {
   return (
@@ -20,7 +21,9 @@ export default function SasRequestEditPage() {
         Select a serial number, edit row fields, and submit your request. Admin will review and accept valid corrections.
       </p>
 
-      <RequestEditForm />
+      <AuthProvider>
+        <RequestEditForm />
+      </AuthProvider>
     </article>
   );
 }

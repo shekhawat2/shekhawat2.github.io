@@ -237,7 +237,8 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
   const visibleHeaders = useMemo(() => {
     return headers.filter((header) => {
       const normalizedHeader = header.toLowerCase().replace(/[^a-z0-9]/g, "");
-      if (["dob", "mobile", "linkno"].includes(normalizedHeader)) {
+      // Keep `mobile` visible to everyone; require login only for `dob` and `linkno`.
+      if (["dob", "linkno"].includes(normalizedHeader)) {
         return !!user;
       }
 
