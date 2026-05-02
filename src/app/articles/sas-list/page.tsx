@@ -22,20 +22,24 @@ export default async function SaSJRAListPage() {
         Search and explore the merged Rajasthan Subordinate Accounts Service cadre list sourced from all RSACS workbooks.
       </p>
       <AuthProvider>
-        <div className="mb-1 flex flex-row items-center justify-between gap-2">
-          <p className="text-xs text-slate-600 dark:text-slate-400">
+        <div className="mb-1 flex flex-row items-center gap-2">
+          <p className="text-xs text-slate-600 dark:text-slate-400 flex-shrink-0">
             <span className="font-medium">Source:</span> {RSACS_RELATIVE_DIR}
           </p>
 
-          <div className="flex items-center gap-2">
+          <div className="flex-1" />
+
+          <div className="flex items-center gap-1 sm:gap-2">
             <LoginWidget />
 
-            <Link
-              href="/articles/sas-list/request-edit"
-              className="inline-flex items-center rounded-md border border-amber-300 bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800 transition hover:bg-amber-200 dark:border-amber-700 dark:bg-amber-950/70 dark:text-amber-200 dark:hover:bg-amber-900/70"
-            >
-              Request Edit
-            </Link>
+            <div className="flex-shrink-0">
+              <Link
+                href="/articles/sas-list/request-edit"
+                className="inline-flex items-center rounded-md border border-amber-300 bg-amber-100 px-2 sm:px-3 py-1 text-xs font-semibold text-amber-800 transition hover:bg-amber-200 dark:border-amber-700 dark:bg-amber-950/70 dark:text-amber-200 dark:hover:bg-amber-900/70"
+              >
+                Request Edit
+              </Link>
+            </div>
           </div>
         </div>
 

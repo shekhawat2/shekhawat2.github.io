@@ -45,12 +45,17 @@ export default function LoginWidget() {
 
   if (user) {
     return (
-      <div className="flex items-center gap-2">
-        <span className="text-xs font-medium text-slate-700 dark:text-slate-200">Welcome, {user.name || user.mobile}</span>
+      <div className="flex items-center gap-1 sm:gap-2 min-w-0">
+        <span
+          className="font-medium text-slate-700 dark:text-slate-200 min-w-0 whitespace-nowrap overflow-hidden"
+          style={{ fontSize: "clamp(12px, 1.1vw, 14px)", maxWidth: "40vw" }}
+        >
+          Welcome, {user.name || user.mobile}
+        </span>
         <button
           type="button"
           onClick={() => logout()}
-          className="rounded-md border border-amber-300 bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800 hover:bg-amber-200 dark:border-amber-700 dark:bg-amber-950/70 dark:text-amber-200"
+          className="rounded-md border border-amber-300 bg-amber-100 px-2 sm:px-3 py-1 text-xs font-semibold text-amber-800 hover:bg-amber-200 dark:border-amber-700 dark:bg-amber-950/70 dark:text-amber-200"
         >
           Logout
         </button>
@@ -63,7 +68,7 @@ export default function LoginWidget() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex items-center rounded-md border border-amber-300 bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800 transition hover:bg-amber-200 dark:border-amber-700 dark:bg-amber-950/70 dark:text-amber-200 dark:hover:bg-amber-900/70"
+        className="inline-flex items-center rounded-md border border-amber-300 bg-amber-100 px-2 sm:px-3 py-1 text-xs font-semibold text-amber-800 transition hover:bg-amber-200 dark:border-amber-700 dark:bg-amber-950/70 dark:text-amber-200 dark:hover:bg-amber-900/70"
       >
         Login
       </button>
