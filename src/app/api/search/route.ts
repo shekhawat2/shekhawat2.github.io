@@ -41,9 +41,9 @@ export async function GET(req: Request) {
   const matches = Array.from(candidateIndexes)
     .map((idx) => {
       const item = items[idx];
-      const haystack = `${item.title} ${item.content}`.toLowerCase();
+      const haystack = `${item.titleLower} ${item.contentLower}`;
       const score = queryTokens.reduce((acc, token) => {
-        if (item.title.toLowerCase().includes(token)) return acc + 4;
+        if (item.titleLower.includes(token)) return acc + 4;
         if (haystack.includes(token)) return acc + 1;
         return acc;
       }, 0);

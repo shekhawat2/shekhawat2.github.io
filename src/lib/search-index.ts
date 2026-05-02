@@ -9,6 +9,8 @@ export type SearchItem = {
   href: string;
   category: "Page" | "Article" | "Document";
   content: string;
+  titleLower: string;
+  contentLower: string;
 };
 
 export type SearchEngine = {
@@ -28,6 +30,14 @@ function tokenize(input: string): string[] {
     .split(/\s+/)
     .filter((token) => token.length >= 2)
     .slice(0, 300);
+}
+
+function createSearchItem(item: Omit<SearchItem, "titleLower" | "contentLower">): SearchItem {
+  return {
+    ...item,
+    titleLower: item.title.toLowerCase(),
+    contentLower: item.content.toLowerCase(),
+  };
 }
 
 async function getDriveSearchItems(): Promise<SearchItem[]> {
@@ -54,12 +64,14 @@ async function getDriveSearchItems(): Promise<SearchItem[]> {
     const data = (await res.json()) as { files?: DriveFile[] };
     const files = data.files ?? [];
 
-    return files.map((file) => ({
-      title: file.name,
-      href: "/gdrive",
-      category: "Document",
-      content: `${file.name} google drive file`,
-    }));
+    return files.map((file) =>
+      createSearchItem({
+        title: file.name,
+        href: "/gdrive",
+        category: "Document",
+        content: `${file.name} google drive file`,
+      })
+    );
   } catch {
     return [];
   }
@@ -67,38 +79,40 @@ async function getDriveSearchItems(): Promise<SearchItem[]> {
 
 export const getSearchIndex = cache(async (): Promise<SearchItem[]> => {
   const items: SearchItem[] = [
-    { title: "Home", href: "/", category: "Page", content: "Featured home page" },
-    { title: "Articles", href: "/articles", category: "Page", content: "All rules and tools" },
-    { title: "Content Library", href: "/content", category: "Page", content: "Books and formats" },
-    { title: "Google Drive Files", href: "/gdrive", category: "Page", content: "Drive documents" },
-    { title: "Guidelines", href: "/guidelines", category: "Page", content: "Samagra Shiksha guidelines" },
-    { title: "SNA Orders", href: "/sna2025", category: "Page", content: "SNA 2025-26 orders" },
-    { title: "Feedback", href: "/feedback", category: "Page", content: "Feedback and suggestions" },
-    { title: "About", href: "/about", category: "Page", content: "Profile and website details" },
+    createSearchItem({ title: "Home", href: "/", category: "Page", content: "Featured home page" }),
+    createSearchItem({ title: "Articles", href: "/articles", category: "Page", content: "All rules and tools" }),
+    createSearchItem({ title: "Content Library", href: "/content", category: "Page", content: "Books and formats" }),
+    createSearchItem({ title: "Google Drive Files", href: "/gdrive", category: "Page", content: "Drive documents" }),
+    createSearchItem({ title: "Guidelines", href: "/guidelines", category: "Page", content: "Samagra Shiksha guidelines" }),
+    createSearchItem({ title: "SNA Orders", href: "/sna2025", category: "Page", content: "SNA 2025-26 orders" }),
+    createSearchItem({ title: "Feedback", href: "/feedback", category: "Page", content: "Feedback and suggestions" }),
+    createSearchItem({ title: "About", href: "/about", category: "Page", content: "Profile and website details" }),
   ];
 
   for (const article of getAllArticles()) {
     if (article.hidden) continue;
     const content = `${article.title} ${(article.titleHindi as string | undefined) || ""}`;
 
-    items.push({
+    items.push(createSearchItem({
       title: `${article.title}${(article.titleHindi as string | undefined) ? ` (${article.titleHindi})` : ""}`,
       href: `/articles/${article.slug}`,
       category: "Article",
       content,
-    });
+    }));
   }
 
   items.push(
-    ...(publicFilesSearch as Array<{ title: string; href: string; content: string }>).map((entry) => ({
-      title: entry.title,
-      href: entry.href,
-      category: "Document" as const,
-      content: entry.content,
-    }))
+    ...(publicFilesSearch as Array<{ title: string; href: string; content: string }>).map((entry) =>
+      createSearchItem({
+        title: entry.title,
+        href: entry.href,
+        category: "Document" as const,
+        content: entry.content,
+      })
+    )
   );
 
-  items.push(...(await getDriveSearchItems()));
+  items.push(...(await getDriveSearchItems()).map((item) => createSearchItem(item)));
 
   // Keep the first occurrence of title+href to avoid duplicate search entries.
   const seen = new Set<string>();

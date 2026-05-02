@@ -1,8 +1,8 @@
 import fs from "fs";
 import path from "path";
-import { execSync } from "child_process";
 import Link from "next/link";
 import serviceRulesData from "@/lib/rajasthanServiceRulesData.json";
+import { extractCachedPdfPagesText, getFileMtimeSignature } from "@/lib/pdf-text-cache";
 
 type RuleCircular = {
   fileName: string;
@@ -23,6 +23,9 @@ type RuleDataEntry = {
 };
 
 const staticRulesData = serviceRulesData as Record<string, RuleDataEntry>;
+
+const ruleFilesCache = new Map<string, { signature: string; fileNames: string[] }>();
+const ruleCircularCache = new Map<string, RuleCircular>();
 
 type YearTheme = {
   heading: string;
@@ -237,14 +240,7 @@ function parseYear(date: string, fileName: string): number {
 }
 
 function extractPagesText(absoluteFilePath: string, from: number, to: number): string {
-  try {
-    return execSync(`pdftotext -f ${from} -l ${to} -layout ${JSON.stringify(absoluteFilePath)} -`, {
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "ignore"],
-    });
-  } catch {
-    return "";
-  }
+  return extractCachedPdfPagesText(absoluteFilePath, from, to);
 }
 
 function buildCircularData(fileName: string): RuleCircular {
@@ -253,6 +249,10 @@ function buildCircularData(fileName: string): RuleCircular {
 
   const static_ = staticRulesData[fileName];
   if (static_) {
+    const cacheKey = `static:${fileName}`;
+    const cached = ruleCircularCache.get(cacheKey);
+    if (cached) return cached;
+
     const date = normalizeDisplayDate(static_.date || "");
     const rawSummary = cleanExtractedText(static_.heading || fallbackTitle);
     const rawShortInfo = cleanExtractedText(static_.summary || rawSummary);
@@ -261,7 +261,7 @@ function buildCircularData(fileName: string): RuleCircular {
       /^\d+$/.test(rawShortInfo) || !isReadableText(rawShortInfo) ? summary : rawShortInfo;
     const year = parseYear(date, fileName);
 
-    return {
+    const circular = {
       fileName,
       href,
       title: fallbackTitle,
@@ -271,9 +271,15 @@ function buildCircularData(fileName: string): RuleCircular {
       shortInfo,
       year,
     };
+
+    ruleCircularCache.set(cacheKey, circular);
+    return circular;
   }
 
   const absoluteFilePath = path.join(process.cwd(), "public/files/rules/rajasthan-service-rules", fileName);
+  const cacheKey = `${fileName}:${getFileMtimeSignature(absoluteFilePath)}`;
+  const cached = ruleCircularCache.get(cacheKey);
+  if (cached) return cached;
 
   const firstPageText = extractPagesText(absoluteFilePath, 1, 1);
   const firstTwoPagesText = extractPagesText(absoluteFilePath, 1, 2) || firstPageText;
@@ -307,7 +313,7 @@ function buildCircularData(fileName: string): RuleCircular {
   const safeSummary = isReadableText(summary) ? summary : fallbackTitle;
   const safeShortInfo = isReadableText(shortInfo) ? shortInfo : safeSummary;
 
-  return {
+  const circular = {
     fileName,
     href,
     title: fallbackTitle,
@@ -317,6 +323,9 @@ function buildCircularData(fileName: string): RuleCircular {
     shortInfo: safeShortInfo,
     year,
   };
+
+  ruleCircularCache.set(cacheKey, circular);
+  return circular;
 }
 
 function getRuleFiles(): string[] {
@@ -326,9 +335,22 @@ function getRuleFiles(): string[] {
     return [];
   }
 
-  return fs
+  const fileNames = fs
     .readdirSync(rulesDirectory)
-    .filter((file) => file.toLowerCase().endsWith(".pdf"));
+    .filter((file) => file.toLowerCase().endsWith(".pdf"))
+    .sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" }));
+
+  const signature = fileNames
+    .map((fileName) => `${fileName}:${getFileMtimeSignature(path.join(rulesDirectory, fileName))}`)
+    .join("|");
+
+  const cached = ruleFilesCache.get(rulesDirectory);
+  if (cached && cached.signature === signature) {
+    return cached.fileNames;
+  }
+
+  ruleFilesCache.set(rulesDirectory, { signature, fileNames });
+  return fileNames;
 }
 
 function getRuleCirculars(): RuleCircular[] {

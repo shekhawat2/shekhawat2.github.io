@@ -1,12 +1,15 @@
 import fs from "fs";
 import path from "path";
-import { execSync } from "child_process";
 import Link from "next/link";
 import importantData from "@/lib/pensionImportantData.json";
 import amendmentsData from "@/lib/pensionAmendmentsData.json";
+import { extractCachedPdfPagesText, getFileMtimeSignature } from "@/lib/pdf-text-cache";
 
 type AmendmentEntry = { heading: string; summary: string; order: string; date: string };
 const amendments = amendmentsData as Record<string, AmendmentEntry>;
+
+const pensionFilesCache = new Map<string, { signature: string; files: PensionFile[] }>();
+const pensionCircularCache = new Map<string, PensionCircular>();
 
 type PensionFile = {
   fileName: string;
@@ -177,14 +180,7 @@ function parseYear(date: string, fileName: string): number {
 }
 
 function extractPagesText(absoluteFilePath: string, from: number, to: number): string {
-  try {
-    return execSync(`pdftotext -f ${from} -l ${to} -layout ${JSON.stringify(absoluteFilePath)} -`, {
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "ignore"],
-    });
-  } catch {
-    return "";
-  }
+  return extractCachedPdfPagesText(absoluteFilePath, from, to);
 }
 
 function buildCircularData(fileName: string): PensionCircular {
@@ -194,8 +190,12 @@ function buildCircularData(fileName: string): PensionCircular {
   // Use static curated data if available
   const static_ = amendments[fileName];
   if (static_) {
+    const cacheKey = `static:${fileName}`;
+    const cached = pensionCircularCache.get(cacheKey);
+    if (cached) return cached;
+
     const year = parseYear(static_.date, fileName);
-    return {
+    const circular = {
       fileName,
       href,
       title: fallbackTitle,
@@ -205,10 +205,17 @@ function buildCircularData(fileName: string): PensionCircular {
       shortInfo: toShortInfo(static_.summary),
       year,
     };
+
+    pensionCircularCache.set(cacheKey, circular);
+    return circular;
   }
 
   // Fallback: auto-extract from PDF
   const absoluteFilePath = path.join(process.cwd(), "public/files/rules/pension-rules", fileName);
+  const cacheKey = `${fileName}:${getFileMtimeSignature(absoluteFilePath)}`;
+  const cached = pensionCircularCache.get(cacheKey);
+  if (cached) return cached;
+
   const firstPageText = extractPagesText(absoluteFilePath, 1, 1);
   const firstTwoPagesText = extractPagesText(absoluteFilePath, 1, 2) || firstPageText;
   const lines = firstTwoPagesText
@@ -239,7 +246,7 @@ function buildCircularData(fileName: string): PensionCircular {
   const shortInfo = toShortInfo(firstUsefulLine || subjectLine || fallbackTitle);
   const year = parseYear(date, fileName);
 
-  return {
+  const circular = {
     fileName,
     href,
     title: fallbackTitle,
@@ -249,6 +256,9 @@ function buildCircularData(fileName: string): PensionCircular {
     shortInfo,
     year,
   };
+
+  pensionCircularCache.set(cacheKey, circular);
+  return circular;
 }
 
 function getPensionFiles(): PensionFile[] {
@@ -258,15 +268,28 @@ function getPensionFiles(): PensionFile[] {
     return [];
   }
 
-  return fs
+  const fileNames = fs
     .readdirSync(pensionRulesDirectory)
     .filter((file) => file.toLowerCase().endsWith(".pdf"))
-    .sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" }))
-    .map((fileName) => ({
-      fileName,
-      href: `/files/rules/pension-rules/${encodeURIComponent(fileName)}`,
-      title: toReadableTitle(fileName),
-    }));
+    .sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" }));
+
+  const signature = fileNames
+    .map((fileName) => `${fileName}:${getFileMtimeSignature(path.join(pensionRulesDirectory, fileName))}`)
+    .join("|");
+
+  const cached = pensionFilesCache.get(pensionRulesDirectory);
+  if (cached && cached.signature === signature) {
+    return cached.files;
+  }
+
+  const files = fileNames.map((fileName) => ({
+    fileName,
+    href: `/files/rules/pension-rules/${encodeURIComponent(fileName)}`,
+    title: toReadableTitle(fileName),
+  }));
+
+  pensionFilesCache.set(pensionRulesDirectory, { signature, files });
+  return files;
 }
 
 function getPensionCirculars(): PensionCircular[] {
