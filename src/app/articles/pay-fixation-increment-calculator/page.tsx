@@ -397,18 +397,21 @@ function applySixthPromotion(
   usedAcpYears: Set<number>,
   timeline: TimelineEntry[],
   annualIncDate: Date,
-  firstDone: boolean
+  firstDone: boolean,
+  annualIncrementApplied = false
 ): { state: PayState; firstDone: boolean } {
   const nextGp = sixthGradePaySteps.find((step) => step > gp) ?? gp;
+  const promotionBasic = annualIncrementApplied ? state.basic : applySixthIncrement(state.basic, gp);
   const newState: PayState = {
     ...state,
+    basic: promotionBasic,
     gradePay: nextGp,
-    total: state.basic + nextGp,
+    total: promotionBasic + nextGp,
   };
 
   timeline.push({
     date: formatDate(eventDate),
-    event: `Promotion: grade pay increased to ${nextGp}`,
+    event: `Promotion: 26A increment and grade pay increased to ${nextGp}`,
     commission: "SIXTH",
     basic: newState.basic,
     gradePay: newState.gradePay,
@@ -2806,6 +2809,23 @@ export default function PayFixationIncrementCalculatorPage() {
           if (incDate >= SEVENTH_START || incDate > asOf) break;
 
           runningDate = incDate;
+          const annualFirst = isSameDay(runningDate, annualIncDate);
+          if (annualFirst) {
+            const incrementedBasic = applySixthIncrement(state.basic, state.gradePay ?? 0);
+            timeline.push({
+              date: formatDate(runningDate),
+              event: "Annual increment (3%)",
+              commission: "SIXTH",
+              basic: incrementedBasic,
+              gradePay: state.gradePay,
+              total: incrementedBasic + (state.gradePay ?? 0),
+            });
+            state = {
+              ...state,
+              basic: incrementedBasic,
+              total: incrementedBasic + (state.gradePay ?? 0),
+            };
+          }
           const gp = state.gradePay ?? 0;
 
           // Promotion handling: if this event is a promotion, apply next GP and skip next ACP
@@ -2820,7 +2840,8 @@ export default function PayFixationIncrementCalculatorPage() {
               usedAcpYears,
               timeline,
               annualIncDate,
-              sixthFirstDone
+              sixthFirstDone,
+              annualFirst
             );
             state = promoResult.state;
             sixthFirstDone = promoResult.firstDone;
@@ -2856,7 +2877,7 @@ export default function PayFixationIncrementCalculatorPage() {
                 { gradePay: gp }
               ),
             });
-          } else {
+          } else if (!annualFirst) {
             const nextBasic = applySixthIncrement(state.basic, gp);
             state = {
               ...state,
@@ -3033,6 +3054,25 @@ export default function PayFixationIncrementCalculatorPage() {
             }
 
             seventhDate = eventDate;
+            const annualFirst = isSameDay(seventhDate, annualIncDate);
+            if (annualFirst) {
+              const nextBasic = applySeventhIncrement(state.basic, state.level ?? "", seventhData);
+              state = {
+                commission: "seventh",
+                basic: nextBasic,
+                level: state.level,
+                total: nextBasic,
+              };
+
+              timeline.push({
+                date: formatDate(seventhDate),
+                event: "Annual increment (next cell in level)",
+                commission: "SEVENTH",
+                basic: state.basic,
+                total: state.total,
+                level: state.level,
+              });
+            }
             const level = state.level;
             if (!level) break;
 
@@ -3058,7 +3098,7 @@ export default function PayFixationIncrementCalculatorPage() {
                   { level }
                 ),
               });
-            } else {
+              } else if (!annualFirst) {
               const nextBasic = applySeventhIncrement(state.basic, level, seventhData);
               state = {
                 commission: "seventh",
