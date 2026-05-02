@@ -11,6 +11,61 @@ type Birthday = {
   mobile?: string;
 };
 
+type BirthdayCache = {
+  istDate: string;
+  cachedAt: number;
+  birthdays: Birthday[];
+};
+
+const BIRTHDAY_CACHE_KEY = "birthday-banner-cache-v1";
+const BIRTHDAY_CACHE_TTL_MS = 6 * 60 * 60 * 1000;
+
+function getIstDateKey(now = Date.now()): string {
+  const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
+  return new Date(now + IST_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+function readBirthdayCache(): BirthdayCache | null {
+  try {
+    const raw = window.localStorage.getItem(BIRTHDAY_CACHE_KEY);
+    if (!raw) return null;
+
+    const parsed = JSON.parse(raw) as Partial<BirthdayCache>;
+    if (
+      !parsed ||
+      typeof parsed.istDate !== "string" ||
+      typeof parsed.cachedAt !== "number" ||
+      !Array.isArray(parsed.birthdays)
+    ) {
+      return null;
+    }
+
+    if (parsed.istDate !== getIstDateKey()) return null;
+    if (Date.now() - parsed.cachedAt > BIRTHDAY_CACHE_TTL_MS) return null;
+
+    return {
+      istDate: parsed.istDate,
+      cachedAt: parsed.cachedAt,
+      birthdays: parsed.birthdays as Birthday[],
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeBirthdayCache(birthdays: Birthday[]) {
+  try {
+    const payload: BirthdayCache = {
+      istDate: getIstDateKey(),
+      cachedAt: Date.now(),
+      birthdays,
+    };
+    window.localStorage.setItem(BIRTHDAY_CACHE_KEY, JSON.stringify(payload));
+  } catch {
+    // ignore storage failures
+  }
+}
+
 export default function BirthdayBanner() {
   const [birthdays, setBirthdays] = useState<Birthday[] | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -28,13 +83,20 @@ export default function BirthdayBanner() {
         if (!res.ok) return;
         const json = await res.json();
         if (!mounted) return;
-        setBirthdays(json.birthdays ?? []);
+        const nextBirthdays = json.birthdays ?? [];
+        setBirthdays(nextBirthdays);
+        writeBirthdayCache(nextBirthdays);
       } catch {
         // silently ignore
       }
     };
 
-    fetchNow();
+    const cached = readBirthdayCache();
+    if (cached) {
+      setBirthdays(cached.birthdays);
+    } else {
+      fetchNow();
+    }
 
     // Calculate milliseconds until next IST midnight
     const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
@@ -61,7 +123,7 @@ export default function BirthdayBanner() {
     schedule();
 
     const onVisibility = () => {
-      if (document.visibilityState === "visible") {
+      if (document.visibilityState === "visible" && !readBirthdayCache()) {
         fetchNow();
       }
     };
