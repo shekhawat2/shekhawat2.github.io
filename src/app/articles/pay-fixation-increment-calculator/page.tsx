@@ -1509,13 +1509,18 @@ export default function PayFixationIncrementCalculatorPage() {
     // Avoid any hardcoded checks for post ids.
     const acpMilestones = computeAcpMilestones(join);
     const usedAcpYears = new Set<number>();
+    const macpEffectiveDate = new Date(2023, 3, 1); // 01 Apr 2023
+    let macpApplied = false;
 
     // Helper: apply MACP insertion if last ACP is in 01-01-2016..31-03-2023
-    function applyMacpIfNeeded() {
+    function applyMacpIfNeeded(referenceDate?: Date) {
       try {
+        const refDate = referenceDate ?? asOf;
         const macpWindowStart = new Date(2016, 0, 1);
         const macpWindowEnd = new Date(2023, 2, 31); // 31 Mar 2023
-        const macpEffective = new Date(2023, 3, 1); // 01 Apr 2023
+
+        // If the overall timeline does not reach MACP effective date, skip.
+        if (macpEffectiveDate > asOf) return;
 
         const acpRows = timeline.filter((r) => /ACP/i.test(r.event ?? ""));
         const acpDates = acpRows
@@ -1526,25 +1531,26 @@ export default function PayFixationIncrementCalculatorPage() {
 
         if (!lastAcpDate) return;
         if (!(lastAcpDate >= macpWindowStart && lastAcpDate <= macpWindowEnd)) return;
-        if (macpEffective > asOf) return;
+
+        // Do not apply MACP for processing dates before the effective date.
+        if (macpEffectiveDate > refDate) return;
 
         if (!seventhData) return;
 
         const alreadyHas = timeline.some((r) => {
           const d = parseDisplayDate(r.date);
-          return d && isSameDay(d, macpEffective) && /MACP/i.test(r.event ?? "");
+          return d && isSameDay(d, macpEffectiveDate) && /MACP/i.test(r.event ?? "");
         });
-        if (alreadyHas) return;
 
         const insertIndex = timeline.findIndex((r) => {
           const d = parseDisplayDate(r.date);
-          return d && d.getTime() >= macpEffective.getTime();
+          return d && d.getTime() >= macpEffectiveDate.getTime();
         });
 
         const beforeRow = timeline
           .filter((r) => {
             const d = parseDisplayDate(r.date);
-            return d && d.getTime() < macpEffective.getTime();
+            return d && d.getTime() < macpEffectiveDate.getTime();
           })
           .at(-1) ?? timeline[0];
 
@@ -1565,32 +1571,24 @@ export default function PayFixationIncrementCalculatorPage() {
 
         const nextBasic = nextSteps.find((s) => s > prevBasic) ?? nextSteps[nextSteps.length - 1] ?? prevBasic;
         const macpEntry: TimelineEntry = {
-          date: formatDate(macpEffective),
-          event: `MACP: pay level change effective ${formatDate(macpEffective)} (shifted to ${nextLevel} at basic ₹${nextBasic})`,
+          date: formatDate(macpEffectiveDate),
+          event: `MACP: pay level change effective ${formatDate(macpEffectiveDate)} (shifted to ${nextLevel} at basic ₹${nextBasic})`,
           commission: "SEVENTH",
           basic: nextBasic,
           level: nextLevel,
           total: nextBasic,
         };
 
-        if (insertIndex === -1) {
-          timeline.push(macpEntry);
-        } else {
-          timeline.splice(insertIndex, 0, macpEntry);
+        if (!alreadyHas) {
+          if (insertIndex === -1) timeline.push(macpEntry);
+          else timeline.splice(insertIndex, 0, macpEntry);
         }
 
-        // Ensure timeline stays in chronological order after inserting MACP.
-        timeline.sort((a, b) => {
-          const da = parseDisplayDate(a.date);
-          const db = parseDisplayDate(b.date);
-          if (!da || !db) return 0;
-          return da.getTime() - db.getTime();
-        });
-
+        // Update `state` to the last row on-or-before the provided reference date
         const lastRowOnOrBefore = timeline
           .filter((r) => {
             const d = parseDisplayDate(r.date);
-            return d && d.getTime() <= asOf.getTime();
+            return d && d.getTime() <= refDate.getTime();
           })
           .at(-1);
 
@@ -3029,6 +3027,11 @@ export default function PayFixationIncrementCalculatorPage() {
 
             if (eventDate > asOf) break;
 
+            if (!macpApplied && eventDate >= macpEffectiveDate) {
+              applyMacpIfNeeded(macpEffectiveDate);
+              macpApplied = true;
+            }
+
             seventhDate = eventDate;
             const level = state.level;
             if (!level) break;
@@ -3080,7 +3083,6 @@ export default function PayFixationIncrementCalculatorPage() {
           }
         }
 
-        applyMacpIfNeeded();
         return {
           error: null,
           result: {
@@ -3520,6 +3522,11 @@ export default function PayFixationIncrementCalculatorPage() {
             seventhDate = eventDate;
             const level = state.level;
             if (!level) break;
+
+            if (!macpApplied && seventhDate >= macpEffectiveDate) {
+              applyMacpIfNeeded(macpEffectiveDate);
+              macpApplied = true;
+            }
 
             const acpYear = findAcpMilestone(seventhDate, acpMilestones, usedAcpYears);
             if (acpYear) {
