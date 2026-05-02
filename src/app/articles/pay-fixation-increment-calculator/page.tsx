@@ -264,13 +264,6 @@ const ORDER_RULES: OrderRuleConfig = {
       timelineSource: "legacy-acp-before-amendment",
     },
     {
-      id: "legacy-acp-retrospective",
-      title: "Retro revised fixation (ACP amendment order)",
-      revisionEffectiveDate: SIXTH_START,
-      orderDate: ACP_AMENDMENT_ORDER_DATE,
-      timelineSource: "legacy-acp-before-amendment",
-    },
-    {
       id: "seventh-retrospective",
       title: "Retro revised fixation (Seventh CPC order)",
       revisionEffectiveDate: SEVENTH_START,
@@ -615,100 +608,6 @@ function applyFifthRevisedOrderIfEligible(params: {
 
 // `getPay1989BasicsForOption` moved to `src/lib/pay-utils.ts` and is imported above.
 
-function getTimelineWithCarryForward(
-  timeline: TimelineEntry[],
-  startDate: Date,
-  endDate: Date,
-  fallbackCommission = "FIFTH",
-  fallbackBasic = 0,
-  excludeStartRevisedOrderRow = false,
-  includeLastBefore = false,
-  referenceDate?: string,
-  lastBeforeSource?: TimelineEntry[]
-): TimelineEntry[] {
-  const inRange = timeline.filter((row) => {
-    const rowDate = parseDisplayDate(row.date);
-    if (!rowDate || rowDate < startDate || rowDate > endDate) return false;
-    if (
-      excludeStartRevisedOrderRow &&
-      isSameDay(rowDate, startDate) &&
-      /pay revised as per order/i.test(row.event)
-    ) {
-      return false;
-    }
-    return true;
-  });
-
-  const sourceForLastBefore = lastBeforeSource ?? timeline;
-  const lastBefore = sourceForLastBefore
-    .filter((row) => {
-      const rowDate = parseDisplayDate(row.date);
-      return !!rowDate && rowDate < startDate;
-    })
-    .at(-1);
-
-  const carryForward: TimelineEntry = {
-    date: formatDate(startDate),
-    event: "Carry forward from previous increments",
-    commission: lastBefore?.commission ?? fallbackCommission,
-    basic: lastBefore?.basic ?? fallbackBasic,
-    gradePay: lastBefore?.gradePay,
-    total: lastBefore?.total,
-    level: lastBefore?.level,
-  };
-
-  // Special-case: for the Sixth retrospective starting on SIXTH_RETRO_START,
-  // show this first row as the Fifth->Sixth fixation (with Fifth-era values)
-  // instead of a generic "Carry forward" label.
-  if (lastBeforeSource && fallbackCommission === "SIXTH" && isSameDay(startDate, SIXTH_RETRO_START)) {
-    carryForward.event = "Fifth to Sixth fixation (retro)";
-    carryForward.commission = "SIXTH";
-  }
-
-  if (includeLastBefore && lastBefore) {
-    let clonedDateStr: string | undefined = undefined;
-    if (referenceDate) {
-      const ref = parseDisplayDate(referenceDate);
-      if (ref) {
-        let candidate = new Date(startDate.getFullYear(), ref.getMonth(), ref.getDate());
-        if (candidate > startDate) {
-          candidate = new Date(startDate.getFullYear() - 1, ref.getMonth(), ref.getDate());
-        }
-        clonedDateStr = formatDate(candidate);
-      }
-    }
-
-    if (!clonedDateStr) {
-      const firstRow = timeline && timeline.length > 0 ? timeline[0] : null;
-      clonedDateStr = firstRow?.date ?? lastBefore.date;
-    }
-
-    const lastBeforeCopy = cloneWithDate(lastBefore, clonedDateStr);
-
-    // If the first in-range row is the Sixth fixation on the revision effective date,
-    // replace the generic carry-forward row with a labelled "Fifth to Sixth fixation (retro)"
-    // that shows Sixth pay values but retains Fifth-era commission labeling.
-    if (inRange.length > 0) {
-      const first = inRange[0];
-      const firstDate = parseDisplayDate(first.date);
-      if (firstDate && isSameDay(firstDate, startDate) && /fixation/i.test(first.event) && first.commission === "SIXTH") {
-        carryForward.event = "Fifth to Sixth fixation (retro)";
-        carryForward.commission = "SIXTH";
-        carryForward.basic = first.basic;
-        carryForward.gradePay = first.gradePay;
-        carryForward.total = first.total;
-        carryForward.level = first.level;
-
-        return [lastBeforeCopy, carryForward, ...inRange.slice(1)];
-      }
-    }
-
-    return [lastBeforeCopy, carryForward, ...inRange];
-  }
-
-  return [carryForward, ...inRange];
-}
-
 function buildOrderContextsFromMainTimeline(timeline: TimelineEntry[]): RetrospectiveContext[] {
   const rowsInRange = (startDate: Date, endDate: Date) =>
     timeline.filter((row) => {
@@ -724,26 +623,8 @@ function buildOrderContextsFromMainTimeline(timeline: TimelineEntry[]): Retrospe
       orderDate: ctx.orderDate,
       timeline:
         ctx.id === "fifth-acp-retrospective"
-          ? getTimelineWithCarryForward(
-              timeline,
-              ctx.revisionEffectiveDate,
-              ctx.orderDate,
-              "FIFTH",
-              0,
-              true
-            )
-          : ctx.timelineSource === "legacy-acp-before-amendment"
-            ? getTimelineWithCarryForward(
-                timeline,
-                ctx.revisionEffectiveDate,
-                ctx.orderDate,
-                "SIXTH",
-                0,
-                false,
-                true,
-                timeline[0]?.date
-              )
-            : rowsInRange(ctx.revisionEffectiveDate, ctx.orderDate),
+          ? rowsInRange(ctx.revisionEffectiveDate, ctx.orderDate)
+          : rowsInRange(ctx.revisionEffectiveDate, ctx.orderDate),
     }))
     .filter((ctx) => ctx.timeline.length > 0);
 }
@@ -2939,9 +2820,7 @@ export default function PayFixationIncrementCalculatorPage() {
                                   }
                                   return sixthHiddenTimeline;
                                 })()
-                              : ctx.timelineSource === "legacy-acp-before-amendment"
-                                ? getTimelineWithCarryForward(legacySixthTimeline, ctx.revisionEffectiveDate, ctx.orderDate, "SIXTH", 0, false, true, timeline[0]?.date, fifthOnlyRetroTimeline)
-                                : [],
+                              : [],
                 }))
                 .filter((ctx) => ctx.timeline.length > 0),
             },
@@ -3160,9 +3039,7 @@ export default function PayFixationIncrementCalculatorPage() {
                                 }
                                 return sixthHiddenTimeline;
                               })()
-                            : ctx.timelineSource === "legacy-acp-before-amendment"
-                              ? getTimelineWithCarryForward(legacySixthTimeline, ctx.revisionEffectiveDate, ctx.orderDate, "SIXTH", 0, false, true, timeline[0]?.date, fifthOnlyRetroTimeline)
-                              : seventhHiddenTimeline,
+                            : seventhHiddenTimeline,
               }))
               .filter((ctx) => ctx.timeline.length > 0),
           },
@@ -4304,7 +4181,12 @@ export default function PayFixationIncrementCalculatorPage() {
                             </td>
                             <td className="border-b border-gray-100 dark:border-gray-800 px-3 py-2">{row.level ?? "-"}</td>
                             <td className="border-b border-gray-100 dark:border-gray-800 px-3 py-2 text-right">
-                              {row.total ? formatCurrency(row.total) : "-"}
+                              {formatCurrency(
+                                row.total ??
+                                  (typeof row.gradePay === "number"
+                                    ? row.basic + row.gradePay
+                                    : row.basic)
+                              )}
                             </td>
                           </tr>
 
