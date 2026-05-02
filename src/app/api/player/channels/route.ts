@@ -29,7 +29,7 @@ export async function GET(req: Request) {
     const data = await upstream.json();
 
     return NextResponse.json(data);
-  } catch (err) {
+  } catch {
     return new NextResponse("Fetch error", { status: 500 });
   }
 }

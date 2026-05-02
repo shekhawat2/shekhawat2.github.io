@@ -2610,7 +2610,6 @@ export default function PayFixationIncrementCalculatorPage() {
 
           if (acpYear) {
             const noAcpFirst = applySixthIncrement(legacySixthState.basic, gp);
-            const noAcpSecond = applySixthIncrement(noAcpFirst, gp);
             const acpResult = applyAcpTransition(legacySixthState, legacySixthDate, {
               currentGradePay: gp,
               sixthGradePaySteps,
@@ -2834,7 +2833,6 @@ export default function PayFixationIncrementCalculatorPage() {
 
           if (acpYear) {
             const noAcpFirst = applySixthIncrement(state.basic, gp);
-            const noAcpSecond = applySixthIncrement(noAcpFirst, gp);
             const acpResult = applyAcpTransition(state, runningDate, {
               currentGradePay: gp,
               sixthGradePaySteps,
@@ -3038,7 +3036,6 @@ export default function PayFixationIncrementCalculatorPage() {
             const acpYear = findAcpMilestone(seventhDate, acpMilestones, usedAcpYears);
             if (acpYear) {
               const noAcpFirst = applySeventhIncrement(state.basic, level, seventhData);
-              const noAcpSecond = applySeventhIncrement(noAcpFirst, level, seventhData);
               state = applySeventhAcpTransition(state, level, seventhData);
               usedAcpYears.add(acpYear);
 
@@ -3425,7 +3422,6 @@ export default function PayFixationIncrementCalculatorPage() {
 
         if (acpYear) {
           const noAcpFirst = applySixthIncrement(state.basic, gp);
-          const noAcpSecond = applySixthIncrement(noAcpFirst, gp);
           const acpResult = applyAcpTransition(state, cursor, {
             currentGradePay: gp,
             sixthGradePaySteps,
@@ -3528,7 +3524,6 @@ export default function PayFixationIncrementCalculatorPage() {
             const acpYear = findAcpMilestone(seventhDate, acpMilestones, usedAcpYears);
             if (acpYear) {
               const noAcpFirst = applySeventhIncrement(state.basic, level, seventhData);
-              const noAcpSecond = applySeventhIncrement(noAcpFirst, level, seventhData);
               state = applySeventhAcpTransition(state, level, seventhData);
               usedAcpYears.add(acpYear);
 

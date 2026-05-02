@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from "react";
 import { useAuth } from "./AuthProvider";
-import Link from "next/link";
 
 export default function LoginWidget() {
   const { user, login, logout } = useAuth();
