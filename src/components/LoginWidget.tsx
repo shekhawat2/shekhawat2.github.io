@@ -118,7 +118,7 @@ export default function LoginWidget() {
               </button>
             </div>
 
-            <div className="mt-3 text-xs text-slate-500">If you don't have the exact format, try 10 digits mobile and DOB with digits only.</div>
+            <div className="mt-3 text-xs text-slate-500">If you don&apos;t have the exact format, try 10 digits mobile and DOB with digits only.</div>
           </form>
         </div>
       )}
