@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useAuth } from "@/components/AuthProvider";
 import { formatDateTime, formatTime } from "@/lib/time";
 
 type SheetData = {
@@ -76,7 +75,6 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
-  const { user } = useAuth();
 
   const pendingCheckAbortControllerRef = useRef<AbortController | null>(null);
   const hasCheckedPendingRef = useRef(false);
@@ -158,12 +156,10 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
     return new Map(
       serialOptions.map((option) => [
         option.key,
-        user
-          ? `S.No. ${option.serial} | ${option.name || "No name"} | Link No: ${option.linkNo || "N/A"}`
-          : `S.No. ${option.serial} | ${option.name || "No name"}`,
+        `S.No. ${option.serial} | ${option.name || "No name"} | Link No: ${option.linkNo || "N/A"}`,
       ])
     );
-  }, [serialOptions, user]);
+  }, [serialOptions]);
 
   const filteredRowOptions = useMemo(() => {
     const query = rowSearchText.trim().toLowerCase();
@@ -321,12 +317,7 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
 
       const initialValues = Object.fromEntries(
         sheet.headers.map((header) => {
-          const normalized = normalizeHeader(header);
           const value = row[header] ?? "";
-          // Do not pre-fill sensitive fields for unauthenticated users
-          if (!user && (normalized === "dob" || normalized === "linkno")) {
-            return [header, ""];
-          }
           return [header, value];
         })
       );
@@ -334,7 +325,7 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
       setRowSearchText(rowLabelByKey.get(value) ?? "");
       setShowRowSuggestions(false);
     },
-    [sheet, rowLabelByKey, resetPendingState, user]
+    [sheet, rowLabelByKey, resetPendingState]
   );
 
   const handleRowSearchChange = useCallback((value: string) => {
@@ -364,9 +355,9 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
       const serial = (row[serialHeader] || "").trim() || `Row ${rowIndex + 1}`;
       const nameValue = (row[nameHeader] || "").trim() || "No name";
       const linkNo = (row[linkNoHeader] || "").trim() || "N/A";
-      return user ? `S.No. ${serial} | ${nameValue} | Link No: ${linkNo}` : `S.No. ${serial} | ${nameValue}`;
+      return `S.No. ${serial} | ${nameValue} | Link No: ${linkNo}`;
     },
-    [serialHeader, nameHeader, linkNoHeader, user]
+    [serialHeader, nameHeader, linkNoHeader]
   );
 
   const fetchLatestSelectedRowSnapshot = useCallback(async (rowKeyOverride?: string): Promise<Record<string, string> | null> => {
@@ -589,20 +580,15 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
         setFormValues(
           Object.fromEntries(
             headersSnapshot.map((header) => {
-              const normalized = normalizeHeader(header);
-              if (!user && (normalized === "dob" || normalized === "linkno")) {
-                return [header, ""];
-              }
-
-              return [header, latestRow[header] ?? ""];
-            })
+                    return [header, latestRow[header] ?? ""];
+                  })
           )
         );
       }
 
       setRowSearchText(buildRowLabel(latestRow, rowIndex));
     },
-    [fetchLatestSelectedRowSnapshot, buildRowLabel, user]
+    [fetchLatestSelectedRowSnapshot, buildRowLabel]
   );
 
   useEffect(() => {
@@ -760,9 +746,8 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
             {sheet.headers.map((header) => {
               const normalized = normalizeHeader(header);
               const isSerial = normalizeHeader(header) === normalizeHeader(serialHeader);
-              const isSensitive = normalized === "dob" || normalized === "linkno";
 
-              const displayValue = isSensitive && !user ? "" : formValues[header] ?? "";
+              const displayValue = formValues[header] ?? "";
 
               return (
                 <label key={header} className="space-y-1">

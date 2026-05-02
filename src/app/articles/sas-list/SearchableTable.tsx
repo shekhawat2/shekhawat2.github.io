@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useAuth } from "@/components/AuthProvider";
 
 type RsacsRow = Record<string, string>;
 type RsacsApiResponse = {
@@ -232,19 +231,7 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
     }
   }, [rows]);
 
-  const { user } = useAuth();
-
-  const visibleHeaders = useMemo(() => {
-    return headers.filter((header) => {
-      const normalizedHeader = header.toLowerCase().replace(/[^a-z0-9]/g, "");
-      // Keep `mobile` visible to everyone; require login only for `dob` and `linkno`.
-      if (["dob", "linkno"].includes(normalizedHeader)) {
-        return !!user;
-      }
-
-      return true;
-    });
-  }, [headers, user]);
+  const visibleHeaders = useMemo(() => headers, [headers]);
 
   const displayRows =
     rows.length === 0 && searchQuery && isServerSearchLoading
