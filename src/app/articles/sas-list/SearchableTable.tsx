@@ -29,15 +29,16 @@ export type RsacsInitialData = {
   };
 };
 
-const DISPLAY_INITIAL = 24;
+const DISPLAY_INITIAL = 16;
 const LOAD_MORE_SIZE = 30;
 const API_PAGE_SIZE = 24;
 const BACKGROUND_PREFETCH_SIZE = 50;
 const LOAD_MORE_THROTTLE_MS = 200;
-const MIN_SERVER_SEARCH_CHARS = 3;
+const MIN_SERVER_SEARCH_CHARS = 4;
 const SEARCH_DEBOUNCE_MS = 200;
 const inFlightRowRequests = new Map<string, Promise<RsacsApiResponse>>();
 const inFlightAbortControllers = new Map<string, AbortController>();
+const searchResultsCache = new Map<string, RsacsApiResponse>();
 
 async function fetchRsacsRows(
   query: string,
@@ -46,6 +47,12 @@ async function fetchRsacsRows(
   signal?: AbortSignal
 ): Promise<RsacsApiResponse> {
   const requestKey = `${query}::${offset}::${limit}`;
+  
+  // Check cache first for search queries (offset=0)
+  if (query && offset === 0 && searchResultsCache.has(requestKey)) {
+    return searchResultsCache.get(requestKey)!;
+  }
+
   const existing = inFlightRowRequests.get(requestKey);
   if (existing && !signal) {
     return existing;
@@ -72,7 +79,14 @@ async function fetchRsacsRows(
       throw new Error("Failed to load RSACS rows.");
     }
 
-    return (await response.json()) as RsacsApiResponse;
+    const data = (await response.json()) as RsacsApiResponse;
+    
+    // Cache search results
+    if (query && offset === 0) {
+      searchResultsCache.set(requestKey, data);
+    }
+    
+    return data;
   })().finally(() => {
     inFlightRowRequests.delete(requestKey);
   });
@@ -207,6 +221,7 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
     }
 
     setIsServerSearchLoading(true);
+    setDisplayCount(DISPLAY_INITIAL);
 
     void (async () => {
       try {
