@@ -29,6 +29,7 @@ type CachedRowsResponse = {
 };
 
 const routeResponseCache = new Map<string, CachedRowsResponse>();
+const searchResultsCache = new Map<string, { indices: number[]; matchedRows: number; counts: RsacsCounts }>();
 const ALL_ROWS_RESPONSE_TTL_MS = process.env.NODE_ENV === "development" ? 8_000 : 30_000;
 const PARTIAL_ROWS_RESPONSE_TTL_MS = process.env.NODE_ENV === "development" ? 5_000 : 15_000;
 let cachedSnapshot: { snapshot: Awaited<ReturnType<typeof readPublishedRsacsSnapshot>>; loadedAt: number } | null = null;
@@ -88,6 +89,9 @@ export async function GET(req: Request) {
     snapshot = cachedSnapshot.snapshot;
   } else {
     snapshot = await readPublishedRsacsSnapshot();
+    if (!cachedSnapshot || cachedSnapshot.snapshot.version !== snapshot.version) {
+      searchResultsCache.clear();
+    }
     cachedSnapshot = { snapshot, loadedAt: now };
   }
 
@@ -117,9 +121,6 @@ export async function GET(req: Request) {
 
   const headers = snapshot.headers;
   const rows = snapshot.rows;
-  const pageRows: Record<string, string>[] = [];
-  let matchedRows = 0;
-  const pageEnd = offset + limit;
   const postHeader = headers.find((header) => header.toLowerCase().replace(/[^a-z0-9]/g, "") === "post") ?? null;
 
   if (searchTokens.length === 0) {
@@ -153,28 +154,50 @@ export async function GET(req: Request) {
   }
 
   const counts: RsacsCounts = { aao1: 0, aao2: 0, jra: 0 };
-  const candidateIndices = getCandidateRowIndices(snapshot.searchTokenIndex, searchTokens);
-  const indicesToScan = candidateIndices ?? rows.map((_, index) => index);
+  let cachedSearchResults = searchResultsCache.get(query);
+  
+  if (!cachedSearchResults) {
+    const candidateIndices = getCandidateRowIndices(snapshot.searchTokenIndex, searchTokens);
+    const indicesToScan = candidateIndices ?? rows.map((_, index) => index);
+    const matchedIndices: number[] = [];
+    let totalMatched = 0;
 
-  for (const index of indicesToScan) {
-    const searchable = snapshot.searchableRows[index] ?? "";
-    if (!searchTokens.every((token) => searchable.includes(token))) {
-      continue;
-    }
-
-    if (postHeader) {
-      const postValue = normalizePostValue(rows[index][postHeader] || "");
-      const key = getCountKey(postValue);
-      if (key) {
-        counts[key] += 1;
+    for (const index of indicesToScan) {
+      const searchable = snapshot.searchableRows[index] ?? "";
+      if (!searchTokens.every((token) => searchable.includes(token))) {
+        continue;
       }
+
+      if (postHeader) {
+        const postValue = normalizePostValue(rows[index][postHeader] || "");
+        const key = getCountKey(postValue);
+        if (key) {
+          counts[key] += 1;
+        }
+      }
+
+      matchedIndices.push(index);
+      totalMatched += 1;
     }
 
-    if (matchedRows >= offset && matchedRows < pageEnd) {
-      pageRows.push(rows[index]);
-    }
+    cachedSearchResults = {
+      indices: matchedIndices,
+      matchedRows: totalMatched,
+      counts,
+    };
+    searchResultsCache.set(query, cachedSearchResults);
+  } else {
+    counts.aao1 = cachedSearchResults.counts.aao1;
+    counts.aao2 = cachedSearchResults.counts.aao2;
+    counts.jra = cachedSearchResults.counts.jra;
+  }
 
-    matchedRows += 1;
+  const matchedRows = cachedSearchResults.matchedRows;
+  const pageEnd = offset + limit;
+  const pageRows: Record<string, string>[] = [];
+
+  for (let i = offset; i < Math.min(pageEnd, cachedSearchResults.indices.length); i += 1) {
+    pageRows.push(rows[cachedSearchResults.indices[i]]);
   }
 
   const response: RsacsRowsResponse = {
