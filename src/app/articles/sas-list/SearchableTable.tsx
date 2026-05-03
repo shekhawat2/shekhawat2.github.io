@@ -35,7 +35,7 @@ const API_PAGE_SIZE = 24;
 const BACKGROUND_PREFETCH_SIZE = 100;
 const LOAD_MORE_THROTTLE_MS = 200;
 const MIN_SERVER_SEARCH_CHARS = 1;
-const SEARCH_DEBOUNCE_MS = 30;
+const SEARCH_DEBOUNCE_MS = 0;
 const inFlightRowRequests = new Map<string, Promise<RsacsApiResponse>>();
 const inFlightAbortControllers = new Map<string, AbortController>();
 
@@ -261,8 +261,9 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
     });
   }, [allRows, normalizedSearchInput, rowSearchables, isServerSearchMode, serverSearchRows]);
 
-  const rows = isServerSearchMode && serverSearchRows ? serverSearchRows : localFilteredRows;
-  const matchedRows = isServerSearchMode && serverSearchRows ? serverSearchMatchedRows : localFilteredRows.length;
+  // Always show local results immediately; overlay with server results when ready
+  const rows = serverSearchRows && isServerSearchMode ? serverSearchRows : localFilteredRows;
+  const matchedRows = serverSearchRows && isServerSearchMode ? serverSearchMatchedRows : localFilteredRows.length;
 
   useEffect(() => {
     if (rows.length > 0) {
