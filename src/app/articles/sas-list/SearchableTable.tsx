@@ -332,7 +332,7 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
 
   const visibleHeaders = useMemo(() => headers, [headers]);
 
-  const displayRows = rows;
+  const displayRows = rows.length > 0 || !isServerSearchLoading ? rows : lastNonEmptyRowsRef.current;
 
   const columnWidths = useMemo(() => {
     const widthByHeader: Record<string, { percentage: number; minWidth: number }> = {
