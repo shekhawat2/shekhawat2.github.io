@@ -744,7 +744,6 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
         <div className="space-y-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {sheet.headers.map((header) => {
-              const normalized = normalizeHeader(header);
               const isSerial = normalizeHeader(header) === normalizeHeader(serialHeader);
 
               const displayValue = formValues[header] ?? "";

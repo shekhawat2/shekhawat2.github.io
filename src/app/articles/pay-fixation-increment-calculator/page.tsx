@@ -6,7 +6,6 @@ import {
   getNextBasic,
   nextIncrementDate,
   iterateAnniversaryDates,
-  cloneWithDate,
   cloneDateToYear,
   isSameDay,
   getAcpOrdinal,
