@@ -1,0 +1,321 @@
+import { NextRequest, NextResponse } from "next/server";
+import { isAdminAuthenticated } from "@/lib/admin-auth";
+import {
+  deleteAcceptedEditsByIds,
+  deletePublishedAcceptedEditsByIds,
+  readPublishedAcceptedEditsList,
+  publishAcceptedEditsByIds,
+  replaceAcceptedEditsList,
+  type AcceptedEditRecord,
+} from "@/lib/accepted-edits-store";
+
+type AcceptedEditsAction = "publish" | "delete";
+type AcceptedEditsScope = "staged" | "published";
+
+function escapeCsvCell(value: string): string {
+  return `"${value.replace(/"/g, '""')}"`;
+}
+
+function normalizeIds(value: unknown): string[] {
+  return Array.isArray(value) ? value.map((entry) => String(entry ?? "").trim()).filter(Boolean) : [];
+}
+
+function normalizeHeader(value: string): string {
+  return value.toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+function parseCsv(text: string): string[][] {
+  const rows: string[][] = [];
+  let currentRow: string[] = [];
+  let currentCell = "";
+  let inQuotes = false;
+
+  for (let index = 0; index < text.length; index += 1) {
+    const char = text[index];
+    const nextChar = text[index + 1];
+
+    if (inQuotes) {
+      if (char === '"' && nextChar === '"') {
+        currentCell += '"';
+        index += 1;
+      } else if (char === '"') {
+        inQuotes = false;
+      } else {
+        currentCell += char;
+      }
+
+      continue;
+    }
+
+    if (char === '"') {
+      inQuotes = true;
+      continue;
+    }
+
+    if (char === ",") {
+      currentRow.push(currentCell);
+      currentCell = "";
+      continue;
+    }
+
+    if (char === "\n") {
+      currentRow.push(currentCell);
+      rows.push(currentRow);
+      currentRow = [];
+      currentCell = "";
+      continue;
+    }
+
+    if (char === "\r") {
+      continue;
+    }
+
+    currentCell += char;
+  }
+
+  currentRow.push(currentCell);
+  if (currentRow.length > 1 || currentRow[0] !== "") {
+    rows.push(currentRow);
+  }
+
+  return rows;
+}
+
+function pickRowValue(row: Record<string, string>, candidateHeaders: string[]): string {
+  const normalizedCandidates = candidateHeaders.map((header) => normalizeHeader(header));
+
+  for (const [key, value] of Object.entries(row)) {
+    if (normalizedCandidates.includes(normalizeHeader(key))) {
+      return String(value ?? "").trim();
+    }
+  }
+
+  return "";
+}
+
+function normalizeImportedRecord(record: Partial<AcceptedEditRecord> & {
+  matchRow?: Record<string, string>;
+  updatedRow?: Record<string, string>;
+}): AcceptedEditRecord | null {
+  const matchRow = record.matchRow ?? {};
+  const updatedRow = record.updatedRow ?? {};
+
+  if (Object.keys(matchRow).length === 0 && Object.keys(updatedRow).length === 0) {
+    return null;
+  }
+
+  const serialNumber = String(record.serialNumber ?? "").trim() || pickRowValue(updatedRow, ["sno", "srno", "serialno", "serialnumber", "serial"]);
+  const rowLabel = String(record.rowLabel ?? "").trim() || pickRowValue(updatedRow, ["rowlabel", "name", "employee", "employee name", "post"]);
+  const reason = String(record.reason ?? "").trim() || "Imported accepted edit";
+
+  return {
+    id: String(record.id ?? `import-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`),
+    feedbackId: String(record.feedbackId ?? `import-${Date.now()}`),
+    acceptedAt: String(record.acceptedAt ?? new Date().toISOString()),
+    selectedRowKey: String(record.selectedRowKey ?? "").trim(),
+    serialNumber,
+    rowLabel,
+    reason,
+    matchRow,
+    updatedRow,
+  };
+}
+
+function parseAcceptedEditsJson(text: string): AcceptedEditRecord[] {
+  const parsed = JSON.parse(text) as unknown;
+  const items = Array.isArray(parsed)
+    ? parsed
+    : parsed && typeof parsed === "object" && Array.isArray((parsed as { acceptedEdits?: unknown[] }).acceptedEdits)
+      ? (parsed as { acceptedEdits?: unknown[] }).acceptedEdits ?? []
+      : parsed && typeof parsed === "object"
+        ? [parsed]
+        : [];
+
+  return items
+    .map((item) => {
+      if (!item || typeof item !== "object") return null;
+      const raw = item as Record<string, unknown>;
+      const updatedRow = raw.updatedRow && typeof raw.updatedRow === "object"
+        ? (raw.updatedRow as Record<string, string>)
+        : Object.fromEntries(
+            Object.entries(raw)
+              .filter(([key]) => !["id", "feedbackId", "acceptedAt", "selectedRowKey", "serialNumber", "rowLabel", "reason", "matchRow", "updatedRow"].includes(key))
+              .map(([key, value]) => [key, String(value ?? "")])
+          );
+
+      return normalizeImportedRecord({
+        id: String(raw.id ?? ""),
+        feedbackId: String(raw.feedbackId ?? ""),
+        acceptedAt: String(raw.acceptedAt ?? ""),
+        selectedRowKey: String(raw.selectedRowKey ?? ""),
+        serialNumber: String(raw.serialNumber ?? ""),
+        rowLabel: String(raw.rowLabel ?? ""),
+        reason: String(raw.reason ?? ""),
+        matchRow: typeof raw.matchRow === "object" && raw.matchRow !== null ? (raw.matchRow as Record<string, string>) : {},
+        updatedRow,
+      });
+    })
+    .filter((item): item is AcceptedEditRecord => item !== null);
+}
+
+function parseAcceptedEditsCsv(text: string): AcceptedEditRecord[] {
+  const rows = parseCsv(text).filter((row) => row.some((cell) => cell.trim().length > 0));
+  if (rows.length === 0) return [];
+
+  const headers = rows[0].map((header) => header.trim());
+  const headerIndex = new Map(headers.map((header, index) => [header, index] as const));
+  const rowHeaders = headers.filter((header) => header.length > 0);
+
+  if (rowHeaders.length === 0) {
+    throw new Error("CSV import expects the main table columns from this site. Export a fresh CSV from this site or use JSON import.");
+  }
+
+  const records: AcceptedEditRecord[] = [];
+
+  for (const row of rows.slice(1)) {
+    const get = (header: string) => row[headerIndex.get(header) ?? -1] ?? "";
+    const updatedRow = Object.fromEntries(rowHeaders.map((header) => [header, get(header)]));
+
+    const record = normalizeImportedRecord({
+      id: get("id"),
+      feedbackId: get("feedbackId"),
+      acceptedAt: get("acceptedAt"),
+      selectedRowKey: get("selectedRowKey"),
+      serialNumber: get("serialNumber"),
+      rowLabel: get("rowLabel"),
+      reason: get("reason"),
+      matchRow: {},
+      updatedRow,
+    });
+
+    if (record) {
+      records.push(record);
+    }
+  }
+
+  return records;
+}
+
+async function buildCsvResponse(): Promise<NextResponse> {
+  const acceptedEdits = await readPublishedAcceptedEditsList();
+  const headerSet = new Set<string>();
+
+  for (const item of acceptedEdits) {
+    for (const header of Object.keys(item.updatedRow ?? {})) {
+      headerSet.add(header);
+    }
+  }
+
+  const mainTableHeaders = Array.from(headerSet);
+  const csvLines = [
+    mainTableHeaders.map((header) => escapeCsvCell(header)).join(","),
+    ...acceptedEdits.map((item) => {
+      const rowValues = mainTableHeaders.map((header) => String(item.updatedRow?.[header] ?? item.matchRow?.[header] ?? ""));
+      return rowValues.map((value) => escapeCsvCell(value)).join(",");
+    }),
+  ];
+
+  return new NextResponse(csvLines.join("\n"), {
+    headers: {
+      "Content-Type": "text/csv; charset=utf-8",
+      "Content-Disposition": `attachment; filename="accepted-edits-${new Date().toISOString().split("T")[0]}.csv"`,
+    },
+  });
+}
+
+async function buildJsonResponse(): Promise<NextResponse> {
+  const acceptedEdits = await readPublishedAcceptedEditsList();
+  const jsonRows = acceptedEdits.map((item) => ({
+    ...item.matchRow,
+    ...item.updatedRow,
+  }));
+
+  return new NextResponse(JSON.stringify(jsonRows, null, 2), {
+    headers: {
+      "Content-Type": "application/json",
+      "Content-Disposition": `attachment; filename="accepted-edits-${new Date().toISOString().split("T")[0]}.json"`,
+    },
+  });
+}
+
+export async function GET(request: NextRequest) {
+  const authenticated = await isAdminAuthenticated();
+
+  if (!authenticated) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const format = request.nextUrl.searchParams.get("format") || "csv";
+
+  if (format === "json") {
+    return buildJsonResponse();
+  }
+
+  return buildCsvResponse();
+}
+
+export async function POST(req: Request) {
+  const authenticated = await isAdminAuthenticated();
+
+  if (!authenticated) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const contentType = req.headers.get("content-type") || "";
+
+  if (contentType.includes("multipart/form-data")) {
+    const formData = await req.formData();
+    const file = formData.get("file");
+
+    if (!(file instanceof File)) {
+      return NextResponse.json({ error: "Please choose a CSV or JSON file." }, { status: 400 });
+    }
+
+    const fileName = file.name.toLowerCase();
+    const text = await file.text();
+
+    const acceptedEdits = fileName.endsWith(".json") || text.trimStart().startsWith("[") || text.trimStart().startsWith("{")
+      ? parseAcceptedEditsJson(text)
+      : parseAcceptedEditsCsv(text);
+
+    if (acceptedEdits.length === 0) {
+      return NextResponse.json({ error: "No accepted edits found in the uploaded file." }, { status: 400 });
+    }
+
+    await replaceAcceptedEditsList(acceptedEdits);
+
+    return NextResponse.json({ imported: acceptedEdits.length }, { status: 200 });
+  }
+
+  const body = (await req.json().catch(() => null)) as { action?: unknown; ids?: unknown; scope?: unknown } | null;
+  const action = String(body?.action ?? "").trim() as AcceptedEditsAction;
+  const scope = String(body?.scope ?? "staged").trim() as AcceptedEditsScope;
+  const ids = normalizeIds(body?.ids);
+
+  if (action !== "publish" && action !== "delete") {
+    return NextResponse.json({ error: "Invalid action." }, { status: 400 });
+  }
+
+  if (ids.length === 0) {
+    return NextResponse.json({ error: "No accepted edits were selected." }, { status: 400 });
+  }
+
+  if (action === "publish") {
+    const published = await publishAcceptedEditsByIds(ids);
+    if (published === 0) {
+      return NextResponse.json({ error: "No matching accepted edits were found." }, { status: 400 });
+    }
+
+    return NextResponse.json({ action, published, ids }, { status: 200 });
+  }
+
+  const deleted = scope === "published"
+    ? await deletePublishedAcceptedEditsByIds(ids)
+    : await deleteAcceptedEditsByIds(ids);
+
+  if (deleted === 0) {
+    return NextResponse.json({ error: "No matching accepted edits were found." }, { status: 400 });
+  }
+
+  return NextResponse.json({ action, scope, deleted, ids }, { status: 200 });
+}

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { kv } from "@vercel/kv";
@@ -42,6 +43,26 @@ function normalizeCellValue(value: string): string {
 
 function normalizeHeader(header: string): string {
   return header.toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+function createStableAcceptedEditId(raw: Record<string, unknown>, matchRow: Record<string, string>, updatedRow: Record<string, string>): string {
+  const explicitId = String(raw.id ?? "").trim();
+  if (explicitId) {
+    return explicitId;
+  }
+
+  const fingerprint = JSON.stringify({
+    feedbackId: String(raw.feedbackId ?? ""),
+    acceptedAt: String(raw.acceptedAt ?? ""),
+    selectedRowKey: String(raw.selectedRowKey ?? ""),
+    serialNumber: String(raw.serialNumber ?? ""),
+    rowLabel: String(raw.rowLabel ?? ""),
+    reason: String(raw.reason ?? ""),
+    matchRow,
+    updatedRow,
+  });
+
+  return `accepted-${createHash("sha1").update(fingerprint).digest("hex").slice(0, 12)}`;
 }
 
 function getRowIdentity(record: AcceptedEditRecord): string {
@@ -93,6 +114,15 @@ async function findOriginalRsasRow(record: AcceptedEditRecord): Promise<Record<s
 
   const serialNumber = normalizeCellValue(String(record.serialNumber ?? ""));
   if (!serialNumber) {
+    const rowLabel = normalizeCellValue(String(record.rowLabel ?? ""));
+    if (rowLabel) {
+      return (
+        merged.rows.find((row) =>
+          Object.values(row).some((value) => normalizeCellValue(String(value ?? "")) === rowLabel)
+        ) ?? null
+      );
+    }
+
     return null;
   }
 
@@ -131,6 +161,34 @@ function normalizeAcceptedEditsList(list: AcceptedEditRecord[]): AcceptedEditRec
   return deduped;
 }
 
+function normalizeAcceptedEditIds(ids: string[]): string[] {
+  return Array.from(
+    new Set(
+      ids
+        .map((id) => String(id ?? "").trim())
+        .filter((id) => id.length > 0)
+    )
+  );
+}
+
+function normalizeImportedAcceptedEditsList(list: AcceptedEditRecord[]): AcceptedEditRecord[] {
+  const sortedNewestFirst = [...list].sort((a, b) => (a.acceptedAt < b.acceptedAt ? 1 : -1));
+  const seenRows = new Set<string>();
+  const deduped: AcceptedEditRecord[] = [];
+
+  for (const item of sortedNewestFirst) {
+    const identity = getRowIdentity(item);
+    if (seenRows.has(identity)) {
+      continue;
+    }
+
+    seenRows.add(identity);
+    deduped.push(item);
+  }
+
+  return deduped;
+}
+
 function normalizeRecord(item: unknown): AcceptedEditRecord | null {
   if (!item || typeof item !== "object") {
     return null;
@@ -138,16 +196,19 @@ function normalizeRecord(item: unknown): AcceptedEditRecord | null {
 
   const raw = item as Record<string, unknown>;
 
+  const matchRow = typeof raw.matchRow === "object" && raw.matchRow !== null ? (raw.matchRow as Record<string, string>) : {};
+  const updatedRow = typeof raw.updatedRow === "object" && raw.updatedRow !== null ? (raw.updatedRow as Record<string, string>) : {};
+
   return {
-    id: String(raw.id ?? ""),
+    id: createStableAcceptedEditId(raw, matchRow, updatedRow),
     feedbackId: String(raw.feedbackId ?? ""),
     acceptedAt: String(raw.acceptedAt ?? ""),
     selectedRowKey: String(raw.selectedRowKey ?? ""),
     serialNumber: String(raw.serialNumber ?? ""),
     rowLabel: String(raw.rowLabel ?? ""),
     reason: String(raw.reason ?? ""),
-    matchRow: typeof raw.matchRow === "object" && raw.matchRow !== null ? (raw.matchRow as Record<string, string>) : {},
-    updatedRow: typeof raw.updatedRow === "object" && raw.updatedRow !== null ? (raw.updatedRow as Record<string, string>) : {},
+    matchRow,
+    updatedRow,
   };
 }
 
@@ -272,6 +333,19 @@ export async function writeAcceptedEditsList(list: AcceptedEditRecord[]): Promis
   await writeFile(ACCEPTED_EDITS_FILE_PATH, JSON.stringify(list, null, 2), "utf-8");
 }
 
+export async function hydrateAcceptedEditRecord(record: AcceptedEditRecord): Promise<AcceptedEditRecord> {
+  const originalRsasRow = await findOriginalRsasRow(record);
+  return {
+    ...record,
+    matchRow: originalRsasRow ?? record.matchRow,
+  };
+}
+
+export async function replaceAcceptedEditsList(list: AcceptedEditRecord[]): Promise<void> {
+  const hydrated = await Promise.all(list.map((record) => hydrateAcceptedEditRecord(record)));
+  await writeAcceptedEditsList(normalizeImportedAcceptedEditsList(hydrated));
+}
+
 export async function writePublishedAcceptedEditsList(list: AcceptedEditRecord[]): Promise<void> {
   const normalized = normalizeAcceptedEditsList(list);
 
@@ -301,23 +375,46 @@ export async function writePublishedAcceptedEditsList(list: AcceptedEditRecord[]
   };
 }
 
-export async function publishAcceptedEdits(): Promise<number> {
+export async function publishAcceptedEditsByIds(ids: string[]): Promise<number> {
   const acceptedEdits = await readAcceptedEditsList();
-  await writePublishedAcceptedEditsList(acceptedEdits);
-  return acceptedEdits.length;
+  const publishedEdits = await readPublishedAcceptedEditsList();
+  const selectedIds = normalizeAcceptedEditIds(ids);
+  const selectedIdSet = new Set(selectedIds);
+  const items = selectedIds.length === 0 ? acceptedEdits : acceptedEdits.filter((item) => selectedIdSet.has(item.id));
+
+  if (selectedIds.length > 0 && items.length === 0) {
+    return 0;
+  }
+
+  const publishedIdSet = new Set(publishedEdits.map((item) => item.id));
+  const movedItems = items.filter((item) => !publishedIdSet.has(item.id));
+  const remainingAcceptedEdits = acceptedEdits.filter((item) => !selectedIdSet.has(item.id));
+
+  if (movedItems.length === 0) {
+    if (remainingAcceptedEdits.length !== acceptedEdits.length) {
+      await writeAcceptedEditsList(normalizeAcceptedEditsList(remainingAcceptedEdits));
+    }
+
+    return 0;
+  }
+
+  await writeAcceptedEditsList(normalizeAcceptedEditsList(remainingAcceptedEdits));
+  await writePublishedAcceptedEditsList(normalizeAcceptedEditsList([...publishedEdits, ...movedItems]));
+  return movedItems.length;
+}
+
+export async function publishAcceptedEdits(): Promise<number> {
+  return publishAcceptedEditsByIds([]);
 }
 
 export async function addAcceptedEditRecord(record: AcceptedEditRecord): Promise<void> {
   const existing = await readAcceptedEditsList();
   const identity = getRowIdentity(record);
   const filtered = existing.filter((item) => getRowIdentity(item) !== identity);
-  const originalRsasRow = await findOriginalRsasRow(record);
+  const hydrated = await hydrateAcceptedEditRecord(record);
 
-  if (!isNoOpAcceptedEdit(record, originalRsasRow ?? undefined)) {
-    filtered.push({
-      ...record,
-      matchRow: originalRsasRow ?? record.matchRow,
-    });
+  if (!isNoOpAcceptedEdit(hydrated, hydrated.matchRow ?? undefined)) {
+    filtered.push(hydrated);
   }
 
   await writeAcceptedEditsList(normalizeAcceptedEditsList(filtered));
@@ -333,6 +430,46 @@ export async function deleteAcceptedEditById(id: string): Promise<boolean> {
 
   await writeAcceptedEditsList(filtered);
   return true;
+}
+
+export async function deleteAcceptedEditsByIds(ids: string[]): Promise<number> {
+  const existing = await readAcceptedEditsList();
+  const selectedIds = normalizeAcceptedEditIds(ids);
+
+  if (selectedIds.length === 0) {
+    return 0;
+  }
+
+  const selectedIdSet = new Set(selectedIds);
+  const filtered = existing.filter((item) => !selectedIdSet.has(item.id));
+  const deletedCount = existing.length - filtered.length;
+
+  if (deletedCount === 0) {
+    return 0;
+  }
+
+  await writeAcceptedEditsList(filtered);
+  return deletedCount;
+}
+
+export async function deletePublishedAcceptedEditsByIds(ids: string[]): Promise<number> {
+  const existing = await readPublishedAcceptedEditsList();
+  const selectedIds = normalizeAcceptedEditIds(ids);
+
+  if (selectedIds.length === 0) {
+    return 0;
+  }
+
+  const selectedIdSet = new Set(selectedIds);
+  const filtered = existing.filter((item) => !selectedIdSet.has(item.id));
+  const deletedCount = existing.length - filtered.length;
+
+  if (deletedCount === 0) {
+    return 0;
+  }
+
+  await writePublishedAcceptedEditsList(filtered);
+  return deletedCount;
 }
 
 export function applyAcceptedEditsToRows(

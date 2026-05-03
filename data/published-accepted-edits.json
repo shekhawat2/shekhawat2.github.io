@@ -1,1 +1,31 @@
-[]
+[
+  {
+    "id": "accepted-0c4187d8eff8",
+    "feedbackId": "",
+    "acceptedAt": "",
+    "selectedRowKey": "",
+    "serialNumber": "2565",
+    "rowLabel": "Vijesh Kumar Gamar",
+    "reason": "Imported accepted edit",
+    "matchRow": {
+      "S. No.": "2565",
+      "Name": "Vijesh Kumar Gamar",
+      "Post": "AAO I",
+      "Link No": "12190",
+      "DOB": "29/01/1988",
+      "PRESENT POSTING": "Tehsildar (14366), Revenue Department, Kotada",
+      "JOINING AT PRESENT POSTING": "05/11/2019",
+      "MOBILE": "-"
+    },
+    "updatedRow": {
+      "S. No.": "2565",
+      "Name": "Vijesh Kumar Gamar",
+      "Post": "AAO I",
+      "Link No": "12190",
+      "DOB": "29/01/1988",
+      "PRESENT POSTING": "Tehsildar (14366), Revenue Department, Kotada",
+      "JOINING AT PRESENT POSTING": "03/10/2025",
+      "MOBILE": "9950504880"
+    }
+  }
+]
