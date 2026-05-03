@@ -35,17 +35,19 @@ const API_PAGE_SIZE = 24;
 const BACKGROUND_PREFETCH_SIZE = 100;
 const LOAD_MORE_THROTTLE_MS = 200;
 const MIN_SERVER_SEARCH_CHARS = 1;
-const SEARCH_DEBOUNCE_MS = 80;
+const SEARCH_DEBOUNCE_MS = 30;
 const inFlightRowRequests = new Map<string, Promise<RsacsApiResponse>>();
+const inFlightAbortControllers = new Map<string, AbortController>();
 
 async function fetchRsacsRows(
   query: string,
   offset: number,
-  limit: number
+  limit: number,
+  signal?: AbortSignal
 ): Promise<RsacsApiResponse> {
   const requestKey = `${query}::${offset}::${limit}`;
   const existing = inFlightRowRequests.get(requestKey);
-  if (existing) {
+  if (existing && !signal) {
     return existing;
   }
 
@@ -63,6 +65,7 @@ async function fetchRsacsRows(
     const response = await fetch(`/api/rsacs/rows?${params.toString()}`, {
       cache: cacheMode,
       headers: { Accept: "application/json" },
+      signal,
     });
 
     if (!response.ok) {
@@ -74,7 +77,9 @@ async function fetchRsacsRows(
     inFlightRowRequests.delete(requestKey);
   });
 
-  inFlightRowRequests.set(requestKey, requestPromise);
+  if (!signal) {
+    inFlightRowRequests.set(requestKey, requestPromise);
+  }
   return requestPromise;
 }
 
@@ -188,6 +193,8 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
 
   useEffect(() => {
     const requestVersion = ++searchRequestVersionRef.current;
+    const controller = new AbortController();
+    inFlightAbortControllers.set('search', controller);
 
     if (!searchQuery || !useServerSearch) {
       setServerSearchRows(null);
@@ -195,6 +202,7 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
       setIsServerSearchLoading(false);
       setCounts(allCounts);
       setDisplayCount((current) => Math.min(Math.max(current, DISPLAY_INITIAL), allRows.length));
+      controller.abort();
       return;
     }
 
@@ -202,7 +210,7 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
 
     void (async () => {
       try {
-        const data = await fetchRsacsRows(searchQuery, 0, BACKGROUND_PREFETCH_SIZE);
+        const data = await fetchRsacsRows(searchQuery, 0, BACKGROUND_PREFETCH_SIZE, controller.signal);
         if (requestVersion !== searchRequestVersionRef.current) {
           return;
         }
@@ -211,8 +219,8 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
         setServerSearchMatchedRows(data.matchedRows);
         setCounts(data.counts);
         setDisplayCount(Math.min(DISPLAY_INITIAL, data.rows.length));
-      } catch {
-        if (requestVersion !== searchRequestVersionRef.current) {
+      } catch (error) {
+        if (requestVersion !== searchRequestVersionRef.current || error instanceof DOMException) {
           return;
         }
 
@@ -224,6 +232,11 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
         }
       }
     })();
+
+    return () => {
+      controller.abort();
+      inFlightAbortControllers.delete('search');
+    };
   }, [allCounts, allRows.length, searchQuery, useServerSearch]);
 
   const isServerSearchMode = searchQuery !== "" && useServerSearch;
@@ -248,10 +261,8 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
     });
   }, [allRows, normalizedSearchInput, rowSearchables, isServerSearchMode, serverSearchRows]);
 
-  const rows = isServerSearchMode ? (serverSearchRows ?? localFilteredRows) : localFilteredRows;
-  const matchedRows = isServerSearchMode
-    ? (serverSearchRows ? serverSearchMatchedRows : localFilteredRows.length)
-    : localFilteredRows.length;
+  const rows = isServerSearchMode && serverSearchRows ? serverSearchRows : localFilteredRows;
+  const matchedRows = isServerSearchMode && serverSearchRows ? serverSearchMatchedRows : localFilteredRows.length;
 
   useEffect(() => {
     if (rows.length > 0) {
@@ -261,10 +272,7 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
 
   const visibleHeaders = useMemo(() => headers, [headers]);
 
-  const displayRows =
-    rows.length === 0 && searchQuery && isServerSearchLoading
-      ? lastNonEmptyRowsRef.current
-      : rows;
+  const displayRows = rows;
 
   const columnWidths = useMemo(() => {
     const widthByHeader: Record<string, { percentage: number; minWidth: number }> = {

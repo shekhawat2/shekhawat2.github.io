@@ -126,13 +126,9 @@ function getCandidateRowIndices(searchTokenIndex: Record<string, number[]>, sear
 }
 
 export async function GET(req: Request) {
-  const handlerStart = Date.now();
-  let snapshotLoadMs = 0;
-
   const now = Date.now();
   let snapshot: Awaited<ReturnType<typeof readPublishedRsacsSnapshot>>;
 
-  const snapshotStart = Date.now();
   if (cachedSnapshot && now - cachedSnapshot.loadedAt < SNAPSHOT_CACHE_TTL_MS) {
     snapshot = cachedSnapshot.snapshot;
   } else {
@@ -142,7 +138,6 @@ export async function GET(req: Request) {
     }
     cachedSnapshot = { snapshot, loadedAt: now };
   }
-  snapshotLoadMs = Date.now() - snapshotStart;
 
   const url = new URL(req.url);
   const query = (url.searchParams.get("q") || "").trim().toLowerCase();
@@ -162,12 +157,6 @@ export async function GET(req: Request) {
       : {
           "Cache-Control": "public, max-age=15, s-maxage=30, stale-while-revalidate=60",
         };
-
-    // Add diagnostic headers for cached responses
-    cachedHeaders["X-Cache-Hit"] = "1";
-    cachedHeaders["X-Snapshot-Ms"] = String(snapshotLoadMs);
-    cachedHeaders["X-Total-Ms"] = String(Date.now() - handlerStart);
-    cachedHeaders["X-KV-Configured"] = isKvConfigured() ? "1" : "0";
 
     return NextResponse.json(cached.payload, {
       headers: cachedHeaders,
@@ -209,12 +198,7 @@ export async function GET(req: Request) {
   }
 
   const counts: RsacsCounts = { aao1: 0, aao2: 0, jra: 0 };
-  let searchCacheMs = 0;
-  let searchScanMs = 0;
-
-  const searchCacheStart = Date.now();
   let cachedSearchResults = await getSearchResultsCache(query);
-  searchCacheMs = Date.now() - searchCacheStart;
 
   if (!cachedSearchResults) {
     const candidateIndices = getCandidateRowIndices(snapshot.searchTokenIndex, searchTokens);
@@ -222,7 +206,6 @@ export async function GET(req: Request) {
     const matchedIndices: number[] = [];
     let totalMatched = 0;
 
-    const scanStart = Date.now();
     for (const index of indicesToScan) {
       const searchable = snapshot.searchableRows[index] ?? "";
       if (!searchTokens.every((token) => searchable.includes(token))) {
@@ -240,7 +223,6 @@ export async function GET(req: Request) {
       matchedIndices.push(index);
       totalMatched += 1;
     }
-    searchScanMs = Date.now() - scanStart;
 
     cachedSearchResults = {
       indices: matchedIndices,
@@ -284,15 +266,6 @@ export async function GET(req: Request) {
     : {
         "Cache-Control": "public, max-age=15, s-maxage=30, stale-while-revalidate=60",
       };
-
-  // Diagnostic headers
-  cacheHeaders["X-Cache-Hit"] = "0";
-  cacheHeaders["X-Snapshot-Ms"] = String(snapshotLoadMs);
-  cacheHeaders["X-SearchCacheMs"] = String(searchCacheMs);
-  cacheHeaders["X-SearchScanMs"] = String(searchScanMs);
-  cacheHeaders["X-Total-Ms"] = String(Date.now() - handlerStart);
-  cacheHeaders["X-KV-Configured"] = isKvConfigured() ? "1" : "0";
-  cacheHeaders["X-SearchCache-Present"] = cachedSearchResults ? "1" : "0";
 
   return NextResponse.json(response, {
     headers: cacheHeaders,
