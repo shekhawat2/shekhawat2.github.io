@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
-import { readMergedRsacsData } from "@/lib/rsacs-data";
-import { readPublishedAcceptedEditsList, applyAcceptedEditsToRows } from "@/lib/accepted-edits-store";
+import { readPublishedRsacsSnapshot } from "@/lib/accepted-edits-store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -90,12 +89,8 @@ export async function GET(req: Request) {
     const targetMonth = targetDate.getMonth() + 1;
     const targetDay = targetDate.getDate();
 
-    const [merged, acceptedEdits] = await Promise.all([readMergedRsacsData(), readPublishedAcceptedEditsList()]);
-    const acceptedEditsSignature =
-      acceptedEdits.length === 0
-        ? "none"
-        : acceptedEdits.map((edit) => `${edit.id}:${edit.acceptedAt}`).join("|");
-    const cacheKey = `${dateParam || targetDate.toISOString().slice(0, 10)}|${acceptedEditsSignature}`;
+    const merged = await readPublishedRsacsSnapshot();
+    const cacheKey = `${dateParam || targetDate.toISOString().slice(0, 10)}|${merged.version}`;
     const now = Date.now();
     const cached = responseCache.get(cacheKey);
     if (cached && cached.expiresAt > now) {
@@ -106,7 +101,7 @@ export async function GET(req: Request) {
       });
     }
 
-    const rows = acceptedEdits.length === 0 ? merged.rows : applyAcceptedEditsToRows(merged.rows, acceptedEdits);
+    const rows = merged.rows;
     const headers = merged.headers;
 
     const dobHeader = findHeader(headers, ["dob", "dateofbirth", "birthdate", "birth"]);
