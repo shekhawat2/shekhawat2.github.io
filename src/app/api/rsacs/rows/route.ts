@@ -52,6 +52,32 @@ function getCountKey(postValue: string): keyof RsacsCounts | null {
   return null;
 }
 
+function getCandidateRowIndices(searchTokenIndex: Record<string, number[]>, searchTokens: string[]): number[] | null {
+  const uniqueTokens = Array.from(new Set(searchTokens.filter(Boolean)));
+
+  if (uniqueTokens.length === 0) {
+    return [];
+  }
+
+  const buckets = uniqueTokens.map((token) => searchTokenIndex[token]).filter((rows): rows is number[] => Array.isArray(rows));
+  if (buckets.length !== uniqueTokens.length) {
+    return null;
+  }
+
+  buckets.sort((left, right) => left.length - right.length);
+  let candidates = new Set(buckets[0]);
+
+  for (let bucketIndex = 1; bucketIndex < buckets.length; bucketIndex += 1) {
+    const bucket = new Set(buckets[bucketIndex]);
+    candidates = new Set(Array.from(candidates).filter((rowIndex) => bucket.has(rowIndex)));
+    if (candidates.size === 0) {
+      break;
+    }
+  }
+
+  return Array.from(candidates).sort((left, right) => left - right);
+}
+
 export async function GET(req: Request) {
   const snapshot = await readPublishedRsacsSnapshot();
   const url = new URL(req.url);
@@ -84,6 +110,7 @@ export async function GET(req: Request) {
   const pageRows: Record<string, string>[] = [];
   let matchedRows = 0;
   const pageEnd = offset + limit;
+  const postHeader = headers.find((header) => header.toLowerCase().replace(/[^a-z0-9]/g, "") === "post") ?? null;
 
   if (searchTokens.length === 0) {
     const slicedRows = rows.slice(offset, offset + limit);
@@ -116,21 +143,20 @@ export async function GET(req: Request) {
   }
 
   const counts: RsacsCounts = { aao1: 0, aao2: 0, jra: 0 };
+  const candidateIndices = getCandidateRowIndices(snapshot.searchTokenIndex, searchTokens);
+  const indicesToScan = candidateIndices ?? rows.map((_, index) => index);
 
-  for (let index = 0; index < rows.length; index += 1) {
+  for (const index of indicesToScan) {
     const searchable = snapshot.searchableRows[index] ?? "";
     if (!searchTokens.every((token) => searchable.includes(token))) {
       continue;
     }
 
-    if (headers.length > 0) {
-      const postHeader = headers.find((header) => header.toLowerCase().replace(/[^a-z0-9]/g, "") === "post") ?? null;
-      if (postHeader) {
-        const postValue = normalizePostValue(rows[index][postHeader] || "");
-        const key = getCountKey(postValue);
-        if (key) {
-          counts[key] += 1;
-        }
+    if (postHeader) {
+      const postValue = normalizePostValue(rows[index][postHeader] || "");
+      const key = getCountKey(postValue);
+      if (key) {
+        counts[key] += 1;
       }
     }
 

@@ -28,6 +28,8 @@ const PUBLISHED_RSACS_SNAPSHOT_CACHE_TTL_MS = process.env.NODE_ENV === "developm
 
 type PublishedRsacsSnapshot = Awaited<ReturnType<typeof readMergedRsacsData>> & {
   version: string;
+  searchTokenIndex: Record<string, number[]>;
+  birthdayIndex: Record<string, number[]>;
 };
 
 type CachedPublishedAcceptedEdits = {
@@ -85,6 +87,95 @@ function buildSearchableRow(row: Record<string, string>, headers: string[]): str
   return headers.map((header) => (row[header] || "").toLowerCase()).join(" ");
 }
 
+function getBirthdayBucket(value: string): string | null {
+  if (!value) {
+    return null;
+  }
+
+  const trimmed = String(value).trim();
+
+  let match = trimmed.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/);
+  if (match) {
+    const day = Number(match[1]);
+    const month = Number(match[2]);
+    return `${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  }
+
+  match = trimmed.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (match) {
+    const month = Number(match[2]);
+    const day = Number(match[3]);
+    return `${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  }
+
+  const parsedDate = Date.parse(trimmed);
+  if (Number.isNaN(parsedDate)) {
+    return null;
+  }
+
+  const date = new Date(parsedDate);
+  return `${String(date.getUTCMonth() + 1).padStart(2, "0")}-${String(date.getUTCDate()).padStart(2, "0")}`;
+}
+
+function findBirthdayHeader(headers: string[]): string | null {
+  return (
+    headers.find((header) => {
+      const normalized = normalizeHeader(header);
+      return normalized === "dob" || normalized === "dateofbirth" || normalized === "birthdate" || normalized === "birth";
+    }) ?? null
+  );
+}
+
+function buildSnapshotIndexes(rows: Record<string, string>[], headers: string[]): {
+  searchTokenIndex: Record<string, number[]>;
+  birthdayIndex: Record<string, number[]>;
+} {
+  const searchTokenIndex = new Map<string, number[]>();
+  const birthdayIndex = new Map<string, number[]>();
+  const birthdayHeader = findBirthdayHeader(headers);
+
+  for (let rowIndex = 0; rowIndex < rows.length; rowIndex += 1) {
+    const searchable = buildSearchableRow(rows[rowIndex], headers);
+    const tokens = new Set(searchable.split(/\s+/).map((token) => token.trim()).filter(Boolean));
+
+    for (const token of tokens) {
+      const current = searchTokenIndex.get(token);
+      if (current) {
+        current.push(rowIndex);
+      } else {
+        searchTokenIndex.set(token, [rowIndex]);
+      }
+    }
+
+    if (birthdayHeader) {
+      const bucket = getBirthdayBucket(String(rows[rowIndex][birthdayHeader] ?? ""));
+      if (bucket) {
+        const current = birthdayIndex.get(bucket);
+        if (current) {
+          current.push(rowIndex);
+        } else {
+          birthdayIndex.set(bucket, [rowIndex]);
+        }
+      }
+    }
+  }
+
+  return {
+    searchTokenIndex: Object.fromEntries(searchTokenIndex),
+    birthdayIndex: Object.fromEntries(birthdayIndex),
+  };
+}
+
+function normalizeIndexBucket(value: unknown): number[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+
+  return value
+    .map((entry) => Number(entry))
+    .filter((entry) => Number.isInteger(entry) && entry >= 0);
+}
+
 function getPublishedAcceptedEditsSignature(acceptedEdits: AcceptedEditRecord[]): string {
   if (acceptedEdits.length === 0) {
     return "none";
@@ -120,11 +211,27 @@ function normalizePublishedRsacsSnapshot(item: unknown): PublishedRsacsSnapshot 
         )
     : [];
   const searchableRows = Array.isArray(raw.searchableRows) ? raw.searchableRows.map((row) => String(row ?? "")) : [];
+  const searchTokenIndex = raw.searchTokenIndex && typeof raw.searchTokenIndex === "object" ? (raw.searchTokenIndex as Record<string, unknown>) : {};
+  const birthdayIndex = raw.birthdayIndex && typeof raw.birthdayIndex === "object" ? (raw.birthdayIndex as Record<string, unknown>) : {};
   const countsRaw = raw.counts && typeof raw.counts === "object" ? (raw.counts as Record<string, unknown>) : {};
 
   if (headers.length === 0 || rows.length === 0 || searchableRows.length !== rows.length) {
     return null;
   }
+
+  const normalizedSearchTokenIndex = Object.fromEntries(
+    Object.entries(searchTokenIndex)
+      .map(([key, value]) => [key, normalizeIndexBucket(value)])
+  );
+  const normalizedBirthdayIndex = Object.fromEntries(
+    Object.entries(birthdayIndex)
+      .map(([key, value]) => [key, normalizeIndexBucket(value)])
+  );
+
+  const fallbackIndexes =
+    Object.keys(normalizedSearchTokenIndex).length === 0 || Object.keys(normalizedBirthdayIndex).length === 0
+      ? buildSnapshotIndexes(rows, headers)
+      : null;
 
   return {
     name: String(raw.name ?? "Combined RSACS Cadre List"),
@@ -132,6 +239,8 @@ function normalizePublishedRsacsSnapshot(item: unknown): PublishedRsacsSnapshot 
     headers,
     rows,
     searchableRows,
+    searchTokenIndex: fallbackIndexes ? fallbackIndexes.searchTokenIndex : normalizedSearchTokenIndex,
+    birthdayIndex: fallbackIndexes ? fallbackIndexes.birthdayIndex : normalizedBirthdayIndex,
     counts: {
       aao1: Number(countsRaw.aao1 ?? 0),
       aao2: Number(countsRaw.aao2 ?? 0),
@@ -144,6 +253,7 @@ async function buildPublishedRsacsSnapshot(acceptedEdits: AcceptedEditRecord[]):
   const merged = await readMergedRsacsData();
   const rows = applyAcceptedEditsToRows(merged.rows, acceptedEdits);
   const searchableRows = rows.map((row) => buildSearchableRow(row, merged.headers));
+  const indexes = buildSnapshotIndexes(rows, merged.headers);
   const counts = {
     aao1: 0,
     aao2: 0,
@@ -167,6 +277,8 @@ async function buildPublishedRsacsSnapshot(acceptedEdits: AcceptedEditRecord[]):
     headers: merged.headers,
     rows,
     searchableRows,
+    searchTokenIndex: indexes.searchTokenIndex,
+    birthdayIndex: indexes.birthdayIndex,
     counts,
   };
 }
