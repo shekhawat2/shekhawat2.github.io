@@ -241,7 +241,10 @@ function cloneAcceptedEditList(list: AcceptedEditRecord[]): AcceptedEditRecord[]
   }));
 }
 
-async function readAcceptedEditsFromFile(filePath: string): Promise<AcceptedEditRecord[]> {
+async function readAcceptedEditsFromFile(
+  filePath: string,
+  normalizeList: (list: AcceptedEditRecord[]) => AcceptedEditRecord[] = normalizeAcceptedEditsList
+): Promise<AcceptedEditRecord[]> {
   try {
     const raw = await readFile(filePath, "utf-8");
     const parsed = JSON.parse(raw);
@@ -250,7 +253,7 @@ async function readAcceptedEditsFromFile(filePath: string): Promise<AcceptedEdit
       return [];
     }
 
-    return normalizeAcceptedEditsList(
+    return normalizeList(
       parsed
         .map((item) => normalizeRecord(item))
         .filter((item): item is AcceptedEditRecord => item !== null)
@@ -287,6 +290,25 @@ export async function readAcceptedEditsList(): Promise<AcceptedEditRecord[]> {
 }
 
 export async function readPublishedAcceptedEditsList(): Promise<AcceptedEditRecord[]> {
+  if (process.env.VERCEL) {
+    if (isKvConfigured()) {
+      try {
+        const parsed = await kv.get<unknown>(PUBLISHED_ACCEPTED_EDITS_KV_KEY);
+        if (Array.isArray(parsed)) {
+          return normalizePublishedAcceptedEditsList(
+            parsed
+              .map((item) => normalizeRecord(item))
+              .filter((item): item is AcceptedEditRecord => item !== null)
+          );
+        }
+      } catch {
+        // Fall through to file fallback.
+      }
+    }
+
+    return readAcceptedEditsFromFile(PUBLISHED_ACCEPTED_EDITS_FILE_PATH, normalizePublishedAcceptedEditsList);
+  }
+
   const now = Date.now();
 
   if (publishedAcceptedEditsCache && now - publishedAcceptedEditsCache.cachedAt < PUBLISHED_ACCEPTED_EDITS_CACHE_TTL_MS) {
@@ -320,7 +342,7 @@ export async function readPublishedAcceptedEditsList(): Promise<AcceptedEditReco
       }
     }
 
-    const items = await readAcceptedEditsFromFile(PUBLISHED_ACCEPTED_EDITS_FILE_PATH);
+    const items = await readAcceptedEditsFromFile(PUBLISHED_ACCEPTED_EDITS_FILE_PATH, normalizePublishedAcceptedEditsList);
     publishedAcceptedEditsCache = {
       source: "file",
       cachedAt: Date.now(),
