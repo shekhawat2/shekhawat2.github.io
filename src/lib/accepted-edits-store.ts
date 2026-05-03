@@ -54,6 +54,30 @@ function findSerialHeader(headers: string[]): string | null {
   );
 }
 
+function findLinkHeader(headers: string[]): string | null {
+  return (
+    headers.find((header) => {
+      const normalized = normalizeHeader(header);
+      return normalized === "linkno" || normalized === "linknumber" || normalized === "linkno";
+    }) ?? null
+  );
+}
+
+function getRecordFieldValue(record: AcceptedEditRecord, candidateHeaders: string[]): string {
+  const normalizedCandidates = candidateHeaders.map((header) => normalizeHeader(header));
+  const sourceRows = [record.matchRow ?? {}, record.updatedRow ?? {}];
+
+  for (const sourceRow of sourceRows) {
+    for (const [key, value] of Object.entries(sourceRow)) {
+      if (normalizedCandidates.includes(normalizeHeader(key))) {
+        return normalizeCellValue(String(value ?? ""));
+      }
+    }
+  }
+
+  return "";
+}
+
 function createStableAcceptedEditId(raw: Record<string, unknown>, matchRow: Record<string, string>, updatedRow: Record<string, string>): string {
   const explicitId = String(raw.id ?? "").trim();
   if (explicitId) {
@@ -75,6 +99,11 @@ function createStableAcceptedEditId(raw: Record<string, unknown>, matchRow: Reco
 }
 
 function getRowIdentity(record: AcceptedEditRecord): string {
+  const linkNumber = getRecordFieldValue(record, ["linkno", "link number", "link_no", "linknumber"]);
+  if (linkNumber) {
+    return `link:${linkNumber.toLowerCase()}`;
+  }
+
   const serial = normalizeCellValue(String(record.serialNumber ?? ""));
   if (serial) {
     return `serial:${serial.toLowerCase()}`;
@@ -118,6 +147,17 @@ async function findOriginalRsasRow(record: AcceptedEditRecord): Promise<Record<s
     const rowIndex = Number(selectedRowKey);
     if (Number.isInteger(rowIndex) && rowIndex >= 0 && rowIndex < merged.rows.length) {
       return merged.rows[rowIndex];
+    }
+  }
+
+  const linkNumber = getRecordFieldValue(record, ["linkno", "link number", "link_no", "linknumber"]);
+  if (linkNumber) {
+    const linkHeader = findLinkHeader(merged.headers);
+    if (linkHeader) {
+      const linkMatch = merged.rows.find((row) => normalizeCellValue(String(row[linkHeader] ?? "")) === linkNumber);
+      if (linkMatch) {
+        return linkMatch;
+      }
     }
   }
 
@@ -528,6 +568,7 @@ export function applyAcceptedEditsToRows(
 ): Record<string, string>[] {
   const editedRows = [...rows];
   const serialHeader = rows.length > 0 ? findSerialHeader(Object.keys(rows[0])) : null;
+  const linkHeader = rows.length > 0 ? findLinkHeader(Object.keys(rows[0])) : null;
   const orderedAcceptedEdits = [...acceptedEdits].sort((a, b) => {
     if (a.acceptedAt === b.acceptedAt) {
       return a.id.localeCompare(b.id);
@@ -542,6 +583,13 @@ export function applyAcceptedEditsToRows(
     let index = editedRows.findIndex((row) => {
       return matchRowEntries.every(([key, value]) => normalizeCellValue(row[key] ?? "") === value);
     });
+
+    if (index === -1 && linkHeader) {
+      const linkNumber = getRecordFieldValue(edit, ["linkno", "link number", "link_no", "linknumber"]);
+      if (linkNumber) {
+        index = editedRows.findIndex((row) => normalizeCellValue(row[linkHeader] ?? "") === linkNumber);
+      }
+    }
 
     if (index === -1) {
       const selectedRowKey = String(edit.selectedRowKey ?? "").trim();
