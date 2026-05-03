@@ -29,7 +29,14 @@ type CachedRowsResponse = {
   payload: RsacsRowsResponse;
 };
 
+type CachedEditedRows = {
+  signature: string;
+  rows: Record<string, string>[];
+  searchableRows: string[];
+};
+
 const routeResponseCache = new Map<string, CachedRowsResponse>();
+const editedRowsCache = new Map<string, CachedEditedRows>();
 const ALL_ROWS_RESPONSE_TTL_MS = process.env.NODE_ENV === "development" ? 8_000 : 30_000;
 const PARTIAL_ROWS_RESPONSE_TTL_MS = process.env.NODE_ENV === "development" ? 5_000 : 15_000;
 
@@ -57,6 +64,46 @@ function buildSearchableRow(row: Record<string, string>, headers: string[]): str
   return headers.map((header) => (row[header] || "").toLowerCase()).join(" ");
 }
 
+function getAcceptedEditsSignature(acceptedEdits: Awaited<ReturnType<typeof readAcceptedEditsList>>): string {
+  if (acceptedEdits.length === 0) {
+    return "none";
+  }
+
+  return acceptedEdits
+    .map((edit) => `${edit.id}:${edit.acceptedAt}:${edit.serialNumber}:${edit.selectedRowKey}`)
+    .join("|");
+}
+
+function getEditedRowsBundle(
+  mergedRows: Record<string, string>[],
+  headers: string[],
+  acceptedEdits: Awaited<ReturnType<typeof readAcceptedEditsList>>,
+  signature: string
+): { rows: Record<string, string>[]; searchableRows: string[] } {
+  if (acceptedEdits.length === 0) {
+    return {
+      rows: mergedRows,
+      searchableRows: [],
+    };
+  }
+
+  const cached = editedRowsCache.get(signature);
+  if (cached) {
+    return cached;
+  }
+
+  const rows = applyAcceptedEditsToRows(mergedRows, acceptedEdits);
+  const searchableRows = rows.map((row) => buildSearchableRow(row, headers));
+  const payload = { rows, searchableRows };
+
+  editedRowsCache.set(signature, {
+    signature,
+    ...payload,
+  });
+
+  return payload;
+}
+
 export async function GET(req: Request) {
   const url = new URL(req.url);
   const query = (url.searchParams.get("q") || "").trim().toLowerCase();
@@ -69,10 +116,7 @@ export async function GET(req: Request) {
     readMergedRsacsData(),
     readAcceptedEditsList(),
   ]);
-  const acceptedEditsSignature =
-    acceptedEdits.length === 0
-      ? "none"
-      : `${acceptedEdits.length}:${acceptedEdits[0]?.id ?? ""}:${acceptedEdits[0]?.acceptedAt ?? ""}`;
+  const acceptedEditsSignature = getAcceptedEditsSignature(acceptedEdits);
   const cacheKey = `${acceptedEditsSignature}|q=${query}|offset=${offset}|limit=${limit}|all=${allRowsRequested ? 1 : 0}`;
   const now = Date.now();
   const cached = routeResponseCache.get(cacheKey);
@@ -92,7 +136,12 @@ export async function GET(req: Request) {
     });
   }
 
-  const rows = acceptedEdits.length === 0 ? mergedSheet.rows : applyAcceptedEditsToRows(mergedSheet.rows, acceptedEdits);
+  const { rows, searchableRows } = getEditedRowsBundle(
+    mergedSheet.rows,
+    mergedSheet.headers,
+    acceptedEdits,
+    acceptedEditsSignature
+  );
   const headers = mergedSheet.headers;
   const searchTokens = query ? query.split(/\s+/).filter(Boolean) : [];
   const postHeader = headers.find((header) => header.toLowerCase().replace(/[^a-z0-9]/g, "") === "post") ?? null;
@@ -152,8 +201,9 @@ export async function GET(req: Request) {
       matchedRows += 1;
     }
   } else {
-    for (const row of rows) {
-      const searchable = searchTokens.length > 0 ? buildSearchableRow(row, headers) : "";
+    for (let index = 0; index < rows.length; index += 1) {
+      const row = rows[index];
+      const searchable = searchTokens.length > 0 ? searchableRows[index] ?? buildSearchableRow(row, headers) : "";
       const isMatch =
         searchTokens.length === 0
           ? true
