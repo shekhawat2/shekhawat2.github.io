@@ -197,7 +197,10 @@ export async function addAcceptedEditRecord(record: AcceptedEditRecord): Promise
   const originalRsasRow = await findOriginalRsasRow(record);
 
   if (!isNoOpAcceptedEdit(record, originalRsasRow ?? undefined)) {
-    filtered.push(record);
+    filtered.push({
+      ...record,
+      matchRow: originalRsasRow ?? record.matchRow,
+    });
   }
 
   await writeAcceptedEditsList(normalizeAcceptedEditsList(filtered));
