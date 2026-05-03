@@ -31,6 +31,8 @@ type CachedRowsResponse = {
 const routeResponseCache = new Map<string, CachedRowsResponse>();
 const ALL_ROWS_RESPONSE_TTL_MS = process.env.NODE_ENV === "development" ? 8_000 : 30_000;
 const PARTIAL_ROWS_RESPONSE_TTL_MS = process.env.NODE_ENV === "development" ? 5_000 : 15_000;
+let cachedSnapshot: { snapshot: Awaited<ReturnType<typeof readPublishedRsacsSnapshot>>; loadedAt: number } | null = null;
+const SNAPSHOT_CACHE_TTL_MS = 5000;
 
 function normalizePostValue(value: string): string {
   return value.toLowerCase().replace(/\s+/g, " ").trim();
@@ -79,7 +81,16 @@ function getCandidateRowIndices(searchTokenIndex: Record<string, number[]>, sear
 }
 
 export async function GET(req: Request) {
-  const snapshot = await readPublishedRsacsSnapshot();
+  const now = Date.now();
+  let snapshot: Awaited<ReturnType<typeof readPublishedRsacsSnapshot>>;
+
+  if (cachedSnapshot && now - cachedSnapshot.loadedAt < SNAPSHOT_CACHE_TTL_MS) {
+    snapshot = cachedSnapshot.snapshot;
+  } else {
+    snapshot = await readPublishedRsacsSnapshot();
+    cachedSnapshot = { snapshot, loadedAt: now };
+  }
+
   const url = new URL(req.url);
   const query = (url.searchParams.get("q") || "").trim().toLowerCase();
   const allRowsRequested = url.searchParams.get("all") === "1" || url.searchParams.get("all") === "true";
@@ -88,7 +99,6 @@ export async function GET(req: Request) {
   const limit = allRowsRequested ? Number.MAX_SAFE_INTEGER : Math.min(MAX_LIMIT, requestedLimit);
   const searchTokens = query ? query.split(/\s+/).filter(Boolean) : [];
   const cacheKey = `${snapshot.version}|q=${query}|offset=${offset}|limit=${limit}|all=${allRowsRequested ? 1 : 0}`;
-  const now = Date.now();
   const cached = routeResponseCache.get(cacheKey);
 
   if (cached && cached.expiresAt > now) {
