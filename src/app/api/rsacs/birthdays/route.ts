@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { readMergedRsacsData } from "@/lib/rsacs-data";
-import { readAcceptedEditsList, applyAcceptedEditsToRows } from "@/lib/accepted-edits-store";
+import { readPublishedAcceptedEditsList, applyAcceptedEditsToRows } from "@/lib/accepted-edits-store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -90,7 +90,7 @@ export async function GET(req: Request) {
     const targetMonth = targetDate.getMonth() + 1;
     const targetDay = targetDate.getDate();
 
-    const [merged, acceptedEdits] = await Promise.all([readMergedRsacsData(), readAcceptedEditsList()]);
+    const [merged, acceptedEdits] = await Promise.all([readMergedRsacsData(), readPublishedAcceptedEditsList()]);
     const acceptedEditsSignature =
       acceptedEdits.length === 0
         ? "none"

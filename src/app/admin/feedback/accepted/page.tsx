@@ -21,6 +21,15 @@ export default async function AcceptedEditsPage() {
           Accepted Edits Sheet
         </h1>
         <div className="flex flex-wrap items-center gap-2">
+          <form action="/api/admin/feedback/accepted/publish" method="post">
+            <button
+              type="submit"
+              className="rounded-md border border-emerald-500 bg-emerald-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:border-slate-300 disabled:bg-slate-200 disabled:text-slate-500 dark:border-emerald-400 dark:bg-emerald-700 dark:hover:bg-emerald-600 dark:disabled:border-slate-700 dark:disabled:bg-slate-800 dark:disabled:text-slate-500"
+              disabled={acceptedEdits.length === 0}
+            >
+              Publish to SAS List
+            </button>
+          </form>
           <ExportButtons />
           <Link
             href="/admin/feedback"
@@ -33,7 +42,7 @@ export default async function AcceptedEditsPage() {
 
       <section className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 via-white to-teal-50 p-6 shadow-lg shadow-emerald-100 dark:border-emerald-900/70 dark:from-emerald-950 dark:via-slate-950 dark:to-teal-950 dark:shadow-black/30">
         <p className="mb-5 text-sm text-slate-600 dark:text-slate-400">
-          These accepted edit requests are applied live to the SAS list.
+          These accepted edit requests are staged here. Use publish to push the current batch to the live SAS list.
         </p>
 
         {acceptedEdits.length === 0 ? (

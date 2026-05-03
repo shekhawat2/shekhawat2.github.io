@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { applyAcceptedEditsToRows, readAcceptedEditsList } from "@/lib/accepted-edits-store";
+import { applyAcceptedEditsToRows, readPublishedAcceptedEditsList } from "@/lib/accepted-edits-store";
 import { readMergedRsacsData } from "@/lib/rsacs-data";
 
 export const runtime = "nodejs";
@@ -64,7 +64,7 @@ function buildSearchableRow(row: Record<string, string>, headers: string[]): str
   return headers.map((header) => (row[header] || "").toLowerCase()).join(" ");
 }
 
-function getAcceptedEditsSignature(acceptedEdits: Awaited<ReturnType<typeof readAcceptedEditsList>>): string {
+function getAcceptedEditsSignature(acceptedEdits: Awaited<ReturnType<typeof readPublishedAcceptedEditsList>>): string {
   if (acceptedEdits.length === 0) {
     return "none";
   }
@@ -77,7 +77,7 @@ function getAcceptedEditsSignature(acceptedEdits: Awaited<ReturnType<typeof read
 function getEditedRowsBundle(
   mergedRows: Record<string, string>[],
   headers: string[],
-  acceptedEdits: Awaited<ReturnType<typeof readAcceptedEditsList>>,
+  acceptedEdits: Awaited<ReturnType<typeof readPublishedAcceptedEditsList>>,
   signature: string
 ): { rows: Record<string, string>[]; searchableRows: string[] } {
   if (acceptedEdits.length === 0) {
@@ -114,7 +114,7 @@ export async function GET(req: Request) {
 
   const [mergedSheet, acceptedEdits] = await Promise.all([
     readMergedRsacsData(),
-    readAcceptedEditsList(),
+    readPublishedAcceptedEditsList(),
   ]);
   const acceptedEditsSignature = getAcceptedEditsSignature(acceptedEdits);
   const cacheKey = `${acceptedEditsSignature}|q=${query}|offset=${offset}|limit=${limit}|all=${allRowsRequested ? 1 : 0}`;

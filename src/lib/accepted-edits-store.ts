@@ -18,6 +18,19 @@ export type AcceptedEditRecord = {
 const ACCEPTED_EDITS_FILE_PATH = path.join(process.cwd(), "data", "accepted-edits.json");
 const ACCEPTED_EDITS_DIR_PATH = path.join(process.cwd(), "data");
 const ACCEPTED_EDITS_KV_KEY = "accepted-edit-requests";
+const PUBLISHED_ACCEPTED_EDITS_FILE_PATH = path.join(process.cwd(), "data", "published-accepted-edits.json");
+const PUBLISHED_ACCEPTED_EDITS_KV_KEY = "published-accepted-edit-requests";
+const PUBLISHED_ACCEPTED_EDITS_CACHE_TTL_MS = process.env.NODE_ENV === "development" ? 1500 : 5000;
+
+type CachedPublishedAcceptedEdits = {
+  source: "file" | "kv";
+  cachedAt: number;
+  fileMtimeMs: number;
+  items: AcceptedEditRecord[];
+};
+
+let publishedAcceptedEditsCache: CachedPublishedAcceptedEdits | null = null;
+let pendingPublishedAcceptedEditsRead: Promise<AcceptedEditRecord[]> | null = null;
 
 function isKvConfigured(): boolean {
   return Boolean(process.env.KV_REST_API_URL && process.env.KV_REST_API_TOKEN);
@@ -138,6 +151,38 @@ function normalizeRecord(item: unknown): AcceptedEditRecord | null {
   };
 }
 
+function cloneAcceptedEditList(list: AcceptedEditRecord[]): AcceptedEditRecord[] {
+  return list.map((item) => ({
+    ...item,
+    matchRow: { ...(item.matchRow ?? {}) },
+    updatedRow: { ...(item.updatedRow ?? {}) },
+  }));
+}
+
+async function readAcceptedEditsFromFile(filePath: string): Promise<AcceptedEditRecord[]> {
+  try {
+    const raw = await readFile(filePath, "utf-8");
+    const parsed = JSON.parse(raw);
+
+    if (!Array.isArray(parsed)) {
+      return [];
+    }
+
+    return normalizeAcceptedEditsList(
+      parsed
+        .map((item) => normalizeRecord(item))
+        .filter((item): item is AcceptedEditRecord => item !== null)
+    );
+  } catch {
+    return [];
+  }
+}
+
+async function writeAcceptedEditsToFile(filePath: string, list: AcceptedEditRecord[]): Promise<void> {
+  await mkdir(path.dirname(filePath), { recursive: true });
+  await writeFile(filePath, JSON.stringify(list, null, 2), "utf-8");
+}
+
 export async function readAcceptedEditsList(): Promise<AcceptedEditRecord[]> {
   if (isKvConfigured()) {
     try {
@@ -156,21 +201,58 @@ export async function readAcceptedEditsList(): Promise<AcceptedEditRecord[]> {
     }
   }
 
-  try {
-    const raw = await readFile(ACCEPTED_EDITS_FILE_PATH, "utf-8");
-    const parsed = JSON.parse(raw);
+  return readAcceptedEditsFromFile(ACCEPTED_EDITS_FILE_PATH);
+}
 
-    if (!Array.isArray(parsed)) {
-      return [];
+export async function readPublishedAcceptedEditsList(): Promise<AcceptedEditRecord[]> {
+  const now = Date.now();
+
+  if (publishedAcceptedEditsCache && now - publishedAcceptedEditsCache.cachedAt < PUBLISHED_ACCEPTED_EDITS_CACHE_TTL_MS) {
+    return cloneAcceptedEditList(publishedAcceptedEditsCache.items);
+  }
+
+  if (pendingPublishedAcceptedEditsRead) {
+    return cloneAcceptedEditList(await pendingPublishedAcceptedEditsRead);
+  }
+
+  pendingPublishedAcceptedEditsRead = (async () => {
+    if (isKvConfigured()) {
+      try {
+        const parsed = await kv.get<unknown>(PUBLISHED_ACCEPTED_EDITS_KV_KEY);
+        if (Array.isArray(parsed)) {
+          const items = normalizeAcceptedEditsList(
+            parsed
+              .map((item) => normalizeRecord(item))
+              .filter((item): item is AcceptedEditRecord => item !== null)
+          );
+          publishedAcceptedEditsCache = {
+            source: "kv",
+            cachedAt: Date.now(),
+            fileMtimeMs: 0,
+            items,
+          };
+          return items;
+        }
+      } catch {
+        // Fall through to file fallback.
+      }
     }
 
-    return normalizeAcceptedEditsList(
-      parsed
-      .map((item) => normalizeRecord(item))
-      .filter((item): item is AcceptedEditRecord => item !== null)
-    );
-  } catch {
-    return [];
+    const items = await readAcceptedEditsFromFile(PUBLISHED_ACCEPTED_EDITS_FILE_PATH);
+    publishedAcceptedEditsCache = {
+      source: "file",
+      cachedAt: Date.now(),
+      fileMtimeMs: 0,
+      items,
+    };
+    return items;
+  })();
+
+  try {
+    const items = await pendingPublishedAcceptedEditsRead;
+    return cloneAcceptedEditList(items);
+  } finally {
+    pendingPublishedAcceptedEditsRead = null;
   }
 }
 
@@ -188,6 +270,41 @@ export async function writeAcceptedEditsList(list: AcceptedEditRecord[]): Promis
 
   await mkdir(ACCEPTED_EDITS_DIR_PATH, { recursive: true });
   await writeFile(ACCEPTED_EDITS_FILE_PATH, JSON.stringify(list, null, 2), "utf-8");
+}
+
+export async function writePublishedAcceptedEditsList(list: AcceptedEditRecord[]): Promise<void> {
+  const normalized = normalizeAcceptedEditsList(list);
+
+  if (isKvConfigured()) {
+    await kv.set(PUBLISHED_ACCEPTED_EDITS_KV_KEY, normalized);
+    publishedAcceptedEditsCache = {
+      source: "kv",
+      cachedAt: Date.now(),
+      fileMtimeMs: 0,
+      items: cloneAcceptedEditList(normalized),
+    };
+    return;
+  }
+
+  if (process.env.VERCEL) {
+    throw new Error(
+      "Published accepted edits storage is not configured on Vercel. Add a Redis/KV integration and KV_* env vars."
+    );
+  }
+
+  await writeAcceptedEditsToFile(PUBLISHED_ACCEPTED_EDITS_FILE_PATH, normalized);
+  publishedAcceptedEditsCache = {
+    source: "file",
+    cachedAt: Date.now(),
+    fileMtimeMs: 0,
+    items: cloneAcceptedEditList(normalized),
+  };
+}
+
+export async function publishAcceptedEdits(): Promise<number> {
+  const acceptedEdits = await readAcceptedEditsList();
+  await writePublishedAcceptedEditsList(acceptedEdits);
+  return acceptedEdits.length;
 }
 
 export async function addAcceptedEditRecord(record: AcceptedEditRecord): Promise<void> {
