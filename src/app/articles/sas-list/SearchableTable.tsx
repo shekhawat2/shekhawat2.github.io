@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { startTransition, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 
 type RsacsRow = Record<string, string>;
 type RsacsApiResponse = {
@@ -108,11 +108,14 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
   const baseFetchOffsetRef = useRef(initialData?.rows.length ?? 0);
   const lastNonEmptyRowsRef = useRef<RsacsRow[]>(initialData?.rows ?? []);
   const useServerSearch = searchQuery.length >= MIN_SERVER_SEARCH_CHARS;
+  const deferredSearchQuery = useDeferredValue(searchQuery);
 
   useEffect(() => {
     const normalizedInput = searchInput.trim().toLowerCase();
     const timeoutId = window.setTimeout(() => {
-      setSearchQuery(normalizedInput);
+      startTransition(() => {
+        setSearchQuery(normalizedInput);
+      });
     }, SEARCH_DEBOUNCE_MS);
 
     return () => {
@@ -226,7 +229,7 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
   const isServerSearchMode = searchQuery !== "" && useServerSearch;
 
   const localFilteredRows = useMemo(() => {
-    if (!searchQuery) {
+    if (!deferredSearchQuery) {
       return allRows;
     }
 
@@ -234,7 +237,7 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
       return serverSearchRows;
     }
 
-    const tokens = searchQuery.split(/\s+/).filter(Boolean);
+    const tokens = deferredSearchQuery.split(/\s+/).filter(Boolean);
     if (tokens.length === 0) {
       return allRows;
     }
@@ -243,7 +246,7 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
       const searchable = rowSearchables[index] ?? "";
       return tokens.every((token) => searchable.includes(token));
     });
-  }, [allRows, rowSearchables, searchQuery, isServerSearchMode, serverSearchRows]);
+  }, [allRows, deferredSearchQuery, rowSearchables, isServerSearchMode, serverSearchRows]);
 
   const rows = isServerSearchMode ? (serverSearchRows ?? localFilteredRows) : localFilteredRows;
   const matchedRows = isServerSearchMode
