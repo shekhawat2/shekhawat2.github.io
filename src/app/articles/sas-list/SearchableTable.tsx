@@ -228,6 +228,10 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
       return allRows;
     }
 
+    if (isServerSearchMode && serverSearchRows) {
+      return serverSearchRows;
+    }
+
     const tokens = searchQuery.split(/\s+/).filter(Boolean);
     if (tokens.length === 0) {
       return allRows;
@@ -237,7 +241,7 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
       const searchable = rowSearchables[index] ?? "";
       return tokens.every((token) => searchable.includes(token));
     });
-  }, [allRows, rowSearchables, searchQuery]);
+  }, [allRows, rowSearchables, searchQuery, isServerSearchMode, serverSearchRows]);
 
   const isServerSearchMode = searchQuery !== "" && useServerSearch;
   const rows = isServerSearchMode ? (serverSearchRows ?? localFilteredRows) : localFilteredRows;
