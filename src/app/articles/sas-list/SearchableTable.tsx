@@ -223,6 +223,8 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
     })();
   }, [allCounts, allRows.length, searchQuery, useServerSearch]);
 
+  const isServerSearchMode = searchQuery !== "" && useServerSearch;
+
   const localFilteredRows = useMemo(() => {
     if (!searchQuery) {
       return allRows;
@@ -243,7 +245,6 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
     });
   }, [allRows, rowSearchables, searchQuery, isServerSearchMode, serverSearchRows]);
 
-  const isServerSearchMode = searchQuery !== "" && useServerSearch;
   const rows = isServerSearchMode ? (serverSearchRows ?? localFilteredRows) : localFilteredRows;
   const matchedRows = isServerSearchMode
     ? (serverSearchRows ? serverSearchMatchedRows : localFilteredRows.length)
