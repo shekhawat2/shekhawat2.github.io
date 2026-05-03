@@ -33,6 +33,7 @@ const DISPLAY_INITIAL = 16;
 const LOAD_MORE_SIZE = 30;
 const API_PAGE_SIZE = 24;
 const BACKGROUND_PREFETCH_SIZE = 50;
+const BACKGROUND_PRELOAD_SIZE = 100;
 const LOAD_MORE_THROTTLE_MS = 200;
 const MIN_SERVER_SEARCH_CHARS = 4;
 const SEARCH_DEBOUNCE_MS = 200;
@@ -119,6 +120,7 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
   const [isServerSearchLoading, setIsServerSearchLoading] = useState(false);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [isInitialLoading, setIsInitialLoading] = useState(!initialData);
+  const [isPreloadingData, setIsPreloadingData] = useState(!initialData);
   const [displayCount, setDisplayCount] = useState(initialData ? Math.min(DISPLAY_INITIAL, initialData.rows.length) : 0);
   const [error, setError] = useState<string | null>(null);
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
@@ -196,6 +198,48 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
       cancelled = true;
     };
   }, [initialData]);
+
+  useEffect(() => {
+    if (isInitialLoading || allRows.length >= totalRows) {
+      setIsPreloadingData(false);
+      return;
+    }
+
+    let cancelled = false;
+
+    void (async () => {
+      setIsPreloadingData(true);
+
+      let offset = baseFetchOffsetRef.current;
+
+      while (!cancelled && offset < totalRows) {
+        try {
+          const data = await fetchRsacsRows("", offset, BACKGROUND_PRELOAD_SIZE);
+          if (cancelled) {
+            return;
+          }
+
+          if (data.rows.length === 0) {
+            break;
+          }
+
+          setAllRows((current) => [...current, ...data.rows]);
+          baseFetchOffsetRef.current = offset + data.rows.length;
+          offset += data.rows.length;
+        } catch {
+          break;
+        }
+      }
+
+      if (!cancelled) {
+        setIsPreloadingData(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [allRows.length, isInitialLoading, totalRows]);
 
   const rowSearchables = useMemo(() => {
     if (headers.length === 0) {
@@ -567,6 +611,11 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
             JRA: <span className="font-semibold">{counts.jra}</span>
           </p>
         </div>
+        {isPreloadingData ? (
+          <p className="text-[11px] font-medium text-orange-700 dark:text-orange-300">
+            Loading more rows in the background for faster search...
+          </p>
+        ) : null}
       </div>
 
       {error ? (
