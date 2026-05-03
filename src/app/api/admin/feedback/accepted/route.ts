@@ -12,6 +12,19 @@ import {
 type AcceptedEditsAction = "publish" | "delete";
 type AcceptedEditsScope = "staged" | "published";
 
+const ACCEPTED_EDIT_METADATA_HEADERS = [
+  "id",
+  "feedbackId",
+  "acceptedAt",
+  "selectedRowKey",
+  "serialNumber",
+  "rowLabel",
+  "reason",
+];
+
+const MATCH_ROW_PREFIX = "match__";
+const UPDATED_ROW_PREFIX = "updated__";
+
 function escapeCsvCell(value: string): string {
   return `"${value.replace(/"/g, '""')}"`;
 }
@@ -93,6 +106,22 @@ function pickRowValue(row: Record<string, string>, candidateHeaders: string[]): 
   return "";
 }
 
+function getMetadataHeaderSet(): Set<string> {
+  return new Set(ACCEPTED_EDIT_METADATA_HEADERS.map((header) => normalizeHeader(header)));
+}
+
+function isMatchRowHeader(header: string): boolean {
+  return header.toLowerCase().startsWith(MATCH_ROW_PREFIX);
+}
+
+function isUpdatedRowHeader(header: string): boolean {
+  return header.toLowerCase().startsWith(UPDATED_ROW_PREFIX);
+}
+
+function stripRowPrefix(header: string, prefix: string): string {
+  return header.slice(prefix.length);
+}
+
 function normalizeImportedRecord(record: Partial<AcceptedEditRecord> & {
   matchRow?: Record<string, string>;
   updatedRow?: Record<string, string>;
@@ -164,9 +193,18 @@ function parseAcceptedEditsCsv(text: string): AcceptedEditRecord[] {
 
   const headers = rows[0].map((header) => header.trim());
   const headerIndex = new Map(headers.map((header, index) => [header, index] as const));
-  const rowHeaders = headers.filter((header) => header.length > 0);
+  const metadataHeaderSet = getMetadataHeaderSet();
+  const matchRowHeaders = headers.filter((header) => header.length > 0 && isMatchRowHeader(header));
+  const updatedRowHeaders = headers.filter((header) => header.length > 0 && isUpdatedRowHeader(header));
+  const rowHeaders = headers.filter(
+    (header) =>
+      header.length > 0 &&
+      !metadataHeaderSet.has(normalizeHeader(header)) &&
+      !isMatchRowHeader(header) &&
+      !isUpdatedRowHeader(header)
+  );
 
-  if (rowHeaders.length === 0) {
+  if (rowHeaders.length === 0 && matchRowHeaders.length === 0 && updatedRowHeaders.length === 0) {
     throw new Error("CSV import expects the main table columns from this site. Export a fresh CSV from this site or use JSON import.");
   }
 
@@ -174,7 +212,16 @@ function parseAcceptedEditsCsv(text: string): AcceptedEditRecord[] {
 
   for (const row of rows.slice(1)) {
     const get = (header: string) => row[headerIndex.get(header) ?? -1] ?? "";
-    const updatedRow = Object.fromEntries(rowHeaders.map((header) => [header, get(header)]));
+    const updatedRowSource = updatedRowHeaders.length > 0 ? updatedRowHeaders : rowHeaders;
+    const updatedRow = Object.fromEntries(
+      updatedRowSource.map((header) => [
+        updatedRowHeaders.length > 0 ? stripRowPrefix(header, UPDATED_ROW_PREFIX) : header,
+        get(header),
+      ])
+    );
+    const matchRow = Object.fromEntries(
+      matchRowHeaders.map((header) => [stripRowPrefix(header, MATCH_ROW_PREFIX), get(header)])
+    );
 
     const record = normalizeImportedRecord({
       id: get("id"),
@@ -184,7 +231,7 @@ function parseAcceptedEditsCsv(text: string): AcceptedEditRecord[] {
       serialNumber: get("serialNumber"),
       rowLabel: get("rowLabel"),
       reason: get("reason"),
-      matchRow: {},
+      matchRow,
       updatedRow,
     });
 
@@ -207,10 +254,29 @@ async function buildCsvResponse(): Promise<NextResponse> {
   }
 
   const mainTableHeaders = Array.from(headerSet);
+  const csvHeaders = [
+    ...ACCEPTED_EDIT_METADATA_HEADERS,
+    ...mainTableHeaders.flatMap((header) => [`${MATCH_ROW_PREFIX}${header}`, `${UPDATED_ROW_PREFIX}${header}`]),
+  ];
   const csvLines = [
-    mainTableHeaders.map((header) => escapeCsvCell(header)).join(","),
+    csvHeaders.map((header) => escapeCsvCell(header)).join(","),
     ...acceptedEdits.map((item) => {
-      const rowValues = mainTableHeaders.map((header) => String(item.updatedRow?.[header] ?? item.matchRow?.[header] ?? ""));
+      const rowValues = csvHeaders.map((header) => {
+        if (header === "id") return item.id;
+        if (header === "feedbackId") return item.feedbackId;
+        if (header === "acceptedAt") return item.acceptedAt;
+        if (header === "selectedRowKey") return item.selectedRowKey ?? "";
+        if (header === "serialNumber") return item.serialNumber;
+        if (header === "rowLabel") return item.rowLabel;
+        if (header === "reason") return item.reason;
+        if (header.startsWith(MATCH_ROW_PREFIX)) {
+          return String(item.matchRow?.[stripRowPrefix(header, MATCH_ROW_PREFIX)] ?? "");
+        }
+        if (header.startsWith(UPDATED_ROW_PREFIX)) {
+          return String(item.updatedRow?.[stripRowPrefix(header, UPDATED_ROW_PREFIX)] ?? "");
+        }
+        return String(item.updatedRow?.[header] ?? item.matchRow?.[header] ?? "");
+      });
       return rowValues.map((value) => escapeCsvCell(value)).join(",");
     }),
   ];
@@ -225,12 +291,7 @@ async function buildCsvResponse(): Promise<NextResponse> {
 
 async function buildJsonResponse(): Promise<NextResponse> {
   const acceptedEdits = await readPublishedAcceptedEditsList();
-  const jsonRows = acceptedEdits.map((item) => ({
-    ...item.matchRow,
-    ...item.updatedRow,
-  }));
-
-  return new NextResponse(JSON.stringify(jsonRows, null, 2), {
+  return new NextResponse(JSON.stringify(acceptedEdits, null, 2), {
     headers: {
       "Content-Type": "application/json",
       "Content-Disposition": `attachment; filename="accepted-edits-${new Date().toISOString().split("T")[0]}.json"`,
