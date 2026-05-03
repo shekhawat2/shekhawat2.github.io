@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 type RsacsRow = Record<string, string>;
 type RsacsApiResponse = {
@@ -35,7 +35,7 @@ const API_PAGE_SIZE = 24;
 const BACKGROUND_PREFETCH_SIZE = 100;
 const LOAD_MORE_THROTTLE_MS = 200;
 const MIN_SERVER_SEARCH_CHARS = 1;
-const SEARCH_DEBOUNCE_MS = 180;
+const SEARCH_DEBOUNCE_MS = 80;
 const inFlightRowRequests = new Map<string, Promise<RsacsApiResponse>>();
 
 async function fetchRsacsRows(
@@ -108,7 +108,7 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
   const baseFetchOffsetRef = useRef(initialData?.rows.length ?? 0);
   const lastNonEmptyRowsRef = useRef<RsacsRow[]>(initialData?.rows ?? []);
   const useServerSearch = searchQuery.length >= MIN_SERVER_SEARCH_CHARS;
-  const deferredSearchQuery = useDeferredValue(searchQuery);
+  const normalizedSearchInput = searchInput.trim().toLowerCase();
 
   useEffect(() => {
     const normalizedInput = searchInput.trim().toLowerCase();
@@ -229,7 +229,7 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
   const isServerSearchMode = searchQuery !== "" && useServerSearch;
 
   const localFilteredRows = useMemo(() => {
-    if (!deferredSearchQuery) {
+    if (!normalizedSearchInput) {
       return allRows;
     }
 
@@ -237,7 +237,7 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
       return serverSearchRows;
     }
 
-    const tokens = deferredSearchQuery.split(/\s+/).filter(Boolean);
+    const tokens = normalizedSearchInput.split(/\s+/).filter(Boolean);
     if (tokens.length === 0) {
       return allRows;
     }
@@ -246,7 +246,7 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
       const searchable = rowSearchables[index] ?? "";
       return tokens.every((token) => searchable.includes(token));
     });
-  }, [allRows, deferredSearchQuery, rowSearchables, isServerSearchMode, serverSearchRows]);
+  }, [allRows, normalizedSearchInput, rowSearchables, isServerSearchMode, serverSearchRows]);
 
   const rows = isServerSearchMode ? (serverSearchRows ?? localFilteredRows) : localFilteredRows;
   const matchedRows = isServerSearchMode
