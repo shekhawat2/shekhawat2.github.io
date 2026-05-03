@@ -161,6 +161,27 @@ function normalizeAcceptedEditsList(list: AcceptedEditRecord[]): AcceptedEditRec
   return deduped;
 }
 
+function normalizePublishedAcceptedEditsList(list: AcceptedEditRecord[]): AcceptedEditRecord[] {
+  const sortedNewestFirst = [...list].sort((a, b) => (a.acceptedAt < b.acceptedAt ? 1 : -1));
+  const seenIds = new Set<string>();
+  const preserved: AcceptedEditRecord[] = [];
+
+  for (const item of sortedNewestFirst) {
+    if (isNoOpAcceptedEdit(item)) {
+      continue;
+    }
+
+    if (seenIds.has(item.id)) {
+      continue;
+    }
+
+    seenIds.add(item.id);
+    preserved.push(item);
+  }
+
+  return preserved;
+}
+
 function normalizeAcceptedEditIds(ids: string[]): string[] {
   return Array.from(
     new Set(
@@ -281,7 +302,7 @@ export async function readPublishedAcceptedEditsList(): Promise<AcceptedEditReco
       try {
         const parsed = await kv.get<unknown>(PUBLISHED_ACCEPTED_EDITS_KV_KEY);
         if (Array.isArray(parsed)) {
-          const items = normalizeAcceptedEditsList(
+          const items = normalizePublishedAcceptedEditsList(
             parsed
               .map((item) => normalizeRecord(item))
               .filter((item): item is AcceptedEditRecord => item !== null)
@@ -347,7 +368,7 @@ export async function replaceAcceptedEditsList(list: AcceptedEditRecord[]): Prom
 }
 
 export async function writePublishedAcceptedEditsList(list: AcceptedEditRecord[]): Promise<void> {
-  const normalized = normalizeAcceptedEditsList(list);
+  const normalized = normalizePublishedAcceptedEditsList(list);
 
   if (isKvConfigured()) {
     await kv.set(PUBLISHED_ACCEPTED_EDITS_KV_KEY, normalized);
@@ -399,7 +420,7 @@ export async function publishAcceptedEditsByIds(ids: string[]): Promise<number> 
   }
 
   await writeAcceptedEditsList(normalizeAcceptedEditsList(remainingAcceptedEdits));
-  await writePublishedAcceptedEditsList(normalizeAcceptedEditsList([...publishedEdits, ...movedItems]));
+  await writePublishedAcceptedEditsList([...publishedEdits, ...movedItems]);
   return movedItems.length;
 }
 
@@ -477,8 +498,15 @@ export function applyAcceptedEditsToRows(
   acceptedEdits: AcceptedEditRecord[]
 ): Record<string, string>[] {
   const editedRows = [...rows];
+  const orderedAcceptedEdits = [...acceptedEdits].sort((a, b) => {
+    if (a.acceptedAt === b.acceptedAt) {
+      return a.id.localeCompare(b.id);
+    }
 
-  for (const edit of acceptedEdits) {
+    return a.acceptedAt < b.acceptedAt ? -1 : 1;
+  });
+
+  for (const edit of orderedAcceptedEdits) {
     const matchRowEntries = Object.entries(edit.matchRow).map(([key, value]) => [key, normalizeCellValue(value)] as const);
 
     const index = editedRows.findIndex((row) => {
