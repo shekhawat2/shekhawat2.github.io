@@ -45,6 +45,15 @@ function normalizeHeader(header: string): string {
   return header.toLowerCase().replace(/[^a-z0-9]/g, "");
 }
 
+function findSerialHeader(headers: string[]): string | null {
+  return (
+    headers.find((header) => {
+      const normalized = normalizeHeader(header);
+      return normalized === "sno" || normalized === "serialno" || normalized === "srno";
+    }) ?? null
+  );
+}
+
 function createStableAcceptedEditId(raw: Record<string, unknown>, matchRow: Record<string, string>, updatedRow: Record<string, string>): string {
   const explicitId = String(raw.id ?? "").trim();
   if (explicitId) {
@@ -126,11 +135,7 @@ async function findOriginalRsasRow(record: AcceptedEditRecord): Promise<Record<s
     return null;
   }
 
-  const serialHeader =
-    merged.headers.find((header) => {
-      const normalized = normalizeHeader(header);
-      return normalized === "sno" || normalized === "serialno" || normalized === "srno";
-    }) ?? merged.headers[0];
+  const serialHeader = findSerialHeader(merged.headers) ?? merged.headers[0];
 
   return (
     merged.rows.find(
@@ -522,6 +527,7 @@ export function applyAcceptedEditsToRows(
   acceptedEdits: AcceptedEditRecord[]
 ): Record<string, string>[] {
   const editedRows = [...rows];
+  const serialHeader = rows.length > 0 ? findSerialHeader(Object.keys(rows[0])) : null;
   const orderedAcceptedEdits = [...acceptedEdits].sort((a, b) => {
     if (a.acceptedAt === b.acceptedAt) {
       return a.id.localeCompare(b.id);
@@ -533,9 +539,26 @@ export function applyAcceptedEditsToRows(
   for (const edit of orderedAcceptedEdits) {
     const matchRowEntries = Object.entries(edit.matchRow).map(([key, value]) => [key, normalizeCellValue(value)] as const);
 
-    const index = editedRows.findIndex((row) => {
+    let index = editedRows.findIndex((row) => {
       return matchRowEntries.every(([key, value]) => normalizeCellValue(row[key] ?? "") === value);
     });
+
+    if (index === -1) {
+      const selectedRowKey = String(edit.selectedRowKey ?? "").trim();
+      if (selectedRowKey !== "") {
+        const rowIndex = Number(selectedRowKey);
+        if (Number.isInteger(rowIndex) && rowIndex >= 0 && rowIndex < editedRows.length) {
+          index = rowIndex;
+        }
+      }
+    }
+
+    if (index === -1 && serialHeader) {
+      const serialNumber = normalizeCellValue(String(edit.serialNumber ?? ""));
+      if (serialNumber) {
+        index = editedRows.findIndex((row) => normalizeCellValue(row[serialHeader] ?? "") === serialNumber);
+      }
+    }
 
     if (index === -1) continue;
 
