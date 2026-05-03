@@ -35,6 +35,7 @@ const API_PAGE_SIZE = 24;
 const BACKGROUND_PREFETCH_SIZE = 100;
 const LOAD_MORE_THROTTLE_MS = 200;
 const MIN_SERVER_SEARCH_CHARS = 1;
+const SEARCH_DEBOUNCE_MS = 180;
 const inFlightRowRequests = new Map<string, Promise<RsacsApiResponse>>();
 
 async function fetchRsacsRows(
@@ -109,6 +110,17 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
   const useServerSearch = searchQuery.length >= MIN_SERVER_SEARCH_CHARS;
 
   useEffect(() => {
+    const normalizedInput = searchInput.trim().toLowerCase();
+    const timeoutId = window.setTimeout(() => {
+      setSearchQuery(normalizedInput);
+    }, SEARCH_DEBOUNCE_MS);
+
+    return () => {
+      window.clearTimeout(timeoutId);
+    };
+  }, [searchInput]);
+
+  useEffect(() => {
     if (initialData) {
       setSheetName(initialData.name);
       setHeaders(initialData.headers);
@@ -163,6 +175,14 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
     };
   }, [initialData]);
 
+  const rowSearchables = useMemo(() => {
+    if (headers.length === 0) {
+      return allRows.map(() => "");
+    }
+
+    return allRows.map((row) => headers.map((header) => (row[header] || "").toLowerCase()).join(" "));
+  }, [allRows, headers]);
+
   useEffect(() => {
     const requestVersion = ++searchRequestVersionRef.current;
 
@@ -213,11 +233,11 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
       return allRows;
     }
 
-    return allRows.filter((row) => {
-      const searchable = headers.map((header) => (row[header] || "").toLowerCase()).join(" ");
+    return allRows.filter((row, index) => {
+      const searchable = rowSearchables[index] ?? "";
       return tokens.every((token) => searchable.includes(token));
     });
-  }, [allRows, headers, searchQuery]);
+  }, [allRows, rowSearchables, searchQuery]);
 
   const isServerSearchMode = searchQuery !== "" && useServerSearch;
   const rows = isServerSearchMode ? (serverSearchRows ?? localFilteredRows) : localFilteredRows;
@@ -498,7 +518,6 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
           onChange={(event) => {
             const nextValue = event.target.value;
             setSearchInput(nextValue);
-            setSearchQuery(nextValue.trim().toLowerCase());
           }}
           className="w-full rounded-xl border border-orange-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-500 shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-orange-500 dark:border-orange-900/70 dark:bg-slate-900 dark:text-slate-100 dark:placeholder-slate-400 sm:px-4 sm:py-2.5 sm:text-base max-[1024px]:landscape:text-sm"
         />

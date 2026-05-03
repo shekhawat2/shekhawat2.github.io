@@ -26,6 +26,8 @@
 /data/ozolinks-cache.json
 /data/feedback-submissions.json
 /data/accepted-edits.json
+/data/published-accepted-edits.json
+/data/published-rsacs-snapshot.json
 
 # debug
 npm-debug.log*
