@@ -318,7 +318,7 @@ export async function readPublishedRsacsSnapshot(): Promise<PublishedRsacsSnapsh
         const parsed = await kv.get<unknown>(PUBLISHED_RSACS_SNAPSHOT_KV_KEY);
         const snapshot = normalizePublishedRsacsSnapshot(parsed);
         if (snapshot) {
-          return clonePublishedRsacsSnapshot(snapshot);
+          return snapshot;
         }
       } catch {
         // Fall through to file fallback.
@@ -329,7 +329,7 @@ export async function readPublishedRsacsSnapshot(): Promise<PublishedRsacsSnapsh
       const raw = await readFile(PUBLISHED_RSACS_SNAPSHOT_FILE_PATH, "utf-8");
       const snapshotFromFile = normalizePublishedRsacsSnapshot(JSON.parse(raw));
       if (snapshotFromFile) {
-        return clonePublishedRsacsSnapshot(snapshotFromFile);
+        return snapshotFromFile;
       }
     } catch {
       // Fall through to recompute.
@@ -343,17 +343,17 @@ export async function readPublishedRsacsSnapshot(): Promise<PublishedRsacsSnapsh
       // Ignore snapshot write failures here; the caller still gets fresh data.
     }
 
-    return clonePublishedRsacsSnapshot(snapshot);
+    return snapshot;
   }
 
   const now = Date.now();
 
   if (publishedRsacsSnapshotCache && now - publishedRsacsSnapshotCache.cachedAt < PUBLISHED_RSACS_SNAPSHOT_CACHE_TTL_MS) {
-    return clonePublishedRsacsSnapshot(publishedRsacsSnapshotCache.snapshot);
+    return publishedRsacsSnapshotCache.snapshot;
   }
 
   if (pendingPublishedRsacsSnapshotRead) {
-    return clonePublishedRsacsSnapshot(await pendingPublishedRsacsSnapshotRead);
+    return await pendingPublishedRsacsSnapshotRead;
   }
 
   pendingPublishedRsacsSnapshotRead = (async () => {
@@ -399,7 +399,7 @@ export async function readPublishedRsacsSnapshot(): Promise<PublishedRsacsSnapsh
 
   try {
     const snapshot = await pendingPublishedRsacsSnapshotRead;
-    return clonePublishedRsacsSnapshot(snapshot);
+    return snapshot;
   } finally {
     pendingPublishedRsacsSnapshotRead = null;
   }
