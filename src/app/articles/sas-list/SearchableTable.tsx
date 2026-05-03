@@ -32,10 +32,10 @@ export type RsacsInitialData = {
 const DISPLAY_INITIAL = 24;
 const LOAD_MORE_SIZE = 30;
 const API_PAGE_SIZE = 24;
-const BACKGROUND_PREFETCH_SIZE = 100;
+const BACKGROUND_PREFETCH_SIZE = 50;
 const LOAD_MORE_THROTTLE_MS = 200;
-const MIN_SERVER_SEARCH_CHARS = 1;
-const SEARCH_DEBOUNCE_MS = 0;
+const MIN_SERVER_SEARCH_CHARS = 3;
+const SEARCH_DEBOUNCE_MS = 200;
 const inFlightRowRequests = new Map<string, Promise<RsacsApiResponse>>();
 const inFlightAbortControllers = new Map<string, AbortController>();
 
