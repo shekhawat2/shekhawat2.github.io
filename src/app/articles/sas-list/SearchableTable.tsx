@@ -33,7 +33,7 @@ const DISPLAY_INITIAL = 16;
 const LOAD_MORE_SIZE = 30;
 const API_PAGE_SIZE = 24;
 const BACKGROUND_PREFETCH_SIZE = 50;
-const BACKGROUND_PRELOAD_SIZE = 100;
+const BACKGROUND_PRELOAD_SIZE = 500;
 const LOAD_MORE_THROTTLE_MS = 200;
 const MIN_SERVER_SEARCH_CHARS = 4;
 const SEARCH_DEBOUNCE_MS = 200;
@@ -127,7 +127,6 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
   const lastLoadTimeRef = useRef(0);
   const searchRequestVersionRef = useRef(0);
   const baseFetchOffsetRef = useRef(initialData?.rows.length ?? 0);
-  const lastNonEmptyRowsRef = useRef<RsacsRow[]>(initialData?.rows ?? []);
   const useServerSearch = searchQuery.length >= MIN_SERVER_SEARCH_CHARS;
   const normalizedSearchInput = searchInput.trim().toLowerCase();
 
@@ -324,15 +323,9 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
   const rows = serverSearchRows && isServerSearchMode ? serverSearchRows : localFilteredRows;
   const matchedRows = serverSearchRows && isServerSearchMode ? serverSearchMatchedRows : localFilteredRows.length;
 
-  useEffect(() => {
-    if (rows.length > 0) {
-      lastNonEmptyRowsRef.current = rows;
-    }
-  }, [rows]);
-
   const visibleHeaders = useMemo(() => headers, [headers]);
 
-  const displayRows = rows.length > 0 || !isServerSearchLoading ? rows : lastNonEmptyRowsRef.current;
+  const displayRows = rows;
 
   const columnWidths = useMemo(() => {
     const widthByHeader: Record<string, { percentage: number; minWidth: number }> = {
@@ -653,7 +646,7 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
         <p className="rounded-xl border border-slate-200 bg-white p-4 text-slate-600 shadow-sm dark:border-slate-800 dark:bg-slate-900/80 dark:text-slate-400">
           No sheets found in the RSACS Excel files.
         </p>
-      ) : rows.length === 0 && !(isServerSearchMode && isServerSearchLoading) && searchInput.trim() === "" ? (
+      ) : rows.length === 0 && searchInput.trim() === "" ? (
         <p className="rounded-xl border border-slate-200 bg-white p-4 text-slate-600 dark:border-slate-800 dark:bg-slate-900/80 dark:text-slate-400">
           No results found for &quot;{searchInput}&quot;
         </p>
