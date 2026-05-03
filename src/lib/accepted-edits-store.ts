@@ -356,9 +356,11 @@ export async function writeAcceptedEditsList(list: AcceptedEditRecord[]): Promis
 
 export async function hydrateAcceptedEditRecord(record: AcceptedEditRecord): Promise<AcceptedEditRecord> {
   const originalRsasRow = await findOriginalRsasRow(record);
+  const matchRowKeys = Object.keys(record.matchRow ?? {});
+
   return {
     ...record,
-    matchRow: originalRsasRow ?? record.matchRow,
+    matchRow: matchRowKeys.length > 0 ? record.matchRow : originalRsasRow ?? record.matchRow,
   };
 }
 
