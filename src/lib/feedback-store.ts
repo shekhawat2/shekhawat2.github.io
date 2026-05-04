@@ -320,6 +320,12 @@ export async function readFeedbackList(options?: {
 }): Promise<FeedbackRecord[]> {
   const forceFresh = options?.forceFresh ?? false;
 
+  const now = Date.now();
+
+  if (!forceFresh && feedbackCache && now - feedbackCacheTimestamp < FEEDBACK_CACHE_TTL_MS) {
+    return cloneFeedbackList(feedbackCache);
+  }
+
   if (!isKvConfigured()) {
     try {
       const fileStats = await stat(FEEDBACK_FILE_PATH);
@@ -334,11 +340,6 @@ export async function readFeedbackList(options?: {
     } catch {
       // Fall back to regular read path.
     }
-  }
-
-  const now = Date.now();
-  if (!forceFresh && feedbackCache && now - feedbackCacheTimestamp < FEEDBACK_CACHE_TTL_MS) {
-    return cloneFeedbackList(feedbackCache);
   }
 
   if (!forceFresh && pendingFeedbackRead) {
