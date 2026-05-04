@@ -3,6 +3,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { formatDateTime, formatTime } from "@/lib/time";
 
+function buildRsacsRowsApiUrl(params?: URLSearchParams | string): string {
+  const RSACS_ROWS_API_BASE = (process.env.NEXT_PUBLIC_RSACS_ROWS_API_BASE || "").trim().replace(/\/+$/, "");
+  const queryString = typeof params === "string" ? params : params?.toString() || "";
+  const pathWithQuery = queryString ? `/api/rsacs/rows?${queryString}` : "/api/rsacs/rows";
+  if (!RSACS_ROWS_API_BASE) {
+    return pathWithQuery;
+  }
+  return `${RSACS_ROWS_API_BASE}${pathWithQuery}`;
+}
+
 type SheetData = {
   headers: string[];
   rows: Record<string, string>[];
@@ -100,7 +110,7 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
 
     const loadData = async () => {
       try {
-        const response = await fetch("/api/rsacs/rows?all=1", {
+        const response = await fetch(buildRsacsRowsApiUrl("all=1"), {
           cache: "force-cache",
         });
         if (!response.ok) {
@@ -367,7 +377,7 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
     }
 
     try {
-      const response = await fetch("/api/rsacs/rows?all=1", {
+      const response = await fetch(buildRsacsRowsApiUrl("all=1"), {
         cache: "no-store",
       });
 

@@ -2,6 +2,16 @@
 
 import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+function buildRsacsRowsApiUrl(params?: URLSearchParams | string): string {
+  const RSACS_ROWS_API_BASE = (process.env.NEXT_PUBLIC_RSACS_ROWS_API_BASE || "").trim().replace(/\/+$/, "");
+  const queryString = typeof params === "string" ? params : params?.toString() || "";
+  const pathWithQuery = queryString ? `/api/rsacs/rows?${queryString}` : "/api/rsacs/rows";
+  if (!RSACS_ROWS_API_BASE) {
+    return pathWithQuery;
+  }
+  return `${RSACS_ROWS_API_BASE}${pathWithQuery}`;
+}
+
 type RsacsRow = Record<string, string>;
 type RsacsApiResponse = {
   name: string;
@@ -72,7 +82,7 @@ async function fetchRsacsRows(
 
   const requestPromise = (async () => {
     const cacheMode: RequestCache = query ? "no-store" : "force-cache";
-    const response = await fetch(`/api/rsacs/rows?${params.toString()}`, {
+    const response = await fetch(buildRsacsRowsApiUrl(params), {
       cache: cacheMode,
       headers: { Accept: "application/json" },
       signal,

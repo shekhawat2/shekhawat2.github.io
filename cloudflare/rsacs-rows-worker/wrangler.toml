@@ -1,0 +1,20 @@
+name = "rsacs-rows-worker"
+main = "src/index.ts"
+compatibility_date = "2026-05-04"
+
+# Set this to your deployed snapshot JSON URL.
+# It should return a published RSACS snapshot with fields used by the app.
+[vars]
+RSACS_SNAPSHOT_URL = "https://shekhawat2.vercel.app/api/rsacs/snapshot"
+ALLOWED_ORIGIN = "https://shekhawat2.vercel.app"
+
+# Optional CORS settings:
+# ALLOWED_ORIGIN = "https://your-site.example"
+# ALLOWED_METHODS = "GET,OPTIONS"
+# ALLOWED_HEADERS = "Content-Type,Accept"
+
+# Optional tuning:
+# SNAPSHOT_CACHE_TTL_MS = "30000"
+# SEARCH_CACHE_TTL_MS = "300000"
+# ALL_ROWS_MAX_AGE = "30"
+# PARTIAL_ROWS_MAX_AGE = "15"

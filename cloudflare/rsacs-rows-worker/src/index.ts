@@ -1,0 +1,423 @@
+interface RsacsCounts {
+  aao1: number;
+  aao2: number;
+  jra: number;
+}
+
+interface RsacsRow {
+  [key: string]: string;
+}
+
+interface RsacsSnapshot {
+  name: string;
+  version: string;
+  headers: string[];
+  rows: RsacsRow[];
+  searchableRows: string[];
+  searchTokenIndex: Record<string, number[]>;
+  counts: RsacsCounts;
+}
+
+interface RsacsRowsResponse {
+  name: string;
+  headers: string[];
+  rows: RsacsRow[];
+  totalRows: number;
+  matchedRows: number;
+  counts: RsacsCounts;
+}
+
+interface CachedSnapshot {
+  snapshot: RsacsSnapshot;
+  loadedAt: number;
+}
+
+interface CachedRouteResponse {
+  payload: RsacsRowsResponse;
+  expiresAt: number;
+}
+
+interface CachedSearchResult {
+  indices: number[];
+  matchedRows: number;
+  counts: RsacsCounts;
+  expiresAt: number;
+}
+
+interface Env {
+  RSACS_SNAPSHOT_URL: string;
+  ALLOWED_ORIGIN?: string;
+  ALLOWED_METHODS?: string;
+  ALLOWED_HEADERS?: string;
+  SNAPSHOT_CACHE_TTL_MS?: string;
+  SEARCH_CACHE_TTL_MS?: string;
+  ALL_ROWS_MAX_AGE?: string;
+  PARTIAL_ROWS_MAX_AGE?: string;
+}
+
+const DEFAULT_LIMIT = 50;
+const MAX_LIMIT = 100;
+const DEFAULT_SNAPSHOT_CACHE_TTL_MS = 30_000;
+const DEFAULT_SEARCH_CACHE_TTL_MS = 300_000;
+
+let snapshotCache: CachedSnapshot | null = null;
+const routeResponseCache = new Map<string, CachedRouteResponse>();
+const searchResultsCache = new Map<string, CachedSearchResult>();
+
+function toPositiveInt(value: string | undefined, fallback: number): number {
+  if (!value) {
+    return fallback;
+  }
+
+  const parsed = Number.parseInt(value, 10);
+  if (!Number.isFinite(parsed) || parsed <= 0) {
+    return fallback;
+  }
+
+  return parsed;
+}
+
+function withCors(headers: Headers, env: Env): Headers {
+  const allowedOrigin = (env.ALLOWED_ORIGIN || "*").trim() || "*";
+  const allowedMethods = (env.ALLOWED_METHODS || "GET,OPTIONS").trim() || "GET,OPTIONS";
+  const allowedHeaders = (env.ALLOWED_HEADERS || "Content-Type,Accept").trim() || "Content-Type,Accept";
+
+  headers.set("Access-Control-Allow-Origin", allowedOrigin);
+  headers.set("Access-Control-Allow-Methods", allowedMethods);
+  headers.set("Access-Control-Allow-Headers", allowedHeaders);
+  headers.set("Vary", "Origin");
+
+  return headers;
+}
+
+function jsonResponse(data: unknown, status: number, env: Env, extraHeaders?: Record<string, string>): Response {
+  const headers = new Headers({
+    "Content-Type": "application/json; charset=utf-8",
+    ...(extraHeaders || {}),
+  });
+
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: withCors(headers, env),
+  });
+}
+
+function normalizePostValue(value: string): string {
+  return value.toLowerCase().replace(/\s+/g, " ").trim();
+}
+
+function getCountKey(postValue: string): keyof RsacsCounts | null {
+  if (/\baao\s*[- ]?i\b|\baao\s*[- ]?1\b/.test(postValue)) {
+    return "aao1";
+  }
+
+  if (/\baao\s*[- ]?ii\b|\baao\s*[- ]?2\b/.test(postValue)) {
+    return "aao2";
+  }
+
+  if (/\bjra\b|junior accountant/.test(postValue)) {
+    return "jra";
+  }
+
+  return null;
+}
+
+function normalizeSnapshot(raw: unknown): RsacsSnapshot | null {
+  if (!raw || typeof raw !== "object") {
+    return null;
+  }
+
+  const input = raw as Record<string, unknown>;
+  const headers = Array.isArray(input.headers) ? input.headers.map((h) => String(h || "")) : [];
+  const rows = Array.isArray(input.rows)
+    ? input.rows
+        .filter((row): row is Record<string, unknown> => Boolean(row) && typeof row === "object")
+        .map((row) =>
+          Object.fromEntries(Object.entries(row).map(([k, v]) => [k, v == null ? "" : String(v)]))
+        )
+    : [];
+
+  if (headers.length === 0 || rows.length === 0) {
+    return null;
+  }
+
+  const searchableRows = Array.isArray(input.searchableRows)
+    ? input.searchableRows.map((entry) => String(entry || "").toLowerCase())
+    : rows.map((row) => headers.map((header) => (row[header] || "").toLowerCase()).join(" "));
+
+  if (searchableRows.length !== rows.length) {
+    return null;
+  }
+
+  const tokenIndexRaw =
+    input.searchTokenIndex && typeof input.searchTokenIndex === "object"
+      ? (input.searchTokenIndex as Record<string, unknown>)
+      : {};
+
+  const normalizedSearchTokenIndex: Record<string, number[]> = {};
+  for (const [token, value] of Object.entries(tokenIndexRaw)) {
+    if (!Array.isArray(value)) {
+      continue;
+    }
+
+    const normalized = value
+      .map((item) => Number(item))
+      .filter((item) => Number.isInteger(item) && item >= 0 && item < rows.length) as number[];
+
+    if (normalized.length > 0) {
+      normalizedSearchTokenIndex[token.toLowerCase()] = normalized;
+    }
+  }
+
+  const countsRaw = input.counts && typeof input.counts === "object" ? (input.counts as Record<string, unknown>) : {};
+
+  return {
+    name: String(input.name || "RSACS Cadre List"),
+    version: String(input.version || "none"),
+    headers,
+    rows,
+    searchableRows,
+    searchTokenIndex: normalizedSearchTokenIndex,
+    counts: {
+      aao1: Number(countsRaw.aao1 || 0),
+      aao2: Number(countsRaw.aao2 || 0),
+      jra: Number(countsRaw.jra || 0),
+    },
+  };
+}
+
+async function loadSnapshot(env: Env): Promise<RsacsSnapshot> {
+  const snapshotUrl = (env.RSACS_SNAPSHOT_URL || "").trim();
+  if (!snapshotUrl) {
+    throw new Error("RSACS_SNAPSHOT_URL is missing.");
+  }
+
+  const now = Date.now();
+  const snapshotCacheTtlMs = toPositiveInt(env.SNAPSHOT_CACHE_TTL_MS, DEFAULT_SNAPSHOT_CACHE_TTL_MS);
+  if (snapshotCache && now - snapshotCache.loadedAt < snapshotCacheTtlMs) {
+    return snapshotCache.snapshot;
+  }
+
+  const response = await fetch(snapshotUrl, {
+    method: "GET",
+    headers: { Accept: "application/json" },
+    cf: {
+      cacheEverything: true,
+      cacheTtl: Math.max(1, Math.floor(snapshotCacheTtlMs / 1000)),
+    },
+  } as RequestInit & { cf: { cacheEverything: boolean; cacheTtl: number } });
+
+  if (!response.ok) {
+    throw new Error(`Failed to fetch RSACS snapshot (${response.status}).`);
+  }
+
+  const parsed = normalizeSnapshot(await response.json());
+  if (!parsed) {
+    throw new Error("RSACS snapshot JSON shape is invalid.");
+  }
+
+  if (!snapshotCache || snapshotCache.snapshot.version !== parsed.version) {
+    searchResultsCache.clear();
+    routeResponseCache.clear();
+  }
+
+  snapshotCache = {
+    snapshot: parsed,
+    loadedAt: now,
+  };
+
+  return parsed;
+}
+
+function getCandidateRowIndices(searchTokenIndex: Record<string, number[]>, searchTokens: string[]): number[] | null {
+  const uniqueTokens = Array.from(new Set(searchTokens.filter(Boolean)));
+  if (uniqueTokens.length === 0) {
+    return [];
+  }
+
+  const buckets = uniqueTokens
+    .map((token) => searchTokenIndex[token])
+    .filter((bucket): bucket is number[] => Array.isArray(bucket));
+
+  if (buckets.length !== uniqueTokens.length) {
+    return null;
+  }
+
+  buckets.sort((left, right) => left.length - right.length);
+  let candidates = new Set(buckets[0]);
+
+  for (let i = 1; i < buckets.length; i += 1) {
+    const bucketSet = new Set(buckets[i]);
+    candidates = new Set(Array.from(candidates).filter((index) => bucketSet.has(index)));
+    if (candidates.size === 0) {
+      break;
+    }
+  }
+
+  return Array.from(candidates).sort((a, b) => a - b);
+}
+
+function getResponseCacheTtlMs(allRowsRequested: boolean): number {
+  return allRowsRequested ? 30_000 : 15_000;
+}
+
+function routeCacheControl(allRowsRequested: boolean, env: Env): string {
+  const allRowsMaxAge = toPositiveInt(env.ALL_ROWS_MAX_AGE, 30);
+  const partialRowsMaxAge = toPositiveInt(env.PARTIAL_ROWS_MAX_AGE, 15);
+
+  if (allRowsRequested) {
+    const sMaxAge = Math.max(allRowsMaxAge, allRowsMaxAge * 2);
+    const stale = Math.max(sMaxAge, sMaxAge * 2);
+    return `public, max-age=${allRowsMaxAge}, s-maxage=${sMaxAge}, stale-while-revalidate=${stale}`;
+  }
+
+  const sMaxAge = Math.max(partialRowsMaxAge, partialRowsMaxAge * 2);
+  const stale = Math.max(sMaxAge, sMaxAge * 2);
+  return `public, max-age=${partialRowsMaxAge}, s-maxage=${sMaxAge}, stale-while-revalidate=${stale}`;
+}
+
+function buildResponsePayload(
+  snapshot: RsacsSnapshot,
+  selectedRows: RsacsRow[],
+  matchedRows: number,
+  counts: RsacsCounts
+): RsacsRowsResponse {
+  return {
+    name: snapshot.name,
+    headers: snapshot.headers,
+    rows: selectedRows,
+    totalRows: snapshot.rows.length,
+    matchedRows,
+    counts,
+  };
+}
+
+async function handleRowsRequest(request: Request, env: Env): Promise<Response> {
+  const snapshot = await loadSnapshot(env);
+  const now = Date.now();
+  const url = new URL(request.url);
+
+  const query = (url.searchParams.get("q") || "").trim().toLowerCase();
+  const allRowsRequested = url.searchParams.get("all") === "1" || url.searchParams.get("all") === "true";
+  const offset = Math.max(0, Number.parseInt(url.searchParams.get("offset") || "0", 10) || 0);
+  const requestedLimit = Math.max(1, Number.parseInt(url.searchParams.get("limit") || String(DEFAULT_LIMIT), 10) || DEFAULT_LIMIT);
+  const limit = allRowsRequested ? Number.MAX_SAFE_INTEGER : Math.min(MAX_LIMIT, requestedLimit);
+  const searchTokens = query ? query.split(/\s+/).filter(Boolean) : [];
+
+  const cacheKey = `${snapshot.version}|q=${query}|offset=${offset}|limit=${limit}|all=${allRowsRequested ? 1 : 0}`;
+  const cachedRouteResponse = routeResponseCache.get(cacheKey);
+  if (cachedRouteResponse && cachedRouteResponse.expiresAt > now) {
+    return jsonResponse(cachedRouteResponse.payload, 200, env, {
+      "Cache-Control": routeCacheControl(allRowsRequested, env),
+    });
+  }
+
+  const postHeader = snapshot.headers.find((header) => header.toLowerCase().replace(/[^a-z0-9]/g, "") === "post") || null;
+
+  if (searchTokens.length === 0) {
+    const pageRows = snapshot.rows.slice(offset, offset + limit);
+    const payload = buildResponsePayload(snapshot, pageRows, snapshot.rows.length, snapshot.counts);
+
+    const cacheTtlMs = getResponseCacheTtlMs(allRowsRequested);
+    routeResponseCache.set(cacheKey, {
+      payload,
+      expiresAt: now + cacheTtlMs,
+    });
+
+    return jsonResponse(payload, 200, env, {
+      "Cache-Control": routeCacheControl(allRowsRequested, env),
+    });
+  }
+
+  const searchCacheTtlMs = toPositiveInt(env.SEARCH_CACHE_TTL_MS, DEFAULT_SEARCH_CACHE_TTL_MS);
+  let searchResult = searchResultsCache.get(query);
+  if (!searchResult || searchResult.expiresAt <= now) {
+    const candidateIndices = getCandidateRowIndices(snapshot.searchTokenIndex, searchTokens);
+    const indicesToScan = candidateIndices || snapshot.rows.map((_, index) => index);
+
+    const matchedIndices: number[] = [];
+    const counts: RsacsCounts = { aao1: 0, aao2: 0, jra: 0 };
+
+    for (const index of indicesToScan) {
+      const searchable = snapshot.searchableRows[index] || "";
+      if (!searchTokens.every((token) => searchable.includes(token))) {
+        continue;
+      }
+
+      if (postHeader) {
+        const postValue = normalizePostValue(snapshot.rows[index][postHeader] || "");
+        const key = getCountKey(postValue);
+        if (key) {
+          counts[key] += 1;
+        }
+      }
+
+      matchedIndices.push(index);
+    }
+
+    searchResult = {
+      indices: matchedIndices,
+      matchedRows: matchedIndices.length,
+      counts,
+      expiresAt: now + searchCacheTtlMs,
+    };
+
+    searchResultsCache.set(query, searchResult);
+  }
+
+  const pageEnd = offset + limit;
+  const pageRows: RsacsRow[] = [];
+
+  for (let i = offset; i < Math.min(pageEnd, searchResult.indices.length); i += 1) {
+    pageRows.push(snapshot.rows[searchResult.indices[i]]);
+  }
+
+  const payload = buildResponsePayload(snapshot, pageRows, searchResult.matchedRows, {
+    aao1: searchResult.counts.aao1,
+    aao2: searchResult.counts.aao2,
+    jra: searchResult.counts.jra,
+  });
+
+  const cacheTtlMs = getResponseCacheTtlMs(allRowsRequested);
+  routeResponseCache.set(cacheKey, {
+    payload,
+    expiresAt: now + cacheTtlMs,
+  });
+
+  return jsonResponse(payload, 200, env, {
+    "Cache-Control": routeCacheControl(allRowsRequested, env),
+  });
+}
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    if (request.method === "OPTIONS") {
+      return new Response(null, {
+        status: 204,
+        headers: withCors(new Headers(), env),
+      });
+    }
+
+    if (request.method !== "GET") {
+      return jsonResponse({ error: "Method not allowed." }, 405, env, {
+        "Cache-Control": "no-store",
+      });
+    }
+
+    const url = new URL(request.url);
+    if (url.pathname !== "/api/rsacs/rows") {
+      return jsonResponse({ error: "Not found." }, 404, env, {
+        "Cache-Control": "no-store",
+      });
+    }
+
+    try {
+      return await handleRowsRequest(request, env);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Unknown error";
+      return jsonResponse({ error: message }, 502, env, {
+        "Cache-Control": "no-store",
+      });
+    }
+  },
+};
