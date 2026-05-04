@@ -102,28 +102,42 @@ async function fetchRsacsRows(
 
 export default function SearchableTable({ initialData }: { initialData?: RsacsInitialData }) {
   const [enableBackgroundPreload, setEnableBackgroundPreload] = useState<boolean>(DEFAULT_BACKGROUND_PRELOAD);
+  const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(false);
+  const [isAdminStatusChecked, setIsAdminStatusChecked] = useState(false);
 
   useEffect(() => {
-    try {
-      const params = new URLSearchParams(window.location.search);
-      if (params.get("preload") === "1") {
-        setEnableBackgroundPreload(true);
-        return;
-      }
+    let active = true;
 
-        const nav = navigator as unknown as {
-          connection?: { effectiveType?: string; saveData?: boolean };
-          mozConnection?: { effectiveType?: string; saveData?: boolean };
-          webkitConnection?: { effectiveType?: string; saveData?: boolean };
-        };
-        const conn = nav.connection || nav.mozConnection || nav.webkitConnection;
-        if (conn && conn.effectiveType === "4g" && !conn.saveData) {
-        // enable on fast connections by default (opt-in behavior)
-        setEnableBackgroundPreload(true);
-      }
+    try {
+      // background preload stays disabled by default for all users
+      setEnableBackgroundPreload(false);
     } catch {
       // ignore
     }
+
+    void (async () => {
+      try {
+        const res = await fetch("/api/admin/status", { cache: "no-store" });
+        if (!res.ok) {
+          return;
+        }
+
+        const data = (await res.json()) as {
+          authenticated?: boolean;
+        };
+
+        if (!active) return;
+        setIsAdminAuthenticated(Boolean(data.authenticated));
+      } finally {
+        if (active) {
+          setIsAdminStatusChecked(true);
+        }
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
   }, []);
   const [searchInput, setSearchInput] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
@@ -792,18 +806,20 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
           }}
           className="w-full rounded-xl border border-orange-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-500 shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-orange-500 dark:border-orange-900/70 dark:bg-slate-900 dark:text-slate-100 dark:placeholder-slate-400 sm:px-4 sm:py-2.5 sm:text-base max-[1024px]:landscape:text-sm"
         />
-        <div className="flex items-center gap-2">
-          <label className="inline-flex items-center text-xs text-slate-600 dark:text-slate-300">
-            <input
-              type="checkbox"
-              checked={enableBackgroundPreload}
-              onChange={(e) => setEnableBackgroundPreload(e.target.checked)}
-              className="mr-2 h-4 w-4"
-            />
-            <span>Background preload</span>
-          </label>
-          <p className="text-xs text-slate-500">(disabled by default on Vercel)</p>
-        </div>
+        {isAdminStatusChecked && isAdminAuthenticated ? (
+          <div className="flex items-center gap-2">
+            <label className="inline-flex items-center text-xs text-slate-600 dark:text-slate-300">
+              <input
+                type="checkbox"
+                checked={enableBackgroundPreload}
+                onChange={(e) => setEnableBackgroundPreload(e.target.checked)}
+                className="mr-2 h-4 w-4"
+              />
+              <span>Background preload</span>
+            </label>
+            <p className="text-xs text-slate-500">(disabled by default on Vercel)</p>
+          </div>
+        ) : null}
         <div className="grid grid-cols-3 gap-1.5 text-center text-xs text-slate-600 dark:text-slate-300 sm:grid-cols-4 sm:gap-2">
           <p className="col-span-3 rounded-lg border border-orange-200 bg-orange-50 px-2 py-1 text-center text-[11px] sm:col-span-1 sm:px-3 sm:py-1.5 sm:text-xs dark:border-orange-900/70 dark:bg-orange-950/40">
             Rows: <span className="font-semibold">{resultText}</span>
