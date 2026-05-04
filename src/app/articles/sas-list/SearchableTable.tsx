@@ -57,7 +57,8 @@ async function fetchRsacsRows(
   query: string,
   offset: number,
   limit: number,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  onSourceDetected?: (source: 'cloudflare' | 'fallback') => void
 ): Promise<RsacsApiResponse> {
   const requestKey = `${query}::${offset}::${limit}`;
   
@@ -82,24 +83,56 @@ async function fetchRsacsRows(
 
   const requestPromise = (async () => {
     const cacheMode: RequestCache = query ? "no-store" : "force-cache";
-    const response = await fetch(buildRsacsRowsApiUrl(params), {
-      cache: cacheMode,
-      headers: { Accept: "application/json" },
-      signal,
-    });
-
-    if (!response.ok) {
-      throw new Error("Failed to load RSACS rows.");
-    }
-
-    const data = (await response.json()) as RsacsApiResponse;
+    const primaryUrl = buildRsacsRowsApiUrl(params);
     
-    // Cache search results
-    if (query && offset === 0) {
-      searchResultsCache.set(requestKey, data);
+    try {
+      const response = await fetch(primaryUrl, {
+        cache: cacheMode,
+        headers: { Accept: "application/json" },
+        signal,
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to load RSACS rows.");
+      }
+
+      const data = (await response.json()) as RsacsApiResponse;
+      
+      // Cache search results
+      if (query && offset === 0) {
+        searchResultsCache.set(requestKey, data);
+      }
+      
+      onSourceDetected?.('cloudflare');
+      return data;
+    } catch (primaryError) {
+      // Fallback to local Vercel API if Cloudflare Worker fails
+      const fallbackUrl = `/api/rsacs/rows?${params}`;
+      try {
+        const fallbackResponse = await fetch(fallbackUrl, {
+          cache: cacheMode,
+          headers: { Accept: "application/json" },
+          signal,
+        });
+
+        if (!fallbackResponse.ok) {
+          throw new Error("Fallback API also failed.");
+        }
+
+        const data = (await fallbackResponse.json()) as RsacsApiResponse;
+        
+        // Cache search results
+        if (query && offset === 0) {
+          searchResultsCache.set(requestKey, data);
+        }
+        
+        onSourceDetected?.('fallback');
+        return data;
+      } catch {
+        // Both primary and fallback failed, throw the original error
+        throw primaryError;
+      }
     }
-    
-    return data;
   })().finally(() => {
     inFlightRowRequests.delete(requestKey);
   });
@@ -114,6 +147,8 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
   const [enableBackgroundPreload, setEnableBackgroundPreload] = useState<boolean>(DEFAULT_BACKGROUND_PRELOAD);
   const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(false);
   const [isAdminStatusChecked, setIsAdminStatusChecked] = useState(false);
+  const [toast, setToast] = useState<{ message: string; type: 'cloudflare' | 'fallback' } | null>(null);
+  const toastTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -180,6 +215,31 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
   const useServerSearch = searchQuery.length >= MIN_SERVER_SEARCH_CHARS;
   const normalizedSearchInput = searchInput.trim().toLowerCase();
 
+  const showToast = useCallback((source: 'cloudflare' | 'fallback') => {
+    if (toastTimeoutRef.current) {
+      clearTimeout(toastTimeoutRef.current);
+    }
+    
+    const message = source === 'cloudflare' 
+      ? '☁️ Using Cloudflare Worker' 
+      : '📍 Using Vercel (Fallback)';
+    
+    setToast({ message, type: source });
+    
+    toastTimeoutRef.current = setTimeout(() => {
+      setToast(null);
+    }, 3000);
+  }, []);
+
+  const fetchRsacsRowsWithToast = useCallback((
+    query: string,
+    offset: number,
+    limit: number,
+    signal?: AbortSignal
+  ) => {
+    return fetchRsacsRows(query, offset, limit, signal, showToast);
+  }, [showToast]);
+
   useEffect(() => {
     const normalizedInput = searchInput.trim().toLowerCase();
     const timeoutId = window.setTimeout(() => {
@@ -218,7 +278,7 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
       try {
         setIsInitialLoading(true);
         setError(null);
-        const data = await fetchRsacsRows("", 0, API_PAGE_SIZE);
+        const data = await fetchRsacsRowsWithToast("", 0, API_PAGE_SIZE);
         if (cancelled) {
           return;
         }
@@ -285,7 +345,7 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
         }
 
         try {
-          const data = await fetchRsacsRows("", offset, BACKGROUND_PRELOAD_SIZE);
+          const data = await fetchRsacsRowsWithToast("", offset, BACKGROUND_PRELOAD_SIZE);
           if (cancelled) {
             return;
           }
@@ -462,7 +522,7 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
 
     void (async () => {
       try {
-        const data = await fetchRsacsRows(searchQuery, 0, BACKGROUND_PREFETCH_SIZE, controller.signal);
+        const data = await fetchRsacsRowsWithToast(searchQuery, 0, BACKGROUND_PREFETCH_SIZE, controller.signal);
         if (requestVersion !== searchRequestVersionRef.current) {
           return;
         }
@@ -595,7 +655,7 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
 
       void (async () => {
         try {
-          const data = await fetchRsacsRows(searchQuery, rows.length, BACKGROUND_PREFETCH_SIZE);
+          const data = await fetchRsacsRowsWithToast(searchQuery, rows.length, BACKGROUND_PREFETCH_SIZE);
           setServerSearchRows((current) => [...(current ?? []), ...data.rows]);
           setServerSearchMatchedRows(data.matchedRows);
           setCounts(data.counts);
@@ -619,7 +679,7 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
             return;
           }
 
-          const data = await fetchRsacsRows("", fetchOffset, BACKGROUND_PREFETCH_SIZE);
+          const data = await fetchRsacsRowsWithToast("", fetchOffset, BACKGROUND_PREFETCH_SIZE);
           if (data.rows.length === 0) {
             return;
           }
@@ -656,7 +716,7 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
 
       void (async () => {
         try {
-          const data = await fetchRsacsRows(searchQuery, rows.length, BACKGROUND_PREFETCH_SIZE);
+          const data = await fetchRsacsRowsWithToast(searchQuery, rows.length, BACKGROUND_PREFETCH_SIZE);
           if (data.rows.length === 0) {
             return;
           }
@@ -684,7 +744,7 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
 
       void (async () => {
         try {
-          const data = await fetchRsacsRows("", fetchOffset, BACKGROUND_PREFETCH_SIZE);
+          const data = await fetchRsacsRowsWithToast("", fetchOffset, BACKGROUND_PREFETCH_SIZE);
           if (data.rows.length === 0) {
             return;
           }
@@ -796,6 +856,11 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
 
   return (
     <section className="not-prose mx-1 rounded-lg border border-orange-200 bg-gradient-to-br from-orange-50 via-white to-amber-50 px-1 py-3 shadow-lg shadow-orange-100 dark:border-orange-900/70 dark:from-orange-950 dark:via-slate-950 dark:to-amber-950 dark:shadow-black/30">
+      {toast && (
+        <div className="mb-3 animate-pulse rounded-lg border-l-4 border-blue-500 bg-blue-50 p-3 text-sm text-blue-700 dark:border-blue-400 dark:bg-blue-950/40 dark:text-blue-300">
+          {toast.message}
+        </div>
+      )}
       <div className="mb-3 flex items-center justify-between gap-2 sm:mb-4 sm:gap-3">
         <h2 className="text-base font-bold text-orange-700 dark:text-orange-300 sm:text-xl max-[1024px]:landscape:text-base">
           {sheetName}

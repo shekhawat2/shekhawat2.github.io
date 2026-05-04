@@ -91,6 +91,8 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
   const pendingCheckRequestSeqRef = useRef(0);
   const lastSelectedRowSyncSeqRef = useRef(0);
   const previousPendingEditRef = useRef<PendingEditRequest | null>(null);
+  const toastTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const [toast, setToast] = useState<{ message: string; type: 'cloudflare' | 'fallback' } | null>(null);
 
   const resetPendingState = useCallback(() => {
     setReplacePreviousPending(false);
@@ -98,6 +100,22 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
     setPendingRequestLoading(false);
     setLastPendingCheckTime(null);
     hasCheckedPendingRef.current = false;
+  }, []);
+
+  const showToast = useCallback((source: 'cloudflare' | 'fallback') => {
+    if (toastTimeoutRef.current) {
+      clearTimeout(toastTimeoutRef.current);
+    }
+    
+    const message = source === 'cloudflare' 
+      ? '☁️ Using Cloudflare Worker' 
+      : '📍 Using Vercel (Fallback)';
+    
+    setToast({ message, type: source });
+    
+    toastTimeoutRef.current = setTimeout(() => {
+      setToast(null);
+    }, 3000);
   }, []);
 
   // Load data from API on mount
@@ -110,18 +128,37 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
 
     const loadData = async () => {
       try {
-        const response = await fetch(buildRsacsRowsApiUrl("all=1"), {
-          cache: "force-cache",
-        });
-        if (!response.ok) {
-          setDataError("Failed to load RSACS data.");
+        const primaryUrl = buildRsacsRowsApiUrl("all=1");
+        try {
+          const response = await fetch(primaryUrl, {
+            cache: "force-cache",
+          });
+          if (!response.ok) {
+            throw new Error("Primary API failed");
+          }
+          const apiData = await response.json();
+          setSheet({
+            headers: apiData.headers,
+            rows: apiData.rows,
+          });
+          showToast('cloudflare');
           return;
+        } catch {
+          // Fallback to local API
+          const fallbackResponse = await fetch("/api/rsacs/rows?all=1", {
+            cache: "force-cache",
+          });
+          if (!fallbackResponse.ok) {
+            setDataError("Failed to load RSACS data.");
+            return;
+          }
+          const apiData = await fallbackResponse.json();
+          setSheet({
+            headers: apiData.headers,
+            rows: apiData.rows,
+          });
+          showToast('fallback');
         }
-        const apiData = await response.json();
-        setSheet({
-          headers: apiData.headers,
-          rows: apiData.rows,
-        });
       } catch {
         setDataError("Network error loading data. Please refresh.");
       } finally {
@@ -377,24 +414,45 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
     }
 
     try {
-      const response = await fetch(buildRsacsRowsApiUrl("all=1"), {
-        cache: "no-store",
-      });
+      const primaryUrl = buildRsacsRowsApiUrl("all=1");
+      try {
+        const response = await fetch(primaryUrl, {
+          cache: "no-store",
+        });
 
-      if (!response.ok) {
-        return null;
+        if (!response.ok) {
+          throw new Error("Primary API failed");
+        }
+
+        const data = (await response.json()) as {
+          rows?: Record<string, string>[];
+        };
+
+        const latestRow = data.rows?.[Number(effectiveRowKey)] ?? null;
+        showToast('cloudflare');
+        return latestRow;
+      } catch {
+        // Fallback to local API
+        const fallbackResponse = await fetch("/api/rsacs/rows?all=1", {
+          cache: "no-store",
+        });
+
+        if (!fallbackResponse.ok) {
+          return null;
+        }
+
+        const data = (await fallbackResponse.json()) as {
+          rows?: Record<string, string>[];
+        };
+
+        const latestRow = data.rows?.[Number(effectiveRowKey)] ?? null;
+        showToast('fallback');
+        return latestRow;
       }
-
-      const data = (await response.json()) as {
-        rows?: Record<string, string>[];
-      };
-
-      const latestRow = data.rows?.[Number(effectiveRowKey)] ?? null;
-      return latestRow;
     } catch {
       return null;
     }
-  }, [selectedRowKey]);
+  }, [selectedRowKey, showToast]);
 
   const handleSubmit = useCallback(async () => {
     setError("");
@@ -680,6 +738,11 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
 
   return (
     <section className="rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 via-white to-orange-50 p-4 shadow-lg shadow-amber-100 dark:border-amber-900/70 dark:from-amber-950 dark:via-slate-950 dark:to-orange-950 dark:shadow-black/30 sm:p-6">
+      {toast && (
+        <div className="mb-4 animate-pulse rounded-lg border-l-4 border-blue-500 bg-blue-50 p-3 text-sm text-blue-700 dark:border-blue-400 dark:bg-blue-950/40 dark:text-blue-300">
+          {toast.message}
+        </div>
+      )}
       <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
         <label className="space-y-1">
           <span className="text-sm font-semibold text-amber-700 dark:text-amber-300">Select Row</span>
