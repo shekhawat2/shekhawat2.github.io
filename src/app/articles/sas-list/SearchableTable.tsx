@@ -32,8 +32,11 @@ export type RsacsInitialData = {
 const DISPLAY_INITIAL = 16;
 const LOAD_MORE_SIZE = 30;
 const API_PAGE_SIZE = 24;
-const BACKGROUND_PREFETCH_SIZE = 50;
-const BACKGROUND_PRELOAD_SIZE = 500;
+const BACKGROUND_PREFETCH_SIZE = 24;
+const BACKGROUND_PRELOAD_SIZE = 24;
+// Disable background preloading by default to avoid extra server CPU on Vercel.
+// Set to `true` for local testing or if you explicitly want aggressive background fetching.
+const ENABLE_BACKGROUND_PRELOAD = false;
 const LOAD_MORE_THROTTLE_MS = 200;
 const MIN_SERVER_SEARCH_CHARS = 4;
 const SEARCH_DEBOUNCE_MS = 200;
@@ -199,7 +202,13 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
   }, [initialData]);
 
   useEffect(() => {
-    if (isInitialLoading || allRows.length >= totalRows) {
+    if (!ENABLE_BACKGROUND_PRELOAD || isInitialLoading || allRows.length >= totalRows) {
+      setIsPreloadingData(false);
+      return;
+    }
+
+    // Pause background preloading while user is typing or the page is hidden
+    if (normalizedSearchInput.length > 0 || document.visibilityState !== "visible") {
       setIsPreloadingData(false);
       return;
     }
@@ -212,6 +221,22 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
       let offset = baseFetchOffsetRef.current;
 
       while (!cancelled && offset < totalRows) {
+        // schedule work during idle time to avoid janking the main thread
+          await new Promise((resolve) => {
+            type RIC = (callback: () => void, opts?: { timeout?: number }) => number;
+            const ric = (window as unknown as { requestIdleCallback?: RIC }).requestIdleCallback;
+            if (typeof ric === "function") {
+              ric(() => resolve(undefined), { timeout: 200 });
+            } else {
+              setTimeout(resolve, 200);
+            }
+          });
+
+        // if user started typing or page hidden, stop preloading
+        if (normalizedSearchInput.length > 0 || document.visibilityState !== "visible") {
+          break;
+        }
+
         try {
           const data = await fetchRsacsRows("", offset, BACKGROUND_PRELOAD_SIZE);
           if (cancelled) {
@@ -238,15 +263,137 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
     return () => {
       cancelled = true;
     };
-  }, [allRows.length, isInitialLoading, totalRows]);
+  }, [allRows.length, isInitialLoading, totalRows, normalizedSearchInput]);
 
-  const rowSearchables = useMemo(() => {
-    if (headers.length === 0) {
-      return allRows.map(() => "");
-    }
+  // We'll offload building searchables and running local queries to a WebWorker.
+  const workerRef = useRef<Worker | null>(null);
+  const lastSentCountRef = useRef(0);
+  const [localFilteredIndices, setLocalFilteredIndices] = useState<number[]>([]);
+  const lastNonEmptyIndicesRef = useRef<number[]>([]);
 
-    return allRows.map((row) => headers.map((header) => (row[header] || "").toLowerCase()).join(" "));
+  useEffect(() => {
+    // Create worker from blob
+    const workerCode = `
+      let headers = [];
+      let searchables = [];
+      const buildSearchables = (rows) => {
+        searchables = [];
+        for (let i = 0; i < rows.length; i++) {
+          const row = rows[i];
+          const parts = [];
+          for (let h = 0; h < headers.length; h++) {
+            const key = headers[h];
+            const v = String(row[key] || '').toLowerCase();
+            parts.push(v);
+          }
+          searchables.push(parts.join(' '));
+        }
+      };
+
+      self.onmessage = (e) => {
+        const msg = e.data;
+        if (msg?.type === 'init') {
+          headers = msg.headers || [];
+          buildSearchables(msg.rows || []);
+          self.postMessage({ type: 'ready', count: searchables.length });
+          return;
+        }
+        if (msg?.type === 'append') {
+          const rows = msg.rows || [];
+          for (let i = 0; i < rows.length; i++) {
+            const row = rows[i];
+            const parts = [];
+            for (let h = 0; h < headers.length; h++) {
+              const key = headers[h];
+              const v = (row[key] || '').toLowerCase();
+              parts.push(v);
+            }
+            searchables.push(parts.join(' '));
+          }
+          self.postMessage({ type: 'appended', added: rows.length, count: searchables.length });
+          return;
+        }
+        if (msg?.type === 'query') {
+          const q = (msg.q || '').trim().toLowerCase();
+          if (!q) {
+            // return all indices
+            const indices = Array.from({ length: searchables.length }, (_, i) => i);
+            self.postMessage({ type: 'result', q, indices, count: indices.length });
+            return;
+          }
+          const tokens = q.split(/\s+/).filter(Boolean);
+          const indices = [];
+          for (let i = 0; i < searchables.length; i++) {
+            const s = searchables[i];
+            let ok = true;
+            for (let t = 0; t < tokens.length; t++) {
+              if (!s.includes(tokens[t])) {
+                ok = false;
+                break;
+              }
+            }
+            if (ok) indices.push(i);
+          }
+          self.postMessage({ type: 'result', q, indices, count: indices.length });
+          return;
+        }
+        if (msg?.type === 'reset') {
+          headers = msg.headers || [];
+          buildSearchables(msg.rows || []);
+          self.postMessage({ type: 'reset:done', count: searchables.length });
+          return;
+        }
+      };
+    `;
+
+    const blob = new Blob([workerCode], { type: 'application/javascript' });
+    const worker = new Worker(URL.createObjectURL(blob));
+    workerRef.current = worker;
+
+    worker.onmessage = (ev) => {
+      const msg = ev.data;
+        if (msg?.type === 'result') {
+        const indices = msg.indices || [];
+        setLocalFilteredIndices(indices);
+        if (indices.length > 0) {
+          lastNonEmptyIndicesRef.current = indices;
+        }
+      }
+      // ignore appended/reset acknowledgements
+      if (msg?.type === 'appended' || msg?.type === 'reset:done' || msg?.type === 'ready') {
+        // noop for now
+      }
+    };
+
+    // initialize headers and rows so searches work immediately
+    worker.postMessage({ type: 'init', headers, rows: allRows });
+
+    return () => {
+      worker.terminate();
+      workerRef.current = null;
+    };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Rebuild the worker index when headers change.
+  useEffect(() => {
+    const worker = workerRef.current;
+    if (!worker) return;
+    worker.postMessage({ type: 'reset', headers, rows: allRows });
+    lastSentCountRef.current = allRows.length;
   }, [allRows, headers]);
+
+  // Send new rows to worker when allRows grows.
+  useEffect(() => {
+    const worker = workerRef.current;
+    if (!worker) return;
+    const last = lastSentCountRef.current;
+    if (allRows.length > last) {
+      const newRows = allRows.slice(last);
+      worker.postMessage({ type: 'append', rows: newRows });
+      lastSentCountRef.current = allRows.length;
+    }
+  }, [allRows]);
 
   useEffect(() => {
     const requestVersion = ++searchRequestVersionRef.current;
@@ -299,29 +446,61 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
 
   const isServerSearchMode = searchQuery !== "" && useServerSearch;
 
-  const localFilteredRows = useMemo(() => {
+  // Ask worker to run queries for local filtering. Keep indices in `localFilteredIndices`.
+  useEffect(() => {
+    const worker = workerRef.current;
+
+    if (isServerSearchMode) {
+      // server mode: clear local indices
+      setLocalFilteredIndices([]);
+      return;
+    }
+
     if (!normalizedSearchInput) {
-      return allRows;
+      // show all indices
+      setLocalFilteredIndices(allRows.map((_, i) => i));
+      return;
     }
 
-    if (isServerSearchMode && serverSearchRows) {
-      return serverSearchRows;
+    if (worker) {
+      worker.postMessage({ type: 'query', q: normalizedSearchInput });
+      return;
     }
 
+    // fallback: main-thread scan (should rarely run)
     const tokens = normalizedSearchInput.split(/\s+/).filter(Boolean);
     if (tokens.length === 0) {
-      return allRows;
+      setLocalFilteredIndices(allRows.map((_, i) => i));
+      return;
     }
 
-    return allRows.filter((row, index) => {
-      const searchable = rowSearchables[index] ?? "";
-      return tokens.every((token) => searchable.includes(token));
-    });
-  }, [allRows, normalizedSearchInput, rowSearchables, isServerSearchMode, serverSearchRows]);
+    const indices: number[] = [];
+    for (let i = 0; i < allRows.length; i++) {
+      const row = allRows[i];
+      const searchable = headers.map((h) => (row[h] || '').toLowerCase()).join(' ');
+      let ok = true;
+      for (let t = 0; t < tokens.length; t++) {
+        if (!searchable.includes(tokens[t])) {
+          ok = false;
+          break;
+        }
+      }
+      if (ok) indices.push(i);
+    }
+    setLocalFilteredIndices(indices);
+  }, [normalizedSearchInput, isServerSearchMode, allRows, headers]);
 
-  // Always show local results immediately; overlay with server results when ready
-  const rows = serverSearchRows && isServerSearchMode ? serverSearchRows : localFilteredRows;
-  const matchedRows = serverSearchRows && isServerSearchMode ? serverSearchMatchedRows : localFilteredRows.length;
+  // Always show local results immediately; overlay with server results when ready.
+  // While the local worker is searching, keep showing the last non-empty result set
+  // to avoid flashing "0 results" between keystrokes.
+  const localRows = localFilteredIndices.map((i) => allRows[i]).filter(Boolean);
+  // If worker returns empty for a non-empty query, prefer the last non-empty result
+  // to avoid flashing "0 results" between keystrokes.
+  const hasFallback = lastNonEmptyIndicesRef.current.length > 0 && normalizedSearchInput.length > 0;
+  const displayLocalRows = (localRows.length === 0 && hasFallback) ? lastNonEmptyIndicesRef.current.map((i) => allRows[i]).filter(Boolean) : localRows;
+
+  const rows = isServerSearchMode && serverSearchRows ? serverSearchRows : displayLocalRows;
+  const matchedRows = isServerSearchMode && serverSearchRows ? serverSearchMatchedRows : (displayLocalRows.length === 0 && hasFallback ? lastNonEmptyIndicesRef.current.length : localFilteredIndices.length);
 
   const visibleHeaders = useMemo(() => headers, [headers]);
 
@@ -542,7 +721,7 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
       visibleRows.map((row, rowIndex) => (
         <tr
           key={`${rowIndex}-${row.sno ?? rowIndex}`}
-          className="border-b border-orange-100 transition-all duration-300 ease-out last:border-b-0 hover:bg-orange-50/60 dark:border-orange-900/60 dark:hover:bg-orange-950/30 animate-in fade-in-0 slide-in-from-top-1"
+          className="border-b border-orange-100 transition-colors duration-150 last:border-b-0 hover:bg-orange-50/60 dark:border-orange-900/60 dark:hover:bg-orange-950/30"
         >
           {visibleHeaders.map((header, idx) => {
             const normalizedHeader = header.toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -552,7 +731,7 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
             return (
               <td
                 key={`${rowIndex}-${header}`}
-                className="border-r border-orange-100 px-1.5 py-1 align-top overflow-hidden text-slate-900 last:border-r-0 dark:border-orange-900/60 dark:text-slate-100 sm:px-3 sm:py-1.5 will-change-transform"
+                className="border-r border-orange-100 px-1.5 py-1 align-top overflow-hidden text-slate-900 last:border-r-0 dark:border-orange-900/60 dark:text-slate-100 sm:px-3 sm:py-1.5"
                 style={{ minWidth: `${columnWidths[idx]?.minWidth}px`, width: `${columnWidths[idx]?.percentage}%` }}
               >
                 {normalizedHeader === "post" ? (
@@ -653,7 +832,7 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
       ) : (
         <>
           <div className="overflow-x-auto rounded-xl border border-orange-200 bg-white shadow-sm dark:border-orange-900/70 dark:bg-slate-900/90">
-            <table className="w-full border-collapse text-[11px] max-[1024px]:landscape:text-[11px] sm:text-sm" style={{ tableLayout: 'auto' }}>
+            <table className="w-full border-collapse text-[11px] max-[1024px]:landscape:text-[11px] sm:text-sm" style={{ tableLayout: "auto" }}>
               <thead className="sticky top-0 z-10 bg-orange-100/90 backdrop-blur dark:bg-orange-950/80">
                 <tr className="border-b border-orange-200 dark:border-orange-900/70">
                   {visibleHeaders.map((header, idx) => (
@@ -670,15 +849,15 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
               <tbody>{renderedRows}</tbody>
             </table>
           </div>
-        <div className="mt-3 text-xs text-slate-500 dark:text-slate-400 animate-in fade-in-0 duration-300">
-          <p>
-            Showing {displayCount} / {matchedRows} rows
-          </p>
-          <div ref={loadMoreRef} className="h-4" aria-hidden="true" />
-          {(displayCount < rows.length || (isServerSearchMode ? rows.length < matchedRows : rows.length < totalRows)) && (
-            <p className="animate-pulse">Loading more rows...</p>
-          )}
-        </div>
+          <div className="mt-3 text-xs text-slate-500 dark:text-slate-400 animate-in fade-in-0 duration-300">
+            <p>
+              Showing {displayCount} / {matchedRows} rows
+            </p>
+            <div ref={loadMoreRef} className="h-4" aria-hidden="true" />
+            {(displayCount < rows.length || (isServerSearchMode ? rows.length < matchedRows : rows.length < totalRows)) && (
+              <p className="animate-pulse">Loading more rows...</p>
+            )}
+          </div>
         </>
       )}
     </section>
