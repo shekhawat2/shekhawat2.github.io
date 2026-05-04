@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { readPublishedRsacsSnapshot } from "@/lib/accepted-edits-store";
-import { kv } from "@vercel/kv";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -35,48 +34,18 @@ const ALL_ROWS_RESPONSE_TTL_MS = process.env.NODE_ENV === "development" ? 8_000 
 const PARTIAL_ROWS_RESPONSE_TTL_MS = process.env.NODE_ENV === "development" ? 5_000 : 15_000;
 let cachedSnapshot: { snapshot: Awaited<ReturnType<typeof readPublishedRsacsSnapshot>>; loadedAt: number } | null = null;
 const SNAPSHOT_CACHE_TTL_MS = 5000;
-const SEARCH_RESULTS_CACHE_TTL_SECONDS = 300; // 5 minutes on KV
-
-function isKvConfigured(): boolean {
-  return Boolean(process.env.KV_REST_API_URL && process.env.KV_REST_API_TOKEN);
-}
 
 async function getSearchResultsCache(query: string): Promise<{ indices: number[]; matchedRows: number; counts: RsacsCounts } | null> {
-  // Try in-process cache first
   const inProcessCached = searchResultsCache.get(query);
   if (inProcessCached) {
     return inProcessCached;
-  }
-
-  // Try KV if configured
-  if (isKvConfigured()) {
-    try {
-      const cached = await kv.get<{ indices: number[]; matchedRows: number; counts: RsacsCounts }>(`search:${query}`);
-      if (cached) {
-        // Store in in-process cache for immediate future hits
-        searchResultsCache.set(query, cached);
-        return cached;
-      }
-    } catch {
-      // Fall through to recompute
-    }
   }
 
   return null;
 }
 
 async function setSearchResultsCache(query: string, result: { indices: number[]; matchedRows: number; counts: RsacsCounts }): Promise<void> {
-  // Always cache in-process
   searchResultsCache.set(query, result);
-
-  // Also cache in KV if configured
-  if (isKvConfigured()) {
-    try {
-      await kv.setex(`search:${query}`, SEARCH_RESULTS_CACHE_TTL_SECONDS, JSON.stringify(result));
-    } catch {
-      // Ignore KV write failures
-    }
-  }
 }
 
 function normalizePostValue(value: string): string {

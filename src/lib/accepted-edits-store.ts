@@ -312,12 +312,24 @@ async function writePublishedRsacsSnapshot(snapshot: PublishedRsacsSnapshot): Pr
 }
 
 export async function readPublishedRsacsSnapshot(): Promise<PublishedRsacsSnapshot> {
+  const now = Date.now();
+
+  if (publishedRsacsSnapshotCache && now - publishedRsacsSnapshotCache.cachedAt < PUBLISHED_RSACS_SNAPSHOT_CACHE_TTL_MS) {
+    return publishedRsacsSnapshotCache.snapshot;
+  }
+
   if (process.env.VERCEL) {
     if (isKvConfigured()) {
       try {
         const parsed = await kv.get<unknown>(PUBLISHED_RSACS_SNAPSHOT_KV_KEY);
         const snapshot = normalizePublishedRsacsSnapshot(parsed);
         if (snapshot) {
+          publishedRsacsSnapshotCache = {
+            source: "kv",
+            cachedAt: now,
+            fileMtimeMs: 0,
+            snapshot,
+          };
           return snapshot;
         }
       } catch {
@@ -345,8 +357,6 @@ export async function readPublishedRsacsSnapshot(): Promise<PublishedRsacsSnapsh
 
     return snapshot;
   }
-
-  const now = Date.now();
 
   if (publishedRsacsSnapshotCache && now - publishedRsacsSnapshotCache.cachedAt < PUBLISHED_RSACS_SNAPSHOT_CACHE_TTL_MS) {
     return publishedRsacsSnapshotCache.snapshot;
