@@ -34,9 +34,8 @@ const LOAD_MORE_SIZE = 30;
 const API_PAGE_SIZE = 24;
 const BACKGROUND_PREFETCH_SIZE = 24;
 const BACKGROUND_PRELOAD_SIZE = 24;
-// Disable background preloading by default to avoid extra server CPU on Vercel.
-// Set to `true` for local testing or if you explicitly want aggressive background fetching.
-const ENABLE_BACKGROUND_PRELOAD = false;
+// Background preload default: disabled to avoid extra server CPU on Vercel.
+const DEFAULT_BACKGROUND_PRELOAD = false;
 const LOAD_MORE_THROTTLE_MS = 200;
 const MIN_SERVER_SEARCH_CHARS = 4;
 const SEARCH_DEBOUNCE_MS = 200;
@@ -102,6 +101,30 @@ async function fetchRsacsRows(
 }
 
 export default function SearchableTable({ initialData }: { initialData?: RsacsInitialData }) {
+  const [enableBackgroundPreload, setEnableBackgroundPreload] = useState<boolean>(DEFAULT_BACKGROUND_PRELOAD);
+
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("preload") === "1") {
+        setEnableBackgroundPreload(true);
+        return;
+      }
+
+        const nav = navigator as unknown as {
+          connection?: { effectiveType?: string; saveData?: boolean };
+          mozConnection?: { effectiveType?: string; saveData?: boolean };
+          webkitConnection?: { effectiveType?: string; saveData?: boolean };
+        };
+        const conn = nav.connection || nav.mozConnection || nav.webkitConnection;
+        if (conn && conn.effectiveType === "4g" && !conn.saveData) {
+        // enable on fast connections by default (opt-in behavior)
+        setEnableBackgroundPreload(true);
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
   const [searchInput, setSearchInput] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [sheetName, setSheetName] = useState(initialData?.name ?? "RSACS Cadre List");
@@ -202,7 +225,7 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
   }, [initialData]);
 
   useEffect(() => {
-    if (!ENABLE_BACKGROUND_PRELOAD || isInitialLoading || allRows.length >= totalRows) {
+    if (!enableBackgroundPreload || isInitialLoading || allRows.length >= totalRows) {
       setIsPreloadingData(false);
       return;
     }
@@ -263,7 +286,7 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
     return () => {
       cancelled = true;
     };
-  }, [allRows.length, isInitialLoading, totalRows, normalizedSearchInput]);
+  }, [allRows.length, isInitialLoading, totalRows, normalizedSearchInput, enableBackgroundPreload]);
 
   // We'll offload building searchables and running local queries to a WebWorker.
   const workerRef = useRef<Worker | null>(null);
@@ -769,6 +792,18 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
           }}
           className="w-full rounded-xl border border-orange-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-500 shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-orange-500 dark:border-orange-900/70 dark:bg-slate-900 dark:text-slate-100 dark:placeholder-slate-400 sm:px-4 sm:py-2.5 sm:text-base max-[1024px]:landscape:text-sm"
         />
+        <div className="flex items-center gap-2">
+          <label className="inline-flex items-center text-xs text-slate-600 dark:text-slate-300">
+            <input
+              type="checkbox"
+              checked={enableBackgroundPreload}
+              onChange={(e) => setEnableBackgroundPreload(e.target.checked)}
+              className="mr-2 h-4 w-4"
+            />
+            <span>Background preload</span>
+          </label>
+          <p className="text-xs text-slate-500">(disabled by default on Vercel)</p>
+        </div>
         <div className="grid grid-cols-3 gap-1.5 text-center text-xs text-slate-600 dark:text-slate-300 sm:grid-cols-4 sm:gap-2">
           <p className="col-span-3 rounded-lg border border-orange-200 bg-orange-50 px-2 py-1 text-center text-[11px] sm:col-span-1 sm:px-3 sm:py-1.5 sm:text-xs dark:border-orange-900/70 dark:bg-orange-950/40">
             Rows: <span className="font-semibold">{resultText}</span>
