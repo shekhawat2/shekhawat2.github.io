@@ -244,6 +244,26 @@ function normalizeSnapshot(raw: unknown): RsacsSnapshot | null {
     }
   }
 
+  const birthdayIndexRaw =
+    input.birthdayIndex && typeof input.birthdayIndex === "object"
+      ? (input.birthdayIndex as Record<string, unknown>)
+      : {};
+
+  const normalizedBirthdayIndex: Record<string, number[]> = {};
+  for (const [bucket, value] of Object.entries(birthdayIndexRaw)) {
+    if (!Array.isArray(value)) {
+      continue;
+    }
+
+    const normalized = value
+      .map((item) => Number(item))
+      .filter((item) => Number.isInteger(item) && item >= 0 && item < rows.length) as number[];
+
+    if (normalized.length > 0) {
+      normalizedBirthdayIndex[bucket] = normalized;
+    }
+  }
+
   const countsRaw = input.counts && typeof input.counts === "object" ? (input.counts as Record<string, unknown>) : {};
 
   return {
@@ -253,6 +273,7 @@ function normalizeSnapshot(raw: unknown): RsacsSnapshot | null {
     rows,
     searchableRows,
     searchTokenIndex: normalizedSearchTokenIndex,
+    birthdayIndex: normalizedBirthdayIndex,
     counts: {
       aao1: Number(countsRaw.aao1 || 0),
       aao2: Number(countsRaw.aao2 || 0),
