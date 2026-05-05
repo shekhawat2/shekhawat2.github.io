@@ -27,7 +27,6 @@
 /data/feedback-submissions.json
 /data/accepted-edits.json
 /data/published-accepted-edits.json
-/data/published-rsacs-snapshot.json
 
 # Generated public snapshot (created at build/publish time)
 /public/rsacs/
