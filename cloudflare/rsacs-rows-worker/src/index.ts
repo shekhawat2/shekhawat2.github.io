@@ -87,6 +87,7 @@ interface Env {
   RSACS_BASE_SNAPSHOT_URL?: string;
   RSACS_PUBLISHED_EDITS_URL?: string;
   RSACS_PUBLISHED_EDITS_FALLBACK_URL?: string;
+  INTERNAL_REFRESH_SECRET?: string;
   GOOGLE_DRIVE_FOLDER_ID?: string;
   GOOGLE_DRIVE_API_KEY?: string;
   ALLOWED_ORIGIN?: string;
@@ -124,6 +125,13 @@ type AcceptedEditRecord = {
   matchRow: Record<string, string>;
   updatedRow: Record<string, string>;
 };
+
+function resetRsacsCaches(): void {
+  snapshotCache = null;
+  routeResponseCache.clear();
+  searchResultsCache.clear();
+  birthdayResponseCache.clear();
+}
 
 function toPositiveInt(value: string | undefined, fallback: number): number {
   if (!value) {
@@ -898,6 +906,40 @@ async function handleGdriveFilesRequest(env: Env, requestOrigin: string | null):
   }
 }
 
+async function handleInternalRefreshRequest(request: Request, env: Env): Promise<Response> {
+  const configuredSecret = (env.INTERNAL_REFRESH_SECRET || "").trim();
+  if (!configuredSecret) {
+    return new Response(JSON.stringify({ error: "Refresh secret is not configured." }), {
+      status: 503,
+      headers: {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "no-store",
+      },
+    });
+  }
+
+  const providedSecret = (request.headers.get("x-rsacs-refresh-secret") || "").trim();
+  if (!providedSecret || providedSecret !== configuredSecret) {
+    return new Response(JSON.stringify({ error: "Unauthorized." }), {
+      status: 401,
+      headers: {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "no-store",
+      },
+    });
+  }
+
+  resetRsacsCaches();
+
+  return new Response(JSON.stringify({ refreshed: true, at: new Date().toISOString() }), {
+    status: 200,
+    headers: {
+      "Content-Type": "application/json; charset=utf-8",
+      "Cache-Control": "no-store",
+    },
+  });
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const requestOrigin = request.headers.get("Origin");
@@ -909,13 +951,27 @@ export default {
       });
     }
 
+    const url = new URL(request.url);
+
+    if (url.pathname === "/internal/rsacs/refresh") {
+      if (request.method !== "POST") {
+        return new Response(JSON.stringify({ error: "Method not allowed." }), {
+          status: 405,
+          headers: {
+            "Content-Type": "application/json; charset=utf-8",
+            "Cache-Control": "no-store",
+          },
+        });
+      }
+
+      return await handleInternalRefreshRequest(request, env);
+    }
+
     if (request.method !== "GET") {
       return jsonResponse({ error: "Method not allowed." }, 405, env, requestOrigin, {
         "Cache-Control": "no-store",
       });
     }
-
-    const url = new URL(request.url);
     
     if (url.pathname === "/api/rsacs/birthdays") {
       return await handleBirthdaysRequest(request, env, requestOrigin);

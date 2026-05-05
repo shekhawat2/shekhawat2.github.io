@@ -102,6 +102,13 @@ Then keep app-side RSACS search requests pointed to the worker:
 NEXT_PUBLIC_RSACS_ROWS_API_BASE=https://your-worker-subdomain.workers.dev
 ```
 
+To refresh worker cache immediately when edits are published/deleted from admin, set:
+
+```bash
+RSACS_WORKER_BASE_URL=https://your-worker-subdomain.workers.dev
+RSACS_WORKER_REFRESH_SECRET=<same-secret-as-worker-INTERNAL_REFRESH_SECRET>
+```
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

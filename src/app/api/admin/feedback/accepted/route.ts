@@ -25,6 +25,30 @@ const ACCEPTED_EDIT_METADATA_HEADERS = [
 const MATCH_ROW_PREFIX = "match__";
 const UPDATED_ROW_PREFIX = "updated__";
 
+async function triggerWorkerRsacsRefresh(): Promise<void> {
+  const workerBaseUrl = (process.env.RSACS_WORKER_BASE_URL || "").trim().replace(/\/+$/, "");
+  const refreshSecret = (process.env.RSACS_WORKER_REFRESH_SECRET || "").trim();
+
+  if (!workerBaseUrl || !refreshSecret) {
+    return;
+  }
+
+  const refreshUrl = `${workerBaseUrl}/internal/rsacs/refresh`;
+
+  try {
+    await fetch(refreshUrl, {
+      method: "POST",
+      headers: {
+        "x-rsacs-refresh-secret": refreshSecret,
+        Accept: "application/json",
+      },
+      cache: "no-store",
+    });
+  } catch {
+    // Do not fail publish/delete if worker refresh call fails.
+  }
+}
+
 function escapeCsvCell(value: string): string {
   return `"${value.replace(/"/g, '""')}"`;
 }
@@ -367,6 +391,8 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "No matching accepted edits were found." }, { status: 400 });
     }
 
+    await triggerWorkerRsacsRefresh();
+
     return NextResponse.json({ action, published, ids }, { status: 200 });
   }
 
@@ -376,6 +402,10 @@ export async function POST(req: Request) {
 
   if (deleted === 0) {
     return NextResponse.json({ error: "No matching accepted edits were found." }, { status: 400 });
+  }
+
+  if (scope === "published") {
+    await triggerWorkerRsacsRefresh();
   }
 
   return NextResponse.json({ action, scope, deleted, ids }, { status: 200 });
