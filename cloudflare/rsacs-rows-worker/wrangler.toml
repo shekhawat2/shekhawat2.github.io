@@ -6,7 +6,7 @@ compatibility_date = "2026-05-04"
 # It should return a published RSACS snapshot with fields used by the app.
 [vars]
 RSACS_SNAPSHOT_URL = "https://shekhawat2.vercel.app/api/rsacs/snapshot"
-ALLOWED_ORIGIN = "https://shekhawat2.vercel.app"
+ALLOWED_ORIGIN = "https://shekhawat2.vercel.app,http://localhost:3000,http://127.0.0.1:3000,http://[::1]:3000"
 
 # Optional CORS settings:
 # ALLOWED_ORIGIN = "https://your-site.example"

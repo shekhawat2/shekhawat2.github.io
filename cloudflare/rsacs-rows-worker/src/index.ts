@@ -59,6 +59,12 @@ const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 100;
 const DEFAULT_SNAPSHOT_CACHE_TTL_MS = 30_000;
 const DEFAULT_SEARCH_CACHE_TTL_MS = 300_000;
+const DEFAULT_ALLOWED_ORIGINS = [
+  "https://shekhawat2.vercel.app",
+  "http://localhost:3000",
+  "http://127.0.0.1:3000",
+  "http://[::1]:3000",
+];
 
 let snapshotCache: CachedSnapshot | null = null;
 const routeResponseCache = new Map<string, CachedRouteResponse>();
@@ -77,8 +83,35 @@ function toPositiveInt(value: string | undefined, fallback: number): number {
   return parsed;
 }
 
-function withCors(headers: Headers, env: Env): Headers {
-  const allowedOrigin = (env.ALLOWED_ORIGIN || "*").trim() || "*";
+function isLocalhostOrigin(origin: string): boolean {
+  try {
+    const url = new URL(origin);
+    return url.hostname === "localhost" || url.hostname === "127.0.0.1" || url.hostname === "::1";
+  } catch {
+    return false;
+  }
+}
+
+function resolveAllowedOrigin(requestOrigin: string | null, env: Env): string {
+  const configuredOrigins = (env.ALLOWED_ORIGIN || "")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+  const allowedOrigins = configuredOrigins.length > 0 ? configuredOrigins : DEFAULT_ALLOWED_ORIGINS;
+
+  if (requestOrigin && allowedOrigins.includes(requestOrigin)) {
+    return requestOrigin;
+  }
+
+  if (requestOrigin && isLocalhostOrigin(requestOrigin) && allowedOrigins.some((origin) => isLocalhostOrigin(origin))) {
+    return requestOrigin;
+  }
+
+  return allowedOrigins[0] || "*";
+}
+
+function withCors(headers: Headers, env: Env, requestOrigin: string | null): Headers {
+  const allowedOrigin = resolveAllowedOrigin(requestOrigin, env);
   const allowedMethods = (env.ALLOWED_METHODS || "GET,OPTIONS").trim() || "GET,OPTIONS";
   const allowedHeaders = (env.ALLOWED_HEADERS || "Content-Type,Accept").trim() || "Content-Type,Accept";
 
@@ -90,7 +123,7 @@ function withCors(headers: Headers, env: Env): Headers {
   return headers;
 }
 
-function jsonResponse(data: unknown, status: number, env: Env, extraHeaders?: Record<string, string>): Response {
+function jsonResponse(data: unknown, status: number, env: Env, requestOrigin: string | null, extraHeaders?: Record<string, string>): Response {
   const headers = new Headers({
     "Content-Type": "application/json; charset=utf-8",
     ...(extraHeaders || {}),
@@ -98,7 +131,7 @@ function jsonResponse(data: unknown, status: number, env: Env, extraHeaders?: Re
 
   return new Response(JSON.stringify(data), {
     status,
-    headers: withCors(headers, env),
+    headers: withCors(headers, env, requestOrigin),
   });
 }
 
@@ -292,7 +325,7 @@ function buildResponsePayload(
   };
 }
 
-async function handleRowsRequest(request: Request, env: Env): Promise<Response> {
+async function handleRowsRequest(request: Request, env: Env, requestOrigin: string | null): Promise<Response> {
   const snapshot = await loadSnapshot(env);
   const now = Date.now();
   const url = new URL(request.url);
@@ -307,7 +340,7 @@ async function handleRowsRequest(request: Request, env: Env): Promise<Response> 
   const cacheKey = `${snapshot.version}|q=${query}|offset=${offset}|limit=${limit}|all=${allRowsRequested ? 1 : 0}`;
   const cachedRouteResponse = routeResponseCache.get(cacheKey);
   if (cachedRouteResponse && cachedRouteResponse.expiresAt > now) {
-    return jsonResponse(cachedRouteResponse.payload, 200, env, {
+    return jsonResponse(cachedRouteResponse.payload, 200, env, requestOrigin, {
       "Cache-Control": routeCacheControl(allRowsRequested, env),
     });
   }
@@ -324,7 +357,7 @@ async function handleRowsRequest(request: Request, env: Env): Promise<Response> 
       expiresAt: now + cacheTtlMs,
     });
 
-    return jsonResponse(payload, 200, env, {
+    return jsonResponse(payload, 200, env, requestOrigin, {
       "Cache-Control": routeCacheControl(allRowsRequested, env),
     });
   }
@@ -384,38 +417,40 @@ async function handleRowsRequest(request: Request, env: Env): Promise<Response> 
     expiresAt: now + cacheTtlMs,
   });
 
-  return jsonResponse(payload, 200, env, {
+  return jsonResponse(payload, 200, env, requestOrigin, {
     "Cache-Control": routeCacheControl(allRowsRequested, env),
   });
 }
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
+    const requestOrigin = request.headers.get("Origin");
+
     if (request.method === "OPTIONS") {
       return new Response(null, {
         status: 204,
-        headers: withCors(new Headers(), env),
+        headers: withCors(new Headers(), env, requestOrigin),
       });
     }
 
     if (request.method !== "GET") {
-      return jsonResponse({ error: "Method not allowed." }, 405, env, {
+      return jsonResponse({ error: "Method not allowed." }, 405, env, requestOrigin, {
         "Cache-Control": "no-store",
       });
     }
 
     const url = new URL(request.url);
     if (url.pathname !== "/api/rsacs/rows") {
-      return jsonResponse({ error: "Not found." }, 404, env, {
+      return jsonResponse({ error: "Not found." }, 404, env, requestOrigin, {
         "Cache-Control": "no-store",
       });
     }
 
     try {
-      return await handleRowsRequest(request, env);
+      return await handleRowsRequest(request, env, requestOrigin);
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unknown error";
-      return jsonResponse({ error: message }, 502, env, {
+      return jsonResponse({ error: message }, 502, env, requestOrigin, {
         "Cache-Control": "no-store",
       });
     }

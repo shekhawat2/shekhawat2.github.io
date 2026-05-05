@@ -7,7 +7,7 @@ import BirthdayBanner from "@/components/BirthdayBanner";
 
 const RSACS_RELATIVE_DIR = "files/rsacs";
 
-export default function SaSJRAListPage() {
+export default function Page() {
   const [toast, setToast] = useState<{ message: string; source: "cloudflare" | "fallback" } | null>(null);
   const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -47,42 +47,42 @@ export default function SaSJRAListPage() {
       <p className="mb-1 text-sm text-slate-600 dark:text-slate-400">
         Search and explore the merged Rajasthan Subordinate Accounts Service cadre list sourced from all RSACS workbooks.
       </p>
-        <div className="mb-1 flex flex-row items-center gap-2">
-          <p className="text-xs text-slate-600 dark:text-slate-400 flex-shrink-0">
-            <span className="font-medium">Source:</span> {RSACS_RELATIVE_DIR}
-          </p>
+      <div className="mb-1 flex flex-row items-center gap-2">
+        <p className="text-xs text-slate-600 dark:text-slate-400 flex-shrink-0">
+          <span className="font-medium">Source:</span> {RSACS_RELATIVE_DIR}
+        </p>
 
-          {toast ? (
-            <div
-              className={`animate-pulse rounded-full border px-2 py-1 text-[11px] font-semibold shadow-sm ${
-                toast.source === "cloudflare"
-                  ? "border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-900/70 dark:bg-sky-950/50 dark:text-sky-300"
-                  : "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900/70 dark:bg-amber-950/50 dark:text-amber-300"
-              }`}
-            >
-              {toast.message}
-            </div>
-          ) : (
-            <div className="h-6" aria-hidden="true" />
-          )}
-
-          <div className="flex-1" />
-
-          <div className="flex-shrink-0">
-            <Link
-              href="/articles/sas-list/request-edit"
-              className="inline-flex items-center rounded-md border border-amber-300 bg-amber-100 px-2 sm:px-3 py-1 text-xs font-semibold text-amber-800 transition hover:bg-amber-200 dark:border-amber-700 dark:bg-amber-950/70 dark:text-amber-200 dark:hover:bg-amber-900/70"
-            >
-              Request Edit
-            </Link>
+        {toast ? (
+          <div
+            className={`animate-pulse rounded-full border px-2 py-1 text-[11px] font-semibold shadow-sm ${
+              toast.source === "cloudflare"
+                ? "border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-900/70 dark:bg-sky-950/50 dark:text-sky-300"
+                : "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900/70 dark:bg-amber-950/50 dark:text-amber-300"
+            }`}
+          >
+            {toast.message}
           </div>
-        </div>
+        ) : (
+          <div className="h-6" aria-hidden="true" />
+        )}
 
-        <div className="mb-0.1">
-          <BirthdayBanner />
-        </div>
+        <div className="flex-1" />
 
-        <SearchableTable onSourceDetected={showSourceToast} />
+        <div className="flex-shrink-0">
+          <Link
+            href="/articles/sas-list/request-edit"
+            className="inline-flex items-center rounded-md border border-amber-300 bg-amber-100 px-2 sm:px-3 py-1 text-xs font-semibold text-amber-800 transition hover:bg-amber-200 dark:border-amber-700 dark:bg-amber-950/70 dark:text-amber-200 dark:hover:bg-amber-900/70"
+          >
+            Request Edit
+          </Link>
+        </div>
+      </div>
+
+      <div className="mb-0.1">
+        <BirthdayBanner />
+      </div>
+
+      <SearchableTable onSourceDetected={showSourceToast} />
     </article>
   );
 }
