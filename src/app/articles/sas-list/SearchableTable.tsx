@@ -202,18 +202,40 @@ export default function SearchableTable({
   }, [searchInput]);
 
   useEffect(() => {
-    if (initialData) {
-      setSheetName(initialData.name);
-      setHeaders(initialData.headers);
-      setAllRows(initialData.rows);
-      setTotalRows(initialData.totalRows);
-      setCounts(initialData.counts);
-      setAllCounts(initialData.counts);
-      setDisplayCount(Math.min(DISPLAY_INITIAL, initialData.rows.length));
-      baseFetchOffsetRef.current = initialData.rows.length;
+    let cancelled = false;
+
+    if (!initialData) {
+      void (async () => {
+        try {
+          const data = await fetchRsacsRowsWithToast("", 0, DISPLAY_INITIAL);
+          if (cancelled) return;
+
+          setSheetName(data.name);
+          setHeaders(data.headers);
+          setAllRows(data.rows);
+          setTotalRows(data.totalRows);
+          setCounts(data.counts);
+          setAllCounts(data.counts);
+          setDisplayCount(Math.min(DISPLAY_INITIAL, data.rows.length));
+          baseFetchOffsetRef.current = data.rows.length;
+          setError(null);
+        } catch (err) {
+          if (!cancelled) {
+            setError((err as Error)?.message || "Failed to load RSACS data");
+          }
+        } finally {
+          if (!cancelled) {
+            setIsInitialLoading(false);
+          }
+        }
+      })();
+    } else {
       setIsInitialLoading(false);
-      setError(null);
     }
+
+    return () => {
+      cancelled = true;
+    };
   }, [initialData, fetchRsacsRowsWithToast]);
 
   // We'll offload building searchables and running local queries to a WebWorker.
