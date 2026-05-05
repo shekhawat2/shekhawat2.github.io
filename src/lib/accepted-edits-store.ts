@@ -14,6 +14,7 @@ export type AcceptedEditRecord = {
   reason: string;
   matchRow: Record<string, string>;
   updatedRow: Record<string, string>;
+  appliedRow?: Record<string, string>;
 };
 
 const ACCEPTED_EDITS_FILE_PATH = path.join(process.cwd(), "data", "accepted-edits.json");
@@ -853,6 +854,67 @@ export async function writePublishedAcceptedEditsList(list: AcceptedEditRecord[]
   await writePublishedRsacsSnapshot(snapshot);
 }
 
+async function rebuildPublishedEditsWithAppliedRows(
+  publishedEdits: AcceptedEditRecord[]
+): Promise<AcceptedEditRecord[]> {
+  if (publishedEdits.length === 0) {
+    return [];
+  }
+
+  const merged = await readMergedRsacsData();
+  const appliedRows = applyAcceptedEditsToRows(merged.rows, publishedEdits);
+  const serialHeader = findSerialHeader(merged.headers);
+  const linkHeader = findLinkHeader(merged.headers);
+
+  return publishedEdits.map((edit) => {
+    let appliedRowIndex = -1;
+
+    // Try exact match on updatedRow
+    const matchRowEntries = Object.entries(edit.matchRow).map(([key, value]) => [key, normalizeCellValue(value)] as const);
+    appliedRowIndex = appliedRows.findIndex((row) => {
+      return matchRowEntries.every(([key, value]) => normalizeCellValue(row[key] ?? "") === value);
+    });
+
+    // Try link number
+    if (appliedRowIndex === -1 && linkHeader) {
+      const linkNumber = getRecordFieldValue(edit, ["linkno", "link number", "link_no", "linknumber"]);
+      if (linkNumber) {
+        appliedRowIndex = appliedRows.findIndex((row) => normalizeCellValue(row[linkHeader] ?? "") === linkNumber);
+      }
+    }
+
+    // Try selectedRowKey
+    if (appliedRowIndex === -1) {
+      const selectedRowKey = String(edit.selectedRowKey ?? "").trim();
+      if (selectedRowKey !== "") {
+        const rowIndex = Number(selectedRowKey);
+        if (Number.isInteger(rowIndex) && rowIndex >= 0 && rowIndex < appliedRows.length) {
+          appliedRowIndex = rowIndex;
+        }
+      }
+    }
+
+    // Try serial number
+    if (appliedRowIndex === -1 && serialHeader) {
+      const serialNumber = normalizeCellValue(String(edit.serialNumber ?? ""));
+      if (serialNumber) {
+        appliedRowIndex = appliedRows.findIndex((row) => normalizeCellValue(row[serialHeader] ?? "") === serialNumber);
+      }
+    }
+
+    if (appliedRowIndex === -1) {
+      // Could not find the row, return as-is
+      return edit;
+    }
+
+    // Store the applied row state in the published edit
+    return {
+      ...edit,
+      appliedRow: appliedRows[appliedRowIndex],
+    };
+  });
+}
+
 export async function publishAcceptedEditsByIds(ids: string[]): Promise<number> {
   const acceptedEdits = await readAcceptedEditsList();
   const publishedEdits = await readPublishedAcceptedEditsList();
@@ -878,7 +940,10 @@ export async function publishAcceptedEditsByIds(ids: string[]): Promise<number> 
 
   await writeAcceptedEditsList(normalizeAcceptedEditsList(remainingAcceptedEdits));
   const updatedPublishedEdits = [...publishedEdits, ...movedItems];
-  await writePublishedAcceptedEditsList(updatedPublishedEdits);
+
+  // Rebuild published edits with applied row state
+  const publishedEditsWithAppliedRows = await rebuildPublishedEditsWithAppliedRows(updatedPublishedEdits);
+  await writePublishedAcceptedEditsList(publishedEditsWithAppliedRows);
 
   // Rebuild the snapshot with the newly published edits
   const snapshot = await buildPublishedRsacsSnapshot(updatedPublishedEdits);

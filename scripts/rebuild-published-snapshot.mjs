@@ -245,6 +245,59 @@ function applyAcceptedEditsToRows(rows, acceptedEdits) {
   return editedRows;
 }
 
+function rebuildPublishedEditsWithAppliedRows(publishedEdits, appliedRows, headers) {
+  const serialHeader = headers.length > 0 ? findSerialHeader(headers) : null;
+  const linkHeader = headers.length > 0 ? findLinkHeader(headers) : null;
+
+  return publishedEdits.map((edit) => {
+    let appliedRowIndex = -1;
+
+    // Try exact match on matchRow
+    const matchRowEntries = Object.entries(edit.matchRow || {}).map(([key, value]) => [key, normalizeCellValue(value)]);
+    appliedRowIndex = appliedRows.findIndex((row) =>
+      matchRowEntries.every(([key, value]) => normalizeCellValue(row[key]) === value)
+    );
+
+    // Try link number
+    if (appliedRowIndex === -1 && linkHeader) {
+      const linkNumber = normalizeCellValue(edit.matchRow?.[linkHeader] ?? edit.updatedRow?.[linkHeader]);
+      if (linkNumber) {
+        appliedRowIndex = appliedRows.findIndex((row) => normalizeCellValue(row[linkHeader]) === linkNumber);
+      }
+    }
+
+    // Try selectedRowKey
+    if (appliedRowIndex === -1) {
+      const selectedRowKey = normalizeCellValue(edit.selectedRowKey);
+      if (selectedRowKey) {
+        const rowIndex = Number(selectedRowKey);
+        if (Number.isInteger(rowIndex) && rowIndex >= 0 && rowIndex < appliedRows.length) {
+          appliedRowIndex = rowIndex;
+        }
+      }
+    }
+
+    // Try serial number
+    if (appliedRowIndex === -1 && serialHeader) {
+      const serialNumber = normalizeCellValue(edit.serialNumber);
+      if (serialNumber) {
+        appliedRowIndex = appliedRows.findIndex((row) => normalizeCellValue(row[serialHeader]) === serialNumber);
+      }
+    }
+
+    if (appliedRowIndex === -1) {
+      // Could not find the row, return as-is
+      return edit;
+    }
+
+    // Store the applied row state in the published edit
+    return {
+      ...edit,
+      appliedRow: appliedRows[appliedRowIndex],
+    };
+  });
+}
+
 async function rebuildSnapshot() {
   const [baseSnapshot, editsText, mergedData] = await Promise.all([
     readFile(PUBLISHED_SNAPSHOT_FILE, "utf-8").then((raw) => JSON.parse(raw)).catch(() => null),
@@ -258,6 +311,10 @@ async function rebuildSnapshot() {
 
   const publishedEdits = Array.isArray(editsText) ? editsText : [];
   const mergedRows = applyAcceptedEditsToRows(mergedData.rows, publishedEdits);
+  
+  // Rebuild published edits with appliedRow field
+  const publishedEditsWithApplied = rebuildPublishedEditsWithAppliedRows(publishedEdits, mergedRows, mergedData.headers);
+  
   const searchableRows = mergedRows.map((row) => buildSearchableRow(row, mergedData.headers));
   const searchTokenIndex = buildSearchTokenIndex(searchableRows);
   const birthdayIndex = buildBirthdayIndex(mergedRows, mergedData.headers);
@@ -286,8 +343,11 @@ async function rebuildSnapshot() {
     counts,
   };
 
+  // Write updated published edits with appliedRow field
+  await writeFile(PUBLISHED_EDITS_FILE, JSON.stringify(publishedEditsWithApplied, null, 2), "utf-8");
   await writeFile(PUBLISHED_SNAPSHOT_FILE, JSON.stringify(rebuiltSnapshot, null, 2), "utf-8");
   console.log(`[rebuild-snapshot] Rebuilt snapshot with ${publishedEdits.length} published edits merged`);
+  console.log(`[rebuild-snapshot] Updated published edits with appliedRow field`);
 }
 
 rebuildSnapshot().catch((error) => {
