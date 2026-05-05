@@ -190,6 +190,12 @@ function clonePublishedRsacsSnapshot(snapshot: PublishedRsacsSnapshot): Publishe
     headers: [...snapshot.headers],
     rows: snapshot.rows.map((row) => ({ ...row })),
     searchableRows: [...snapshot.searchableRows],
+    searchTokenIndex: Object.fromEntries(
+      Object.entries(snapshot.searchTokenIndex).map(([key, value]) => [key, [...value]])
+    ),
+    birthdayIndex: Object.fromEntries(
+      Object.entries(snapshot.birthdayIndex).map(([key, value]) => [key, [...value]])
+    ),
     counts: { ...snapshot.counts },
   };
 }
@@ -215,7 +221,7 @@ function normalizePublishedRsacsSnapshot(item: unknown): PublishedRsacsSnapshot 
   const birthdayIndex = raw.birthdayIndex && typeof raw.birthdayIndex === "object" ? (raw.birthdayIndex as Record<string, unknown>) : {};
   const countsRaw = raw.counts && typeof raw.counts === "object" ? (raw.counts as Record<string, unknown>) : {};
 
-  if (headers.length === 0 || rows.length === 0 || searchableRows.length !== rows.length) {
+  if (headers.length === 0 || rows.length === 0) {
     return null;
   }
 
@@ -229,16 +235,23 @@ function normalizePublishedRsacsSnapshot(item: unknown): PublishedRsacsSnapshot 
   );
 
   const fallbackIndexes =
-    Object.keys(normalizedSearchTokenIndex).length === 0 || Object.keys(normalizedBirthdayIndex).length === 0
+    searchableRows.length !== rows.length ||
+    Object.keys(normalizedSearchTokenIndex).length === 0 ||
+    Object.keys(normalizedBirthdayIndex).length === 0
       ? buildSnapshotIndexes(rows, headers)
       : null;
+
+  const resolvedSearchableRows =
+    searchableRows.length === rows.length
+      ? searchableRows
+      : rows.map((row) => buildSearchableRow(row, headers));
 
   return {
     name: String(raw.name ?? "Combined RSACS Cadre List"),
     version: String(raw.version ?? "none"),
     headers,
     rows,
-    searchableRows,
+    searchableRows: resolvedSearchableRows,
     searchTokenIndex: fallbackIndexes ? fallbackIndexes.searchTokenIndex : normalizedSearchTokenIndex,
     birthdayIndex: fallbackIndexes ? fallbackIndexes.birthdayIndex : normalizedBirthdayIndex,
     counts: {

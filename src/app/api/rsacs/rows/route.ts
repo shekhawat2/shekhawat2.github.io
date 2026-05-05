@@ -176,7 +176,12 @@ export async function GET(req: Request) {
     let totalMatched = 0;
 
     for (const index of indicesToScan) {
-      const searchable = snapshot.searchableRows[index] ?? "";
+      const searchableRow = snapshot.searchableRows[index];
+      // Join all searchable fields into a single string for substring matching
+      const searchable = (typeof searchableRow === "object" && searchableRow)
+        ? Object.values(searchableRow).join(" ")
+        : String(searchableRow ?? "");
+      
       if (!searchTokens.every((token) => searchable.includes(token))) {
         continue;
       }
