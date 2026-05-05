@@ -44,8 +44,26 @@ interface CachedSearchResult {
   expiresAt: number;
 }
 
+interface DriveFile {
+  id: string;
+  name: string;
+  webViewLink: string;
+  mimeType: string;
+}
+
+interface DriveFilesResponse {
+  files: DriveFile[];
+}
+
+interface CachedDriveFiles {
+  files: DriveFile[];
+  expiresAt: number;
+}
+
 interface Env {
   RSACS_SNAPSHOT_URL: string;
+  GOOGLE_DRIVE_FOLDER_ID?: string;
+  GOOGLE_DRIVE_API_KEY?: string;
   ALLOWED_ORIGIN?: string;
   ALLOWED_METHODS?: string;
   ALLOWED_HEADERS?: string;
@@ -53,6 +71,7 @@ interface Env {
   SEARCH_CACHE_TTL_MS?: string;
   ALL_ROWS_MAX_AGE?: string;
   PARTIAL_ROWS_MAX_AGE?: string;
+  GDRIVE_CACHE_TTL_MS?: string;
 }
 
 const DEFAULT_LIMIT = 50;
@@ -69,6 +88,7 @@ const DEFAULT_ALLOWED_ORIGINS = [
 let snapshotCache: CachedSnapshot | null = null;
 const routeResponseCache = new Map<string, CachedRouteResponse>();
 const searchResultsCache = new Map<string, CachedSearchResult>();
+let driveFilesCache: CachedDriveFiles | null = null;
 
 function toPositiveInt(value: string | undefined, fallback: number): number {
   if (!value) {
@@ -422,6 +442,61 @@ async function handleRowsRequest(request: Request, env: Env, requestOrigin: stri
   });
 }
 
+async function handleGdriveFilesRequest(env: Env, requestOrigin: string | null): Promise<Response> {
+  const now = Date.now();
+  const driveCacheTtlMs = toPositiveInt(env.GDRIVE_CACHE_TTL_MS, 3_600_000); // 1 hour default
+
+  // Check cache
+  if (driveFilesCache && driveFilesCache.expiresAt > now) {
+    return jsonResponse({ files: driveFilesCache.files }, 200, env, requestOrigin, {
+      "Cache-Control": "public, max-age=300, s-maxage=3600, stale-while-revalidate=7200",
+    });
+  }
+
+  const folderId = env.GOOGLE_DRIVE_FOLDER_ID || "13vw9Eu6maUy7eYXwV435K9_xOV4VZzg9";
+  const apiKey = env.GOOGLE_DRIVE_API_KEY || "AIzaSyA3gXvb7c2ea6Pyk-7u4YUinKbOzI5t12M";
+
+  const params = new URLSearchParams({
+    q: `'${folderId}' in parents and trashed = false`,
+    fields: "files(id,name,mimeType,webViewLink)",
+    orderBy: "createdTime desc",
+    pageSize: "200",
+    key: apiKey,
+  });
+
+  try {
+    const response = await fetch(`https://www.googleapis.com/drive/v3/files?${params.toString()}`, {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      cf: {
+        cacheEverything: true,
+        cacheTtl: Math.max(1, Math.floor(driveCacheTtlMs / 1000)),
+      },
+    } as RequestInit & { cf: { cacheEverything: boolean; cacheTtl: number } });
+
+    if (!response.ok) {
+      throw new Error(`Google Drive API returned ${response.status}`);
+    }
+
+    const data = (await response.json()) as { files?: DriveFile[] };
+    const files = data.files || [];
+
+    driveFilesCache = {
+      files,
+      expiresAt: now + driveCacheTtlMs,
+    };
+
+    return jsonResponse({ files }, 200, env, requestOrigin, {
+      "Cache-Control": "public, max-age=300, s-maxage=3600, stale-while-revalidate=7200",
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Unknown error";
+    return jsonResponse({ error: message }, 502, env, requestOrigin, {
+      "Cache-Control": "no-store",
+    });
+  }
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const requestOrigin = request.headers.get("Origin");
@@ -440,6 +515,11 @@ export default {
     }
 
     const url = new URL(request.url);
+    
+    if (url.pathname === "/api/gdrive-files") {
+      return await handleGdriveFilesRequest(env, requestOrigin);
+    }
+
     if (url.pathname !== "/api/rsacs/rows") {
       return jsonResponse({ error: "Not found." }, 404, env, requestOrigin, {
         "Cache-Control": "no-store",

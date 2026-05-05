@@ -9,6 +9,8 @@ compatibility_date = "2026-05-04"
 # This file is populated at build/publish time by `npm run sync:rsacs-snapshot-public`.
 RSACS_SNAPSHOT_URL = "https://shekhawat2.vercel.app/rsacs/published-rsacs-snapshot.json"
 ALLOWED_ORIGIN = "https://shekhawat2.vercel.app,http://localhost:3000,http://127.0.0.1:3000,http://[::1]:3000"
+GOOGLE_DRIVE_FOLDER_ID = "13vw9Eu6maUy7eYXwV435K9_xOV4VZzg9"
+GDRIVE_CACHE_TTL_MS = "3600000"
 
 # Optional CORS settings:
 # ALLOWED_ORIGIN = "https://your-site.example"

@@ -4,9 +4,32 @@ export interface DriveFile {
   webViewLink: string;
   mimeType: string;
 }
+
 let inFlight: Promise<DriveFile[]> | null = null;
 
-async function fetchDriveFiles(): Promise<DriveFile[]> {
+async function fetchDriveFilesFromWorker(): Promise<DriveFile[]> {
+  const workerUrl = (process.env.NEXT_PUBLIC_GDRIVE_WORKER_URL || "").trim();
+  if (!workerUrl) {
+    return fetchDriveFilesFromGoogle();
+  }
+
+  try {
+    const res = await fetch(`${workerUrl}/api/gdrive-files`, {
+      cache: "force-cache",
+    });
+
+    if (!res.ok) {
+      return fetchDriveFilesFromGoogle();
+    }
+
+    const data = (await res.json()) as { files?: DriveFile[] };
+    return data.files ?? [];
+  } catch {
+    return fetchDriveFilesFromGoogle();
+  }
+}
+
+async function fetchDriveFilesFromGoogle(): Promise<DriveFile[]> {
   const folderId = process.env.GOOGLE_DRIVE_FOLDER_ID ?? "13vw9Eu6maUy7eYXwV435K9_xOV4VZzg9";
   const apiKey = process.env.GOOGLE_DRIVE_API_KEY ?? "AIzaSyA3gXvb7c2ea6Pyk-7u4YUinKbOzI5t12M";
 
@@ -32,7 +55,7 @@ async function fetchDriveFiles(): Promise<DriveFile[]> {
 
 export async function getGdriveFiles(): Promise<DriveFile[]> {
   if (!inFlight) {
-    inFlight = fetchDriveFiles()
+    inFlight = fetchDriveFilesFromWorker()
       .finally(() => {
         inFlight = null;
       });
