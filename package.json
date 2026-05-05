@@ -4,13 +4,13 @@
   "private": true,
   "scripts": {
     "dev": "concurrently -k -n sync,next \"npm:watch:public-files-search\" \"next dev --turbopack\"",
-    "prebuild": "npm run rebuild:published-snapshot && npm run sync:public-files-search && npm run sync:rsacs-snapshot-public",
+    "prebuild": "npm run rebuild:rsacs-base-snapshot && npm run sync:public-files-search && npm run sync:rsacs-base-snapshot-public",
     "build": "next build",
-    "rebuild:published-snapshot": "node scripts/rebuild-published-snapshot.mjs",
+    "rebuild:rsacs-base-snapshot": "node scripts/rebuild-rsacs-base-snapshot.mjs",
     "start": "next start",
     "lint": "next lint",
     "sync:public-files-search": "node scripts/generate-public-files-search.mjs",
-    "sync:rsacs-snapshot-public": "node scripts/sync-rsacs-snapshot-public.mjs",
+    "sync:rsacs-base-snapshot-public": "node scripts/sync-rsacs-base-snapshot-public.mjs",
     "watch:public-files-search": "node scripts/generate-public-files-search.mjs --watch"
   },
   "dependencies": {

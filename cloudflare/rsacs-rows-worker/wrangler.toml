@@ -5,9 +5,11 @@ compatibility_date = "2026-05-04"
 # Set this to your deployed snapshot JSON URL.
 # It should return a published RSACS snapshot with fields used by the app.
 [vars]
-# Use the public, static snapshot file served from the site's `public/rsacs/` folder.
-# This file is populated at build/publish time by `npm run sync:rsacs-snapshot-public`.
-RSACS_SNAPSHOT_URL = "https://shekhawat2.vercel.app/rsacs/published-rsacs-snapshot.json"
+# Use the live API sources so the worker can merge the base snapshot with the latest published edits.
+RSACS_BASE_SNAPSHOT_URL = "https://shekhawat2.vercel.app/api/rsacs/base-snapshot"
+RSACS_PUBLISHED_EDITS_URL = "https://shekhawat2.vercel.app/api/rsacs/published-edits"
+# Keep the merged snapshot URL as a fallback for older deployments.
+RSACS_SNAPSHOT_URL = "https://shekhawat2.vercel.app/api/rsacs/snapshot"
 ALLOWED_ORIGIN = "https://shekhawat2.vercel.app,http://localhost:3000,http://127.0.0.1:3000,http://[::1]:3000"
 GOOGLE_DRIVE_FOLDER_ID = "13vw9Eu6maUy7eYXwV435K9_xOV4VZzg9"
 GDRIVE_CACHE_TTL_MS = "3600000"

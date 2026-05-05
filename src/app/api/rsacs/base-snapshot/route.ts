@@ -1,0 +1,37 @@
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { NextResponse } from "next/server";
+import { readMergedRsacsData } from "@/lib/rsacs-data";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
+
+const BASE_SNAPSHOT_FILE = path.join(process.cwd(), "data", "rsacs-base-snapshot.json");
+
+export async function GET() {
+  try {
+    const raw = await readFile(BASE_SNAPSHOT_FILE, "utf-8");
+    const snapshot = JSON.parse(raw) as unknown;
+
+    return NextResponse.json(snapshot, {
+      headers: {
+        "Cache-Control": "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400",
+      },
+    });
+  } catch {
+    const snapshot = await readMergedRsacsData();
+
+    return NextResponse.json(
+      {
+        ...snapshot,
+        version: "runtime",
+      },
+      {
+        headers: {
+          "Cache-Control": "no-store",
+        },
+      }
+    );
+  }
+}

@@ -22,10 +22,7 @@ const ACCEPTED_EDITS_DIR_PATH = path.join(process.cwd(), "data");
 const ACCEPTED_EDITS_KV_KEY = "accepted-edit-requests";
 const PUBLISHED_ACCEPTED_EDITS_FILE_PATH = path.join(process.cwd(), "data", "published-accepted-edits.json");
 const PUBLISHED_ACCEPTED_EDITS_KV_KEY = "published-accepted-edit-requests";
-const PUBLISHED_RSACS_SNAPSHOT_FILE_PATH = path.join(process.cwd(), "data", "published-rsacs-snapshot.json");
-const PUBLISHED_RSACS_SNAPSHOT_KV_KEY = "published-rsacs-snapshot";
 const PUBLISHED_ACCEPTED_EDITS_CACHE_TTL_MS = process.env.NODE_ENV === "development" ? 1500 : 5000;
-const PUBLISHED_RSACS_SNAPSHOT_CACHE_TTL_MS = process.env.NODE_ENV === "development" ? 1500 : 5000;
 
 type PublishedRsacsSnapshot = Awaited<ReturnType<typeof readMergedRsacsData>> & {
   version: string;
@@ -40,17 +37,8 @@ type CachedPublishedAcceptedEdits = {
   items: AcceptedEditRecord[];
 };
 
-type CachedPublishedRsacsSnapshot = {
-  source: "file" | "kv";
-  cachedAt: number;
-  fileMtimeMs: number;
-  snapshot: PublishedRsacsSnapshot;
-};
-
 let publishedAcceptedEditsCache: CachedPublishedAcceptedEdits | null = null;
 let pendingPublishedAcceptedEditsRead: Promise<AcceptedEditRecord[]> | null = null;
-let publishedRsacsSnapshotCache: CachedPublishedRsacsSnapshot | null = null;
-let pendingPublishedRsacsSnapshotRead: Promise<PublishedRsacsSnapshot> | null = null;
 
 function isKvConfigured(): boolean {
   return Boolean(process.env.KV_REST_API_URL && process.env.KV_REST_API_TOKEN);
@@ -167,100 +155,12 @@ function buildSnapshotIndexes(rows: Record<string, string>[], headers: string[])
   };
 }
 
-function normalizeIndexBucket(value: unknown): number[] {
-  if (!Array.isArray(value)) {
-    return [];
-  }
-
-  return value
-    .map((entry) => Number(entry))
-    .filter((entry) => Number.isInteger(entry) && entry >= 0);
-}
-
 function getPublishedAcceptedEditsSignature(acceptedEdits: AcceptedEditRecord[]): string {
   if (acceptedEdits.length === 0) {
     return "none";
   }
 
   return acceptedEdits.map((edit) => `${edit.id}:${edit.acceptedAt}`).join("|");
-}
-
-function clonePublishedRsacsSnapshot(snapshot: PublishedRsacsSnapshot): PublishedRsacsSnapshot {
-  return {
-    ...snapshot,
-    headers: [...snapshot.headers],
-    rows: snapshot.rows.map((row) => ({ ...row })),
-    searchableRows: [...snapshot.searchableRows],
-    searchTokenIndex: Object.fromEntries(
-      Object.entries(snapshot.searchTokenIndex).map(([key, value]) => [key, [...value]])
-    ),
-    birthdayIndex: Object.fromEntries(
-      Object.entries(snapshot.birthdayIndex).map(([key, value]) => [key, [...value]])
-    ),
-    counts: { ...snapshot.counts },
-  };
-}
-
-function normalizePublishedRsacsSnapshot(item: unknown): PublishedRsacsSnapshot | null {
-  if (!item || typeof item !== "object") {
-    return null;
-  }
-
-  const raw = item as Record<string, unknown>;
-  const headers = Array.isArray(raw.headers) ? raw.headers.map((header) => String(header ?? "")) : [];
-  const rows = Array.isArray(raw.rows)
-    ? raw.rows
-        .filter((row): row is Record<string, unknown> => Boolean(row) && typeof row === "object")
-        .map((row) =>
-          Object.fromEntries(
-            Object.entries(row).map(([key, value]) => [key, value !== null && value !== undefined ? String(value) : ""])
-          )
-        )
-    : [];
-  const searchableRows = Array.isArray(raw.searchableRows) ? raw.searchableRows.map((row) => String(row ?? "")) : [];
-  const searchTokenIndex = raw.searchTokenIndex && typeof raw.searchTokenIndex === "object" ? (raw.searchTokenIndex as Record<string, unknown>) : {};
-  const birthdayIndex = raw.birthdayIndex && typeof raw.birthdayIndex === "object" ? (raw.birthdayIndex as Record<string, unknown>) : {};
-  const countsRaw = raw.counts && typeof raw.counts === "object" ? (raw.counts as Record<string, unknown>) : {};
-
-  if (headers.length === 0 || rows.length === 0) {
-    return null;
-  }
-
-  const normalizedSearchTokenIndex = Object.fromEntries(
-    Object.entries(searchTokenIndex)
-      .map(([key, value]) => [key, normalizeIndexBucket(value)])
-  );
-  const normalizedBirthdayIndex = Object.fromEntries(
-    Object.entries(birthdayIndex)
-      .map(([key, value]) => [key, normalizeIndexBucket(value)])
-  );
-
-  const fallbackIndexes =
-    searchableRows.length !== rows.length ||
-    Object.keys(normalizedSearchTokenIndex).length === 0 ||
-    Object.keys(normalizedBirthdayIndex).length === 0
-      ? buildSnapshotIndexes(rows, headers)
-      : null;
-
-  const resolvedSearchableRows =
-    searchableRows.length === rows.length
-      ? searchableRows
-      : rows.map((row) => buildSearchableRow(row, headers));
-
-  return {
-    name: String(raw.name ?? "Combined RSACS Cadre List"),
-    version: String(raw.version ?? "none"),
-    headers,
-    rows,
-    searchableRows: resolvedSearchableRows,
-    searchTokenIndex: fallbackIndexes ? fallbackIndexes.searchTokenIndex : normalizedSearchTokenIndex,
-    birthdayIndex: fallbackIndexes ? fallbackIndexes.birthdayIndex : normalizedBirthdayIndex,
-    counts: {
-      aao1: Number(countsRaw.aao1 ?? 0),
-      aao2: Number(countsRaw.aao2 ?? 0),
-      jra: Number(countsRaw.jra ?? 0),
-    },
-  };
 }
 
 async function buildPublishedRsacsSnapshot(acceptedEdits: AcceptedEditRecord[]): Promise<PublishedRsacsSnapshot> {
@@ -297,136 +197,9 @@ async function buildPublishedRsacsSnapshot(acceptedEdits: AcceptedEditRecord[]):
   };
 }
 
-async function writePublishedRsacsSnapshot(snapshot: PublishedRsacsSnapshot): Promise<void> {
-  if (isKvConfigured()) {
-    await kv.set(PUBLISHED_RSACS_SNAPSHOT_KV_KEY, snapshot);
-    publishedRsacsSnapshotCache = {
-      source: "kv",
-      cachedAt: Date.now(),
-      fileMtimeMs: 0,
-      snapshot: clonePublishedRsacsSnapshot(snapshot),
-    };
-    return;
-  }
-
-  if (process.env.VERCEL) {
-    throw new Error(
-      "Published RSACS snapshot storage is not configured on Vercel. Add a Redis/KV integration and KV_* env vars."
-    );
-  }
-
-  await mkdir(ACCEPTED_EDITS_DIR_PATH, { recursive: true });
-  await writeFile(PUBLISHED_RSACS_SNAPSHOT_FILE_PATH, JSON.stringify(snapshot, null, 2), "utf-8");
-  publishedRsacsSnapshotCache = {
-    source: "file",
-    cachedAt: Date.now(),
-    fileMtimeMs: 0,
-    snapshot: clonePublishedRsacsSnapshot(snapshot),
-  };
-}
-
 export async function readPublishedRsacsSnapshot(): Promise<PublishedRsacsSnapshot> {
-  const now = Date.now();
-
-  if (publishedRsacsSnapshotCache && now - publishedRsacsSnapshotCache.cachedAt < PUBLISHED_RSACS_SNAPSHOT_CACHE_TTL_MS) {
-    return publishedRsacsSnapshotCache.snapshot;
-  }
-
-  if (process.env.VERCEL) {
-    if (isKvConfigured()) {
-      try {
-        const parsed = await kv.get<unknown>(PUBLISHED_RSACS_SNAPSHOT_KV_KEY);
-        const snapshot = normalizePublishedRsacsSnapshot(parsed);
-        if (snapshot) {
-          publishedRsacsSnapshotCache = {
-            source: "kv",
-            cachedAt: now,
-            fileMtimeMs: 0,
-            snapshot,
-          };
-          return snapshot;
-        }
-      } catch {
-        // Fall through to file fallback.
-      }
-    }
-
-    try {
-      const raw = await readFile(PUBLISHED_RSACS_SNAPSHOT_FILE_PATH, "utf-8");
-      const snapshotFromFile = normalizePublishedRsacsSnapshot(JSON.parse(raw));
-      if (snapshotFromFile) {
-        return snapshotFromFile;
-      }
-    } catch {
-      // Fall through to recompute.
-    }
-
-    const publishedEdits = await readPublishedAcceptedEditsList();
-    const snapshot = await buildPublishedRsacsSnapshot(publishedEdits);
-    try {
-      await writePublishedRsacsSnapshot(snapshot);
-    } catch {
-      // Ignore snapshot write failures here; the caller still gets fresh data.
-    }
-
-    return snapshot;
-  }
-
-  if (publishedRsacsSnapshotCache && now - publishedRsacsSnapshotCache.cachedAt < PUBLISHED_RSACS_SNAPSHOT_CACHE_TTL_MS) {
-    return publishedRsacsSnapshotCache.snapshot;
-  }
-
-  if (pendingPublishedRsacsSnapshotRead) {
-    return await pendingPublishedRsacsSnapshotRead;
-  }
-
-  pendingPublishedRsacsSnapshotRead = (async () => {
-    if (isKvConfigured()) {
-      try {
-        const parsed = await kv.get<unknown>(PUBLISHED_RSACS_SNAPSHOT_KV_KEY);
-        const snapshot = normalizePublishedRsacsSnapshot(parsed);
-        if (snapshot) {
-          publishedRsacsSnapshotCache = {
-            source: "kv",
-            cachedAt: Date.now(),
-            fileMtimeMs: 0,
-            snapshot,
-          };
-          return snapshot;
-        }
-      } catch {
-        // Fall through to file fallback.
-      }
-    }
-
-    try {
-      const raw = await readFile(PUBLISHED_RSACS_SNAPSHOT_FILE_PATH, "utf-8");
-      const snapshot = normalizePublishedRsacsSnapshot(JSON.parse(raw));
-      if (snapshot) {
-        publishedRsacsSnapshotCache = {
-          source: "file",
-          cachedAt: Date.now(),
-          fileMtimeMs: 0,
-          snapshot,
-        };
-        return snapshot;
-      }
-    } catch {
-      // Fall through to recompute.
-    }
-
-    const publishedEdits = await readPublishedAcceptedEditsList();
-    const snapshot = await buildPublishedRsacsSnapshot(publishedEdits);
-    await writePublishedRsacsSnapshot(snapshot);
-    return snapshot;
-  })();
-
-  try {
-    const snapshot = await pendingPublishedRsacsSnapshotRead;
-    return snapshot;
-  } finally {
-    pendingPublishedRsacsSnapshotRead = null;
-  }
+  const publishedEdits = await readPublishedAcceptedEditsList();
+  return await buildPublishedRsacsSnapshot(publishedEdits);
 }
 
 function findSerialHeader(headers: string[]): string | null {
@@ -835,8 +608,6 @@ export async function writePublishedAcceptedEditsList(list: AcceptedEditRecord[]
       fileMtimeMs: 0,
       items: cloneAcceptedEditList(normalized),
     };
-    const snapshot = await buildPublishedRsacsSnapshot(normalized);
-    await writePublishedRsacsSnapshot(snapshot);
     return;
   }
 
@@ -853,9 +624,6 @@ export async function writePublishedAcceptedEditsList(list: AcceptedEditRecord[]
     fileMtimeMs: 0,
     items: cloneAcceptedEditList(normalized),
   };
-
-  const snapshot = await buildPublishedRsacsSnapshot(normalized);
-  await writePublishedRsacsSnapshot(snapshot);
 }
 
 async function rebuildPublishedEditsWithAppliedRows(
@@ -949,10 +717,6 @@ export async function publishAcceptedEditsByIds(ids: string[]): Promise<number> 
   const publishedEditsWithAppliedRows = await rebuildPublishedEditsWithAppliedRows(updatedPublishedEdits);
   await writePublishedAcceptedEditsList(publishedEditsWithAppliedRows);
 
-  // Rebuild the snapshot with the newly published edits
-  const snapshot = await buildPublishedRsacsSnapshot(updatedPublishedEdits);
-  await writePublishedRsacsSnapshot(snapshot);
-
   return movedItems.length;
 }
 
@@ -1022,10 +786,6 @@ export async function deletePublishedAcceptedEditsByIds(ids: string[]): Promise<
   }
 
   await writePublishedAcceptedEditsList(filtered);
-
-  // Rebuild the snapshot with the remaining published edits
-  const snapshot = await buildPublishedRsacsSnapshot(filtered);
-  await writePublishedRsacsSnapshot(snapshot);
 
   return deletedCount;
 }

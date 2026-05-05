@@ -31,6 +31,7 @@ interface RsacsRowsResponse {
 interface CachedSnapshot {
   snapshot: RsacsSnapshot;
   loadedAt: number;
+  signature: string;
 }
 
 interface CachedRouteResponse {
@@ -83,6 +84,8 @@ interface CachedBirthdayResponse {
 
 interface Env {
   RSACS_SNAPSHOT_URL: string;
+  RSACS_BASE_SNAPSHOT_URL?: string;
+  RSACS_PUBLISHED_EDITS_URL?: string;
   GOOGLE_DRIVE_FOLDER_ID?: string;
   GOOGLE_DRIVE_API_KEY?: string;
   ALLOWED_ORIGIN?: string;
@@ -111,6 +114,15 @@ const routeResponseCache = new Map<string, CachedRouteResponse>();
 const searchResultsCache = new Map<string, CachedSearchResult>();
 let driveFilesCache: CachedDriveFiles | null = null;
 const birthdayResponseCache = new Map<string, CachedBirthdayResponse>();
+
+type AcceptedEditRecord = {
+  id: string;
+  acceptedAt: string;
+  selectedRowKey?: string;
+  serialNumber: string;
+  matchRow: Record<string, string>;
+  updatedRow: Record<string, string>;
+};
 
 function toPositiveInt(value: string | undefined, fallback: number): number {
   if (!value) {
@@ -175,6 +187,184 @@ function jsonResponse(data: unknown, status: number, env: Env, requestOrigin: st
     status,
     headers: withCors(headers, env, requestOrigin),
   });
+}
+
+function buildSearchableRow(row: Record<string, string>, headers: string[]): string {
+  return headers.map((header) => (row[header] || "").toLowerCase()).join(" ");
+}
+
+function findBirthdayHeader(headers: string[]): string | null {
+  return (
+    headers.find((header) => {
+      const normalized = header.toLowerCase().replace(/[^a-z0-9]/g, "");
+      return normalized === "dob" || normalized === "dateofbirth" || normalized === "birthdate" || normalized === "birth";
+    }) ?? null
+  );
+}
+
+function getBirthdayBucket(value: string): string | null {
+  if (!value) {
+    return null;
+  }
+
+  const trimmed = String(value).trim();
+
+  let match = trimmed.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{2,4})$/);
+  if (match) {
+    const day = Number(match[1]);
+    const month = Number(match[2]);
+    return `${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  }
+
+  match = trimmed.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (match) {
+    const month = Number(match[2]);
+    const day = Number(match[3]);
+    return `${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  }
+
+  const parsedDate = Date.parse(trimmed);
+  if (Number.isNaN(parsedDate)) {
+    return null;
+  }
+
+  const date = new Date(parsedDate);
+  return `${String(date.getUTCMonth() + 1).padStart(2, "0")}-${String(date.getUTCDate()).padStart(2, "0")}`;
+}
+
+function buildSnapshotIndexes(rows: Record<string, string>[], headers: string[]): {
+  searchTokenIndex: Record<string, number[]>;
+  birthdayIndex: Record<string, number[]>;
+} {
+  const searchTokenIndex = new Map<string, number[]>();
+  const birthdayIndex = new Map<string, number[]>();
+  const birthdayHeader = findBirthdayHeader(headers);
+
+  for (let rowIndex = 0; rowIndex < rows.length; rowIndex += 1) {
+    const searchable = buildSearchableRow(rows[rowIndex], headers);
+    const tokens = new Set(searchable.split(/\s+/).map((token) => token.trim()).filter(Boolean));
+
+    for (const token of tokens) {
+      const current = searchTokenIndex.get(token);
+      if (current) {
+        current.push(rowIndex);
+      } else {
+        searchTokenIndex.set(token, [rowIndex]);
+      }
+    }
+
+    if (birthdayHeader) {
+      const bucket = getBirthdayBucket(String(rows[rowIndex][birthdayHeader] ?? ""));
+      if (bucket) {
+        const current = birthdayIndex.get(bucket);
+        if (current) {
+          current.push(rowIndex);
+        } else {
+          birthdayIndex.set(bucket, [rowIndex]);
+        }
+      }
+    }
+  }
+
+  return {
+    searchTokenIndex: Object.fromEntries(searchTokenIndex),
+    birthdayIndex: Object.fromEntries(birthdayIndex),
+  };
+}
+
+function getPublishedEditsSignature(edits: AcceptedEditRecord[]): string {
+  if (edits.length === 0) {
+    return "none";
+  }
+
+  return edits.map((edit) => `${edit.id}:${edit.acceptedAt}`).join("|");
+}
+
+function applyAcceptedEditsToRows(rows: Record<string, string>[], acceptedEdits: AcceptedEditRecord[]): Record<string, string>[] {
+  const editedRows = rows.map((row) => ({ ...row }));
+  const serialHeader = rows.length > 0 ? rows[0] && Object.keys(rows[0]).find((header) => {
+    const normalized = header.toLowerCase().replace(/[^a-z0-9]/g, "");
+    return normalized === "sno" || normalized === "serialno" || normalized === "srno";
+  }) : null;
+  const linkHeader = rows.length > 0 ? Object.keys(rows[0]).find((header) => {
+    const normalized = header.toLowerCase().replace(/[^a-z0-9]/g, "");
+    return normalized === "linkno" || normalized === "linknumber" || normalized === "link";
+  }) : null;
+
+  for (const edit of acceptedEdits) {
+    const matchRowEntries = Object.entries(edit.matchRow || {}).map(([key, value]) => [key, String(value ?? "").trim()] as const);
+
+    let index = editedRows.findIndex((row) => matchRowEntries.every(([key, value]) => String(row[key] ?? "").trim() === value));
+
+    if (index === -1 && linkHeader) {
+      const linkNumber = String(edit.matchRow?.[linkHeader] ?? edit.updatedRow?.[linkHeader] ?? "").trim();
+      if (linkNumber) {
+        index = editedRows.findIndex((row) => String(row[linkHeader] ?? "").trim() === linkNumber);
+      }
+    }
+
+    if (index === -1) {
+      const selectedRowKey = String(edit.selectedRowKey ?? "").trim();
+      if (selectedRowKey !== "") {
+        const rowIndex = Number(selectedRowKey);
+        if (Number.isInteger(rowIndex) && rowIndex >= 0 && rowIndex < editedRows.length) {
+          index = rowIndex;
+        }
+      }
+    }
+
+    if (index === -1 && serialHeader) {
+      const serialNumber = String(edit.serialNumber ?? "").trim();
+      if (serialNumber) {
+        index = editedRows.findIndex((row) => String(row[serialHeader] ?? "").trim() === serialNumber);
+      }
+    }
+
+    if (index === -1) {
+      continue;
+    }
+
+    editedRows[index] = {
+      ...editedRows[index],
+      ...edit.updatedRow,
+    };
+  }
+
+  return editedRows;
+}
+
+async function loadPublishedEdits(env: Env): Promise<AcceptedEditRecord[]> {
+  const publishedEditsUrl = (env.RSACS_PUBLISHED_EDITS_URL || "").trim();
+  if (!publishedEditsUrl) {
+    return [];
+  }
+
+  const response = await fetch(publishedEditsUrl, {
+    method: "GET",
+    headers: { Accept: "application/json" },
+    cache: "no-store",
+  });
+
+  if (!response.ok) {
+    throw new Error(`Failed to fetch published edits (${response.status}).`);
+  }
+
+  const parsed = (await response.json()) as unknown;
+  if (!Array.isArray(parsed)) {
+    return [];
+  }
+
+  return parsed
+    .filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === "object")
+    .map((item) => ({
+      id: String(item.id ?? ""),
+      acceptedAt: String(item.acceptedAt ?? ""),
+      selectedRowKey: String(item.selectedRowKey ?? "").trim(),
+      serialNumber: String(item.serialNumber ?? ""),
+      matchRow: item.matchRow && typeof item.matchRow === "object" ? Object.fromEntries(Object.entries(item.matchRow as Record<string, unknown>).map(([key, value]) => [key, String(value ?? "")])) : {},
+      updatedRow: item.updatedRow && typeof item.updatedRow === "object" ? Object.fromEntries(Object.entries(item.updatedRow as Record<string, unknown>).map(([key, value]) => [key, String(value ?? "")])) : {},
+    }))
+    .filter((item) => item.id.length > 0);
 }
 
 function normalizePostValue(value: string): string {
@@ -283,12 +473,101 @@ function normalizeSnapshot(raw: unknown): RsacsSnapshot | null {
 }
 
 async function loadSnapshot(env: Env): Promise<RsacsSnapshot> {
+  const now = Date.now();
+  const baseSnapshotUrl = (env.RSACS_BASE_SNAPSHOT_URL || "").trim();
+  const publishedEditsUrl = (env.RSACS_PUBLISHED_EDITS_URL || "").trim();
+
+  if (baseSnapshotUrl && publishedEditsUrl) {
+    const [baseResponse, editsResponse] = await Promise.all([
+      fetch(baseSnapshotUrl, {
+        method: "GET",
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+      }),
+      fetch(publishedEditsUrl, {
+        method: "GET",
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+      }),
+    ]);
+
+    if (!baseResponse.ok) {
+      throw new Error(`Failed to fetch base RSACS snapshot (${baseResponse.status}).`);
+    }
+
+    if (!editsResponse.ok) {
+      throw new Error(`Failed to fetch published edits (${editsResponse.status}).`);
+    }
+
+    const baseSnapshot = normalizeSnapshot(await baseResponse.json());
+    if (!baseSnapshot) {
+      throw new Error("Base RSACS snapshot JSON shape is invalid.");
+    }
+
+    const publishedEditsRaw = await editsResponse.json();
+    const publishedEdits = Array.isArray(publishedEditsRaw)
+      ? publishedEditsRaw
+          .filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === "object")
+          .map((item) => ({
+            id: String(item.id ?? ""),
+            acceptedAt: String(item.acceptedAt ?? ""),
+            selectedRowKey: String(item.selectedRowKey ?? "").trim(),
+            serialNumber: String(item.serialNumber ?? ""),
+            matchRow: item.matchRow && typeof item.matchRow === "object"
+              ? Object.fromEntries(Object.entries(item.matchRow as Record<string, unknown>).map(([key, value]) => [key, String(value ?? "")]))
+              : {},
+            updatedRow: item.updatedRow && typeof item.updatedRow === "object"
+              ? Object.fromEntries(Object.entries(item.updatedRow as Record<string, unknown>).map(([key, value]) => [key, String(value ?? "")]))
+              : {},
+          }))
+          .filter((item) => item.id.length > 0)
+      : [];
+
+    const mergedRows = applyAcceptedEditsToRows(baseSnapshot.rows, publishedEdits);
+    const searchableRows = mergedRows.map((row) => buildSearchableRow(row, baseSnapshot.headers));
+    const indexes = buildSnapshotIndexes(mergedRows, baseSnapshot.headers);
+    const counts: RsacsCounts = { aao1: 0, aao2: 0, jra: 0 };
+    const postHeader = baseSnapshot.headers.find((header) => header.toLowerCase().replace(/[^a-z0-9]/g, "") === "post") || null;
+
+    if (postHeader) {
+      for (const row of mergedRows) {
+        const postValue = normalizePostValue(row[postHeader] || "");
+        const key = getCountKey(postValue);
+        if (key) {
+          counts[key] += 1;
+        }
+      }
+    }
+
+    const mergedSnapshot: RsacsSnapshot = {
+      ...baseSnapshot,
+      rows: mergedRows,
+      searchableRows,
+      searchTokenIndex: indexes.searchTokenIndex,
+      birthdayIndex: indexes.birthdayIndex,
+      counts,
+      version: `${baseSnapshot.version}|${getPublishedEditsSignature(publishedEdits)}`,
+    };
+
+    if (!snapshotCache || snapshotCache.signature !== mergedSnapshot.version) {
+      searchResultsCache.clear();
+      routeResponseCache.clear();
+    }
+
+    snapshotCache = {
+      snapshot: mergedSnapshot,
+      loadedAt: now,
+      signature: mergedSnapshot.version,
+    };
+
+    return mergedSnapshot;
+  }
+
   const snapshotUrl = (env.RSACS_SNAPSHOT_URL || "").trim();
   if (!snapshotUrl) {
     throw new Error("RSACS_SNAPSHOT_URL is missing.");
   }
 
-  const now = Date.now();
   const snapshotCacheTtlMs = toPositiveInt(env.SNAPSHOT_CACHE_TTL_MS, DEFAULT_SNAPSHOT_CACHE_TTL_MS);
   if (snapshotCache && now - snapshotCache.loadedAt < snapshotCacheTtlMs) {
     return snapshotCache.snapshot;
@@ -297,11 +576,8 @@ async function loadSnapshot(env: Env): Promise<RsacsSnapshot> {
   const response = await fetch(snapshotUrl, {
     method: "GET",
     headers: { Accept: "application/json" },
-    cf: {
-      cacheEverything: true,
-      cacheTtl: Math.max(1, Math.floor(snapshotCacheTtlMs / 1000)),
-    },
-  } as RequestInit & { cf: { cacheEverything: boolean; cacheTtl: number } });
+    cache: "no-store",
+  });
 
   if (!response.ok) {
     throw new Error(`Failed to fetch RSACS snapshot (${response.status}).`);
@@ -312,7 +588,7 @@ async function loadSnapshot(env: Env): Promise<RsacsSnapshot> {
     throw new Error("RSACS snapshot JSON shape is invalid.");
   }
 
-  if (!snapshotCache || snapshotCache.snapshot.version !== parsed.version) {
+  if (!snapshotCache || snapshotCache.signature !== parsed.version) {
     searchResultsCache.clear();
     routeResponseCache.clear();
   }
@@ -320,6 +596,7 @@ async function loadSnapshot(env: Env): Promise<RsacsSnapshot> {
   snapshotCache = {
     snapshot: parsed,
     loadedAt: now,
+    signature: parsed.version,
   };
 
   return parsed;
