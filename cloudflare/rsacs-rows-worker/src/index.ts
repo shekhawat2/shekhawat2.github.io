@@ -15,6 +15,7 @@ interface RsacsSnapshot {
   rows: RsacsRow[];
   searchableRows: string[];
   searchTokenIndex: Record<string, number[]>;
+  birthdayIndex: Record<string, number[]>;
   counts: RsacsCounts;
 }
 
@@ -60,6 +61,26 @@ interface CachedDriveFiles {
   expiresAt: number;
 }
 
+interface BirthdayRow {
+  name: string;
+  dob: string;
+  post: string;
+  presentPosting: string;
+  linkno: string;
+  mobile: string;
+}
+
+interface BirthdayResponse {
+  date: string;
+  count: number;
+  birthdays: BirthdayRow[];
+}
+
+interface CachedBirthdayResponse {
+  payload: BirthdayResponse;
+  expiresAt: number;
+}
+
 interface Env {
   RSACS_SNAPSHOT_URL: string;
   GOOGLE_DRIVE_FOLDER_ID?: string;
@@ -89,6 +110,7 @@ let snapshotCache: CachedSnapshot | null = null;
 const routeResponseCache = new Map<string, CachedRouteResponse>();
 const searchResultsCache = new Map<string, CachedSearchResult>();
 let driveFilesCache: CachedDriveFiles | null = null;
+const birthdayResponseCache = new Map<string, CachedBirthdayResponse>();
 
 function toPositiveInt(value: string | undefined, fallback: number): number {
   if (!value) {
@@ -442,6 +464,97 @@ async function handleRowsRequest(request: Request, env: Env, requestOrigin: stri
   });
 }
 
+function getBirthdayBucketForDate(date: Date): string {
+  return `${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+async function handleBirthdaysRequest(request: Request, env: Env, requestOrigin: string | null): Promise<Response> {
+  const snapshot = await loadSnapshot(env);
+  const now = Date.now();
+  const birthdaysCacheTtlMs = 15 * 60 * 1000; // 15 minutes
+
+  const url = new URL(request.url);
+  const dateParam = url.searchParams.get("date");
+
+  let targetDate: Date;
+  if (dateParam) {
+    const match = dateParam.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    targetDate = match ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])) : new Date();
+  } else {
+    targetDate = new Date();
+  }
+
+  const dateKey = targetDate.toISOString().slice(0, 10);
+  const cacheKey = `${dateKey}|${snapshot.version}`;
+  const cached = birthdayResponseCache.get(cacheKey);
+
+  if (cached && cached.expiresAt > now) {
+    return jsonResponse(cached.payload, 200, env, requestOrigin, {
+      "Cache-Control": "public, max-age=300, s-maxage=900, stale-while-revalidate=86400",
+    });
+  }
+
+  const bucket = getBirthdayBucketForDate(targetDate);
+  const rowIndices = snapshot.birthdayIndex?.[bucket] ?? [];
+
+  const dobHeader = snapshot.headers.find((header) => {
+    const normalized = header.toLowerCase().replace(/[^a-z0-9]/g, "");
+    return normalized === "dob" || normalized === "dateofbirth" || normalized === "birthdate" || normalized === "birth";
+  });
+
+  if (!dobHeader || rowIndices.length === 0) {
+    const payload: BirthdayResponse = { date: dateKey, count: 0, birthdays: [] };
+    birthdayResponseCache.set(cacheKey, { payload, expiresAt: now + birthdaysCacheTtlMs });
+    return jsonResponse(payload, 200, env, requestOrigin, {
+      "Cache-Control": "public, max-age=300, s-maxage=900, stale-while-revalidate=86400",
+    });
+  }
+
+  const nameHeader = snapshot.headers.find((header) => {
+    const normalized = header.toLowerCase().replace(/[^a-z0-9]/g, "");
+    return normalized === "name" || normalized === "fullname" || normalized === "employee";
+  }) ?? snapshot.headers[0];
+  const postHeader = snapshot.headers.find((header) => {
+    const normalized = header.toLowerCase().replace(/[^a-z0-9]/g, "");
+    return normalized === "post" || normalized === "designation" || normalized === "postname";
+  });
+  const presentPostingHeader = snapshot.headers.find((header) => {
+    const normalized = header.toLowerCase().replace(/[^a-z0-9]/g, "");
+    return normalized === "presentposting" || normalized === "present" || normalized === "posting" || normalized === "present_posting";
+  });
+  const linkHeader = snapshot.headers.find((header) => {
+    const normalized = header.toLowerCase().replace(/[^a-z0-9]/g, "");
+    return normalized === "linkno" || normalized === "link" || normalized === "linknumber" || normalized === "link_no";
+  });
+  const mobileHeader = snapshot.headers.find((header) => {
+    const normalized = header.toLowerCase().replace(/[^a-z0-9]/g, "");
+    return normalized === "mobile" || normalized === "phone" || normalized === "contact" || normalized === "mobile_no";
+  });
+
+  const birthdays: BirthdayRow[] = rowIndices.map((index) => {
+    const row = snapshot.rows[index];
+    return {
+      name: String(row[nameHeader] ?? "").trim(),
+      dob: String(row[dobHeader] ?? "").trim(),
+      post: postHeader ? String(row[postHeader] ?? "").trim() : "",
+      presentPosting: presentPostingHeader ? String(row[presentPostingHeader] ?? "").trim() : "",
+      linkno: linkHeader ? String(row[linkHeader] ?? "").trim() : "",
+      mobile: mobileHeader ? String(row[mobileHeader] ?? "").trim() : "",
+    };
+  });
+
+  const payload: BirthdayResponse = {
+    date: dateKey,
+    count: birthdays.length,
+    birthdays,
+  };
+
+  birthdayResponseCache.set(cacheKey, { payload, expiresAt: now + birthdaysCacheTtlMs });
+  return jsonResponse(payload, 200, env, requestOrigin, {
+    "Cache-Control": "public, max-age=300, s-maxage=900, stale-while-revalidate=86400",
+  });
+}
+
 async function handleGdriveFilesRequest(env: Env, requestOrigin: string | null): Promise<Response> {
   const now = Date.now();
   const driveCacheTtlMs = toPositiveInt(env.GDRIVE_CACHE_TTL_MS, 3_600_000); // 1 hour default
@@ -516,6 +629,10 @@ export default {
 
     const url = new URL(request.url);
     
+    if (url.pathname === "/api/rsacs/birthdays") {
+      return await handleBirthdaysRequest(request, env, requestOrigin);
+    }
+
     if (url.pathname === "/api/gdrive-files") {
       return await handleGdriveFilesRequest(env, requestOrigin);
     }

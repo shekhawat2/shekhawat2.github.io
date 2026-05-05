@@ -79,7 +79,14 @@ export default function BirthdayBanner() {
 
     const fetchNow = async () => {
       try {
-        const res = await fetch("/api/rsacs/birthdays");
+        const workerUrl = (process.env.NEXT_PUBLIC_GDRIVE_WORKER_URL || "").trim();
+        const primaryUrl = workerUrl ? `${workerUrl}/api/rsacs/birthdays` : "/api/rsacs/birthdays";
+        
+        let res = await fetch(primaryUrl, { cache: "force-cache" });
+        if (!res.ok && workerUrl) {
+          res = await fetch("/api/rsacs/birthdays");
+        }
+        
         if (!res.ok) return;
         const json = await res.json();
         if (!mounted) return;
