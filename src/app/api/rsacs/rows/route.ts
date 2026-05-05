@@ -171,7 +171,7 @@ export async function GET(req: Request) {
 
   if (!cachedSearchResults) {
     const candidateIndices = getCandidateRowIndices(snapshot.searchTokenIndex, searchTokens);
-    const indicesToScan = candidateIndices ?? rows.map((_, index) => index);
+    const indicesToScan = candidateIndices?.length ? candidateIndices : rows.map((_, index) => index);
     const matchedIndices: number[] = [];
     let totalMatched = 0;
 

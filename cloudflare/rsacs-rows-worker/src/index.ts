@@ -366,7 +366,7 @@ async function handleRowsRequest(request: Request, env: Env, requestOrigin: stri
   let searchResult = searchResultsCache.get(query);
   if (!searchResult || searchResult.expiresAt <= now) {
     const candidateIndices = getCandidateRowIndices(snapshot.searchTokenIndex, searchTokens);
-    const indicesToScan = candidateIndices || snapshot.rows.map((_, index) => index);
+    const indicesToScan = candidateIndices?.length ? candidateIndices : snapshot.rows.map((_, index) => index);
 
     const matchedIndices: number[] = [];
     const counts: RsacsCounts = { aao1: 0, aao2: 0, jra: 0 };
