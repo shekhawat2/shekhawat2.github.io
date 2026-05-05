@@ -57,7 +57,7 @@ async function getDriveSearchItems(): Promise<SearchItem[]> {
           createSearchItem({
             title: file.name,
             href: "/gdrive",
-            category: "Google Drive" as const,
+            category: "Document",
             content: file.name,
           })
         );

@@ -864,7 +864,13 @@ export async function publishAcceptedEditsByIds(ids: string[]): Promise<number> 
   }
 
   await writeAcceptedEditsList(normalizeAcceptedEditsList(remainingAcceptedEdits));
-  await writePublishedAcceptedEditsList([...publishedEdits, ...movedItems]);
+  const updatedPublishedEdits = [...publishedEdits, ...movedItems];
+  await writePublishedAcceptedEditsList(updatedPublishedEdits);
+
+  // Rebuild the snapshot with the newly published edits
+  const snapshot = await buildPublishedRsacsSnapshot(updatedPublishedEdits);
+  await writePublishedRsacsSnapshot(snapshot);
+
   return movedItems.length;
 }
 
@@ -934,6 +940,11 @@ export async function deletePublishedAcceptedEditsByIds(ids: string[]): Promise<
   }
 
   await writePublishedAcceptedEditsList(filtered);
+
+  // Rebuild the snapshot with the remaining published edits
+  const snapshot = await buildPublishedRsacsSnapshot(filtered);
+  await writePublishedRsacsSnapshot(snapshot);
+
   return deletedCount;
 }
 
