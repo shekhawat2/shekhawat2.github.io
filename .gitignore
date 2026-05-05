@@ -29,6 +29,9 @@
 /data/published-accepted-edits.json
 /data/published-rsacs-snapshot.json
 
+# Generated public snapshot (created at build/publish time)
+/public/rsacs/
+
 # debug
 npm-debug.log*
 yarn-debug.log*
