@@ -4,8 +4,9 @@
   "private": true,
   "scripts": {
     "dev": "concurrently -k -n sync,next \"npm:watch:public-files-search\" \"next dev --turbopack\"",
-    "prebuild": "npm run sync:public-files-search && npm run sync:rsacs-snapshot-public",
+    "prebuild": "npm run rebuild:published-snapshot && npm run sync:public-files-search && npm run sync:rsacs-snapshot-public",
     "build": "next build",
+    "rebuild:published-snapshot": "node scripts/rebuild-published-snapshot.mjs",
     "start": "next start",
     "lint": "next lint",
     "sync:public-files-search": "node scripts/generate-public-files-search.mjs",

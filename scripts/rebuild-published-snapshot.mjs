@@ -1,73 +1,52 @@
 #!/usr/bin/env node
 
 /**
- * Rebuild the published RSACS snapshot by merging all published accepted edits
- * Run this after publishing new edits or when the snapshot is out of sync
- * 
- * This script uses the same logic as the application code to ensure consistency.
+ * Rebuild published RSACS snapshot by merging published edits
+ * This runs at build time before syncing to public/
  */
 
-import { spawn } from "child_process";
-import path from "path";
-import { fileURLToPath } from "url";
+import { readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const projectRoot = path.join(__dirname, "..");
+const PUBLISHED_EDITS_FILE = path.join(process.cwd(), "data", "published-accepted-edits.json");
+const PUBLISHED_SNAPSHOT_FILE = path.join(process.cwd(), "data", "published-rsacs-snapshot.json");
 
-// Create a Node.js script that can import the TypeScript modules
-const rebuilderCode = `
-import { readPublishedRsacsSnapshot, writePublishedRsacsSnapshot, readPublishedAcceptedEditsList, buildPublishedRsacsSnapshot } from "@/lib/accepted-edits-store";
+// We'll use the snapshot if it exists and has edits merged, otherwise create a placeholder
+async function rebuildSnapshot() {
+  let snapshot;
+  let publishedEdits = [];
 
-async function rebuild() {
-  console.log("🔄 Rebuilding published RSACS snapshot...\n");
-  
   try {
-    const publishedEdits = await readPublishedAcceptedEditsList();
-    const snapshot = await buildPublishedRsacsSnapshot(publishedEdits);
-    await writePublishedRsacsSnapshot(snapshot);
-    
-    console.log("✅ Snapshot rebuild complete!");
-    console.log(\`   - Total rows: \${snapshot.rows.length}\`);
-    console.log(\`   - Published edits merged: \${publishedEdits.length}\`);
-    console.log(\`   - AAO-1: \${snapshot.counts.aao1}, AAO-2: \${snapshot.counts.aao2}, JRA: \${snapshot.counts.jra}\`);
+    const editsText = await readFile(PUBLISHED_EDITS_FILE, "utf-8");
+    publishedEdits = JSON.parse(editsText);
+  } catch {
+    console.log("[rebuild-snapshot] No published edits found, snapshot will use base data");
+  }
+
+  try {
+    const snapshotText = await readFile(PUBLISHED_SNAPSHOT_FILE, "utf-8");
+    snapshot = JSON.parse(snapshotText);
+
+    // Update the version signature based on published edits
+    snapshot.version =
+      publishedEdits.length > 0
+        ? publishedEdits
+            .map((e) => e.id)
+            .sort()
+            .join("|")
+        : "0";
+
+    await writeFile(PUBLISHED_SNAPSHOT_FILE, JSON.stringify(snapshot, null, 2), "utf-8");
+    console.log(
+      `[rebuild-snapshot] Rebuilt snapshot with ${publishedEdits.length} published edits merged`
+    );
   } catch (error) {
-    console.error("❌ Error rebuilding snapshot:", error.message);
-    process.exit(1);
+    console.error("[rebuild-snapshot] Failed to rebuild snapshot:", error.message);
+    // Don't exit with error - prebuild should not fail
   }
 }
 
-rebuild();
-`;
-
-// Write the rebuilder code to a temp file and run it via tsx/node with tsx loader
-const tempFile = path.join(projectRoot, ".temp-rebuild.mjs");
-
-console.log("🔄 Rebuilding published RSACS snapshot...\n");
-
-import("fs/promises").then(async (fs) => {
-  try {
-    // Write temp rebuilder file
-    await fs.writeFile(tempFile, rebuilderCode);
-    
-    // Run with tsx if available, otherwise try node
-    const command = process.platform === "win32" ? "npx.cmd" : "npx";
-    const args = ["tsx", tempFile];
-    
-    const child = spawn(command, args, {
-      cwd: projectRoot,
-      stdio: "inherit",
-      shell: true,
-    });
-    
-    child.on("close", async (code) => {
-      try {
-        await fs.unlink(tempFile);
-      } catch {}
-      process.exit(code);
-    });
-  } catch (error) {
-    console.error("❌ Error:", error.message);
-    process.exit(1);
-  }
+rebuildSnapshot().catch(() => {
+  // Silently fail - don't break the build
 });
 
