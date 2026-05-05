@@ -167,7 +167,7 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
     };
 
     loadData();
-  }, [initialData]);
+  }, [initialData, showToast]);
 
   const serialHeader = useMemo(() => {
     if (!sheet) return "";

@@ -370,7 +370,7 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
     return () => {
       cancelled = true;
     };
-  }, [allRows.length, isInitialLoading, totalRows, normalizedSearchInput, enableBackgroundPreload]);
+  }, [allRows.length, isInitialLoading, totalRows, normalizedSearchInput, enableBackgroundPreload, fetchRsacsRowsWithToast]);
 
   // We'll offload building searchables and running local queries to a WebWorker.
   const workerRef = useRef<Worker | null>(null);
@@ -549,7 +549,7 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
       controller.abort();
       inFlightAbortControllers.delete('search');
     };
-  }, [allCounts, allRows.length, searchQuery, useServerSearch]);
+  }, [allCounts, allRows.length, searchQuery, useServerSearch, fetchRsacsRowsWithToast]);
 
   const isServerSearchMode = searchQuery !== "" && useServerSearch;
 
@@ -697,7 +697,7 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
         }
       })();
     }
-  }, [displayCount, isInitialLoading, isLoadingMore, isServerSearchLoading, isServerSearchMode, matchedRows, rows.length, searchQuery, totalRows]);
+  }, [displayCount, isInitialLoading, isLoadingMore, isServerSearchLoading, isServerSearchMode, matchedRows, rows.length, searchQuery, totalRows, fetchRsacsRowsWithToast]);
 
   useEffect(() => {
     if (displayCount <= DISPLAY_INITIAL) {
@@ -761,7 +761,7 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
         }
       })();
     }
-  }, [displayCount, isInitialLoading, isLoadingMore, isServerSearchLoading, isServerSearchMode, matchedRows, rows.length, searchQuery, totalRows]);
+  }, [displayCount, isInitialLoading, isLoadingMore, isServerSearchLoading, isServerSearchMode, matchedRows, rows.length, searchQuery, totalRows, fetchRsacsRowsWithToast]);
 
   useEffect(() => {
     const hasMoreToDisplay = displayCount < rows.length;
