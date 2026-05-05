@@ -153,8 +153,6 @@ export default function SearchableTable({
   const [enableBackgroundPreload, setEnableBackgroundPreload] = useState<boolean>(DEFAULT_BACKGROUND_PRELOAD);
   const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(false);
   const [isAdminStatusChecked, setIsAdminStatusChecked] = useState(false);
-  const [toast, setToast] = useState<{ message: string; type: 'cloudflare' | 'fallback' } | null>(null);
-  const toastTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -256,7 +254,7 @@ export default function SearchableTable({
       setIsInitialLoading(false);
       setError(null);
     }
-  }, [initialData]);
+  }, [initialData, fetchRsacsRowsWithToast]);
 
   useEffect(() => {
     if (initialData) {
@@ -296,7 +294,7 @@ export default function SearchableTable({
     return () => {
       cancelled = true;
     };
-  }, [initialData]);
+  }, [initialData, fetchRsacsRowsWithToast]);
 
   useEffect(() => {
     if (!enableBackgroundPreload || isInitialLoading || allRows.length >= totalRows) {
