@@ -491,52 +491,32 @@ async function loadSnapshot(env: Env): Promise<RsacsSnapshot> {
   const now = Date.now();
   const baseSnapshotUrl = (env.RSACS_BASE_SNAPSHOT_URL || "").trim();
   const publishedEditsUrl = (env.RSACS_PUBLISHED_EDITS_URL || "").trim();
+  const snapshotCacheTtlMs = toPositiveInt(env.SNAPSHOT_CACHE_TTL_MS, DEFAULT_SNAPSHOT_CACHE_TTL_MS);
+
+  if (snapshotCache && now - snapshotCache.loadedAt < snapshotCacheTtlMs) {
+    return snapshotCache.snapshot;
+  }
 
   if (baseSnapshotUrl && publishedEditsUrl) {
-    const [baseResponse, editsResponse] = await Promise.all([
-      fetch(baseSnapshotUrl, {
-        method: "GET",
-        headers: { Accept: "application/json" },
-        cache: "no-store",
-      }),
-      fetch(publishedEditsUrl, {
-        method: "GET",
-        headers: { Accept: "application/json" },
-        cache: "no-store",
-      }),
-    ]);
+    const baseResponse = await fetch(baseSnapshotUrl, {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+    });
 
     if (!baseResponse.ok) {
       throw new Error(`Failed to fetch base RSACS snapshot (${baseResponse.status}).`);
     }
 
-    if (!editsResponse.ok) {
-      throw new Error(`Failed to fetch published edits (${editsResponse.status}).`);
-    }
+    const [baseSnapshotRaw, publishedEdits] = await Promise.all([
+      baseResponse.json(),
+      loadPublishedEdits(env),
+    ]);
 
-    const baseSnapshot = normalizeSnapshot(await baseResponse.json());
+    const baseSnapshot = normalizeSnapshot(baseSnapshotRaw);
     if (!baseSnapshot) {
       throw new Error("Base RSACS snapshot JSON shape is invalid.");
     }
-
-    const publishedEditsRaw = await editsResponse.json();
-    const publishedEdits = Array.isArray(publishedEditsRaw)
-      ? publishedEditsRaw
-          .filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === "object")
-          .map((item) => ({
-            id: String(item.id ?? ""),
-            acceptedAt: String(item.acceptedAt ?? ""),
-            selectedRowKey: String(item.selectedRowKey ?? "").trim(),
-            serialNumber: String(item.serialNumber ?? ""),
-            matchRow: item.matchRow && typeof item.matchRow === "object"
-              ? Object.fromEntries(Object.entries(item.matchRow as Record<string, unknown>).map(([key, value]) => [key, String(value ?? "")]))
-              : {},
-            updatedRow: item.updatedRow && typeof item.updatedRow === "object"
-              ? Object.fromEntries(Object.entries(item.updatedRow as Record<string, unknown>).map(([key, value]) => [key, String(value ?? "")]))
-              : {},
-          }))
-          .filter((item) => item.id.length > 0)
-      : [];
 
     const mergedRows = applyAcceptedEditsToRows(baseSnapshot.rows, publishedEdits);
     const searchableRows = mergedRows.map((row) => buildSearchableRow(row, baseSnapshot.headers));
@@ -581,11 +561,6 @@ async function loadSnapshot(env: Env): Promise<RsacsSnapshot> {
   const snapshotUrl = (env.RSACS_SNAPSHOT_URL || "").trim();
   if (!snapshotUrl) {
     throw new Error("RSACS_SNAPSHOT_URL is missing.");
-  }
-
-  const snapshotCacheTtlMs = toPositiveInt(env.SNAPSHOT_CACHE_TTL_MS, DEFAULT_SNAPSHOT_CACHE_TTL_MS);
-  if (snapshotCache && now - snapshotCache.loadedAt < snapshotCacheTtlMs) {
-    return snapshotCache.snapshot;
   }
 
   const response = await fetch(snapshotUrl, {
