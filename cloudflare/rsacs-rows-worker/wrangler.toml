@@ -8,6 +8,7 @@ compatibility_date = "2026-05-04"
 # Use the live API sources so the worker can merge the base snapshot with the latest published edits.
 RSACS_BASE_SNAPSHOT_URL = "https://shekhawat2.vercel.app/api/rsacs/base-snapshot"
 RSACS_PUBLISHED_EDITS_URL = "https://shekhawat2.vercel.app/api/rsacs/published-edits"
+RSACS_PUBLISHED_EDITS_FALLBACK_URL = "https://shekhawat2.vercel.app/rsacs/published-accepted-edits.json"
 # Keep the merged snapshot URL as a fallback for older deployments.
 RSACS_SNAPSHOT_URL = "https://shekhawat2.vercel.app/api/rsacs/snapshot"
 ALLOWED_ORIGIN = "https://shekhawat2.vercel.app,http://localhost:3000,http://127.0.0.1:3000,http://[::1]:3000"

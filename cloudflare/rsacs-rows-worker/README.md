@@ -21,6 +21,7 @@ Recommended sources from this Next.js app:
 
 - `https://<your-vercel-domain>/api/rsacs/base-snapshot` (build-time base RSACS snapshot)
 - `https://<your-vercel-domain>/api/rsacs/published-edits` (live published edits, updated immediately)
+- `https://<your-vercel-domain>/rsacs/published-accepted-edits.json` (build-time fallback for published edits)
 - Fallback: `https://<your-vercel-domain>/api/rsacs/snapshot` (merged snapshot)
 
 ## 2) Install and deploy

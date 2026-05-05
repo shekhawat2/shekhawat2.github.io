@@ -86,6 +86,7 @@ interface Env {
   RSACS_SNAPSHOT_URL: string;
   RSACS_BASE_SNAPSHOT_URL?: string;
   RSACS_PUBLISHED_EDITS_URL?: string;
+  RSACS_PUBLISHED_EDITS_FALLBACK_URL?: string;
   GOOGLE_DRIVE_FOLDER_ID?: string;
   GOOGLE_DRIVE_API_KEY?: string;
   ALLOWED_ORIGIN?: string;
@@ -334,37 +335,51 @@ function applyAcceptedEditsToRows(rows: Record<string, string>[], acceptedEdits:
 }
 
 async function loadPublishedEdits(env: Env): Promise<AcceptedEditRecord[]> {
-  const publishedEditsUrl = (env.RSACS_PUBLISHED_EDITS_URL || "").trim();
-  if (!publishedEditsUrl) {
+  const sources = [
+    (env.RSACS_PUBLISHED_EDITS_URL || "").trim(),
+    (env.RSACS_PUBLISHED_EDITS_FALLBACK_URL || "").trim(),
+  ].filter(Boolean);
+
+  if (sources.length === 0) {
     return [];
   }
 
-  const response = await fetch(publishedEditsUrl, {
-    method: "GET",
-    headers: { Accept: "application/json" },
-    cache: "no-store",
-  });
+  let lastError: unknown = null;
 
-  if (!response.ok) {
-    throw new Error(`Failed to fetch published edits (${response.status}).`);
+  for (const sourceUrl of sources) {
+    try {
+      const response = await fetch(sourceUrl, {
+        method: "GET",
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to fetch published edits (${response.status}).`);
+      }
+
+      const parsed = (await response.json()) as unknown;
+      if (!Array.isArray(parsed)) {
+        return [];
+      }
+
+      return parsed
+        .filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === "object")
+        .map((item) => ({
+          id: String(item.id ?? ""),
+          acceptedAt: String(item.acceptedAt ?? ""),
+          selectedRowKey: String(item.selectedRowKey ?? "").trim(),
+          serialNumber: String(item.serialNumber ?? ""),
+          matchRow: item.matchRow && typeof item.matchRow === "object" ? Object.fromEntries(Object.entries(item.matchRow as Record<string, unknown>).map(([key, value]) => [key, String(value ?? "")])) : {},
+          updatedRow: item.updatedRow && typeof item.updatedRow === "object" ? Object.fromEntries(Object.entries(item.updatedRow as Record<string, unknown>).map(([key, value]) => [key, String(value ?? "")])) : {},
+        }))
+        .filter((item) => item.id.length > 0);
+    } catch (error) {
+      lastError = error;
+    }
   }
 
-  const parsed = (await response.json()) as unknown;
-  if (!Array.isArray(parsed)) {
-    return [];
-  }
-
-  return parsed
-    .filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === "object")
-    .map((item) => ({
-      id: String(item.id ?? ""),
-      acceptedAt: String(item.acceptedAt ?? ""),
-      selectedRowKey: String(item.selectedRowKey ?? "").trim(),
-      serialNumber: String(item.serialNumber ?? ""),
-      matchRow: item.matchRow && typeof item.matchRow === "object" ? Object.fromEntries(Object.entries(item.matchRow as Record<string, unknown>).map(([key, value]) => [key, String(value ?? "")])) : {},
-      updatedRow: item.updatedRow && typeof item.updatedRow === "object" ? Object.fromEntries(Object.entries(item.updatedRow as Record<string, unknown>).map(([key, value]) => [key, String(value ?? "")])) : {},
-    }))
-    .filter((item) => item.id.length > 0);
+  throw lastError instanceof Error ? lastError : new Error("Failed to fetch published edits.");
 }
 
 function normalizePostValue(value: string): string {
