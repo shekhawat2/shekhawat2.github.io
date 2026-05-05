@@ -44,8 +44,6 @@ const LOAD_MORE_SIZE = 30;
 const API_PAGE_SIZE = 24;
 const BACKGROUND_PREFETCH_SIZE = 24;
 const BACKGROUND_PRELOAD_SIZE = 24;
-// Background preload default: disabled to avoid extra server CPU on Vercel.
-const DEFAULT_BACKGROUND_PRELOAD = false;
 const LOAD_MORE_THROTTLE_MS = 200;
 const MIN_SERVER_SEARCH_CHARS = 4;
 const SEARCH_DEBOUNCE_MS = 200;
@@ -150,44 +148,7 @@ export default function SearchableTable({
   initialData?: RsacsInitialData;
   onSourceDetected?: (source: "cloudflare" | "fallback") => void;
 }) {
-  const [enableBackgroundPreload, setEnableBackgroundPreload] = useState<boolean>(DEFAULT_BACKGROUND_PRELOAD);
-  const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(false);
-  const [isAdminStatusChecked, setIsAdminStatusChecked] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-
-    try {
-      // background preload stays disabled by default for all users
-      setEnableBackgroundPreload(false);
-    } catch {
-      // ignore
-    }
-
-    void (async () => {
-      try {
-        const res = await fetch("/api/admin/status", { cache: "no-store" });
-        if (!res.ok) {
-          return;
-        }
-
-        const data = (await res.json()) as {
-          authenticated?: boolean;
-        };
-
-        if (!active) return;
-        setIsAdminAuthenticated(Boolean(data.authenticated));
-      } finally {
-        if (active) {
-          setIsAdminStatusChecked(true);
-        }
-      }
-    })();
-
-    return () => {
-      active = false;
-    };
-  }, []);
+  const isPreloadingData = false;
   const [searchInput, setSearchInput] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [sheetName, setSheetName] = useState(initialData?.name ?? "RSACS Cadre List");
@@ -209,7 +170,6 @@ export default function SearchableTable({
   const [isServerSearchLoading, setIsServerSearchLoading] = useState(false);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [isInitialLoading, setIsInitialLoading] = useState(!initialData);
-  const [isPreloadingData, setIsPreloadingData] = useState(!initialData);
   const [displayCount, setDisplayCount] = useState(initialData ? Math.min(DISPLAY_INITIAL, initialData.rows.length) : 0);
   const [error, setError] = useState<string | null>(null);
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
@@ -255,110 +215,6 @@ export default function SearchableTable({
       setError(null);
     }
   }, [initialData, fetchRsacsRowsWithToast]);
-
-  useEffect(() => {
-    if (initialData) {
-      return;
-    }
-    let cancelled = false;
-
-    void (async () => {
-      try {
-        setIsInitialLoading(true);
-        setError(null);
-        const data = await fetchRsacsRowsWithToast("", 0, API_PAGE_SIZE);
-        if (cancelled) {
-          return;
-        }
-
-        setSheetName(data.name);
-        setHeaders(data.headers);
-        setAllRows(data.rows);
-        setTotalRows(data.totalRows);
-        setCounts(data.counts);
-        setAllCounts(data.counts);
-        setDisplayCount(Math.min(DISPLAY_INITIAL, data.rows.length));
-        baseFetchOffsetRef.current = data.rows.length;
-      } catch (fetchError) {
-        if (!cancelled) {
-          const message = fetchError instanceof Error ? fetchError.message : "Failed to load RSACS rows.";
-          setError(message);
-        }
-      } finally {
-        if (!cancelled) {
-          setIsInitialLoading(false);
-        }
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [initialData, fetchRsacsRowsWithToast]);
-
-  useEffect(() => {
-    if (!enableBackgroundPreload || isInitialLoading || allRows.length >= totalRows) {
-      setIsPreloadingData(false);
-      return;
-    }
-
-    // Pause background preloading while user is typing or the page is hidden
-    if (normalizedSearchInput.length > 0 || document.visibilityState !== "visible") {
-      setIsPreloadingData(false);
-      return;
-    }
-
-    let cancelled = false;
-
-    void (async () => {
-      setIsPreloadingData(true);
-
-      let offset = baseFetchOffsetRef.current;
-
-      while (!cancelled && offset < totalRows) {
-        // schedule work during idle time to avoid janking the main thread
-          await new Promise((resolve) => {
-            type RIC = (callback: () => void, opts?: { timeout?: number }) => number;
-            const ric = (window as unknown as { requestIdleCallback?: RIC }).requestIdleCallback;
-            if (typeof ric === "function") {
-              ric(() => resolve(undefined), { timeout: 200 });
-            } else {
-              setTimeout(resolve, 200);
-            }
-          });
-
-        // if user started typing or page hidden, stop preloading
-        if (normalizedSearchInput.length > 0 || document.visibilityState !== "visible") {
-          break;
-        }
-
-        try {
-          const data = await fetchRsacsRowsWithToast("", offset, BACKGROUND_PRELOAD_SIZE);
-          if (cancelled) {
-            return;
-          }
-
-          if (data.rows.length === 0) {
-            break;
-          }
-
-          setAllRows((current) => [...current, ...data.rows]);
-          baseFetchOffsetRef.current = offset + data.rows.length;
-          offset += data.rows.length;
-        } catch {
-          break;
-        }
-      }
-
-      if (!cancelled) {
-        setIsPreloadingData(false);
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [allRows.length, isInitialLoading, totalRows, normalizedSearchInput, enableBackgroundPreload, fetchRsacsRowsWithToast]);
 
   // We'll offload building searchables and running local queries to a WebWorker.
   const workerRef = useRef<Worker | null>(null);
@@ -864,20 +720,6 @@ export default function SearchableTable({
           }}
           className="w-full rounded-xl border border-orange-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-500 shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-orange-500 dark:border-orange-900/70 dark:bg-slate-900 dark:text-slate-100 dark:placeholder-slate-400 sm:px-4 sm:py-2.5 sm:text-base max-[1024px]:landscape:text-sm"
         />
-        {isAdminStatusChecked && isAdminAuthenticated ? (
-          <div className="flex items-center gap-2">
-            <label className="inline-flex items-center text-xs text-slate-600 dark:text-slate-300">
-              <input
-                type="checkbox"
-                checked={enableBackgroundPreload}
-                onChange={(e) => setEnableBackgroundPreload(e.target.checked)}
-                className="mr-2 h-4 w-4"
-              />
-              <span>Background preload</span>
-            </label>
-            <p className="text-xs text-slate-500">(disabled by default on Vercel)</p>
-          </div>
-        ) : null}
         <div className="grid grid-cols-3 gap-1.5 text-center text-xs text-slate-600 dark:text-slate-300 sm:grid-cols-4 sm:gap-2">
           <p className="col-span-3 rounded-lg border border-orange-200 bg-orange-50 px-2 py-1 text-center text-[11px] sm:col-span-1 sm:px-3 sm:py-1.5 sm:text-xs dark:border-orange-900/70 dark:bg-orange-950/40">
             Rows: <span className="font-semibold">{resultText}</span>
