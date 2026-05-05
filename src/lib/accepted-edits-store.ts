@@ -592,7 +592,10 @@ function normalizeAcceptedEditsList(list: AcceptedEditRecord[]): AcceptedEditRec
 
 function normalizePublishedAcceptedEditsList(list: AcceptedEditRecord[]): AcceptedEditRecord[] {
   const sortedNewestFirst = [...list].sort((a, b) => (a.acceptedAt < b.acceptedAt ? 1 : -1));
-  const seenIds = new Set<string>();
+  // For published edits we want to keep only the latest edit for any given
+  // row identity. Sort newest-first and drop earlier edits affecting the
+  // same row so the published list contains at most one edit per row.
+  const seenRows = new Set<string>();
   const preserved: AcceptedEditRecord[] = [];
 
   for (const item of sortedNewestFirst) {
@@ -600,11 +603,12 @@ function normalizePublishedAcceptedEditsList(list: AcceptedEditRecord[]): Accept
       continue;
     }
 
-    if (seenIds.has(item.id)) {
+    const identity = getRowIdentity(item);
+    if (seenRows.has(identity)) {
       continue;
     }
 
-    seenIds.add(item.id);
+    seenRows.add(identity);
     preserved.push(item);
   }
 

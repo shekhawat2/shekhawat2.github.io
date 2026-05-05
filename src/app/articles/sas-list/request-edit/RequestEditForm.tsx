@@ -210,13 +210,33 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
 
   const filteredRowOptions = useMemo(() => {
     const query = rowSearchText.trim().toLowerCase();
-    if (!query) {
-      return serialOptions;
-    }
+    if (!query) return serialOptions;
+
+    // Split into tokens and require all tokens to match somewhere in the
+    // option (serial, name, linkNo or the combined label). This makes multi-
+    // keyword searches like "raj 123" work as expected.
+    const tokens = query.split(/\s+/).filter(Boolean);
 
     return serialOptions.filter((option) => {
       const label = (rowLabelByKey.get(option.key) ?? "").toLowerCase();
-      return label.includes(query);
+      const serial = (option.serial || "").toLowerCase();
+      const name = (option.name || "").toLowerCase();
+      const linkNo = (option.linkNo || "").toLowerCase();
+
+      return tokens.every((token) => {
+        // Prefer exact/startsWith match for numeric tokens against serial or link number
+        if (/^\d+$/.test(token)) {
+          if (serial.startsWith(token)) return true;
+          if (linkNo.startsWith(token)) return true;
+        }
+
+        return (
+          label.includes(token) ||
+          serial.includes(token) ||
+          name.includes(token) ||
+          linkNo.includes(token)
+        );
+      });
     });
   }, [rowSearchText, rowLabelByKey, serialOptions]);
 
