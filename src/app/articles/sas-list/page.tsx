@@ -1,10 +1,39 @@
+"use client";
+
 import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
 import SearchableTable from "./SearchableTable";
 import BirthdayBanner from "@/components/BirthdayBanner";
 
 const RSACS_RELATIVE_DIR = "files/rsacs";
 
-export default async function SaSJRAListPage() {
+export default function SaSJRAListPage() {
+  const [toast, setToast] = useState<{ message: string; source: "cloudflare" | "fallback" } | null>(null);
+  const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const showSourceToast = useCallback((source: "cloudflare" | "fallback") => {
+    if (toastTimeoutRef.current) {
+      clearTimeout(toastTimeoutRef.current);
+    }
+
+    setToast({
+      message: source === "cloudflare" ? "☁️ Using Cloudflare Worker" : "📍 Using Vercel (Fallback)",
+      source,
+    });
+
+    toastTimeoutRef.current = setTimeout(() => {
+      setToast(null);
+    }, 3000);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimeoutRef.current) {
+        clearTimeout(toastTimeoutRef.current);
+      }
+    };
+  }, []);
+
   return (
     <article className="w-full max-w-none px-0 py-3">
       <div className="mb-2 flex flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-3">
@@ -23,6 +52,20 @@ export default async function SaSJRAListPage() {
             <span className="font-medium">Source:</span> {RSACS_RELATIVE_DIR}
           </p>
 
+          {toast ? (
+            <div
+              className={`animate-pulse rounded-full border px-2 py-1 text-[11px] font-semibold shadow-sm ${
+                toast.source === "cloudflare"
+                  ? "border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-900/70 dark:bg-sky-950/50 dark:text-sky-300"
+                  : "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900/70 dark:bg-amber-950/50 dark:text-amber-300"
+              }`}
+            >
+              {toast.message}
+            </div>
+          ) : (
+            <div className="h-6" aria-hidden="true" />
+          )}
+
           <div className="flex-1" />
 
           <div className="flex-shrink-0">
@@ -39,7 +82,7 @@ export default async function SaSJRAListPage() {
           <BirthdayBanner />
         </div>
 
-        <SearchableTable />
+        <SearchableTable onSourceDetected={showSourceToast} />
     </article>
   );
 }

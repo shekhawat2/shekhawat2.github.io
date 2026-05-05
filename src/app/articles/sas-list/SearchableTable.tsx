@@ -143,7 +143,13 @@ async function fetchRsacsRows(
   return requestPromise;
 }
 
-export default function SearchableTable({ initialData }: { initialData?: RsacsInitialData }) {
+export default function SearchableTable({
+  initialData,
+  onSourceDetected,
+}: {
+  initialData?: RsacsInitialData;
+  onSourceDetected?: (source: "cloudflare" | "fallback") => void;
+}) {
   const [enableBackgroundPreload, setEnableBackgroundPreload] = useState<boolean>(DEFAULT_BACKGROUND_PRELOAD);
   const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(false);
   const [isAdminStatusChecked, setIsAdminStatusChecked] = useState(false);
@@ -215,30 +221,14 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
   const useServerSearch = searchQuery.length >= MIN_SERVER_SEARCH_CHARS;
   const normalizedSearchInput = searchInput.trim().toLowerCase();
 
-  const showToast = useCallback((source: 'cloudflare' | 'fallback') => {
-    if (toastTimeoutRef.current) {
-      clearTimeout(toastTimeoutRef.current);
-    }
-    
-    const message = source === 'cloudflare' 
-      ? '☁️ Using Cloudflare Worker' 
-      : '📍 Using Vercel (Fallback)';
-    
-    setToast({ message, type: source });
-    
-    toastTimeoutRef.current = setTimeout(() => {
-      setToast(null);
-    }, 3000);
-  }, []);
-
   const fetchRsacsRowsWithToast = useCallback((
     query: string,
     offset: number,
     limit: number,
     signal?: AbortSignal
   ) => {
-    return fetchRsacsRows(query, offset, limit, signal, showToast);
-  }, [showToast]);
+    return fetchRsacsRows(query, offset, limit, signal, onSourceDetected);
+  }, [onSourceDetected]);
 
   useEffect(() => {
     const normalizedInput = searchInput.trim().toLowerCase();
@@ -856,11 +846,6 @@ export default function SearchableTable({ initialData }: { initialData?: RsacsIn
 
   return (
     <section className="not-prose mx-1 rounded-lg border border-orange-200 bg-gradient-to-br from-orange-50 via-white to-amber-50 px-1 py-3 shadow-lg shadow-orange-100 dark:border-orange-900/70 dark:from-orange-950 dark:via-slate-950 dark:to-amber-950 dark:shadow-black/30">
-      {toast && (
-        <div className="mb-3 animate-pulse rounded-lg border-l-4 border-blue-500 bg-blue-50 p-3 text-sm text-blue-700 dark:border-blue-400 dark:bg-blue-950/40 dark:text-blue-300">
-          {toast.message}
-        </div>
-      )}
       <div className="mb-3 flex items-center justify-between gap-2 sm:mb-4 sm:gap-3">
         <h2 className="text-base font-bold text-orange-700 dark:text-orange-300 sm:text-xl max-[1024px]:landscape:text-base">
           {sheetName}
