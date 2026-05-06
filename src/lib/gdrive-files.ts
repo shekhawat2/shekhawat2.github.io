@@ -9,7 +9,7 @@ let inFlight: Promise<DriveFile[]> | null = null;
 const GDRIVE_FILES_CACHE_TAG = "gdrive-files";
 
 async function fetchDriveFilesFromWorker(): Promise<DriveFile[]> {
-  const workerUrl = (process.env.NEXT_PUBLIC_GDRIVE_WORKER_URL || "").trim();
+  const workerUrl = (process.env.NEXT_PUBLIC_WORKER_BASE_URL || "").trim();
   if (!workerUrl) {
     return fetchDriveFilesFromGoogle();
   }

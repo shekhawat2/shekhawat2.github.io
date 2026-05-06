@@ -29,7 +29,7 @@ const MATCH_ROW_PREFIX = "match__";
 const UPDATED_ROW_PREFIX = "updated__";
 
 async function triggerWorkerRsacsRefresh(): Promise<void> {
-  const workerBaseUrl = (process.env.RSACS_WORKER_BASE_URL || "").trim().replace(/\/+$/, "");
+  const workerBaseUrl = (process.env.NEXT_PUBLIC_WORKER_BASE_URL || "").trim().replace(/\/+$/, "");
   const refreshSecret = (process.env.RSACS_WORKER_REFRESH_SECRET || "").trim();
 
   if (!workerBaseUrl || !refreshSecret) {

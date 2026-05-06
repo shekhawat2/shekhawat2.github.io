@@ -41,7 +41,7 @@ function createSearchItem(item: Omit<SearchItem, "titleLower" | "contentLower">)
 }
 
 async function getDriveSearchItems(): Promise<SearchItem[]> {
-  const workerUrl = process.env.NEXT_PUBLIC_GDRIVE_WORKER_URL || "";
+  const workerUrl = process.env.NEXT_PUBLIC_WORKER_BASE_URL || "";
   const gdriveCacheTag = "gdrive-files";
 
   try {

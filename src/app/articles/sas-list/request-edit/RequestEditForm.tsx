@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { formatDateTime, formatTime } from "@/lib/time";
 
 function buildRsacsRowsApiUrl(params?: URLSearchParams | string): string {
-  const RSACS_ROWS_API_BASE = (process.env.NEXT_PUBLIC_RSACS_ROWS_API_BASE || "").trim().replace(/\/+$/, "");
+  const RSACS_ROWS_API_BASE = (process.env.NEXT_PUBLIC_WORKER_BASE_URL || "").trim().replace(/\/+$/, "");
   const queryString = typeof params === "string" ? params : params?.toString() || "";
   const pathWithQuery = queryString ? `/api/rsacs/rows?${queryString}` : "/api/rsacs/rows";
   if (!RSACS_ROWS_API_BASE) {

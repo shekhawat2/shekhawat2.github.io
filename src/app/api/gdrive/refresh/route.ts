@@ -4,7 +4,7 @@ import { NextResponse } from "next/server";
 const GDRIVE_FILES_CACHE_TAG = "gdrive-files";
 
 async function triggerWorkerRefresh(refreshSecret: string): Promise<void> {
-  const workerBaseUrl = (process.env.RSACS_WORKER_BASE_URL || "").trim().replace(/\/+$/, "");
+  const workerBaseUrl = (process.env.NEXT_PUBLIC_WORKER_BASE_URL || "").trim().replace(/\/+$/, "");
 
   if (!workerBaseUrl) {
     return;

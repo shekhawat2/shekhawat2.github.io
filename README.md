@@ -54,7 +54,7 @@ If you want SAS search requests to bypass Vercel entirely, point client-side RSA
 Set this public environment variable:
 
 ```bash
-NEXT_PUBLIC_RSACS_ROWS_API_BASE=https://your-worker-subdomain.workers.dev
+NEXT_PUBLIC_WORKER_BASE_URL=https://your-worker-subdomain.workers.dev
 ```
 
 Expected worker route:
@@ -69,7 +69,7 @@ Examples:
 
 Notes:
 
-- When `NEXT_PUBLIC_RSACS_ROWS_API_BASE` is set, SAS list RSACS reads are sent directly from browser to Cloudflare Worker.
+- When `NEXT_PUBLIC_WORKER_BASE_URL` is set, SAS list RSACS reads are sent directly from browser to Cloudflare Worker.
 - When it is not set, the app falls back to local `/api/rsacs/rows`.
 - Keep CORS enabled on the Worker if it is on a different origin.
 
@@ -96,16 +96,10 @@ RSACS_PUBLISHED_EDITS_URL=https://your-vercel-domain.example/api/rsacs/published
 RSACS_SNAPSHOT_URL=https://your-vercel-domain.example/api/rsacs/snapshot
 ```
 
-Then keep app-side RSACS search requests pointed to the worker:
+Then keep app-side RSACS search requests pointed to the worker and GDrive files fetches to the same worker:
 
 ```bash
-NEXT_PUBLIC_RSACS_ROWS_API_BASE=https://your-worker-subdomain.workers.dev
-```
-
-To refresh worker cache immediately when edits are published/deleted from admin, set:
-
-```bash
-RSACS_WORKER_BASE_URL=https://your-worker-subdomain.workers.dev
+NEXT_PUBLIC_WORKER_BASE_URL=https://your-worker-subdomain.workers.dev
 RSACS_WORKER_REFRESH_SECRET=<same-secret-as-worker-INTERNAL_REFRESH_SECRET>
 ```
 

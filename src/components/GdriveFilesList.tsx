@@ -24,7 +24,7 @@ export default function GdriveFilesList({ initialFiles = [] }: GdriveFilesListPr
 
     async function loadFromWorker() {
       try {
-        const workerUrl = (process.env.NEXT_PUBLIC_GDRIVE_WORKER_URL || "").trim().replace(/\/+$/, "");
+        const workerUrl = (process.env.NEXT_PUBLIC_WORKER_BASE_URL || "").trim().replace(/\/+$/, "");
         if (!workerUrl) {
           return;
         }

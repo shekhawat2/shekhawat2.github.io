@@ -44,7 +44,7 @@ After deploy, your worker URL should support:
 In your Vercel environment variables, set:
 
 ```bash
-NEXT_PUBLIC_RSACS_ROWS_API_BASE=https://<worker>.workers.dev
+NEXT_PUBLIC_WORKER_BASE_URL=https://<worker>.workers.dev
 ```
 
 The app code already supports this variable and will send SAS RSACS reads directly from browser to this worker.
