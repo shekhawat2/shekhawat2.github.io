@@ -20,7 +20,49 @@ export default function GdriveFilesList({ initialFiles = [] }: GdriveFilesListPr
   const [loading, setLoading] = useState(initialFiles.length === 0);
 
   useEffect(() => {
-    // Show cached files instantly if available.
+    let mounted = true;
+
+    async function loadFromWorker() {
+      try {
+        const workerUrl = (process.env.NEXT_PUBLIC_GDRIVE_WORKER_URL || "").trim().replace(/\/+$/, "");
+        if (!workerUrl) {
+          return;
+        }
+
+        const res = await fetch(`${workerUrl}/api/gdrive-files`, {
+          cache: "force-cache",
+        });
+
+        if (!res.ok) {
+          return;
+        }
+
+        const data = (await res.json()) as { files?: DriveFile[] };
+        const freshFiles = data.files ?? [];
+        if (!mounted) {
+          return;
+        }
+
+        setFiles(freshFiles);
+
+        try {
+          const payload: CachedData = {
+            files: freshFiles,
+            savedAt: Date.now(),
+          };
+          sessionStorage.setItem(CACHE_KEY, JSON.stringify(payload));
+        } catch {
+          // Ignore storage write errors.
+        }
+      } catch {
+        // Keep showing cached data (if any) when the worker is unavailable.
+      } finally {
+        if (mounted) {
+          setLoading(false);
+        }
+      }
+    }
+
     try {
       if (initialFiles.length > 0) {
         setFiles(initialFiles);
@@ -39,18 +81,20 @@ export default function GdriveFilesList({ initialFiles = [] }: GdriveFilesListPr
           if (isFresh && Array.isArray(cached.files) && cached.files.length > 0) {
             setFiles(cached.files);
             setLoading(false);
+            void loadFromWorker();
+          } else {
+            void loadFromWorker();
           }
+        } else {
+          void loadFromWorker();
         }
-
-        setLoading(false);
       }
     } catch {
-      // Ignore cache parse errors and keep the server-provided data.
-      setLoading(false);
+      void loadFromWorker();
     }
 
     return () => {
-      // no-op
+      mounted = false;
     };
   }, [initialFiles]);
 
