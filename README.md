@@ -109,6 +109,17 @@ RSACS_WORKER_BASE_URL=https://your-worker-subdomain.workers.dev
 RSACS_WORKER_REFRESH_SECRET=<same-secret-as-worker-INTERNAL_REFRESH_SECRET>
 ```
 
+## On-Demand GDrive Refresh
+
+The GDrive list now stays cached until you explicitly invalidate it. Use the secret-protected refresh endpoint when a file is added or removed:
+
+```bash
+POST /api/gdrive/refresh
+x-rsacs-refresh-secret: <same-secret-as-worker-INTERNAL_REFRESH_SECRET>
+```
+
+This invalidates the cached `/gdrive` page, the tagged GDrive data fetches, and the Cloudflare worker cache in one call.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

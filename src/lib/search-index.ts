@@ -42,12 +42,13 @@ function createSearchItem(item: Omit<SearchItem, "titleLower" | "contentLower">)
 
 async function getDriveSearchItems(): Promise<SearchItem[]> {
   const workerUrl = process.env.NEXT_PUBLIC_GDRIVE_WORKER_URL || "";
+  const gdriveCacheTag = "gdrive-files";
 
   try {
     // Try Worker first
     if (workerUrl) {
       const res = await fetch(`${workerUrl}/api/gdrive-files`, {
-        next: { revalidate: 900 },
+        next: { revalidate: 900, tags: [gdriveCacheTag] },
       });
 
       if (res.ok) {
@@ -77,7 +78,7 @@ async function getDriveSearchItems(): Promise<SearchItem[]> {
     });
 
     const res = await fetch(`https://www.googleapis.com/drive/v3/files?${params.toString()}`, {
-      next: { revalidate: 900 },
+      next: { revalidate: 900, tags: [gdriveCacheTag] },
     });
 
     if (!res.ok) {

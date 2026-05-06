@@ -1,7 +1,6 @@
 import GdriveFilesList from "@/components/GdriveFilesList";
 import { getGdriveFiles } from "@/lib/gdrive-files";
 
-export const revalidate = 86400;
 export const dynamic = "force-static";
 export default async function GdrivePage() {
   const initialFiles = await getGdriveFiles();

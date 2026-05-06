@@ -6,6 +6,7 @@ export interface DriveFile {
 }
 
 let inFlight: Promise<DriveFile[]> | null = null;
+const GDRIVE_FILES_CACHE_TAG = "gdrive-files";
 
 async function fetchDriveFilesFromWorker(): Promise<DriveFile[]> {
   const workerUrl = (process.env.NEXT_PUBLIC_GDRIVE_WORKER_URL || "").trim();
@@ -16,6 +17,7 @@ async function fetchDriveFilesFromWorker(): Promise<DriveFile[]> {
   try {
     const res = await fetch(`${workerUrl}/api/gdrive-files`, {
       cache: "force-cache",
+      next: { tags: [GDRIVE_FILES_CACHE_TAG] },
     });
 
     if (!res.ok) {
@@ -42,7 +44,8 @@ async function fetchDriveFilesFromGoogle(): Promise<DriveFile[]> {
   });
 
   const res = await fetch(`https://www.googleapis.com/drive/v3/files?${params.toString()}`, {
-    cache: "no-store",
+    cache: "force-cache",
+    next: { tags: [GDRIVE_FILES_CACHE_TAG] },
   });
 
   if (!res.ok) {
