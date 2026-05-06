@@ -2,8 +2,8 @@ import { NextResponse } from "next/server";
 import { readPublishedRsacsSnapshot } from "@/lib/accepted-edits-store";
 
 export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
+// Enable ISR: revalidate every 6 hours for birthday data
+export const revalidate = 21600;
 
 type BirthdayRow = Record<string, string>;
 

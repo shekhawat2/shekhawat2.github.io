@@ -4,6 +4,9 @@ import { isAdminAuthenticated } from "@/lib/admin-auth";
 import { readAcceptedEditsList, readPublishedAcceptedEditsList } from "@/lib/accepted-edits-store";
 import { AcceptedEditsManager } from "./AcceptedEditsManager";
 
+// Enable ISR: revalidate every 5 minutes to reduce serverless invocations
+export const revalidate = 300;
+
 export default async function AcceptedEditsPage() {
   const authenticated = await isAdminAuthenticated();
 

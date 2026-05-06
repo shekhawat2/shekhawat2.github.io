@@ -9,6 +9,9 @@ import {
   type AcceptedEditRecord,
 } from "@/lib/accepted-edits-store";
 
+// Enable ISR: revalidate every 5 minutes for admin export endpoint
+export const revalidate = 300;
+
 type AcceptedEditsAction = "publish" | "delete";
 type AcceptedEditsScope = "staged" | "published";
 

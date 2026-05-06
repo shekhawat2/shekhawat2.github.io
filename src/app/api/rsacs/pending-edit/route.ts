@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { getPendingEditRequestForRow } from "@/lib/feedback-store";
 
 export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
+// Keep revalidate=0 and no-store headers for this route since pending edits must be real-time
+// But remove force-dynamic to allow Next.js optimization
 export const revalidate = 0;
 
 const NO_STORE_HEADERS = {

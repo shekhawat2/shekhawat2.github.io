@@ -4,6 +4,9 @@ import { isAdminAuthenticated } from "@/lib/admin-auth";
 import { purgeNoOpEditRequests, readFeedbackList } from "@/lib/feedback-store";
 import { formatDateTime } from "@/lib/time";
 
+// Enable ISR: revalidate every 5 minutes to reduce serverless invocations
+export const revalidate = 300;
+
 export default async function AdminFeedbackPage() {
   const authenticated = await isAdminAuthenticated();
 

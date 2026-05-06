@@ -4,8 +4,8 @@ import { NextResponse } from "next/server";
 import { readMergedRsacsData } from "@/lib/rsacs-data";
 
 export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
+// Enable ISR: revalidate every 24 hours to reduce serverless invocations
+export const revalidate = 86400;
 
 const BASE_SNAPSHOT_FILE = path.join(process.cwd(), "data", "rsacs-base-snapshot.json");
 

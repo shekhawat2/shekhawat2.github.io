@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { getGdriveFiles } from "@/lib/gdrive-files";
 
-export const revalidate = 0;
-export const dynamic = "force-dynamic";
+// Enable ISR: revalidate every 3 hours to reduce serverless invocations
+export const revalidate = 10800;
 
 export async function GET() {
   const files = await getGdriveFiles();

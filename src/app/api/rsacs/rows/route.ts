@@ -2,8 +2,9 @@ import { NextResponse } from "next/server";
 import { readPublishedRsacsSnapshot } from "@/lib/accepted-edits-store";
 
 export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
+// Enable ISR with 60s revalidation: caches each unique query for 1 minute to reduce invocations
+// Combined with in-memory caching for minimal CPU usage
+export const revalidate = 60;
 
 const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 100;
