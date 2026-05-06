@@ -20,15 +20,11 @@ export default function GdriveFilesList({ initialFiles = [] }: GdriveFilesListPr
   const [loading, setLoading] = useState(initialFiles.length === 0);
 
   useEffect(() => {
-    let active = true;
-    let shouldFetch = true;
-
     // Show cached files instantly if available.
     try {
       if (initialFiles.length > 0) {
         setFiles(initialFiles);
         setLoading(false);
-        shouldFetch = false;
 
         const payload: CachedData = {
           files: initialFiles,
@@ -45,55 +41,16 @@ export default function GdriveFilesList({ initialFiles = [] }: GdriveFilesListPr
             setLoading(false);
           }
         }
+
+        setLoading(false);
       }
     } catch {
-      // Ignore cache parse errors and continue with network fetch.
-    }
-
-    async function load() {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 8000);
-
-      try {
-        const res = await fetch("/api/gdrive-files", {
-          signal: controller.signal,
-          cache: "no-store",
-        });
-        if (!res.ok) {
-          return;
-        }
-
-        const data = (await res.json()) as { files?: DriveFile[] };
-        if (active) {
-          const freshFiles = data.files ?? [];
-          setFiles(freshFiles);
-
-          try {
-            const payload: CachedData = {
-              files: freshFiles,
-              savedAt: Date.now(),
-            };
-            sessionStorage.setItem(CACHE_KEY, JSON.stringify(payload));
-          } catch {
-            // Ignore storage write errors.
-          }
-        }
-      } catch {
-        // Keep showing cached data (if any) when network errors occur.
-      } finally {
-        clearTimeout(timeout);
-        if (active) {
-          setLoading(false);
-        }
-      }
-    }
-
-    if (shouldFetch) {
-      load();
+      // Ignore cache parse errors and keep the server-provided data.
+      setLoading(false);
     }
 
     return () => {
-      active = false;
+      // no-op
     };
   }, [initialFiles]);
 
