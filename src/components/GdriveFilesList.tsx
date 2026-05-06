@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { DriveFile } from "@/lib/gdrive-files";
 
 const CACHE_KEY = "gdrive-files-cache-v1";
@@ -18,18 +18,14 @@ type GdriveFilesListProps = {
 export default function GdriveFilesList({ initialFiles = [] }: GdriveFilesListProps) {
   const [files, setFiles] = useState<DriveFile[]>(initialFiles);
   const [loading, setLoading] = useState(initialFiles.length === 0);
+  const initialFilesRef = useRef(initialFiles);
 
   useEffect(() => {
     let mounted = true;
 
-    async function loadFromWorker() {
+    async function loadFiles() {
       try {
-        const workerUrl = (process.env.NEXT_PUBLIC_WORKER_BASE_URL || "").trim().replace(/\/+$/, "");
-        if (!workerUrl) {
-          return;
-        }
-
-        const res = await fetch(`${workerUrl}/api/gdrive-files`, {
+        const res = await fetch("/api/gdrive-files", {
           cache: "force-cache",
         });
 
@@ -55,7 +51,7 @@ export default function GdriveFilesList({ initialFiles = [] }: GdriveFilesListPr
           // Ignore storage write errors.
         }
       } catch {
-        // Keep showing cached data (if any) when the worker is unavailable.
+        // Keep showing cached data (if any) when the API is unavailable.
       } finally {
         if (mounted) {
           setLoading(false);
@@ -63,17 +59,18 @@ export default function GdriveFilesList({ initialFiles = [] }: GdriveFilesListPr
       }
     }
 
-    try {
-      if (initialFiles.length > 0) {
-        setFiles(initialFiles);
-        setLoading(false);
+    const init = initialFilesRef.current;
+    if (init.length > 0) {
+      setFiles(init);
+      setLoading(false);
 
-        const payload: CachedData = {
-          files: initialFiles,
-          savedAt: Date.now(),
-        };
-        sessionStorage.setItem(CACHE_KEY, JSON.stringify(payload));
-      } else {
+      const payload: CachedData = {
+        files: init,
+        savedAt: Date.now(),
+      };
+      sessionStorage.setItem(CACHE_KEY, JSON.stringify(payload));
+    } else {
+      try {
         const raw = sessionStorage.getItem(CACHE_KEY);
         if (raw) {
           const cached = JSON.parse(raw) as CachedData;
@@ -81,22 +78,22 @@ export default function GdriveFilesList({ initialFiles = [] }: GdriveFilesListPr
           if (isFresh && Array.isArray(cached.files) && cached.files.length > 0) {
             setFiles(cached.files);
             setLoading(false);
-            void loadFromWorker();
+            void loadFiles();
           } else {
-            void loadFromWorker();
+            void loadFiles();
           }
         } else {
-          void loadFromWorker();
+          void loadFiles();
         }
+      } catch {
+        void loadFiles();
       }
-    } catch {
-      void loadFromWorker();
     }
 
     return () => {
       mounted = false;
     };
-  }, [initialFiles]);
+  }, []);
 
   if (loading) {
     return (
