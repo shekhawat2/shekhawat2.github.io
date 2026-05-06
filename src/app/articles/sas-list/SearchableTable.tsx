@@ -54,7 +54,7 @@ async function fetchRsacsRows(
   offset: number,
   limit: number,
   signal?: AbortSignal,
-  onSourceDetected?: (source: 'cloudflare' | 'fallback') => void
+  onSourceDetected?: (source: "cloudflare") => void
 ): Promise<RsacsApiResponse> {
   const requestKey = `${query}::${offset}::${limit}`;
   
@@ -79,56 +79,27 @@ async function fetchRsacsRows(
 
   const requestPromise = (async () => {
     const cacheMode: RequestCache = query ? "no-store" : "force-cache";
+    // Always use worker for both search and non-search queries.
     const primaryUrl = buildRsacsRowsApiUrl(params);
     
-    try {
-      const response = await fetch(primaryUrl, {
-        cache: cacheMode,
-        headers: { Accept: "application/json" },
-        signal,
-      });
+    const response = await fetch(primaryUrl, {
+      cache: cacheMode,
+      headers: { Accept: "application/json" },
+      signal,
+    });
 
-      if (!response.ok) {
-        throw new Error("Failed to load RSACS rows.");
-      }
-
-      const data = (await response.json()) as RsacsApiResponse;
-      
-      // Cache search results
-      if (query && offset === 0) {
-        searchResultsCache.set(requestKey, data);
-      }
-      
-      onSourceDetected?.('cloudflare');
-      return data;
-    } catch (primaryError) {
-      // Fallback to local Vercel API if Cloudflare Worker fails
-      const fallbackUrl = `/api/rsacs/rows?${params}`;
-      try {
-        const fallbackResponse = await fetch(fallbackUrl, {
-          cache: cacheMode,
-          headers: { Accept: "application/json" },
-          signal,
-        });
-
-        if (!fallbackResponse.ok) {
-          throw new Error("Fallback API also failed.");
-        }
-
-        const data = (await fallbackResponse.json()) as RsacsApiResponse;
-        
-        // Cache search results
-        if (query && offset === 0) {
-          searchResultsCache.set(requestKey, data);
-        }
-        
-        onSourceDetected?.('fallback');
-        return data;
-      } catch {
-        // Both primary and fallback failed, throw the original error
-        throw primaryError;
-      }
+    if (!response.ok) {
+      throw new Error("Failed to load RSACS rows.");
     }
+
+    const data = (await response.json()) as RsacsApiResponse;
+
+    if (query && offset === 0) {
+      searchResultsCache.set(requestKey, data);
+    }
+
+    onSourceDetected?.("cloudflare");
+    return data;
   })().finally(() => {
     inFlightRowRequests.delete(requestKey);
   });
@@ -144,7 +115,7 @@ export default function SearchableTable({
   onSourceDetected,
 }: {
   initialData?: RsacsInitialData;
-  onSourceDetected?: (source: "cloudflare" | "fallback") => void;
+  onSourceDetected?: (source: "cloudflare") => void;
 }) {
   const isPreloadingData = false;
   const [searchInput, setSearchInput] = useState("");

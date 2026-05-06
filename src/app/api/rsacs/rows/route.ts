@@ -69,32 +69,6 @@ function getCountKey(postValue: string): keyof RsacsCounts | null {
   return null;
 }
 
-function getCandidateRowIndices(searchTokenIndex: Record<string, number[]>, searchTokens: string[]): number[] | null {
-  const uniqueTokens = Array.from(new Set(searchTokens.filter(Boolean)));
-
-  if (uniqueTokens.length === 0) {
-    return [];
-  }
-
-  const buckets = uniqueTokens.map((token) => searchTokenIndex[token]).filter((rows): rows is number[] => Array.isArray(rows));
-  if (buckets.length !== uniqueTokens.length) {
-    return null;
-  }
-
-  buckets.sort((left, right) => left.length - right.length);
-  let candidates = new Set(buckets[0]);
-
-  for (let bucketIndex = 1; bucketIndex < buckets.length; bucketIndex += 1) {
-    const bucket = new Set(buckets[bucketIndex]);
-    candidates = new Set(Array.from(candidates).filter((rowIndex) => bucket.has(rowIndex)));
-    if (candidates.size === 0) {
-      break;
-    }
-  }
-
-  return Array.from(candidates).sort((left, right) => left - right);
-}
-
 export async function GET(req: Request) {
   const now = Date.now();
   let snapshot: Awaited<ReturnType<typeof readPublishedRsacsSnapshot>>;
@@ -171,17 +145,16 @@ export async function GET(req: Request) {
   let cachedSearchResults = await getSearchResultsCache(query);
 
   if (!cachedSearchResults) {
-    const candidateIndices = getCandidateRowIndices(snapshot.searchTokenIndex, searchTokens);
-    const indicesToScan = candidateIndices?.length ? candidateIndices : rows.map((_, index) => index);
+    // For search queries, skip the token index optimization and scan all rows
+    // This ensures substring matching works correctly (e.g., "shri" matches "shrimali")
+    const indicesToScan = rows.map((_, index) => index);
     const matchedIndices: number[] = [];
     let totalMatched = 0;
 
     for (const index of indicesToScan) {
       const searchableRow = snapshot.searchableRows[index];
-      // Join all searchable fields into a single string for substring matching
-      const searchable = (typeof searchableRow === "object" && searchableRow)
-        ? Object.values(searchableRow).join(" ")
-        : String(searchableRow ?? "");
+      // searchableRows is an array of strings with all fields joined
+      const searchable = String(searchableRow ?? "");
       
       if (!searchTokens.every((token) => searchable.includes(token))) {
         continue;

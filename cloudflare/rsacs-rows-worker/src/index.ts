@@ -703,8 +703,9 @@ async function handleRowsRequest(request: Request, env: Env, requestOrigin: stri
   const searchCacheTtlMs = toPositiveInt(env.SEARCH_CACHE_TTL_MS, DEFAULT_SEARCH_CACHE_TTL_MS);
   let searchResult = searchResultsCache.get(query);
   if (!searchResult || searchResult.expiresAt <= now) {
-    const candidateIndices = getCandidateRowIndices(snapshot.searchTokenIndex, searchTokens);
-    const indicesToScan = candidateIndices?.length ? candidateIndices : snapshot.rows.map((_, index) => index);
+    // Skip token index optimization and scan all rows using substring matching
+    // This ensures prefix matching works (e.g., "shri" matches "shrimali")
+    const indicesToScan = snapshot.rows.map((_, index) => index);
 
     const matchedIndices: number[] = [];
     const counts: RsacsCounts = { aao1: 0, aao2: 0, jra: 0 };
