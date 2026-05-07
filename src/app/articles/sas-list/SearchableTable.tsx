@@ -93,11 +93,11 @@ async function fetchRsacsRows(
       throw new Error("Failed to load RSACS rows.");
     }
 
-    const data = (await response.json()) as RsacsApiResponse;
+    const data = (await response.json()) as RsacsApiResponse & { version?: string };
 
     // Check if data version changed on every API response
     if (typeof window !== "undefined") {
-      const currentVersion = (response as any).headers?.get?.("X-Data-Version") || (data as any).version;
+      const currentVersion = response.headers.get("X-Data-Version") || data.version;
       if (currentVersion) {
         const lastStoredVersion = localStorage.getItem(STORAGE_KEY_VERSION);
         if (lastStoredVersion && lastStoredVersion !== currentVersion) {
