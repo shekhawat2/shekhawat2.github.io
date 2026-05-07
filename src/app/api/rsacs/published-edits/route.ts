@@ -2,8 +2,6 @@ import { NextResponse } from "next/server";
 import { readPublishedAcceptedEditsList } from "@/lib/accepted-edits-store";
 
 export const runtime = "nodejs";
-// Enable ISR: revalidate every 24 hours to reduce serverless invocations
-export const revalidate = 86400;
 
 export async function GET() {
   try {

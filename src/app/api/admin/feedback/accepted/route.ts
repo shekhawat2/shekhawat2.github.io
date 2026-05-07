@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { isAdminAuthenticated } from "@/lib/admin-auth";
 import {
   deleteAcceptedEditsByIds,
@@ -394,6 +395,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "No matching accepted edits were found." }, { status: 400 });
     }
 
+    revalidatePath("/api/rsacs/published-edits");
     await triggerWorkerRsacsRefresh();
 
     return NextResponse.json({ action, published, ids }, { status: 200 });
@@ -408,6 +410,7 @@ export async function POST(req: Request) {
   }
 
   if (scope === "published") {
+    revalidatePath("/api/rsacs/published-edits");
     await triggerWorkerRsacsRefresh();
   }
 
