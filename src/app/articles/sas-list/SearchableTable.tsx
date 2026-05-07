@@ -172,18 +172,15 @@ export default function SearchableTable({
     return fetchRsacsRows(query, offset, limit, signal, onSourceDetected);
   }, [onSourceDetected]);
 
-  // Clear old cached searches every 12 hours (zero Vercel CPU)
+  // Clear cache on mount if stored version exists (old cache has no version = mismatch)
   useEffect(() => {
     if (typeof window === "undefined") return;
     
-    const lastCacheTime = localStorage.getItem(STORAGE_KEY_CACHE_TIME);
-    const now = Date.now();
-    const lastTime = lastCacheTime ? parseInt(lastCacheTime, 10) : 0;
-
-    if (now - lastTime > CACHE_EXPIRY_MS) {
-      // Clear in-memory cache and update timestamp
+    const storedVersion = localStorage.getItem(STORAGE_KEY_VERSION);
+    if (storedVersion) {
+      // We have a stored version, which means old unversioned cache is stale
       searchResultsCache.clear();
-      localStorage.setItem(STORAGE_KEY_CACHE_TIME, String(now));
+      localStorage.setItem(STORAGE_KEY_CACHE_TIME, String(Date.now()));
     }
   }, []);
 
