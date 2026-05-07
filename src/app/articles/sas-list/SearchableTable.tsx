@@ -45,6 +45,7 @@ const BACKGROUND_PREFETCH_SIZE = 24;
 const LOAD_MORE_THROTTLE_MS = 200;
 const MIN_SERVER_SEARCH_CHARS = 1;
 const SEARCH_DEBOUNCE_MS = 200;
+const STORAGE_KEY_VERSION = "rsacs_data_version";
 const inFlightRowRequests = new Map<string, Promise<RsacsApiResponse>>();
 const inFlightAbortControllers = new Map<string, AbortController>();
 const searchResultsCache = new Map<string, RsacsApiResponse>();
@@ -93,6 +94,18 @@ async function fetchRsacsRows(
     }
 
     const data = (await response.json()) as RsacsApiResponse;
+
+    // Check if data version changed on every API response
+    if (typeof window !== "undefined") {
+      const currentVersion = (response as any).headers?.get?.("X-Data-Version") || (data as any).version;
+      if (currentVersion) {
+        const lastStoredVersion = localStorage.getItem(STORAGE_KEY_VERSION);
+        if (lastStoredVersion && lastStoredVersion !== currentVersion) {
+          searchResultsCache.clear();
+        }
+        localStorage.setItem(STORAGE_KEY_VERSION, currentVersion);
+      }
+    }
 
     if (query && offset === 0) {
       searchResultsCache.set(requestKey, data);

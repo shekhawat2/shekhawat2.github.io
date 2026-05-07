@@ -83,9 +83,11 @@ export async function GET(req: Request) {
       
       if (workerResponse.ok) {
         const data = await workerResponse.json();
+        const version = data.version || "";
         return NextResponse.json(data, {
           headers: {
             "Cache-Control": "public, max-age=30, s-maxage=1800, stale-while-revalidate=3600",
+            "X-Data-Version": version,
           },
         });
       }
@@ -127,7 +129,10 @@ export async function GET(req: Request) {
         };
 
     return NextResponse.json(cached.payload, {
-      headers: cachedHeaders,
+      headers: {
+        ...cachedHeaders,
+        "X-Data-Version": snapshot.version,
+      },
     });
   }
 
@@ -161,7 +166,10 @@ export async function GET(req: Request) {
         };
 
     return NextResponse.json(response, {
-      headers: cacheHeaders,
+      headers: {
+        ...cacheHeaders,
+        "X-Data-Version": snapshot.version,
+      },
     });
   }
 
@@ -240,6 +248,9 @@ export async function GET(req: Request) {
       };
 
   return NextResponse.json(response, {
-    headers: cacheHeaders,
+    headers: {
+      ...cacheHeaders,
+      "X-Data-Version": snapshot.version,
+    },
   });
 }
