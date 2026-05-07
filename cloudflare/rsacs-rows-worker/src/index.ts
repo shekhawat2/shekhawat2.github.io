@@ -34,6 +34,11 @@ interface CachedSnapshot {
   signature: string;
 }
 
+interface CachedPublishedEdits {
+  items: AcceptedEditRecord[];
+  loadedAt: number;
+}
+
 interface CachedRouteResponse {
   payload: RsacsRowsResponse;
   expiresAt: number;
@@ -117,6 +122,7 @@ const routeResponseCache = new Map<string, CachedRouteResponse>();
 const searchResultsCache = new Map<string, CachedSearchResult>();
 let driveFilesCache: CachedDriveFiles | null = null;
 const birthdayResponseCache = new Map<string, CachedBirthdayResponse>();
+let publishedEditsCache: CachedPublishedEdits | null = null;
 
 type AcceptedEditRecord = {
   id: string;
@@ -132,6 +138,7 @@ function resetRsacsCaches(): void {
   routeResponseCache.clear();
   searchResultsCache.clear();
   birthdayResponseCache.clear();
+  publishedEditsCache = null;
 }
 
 function toPositiveInt(value: string | undefined, fallback: number): number {
@@ -344,6 +351,14 @@ function applyAcceptedEditsToRows(rows: Record<string, string>[], acceptedEdits:
 }
 
 async function loadPublishedEdits(env: Env): Promise<AcceptedEditRecord[]> {
+  if (publishedEditsCache) {
+    return publishedEditsCache.items.map((item) => ({
+      ...item,
+      matchRow: { ...(item.matchRow ?? {}) },
+      updatedRow: { ...(item.updatedRow ?? {}) },
+    }));
+  }
+
   const sources = [
     (env.RSACS_PUBLISHED_EDITS_URL || "").trim(),
     (env.RSACS_PUBLISHED_EDITS_FALLBACK_URL || "").trim(),
@@ -372,17 +387,29 @@ async function loadPublishedEdits(env: Env): Promise<AcceptedEditRecord[]> {
         return [];
       }
 
-      return parsed
-        .filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === "object")
-        .map((item) => ({
-          id: String(item.id ?? ""),
-          acceptedAt: String(item.acceptedAt ?? ""),
-          selectedRowKey: String(item.selectedRowKey ?? "").trim(),
-          serialNumber: String(item.serialNumber ?? ""),
-          matchRow: item.matchRow && typeof item.matchRow === "object" ? Object.fromEntries(Object.entries(item.matchRow as Record<string, unknown>).map(([key, value]) => [key, String(value ?? "")])) : {},
-          updatedRow: item.updatedRow && typeof item.updatedRow === "object" ? Object.fromEntries(Object.entries(item.updatedRow as Record<string, unknown>).map(([key, value]) => [key, String(value ?? "")])) : {},
-        }))
-        .filter((item) => item.id.length > 0);
+      const items = parsed
+          .filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === "object")
+          .map((item) => ({
+            id: String(item.id ?? ""),
+            acceptedAt: String(item.acceptedAt ?? ""),
+            selectedRowKey: String(item.selectedRowKey ?? "").trim(),
+            serialNumber: String(item.serialNumber ?? ""),
+            matchRow: item.matchRow && typeof item.matchRow === "object" ? Object.fromEntries(Object.entries(item.matchRow as Record<string, unknown>).map(([key, value]) => [key, String(value ?? "")])) : {},
+            updatedRow: item.updatedRow && typeof item.updatedRow === "object" ? Object.fromEntries(Object.entries(item.updatedRow as Record<string, unknown>).map(([key, value]) => [key, String(value ?? "")])) : {},
+          }))
+          .filter((item) => item.id.length > 0);
+      ;
+
+      publishedEditsCache = {
+        items,
+        loadedAt: Date.now(),
+      };
+
+      return items.map((item) => ({
+        ...item,
+        matchRow: { ...(item.matchRow ?? {}) },
+        updatedRow: { ...(item.updatedRow ?? {}) },
+      }));
     } catch (error) {
       lastError = error;
     }
