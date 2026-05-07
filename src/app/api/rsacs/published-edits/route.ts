@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { readPublishedAcceptedEditsList } from "@/lib/accepted-edits-store";
 
 export const runtime = "nodejs";
+// Cache for 24 hours; only invalidated via revalidateTag on publish/delete
+export const revalidate = 86400;
 
 export async function GET() {
   try {
@@ -9,7 +11,7 @@ export async function GET() {
 
     return NextResponse.json(edits, {
       headers: {
-        "Cache-Control": "public, max-age=0, s-maxage=300, stale-while-revalidate=3600",
+        "Cache-Control": "public, max-age=300, s-maxage=86400, stale-while-revalidate=604800",
       },
     });
   } catch {

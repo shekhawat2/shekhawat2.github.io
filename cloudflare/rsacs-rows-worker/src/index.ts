@@ -375,7 +375,7 @@ async function loadPublishedEdits(env: Env): Promise<AcceptedEditRecord[]> {
       const response = await fetch(sourceUrl, {
         method: "GET",
         headers: { Accept: "application/json" },
-        cache: "no-store",
+        cache: "force-cache",
       });
 
       if (!response.ok) {
