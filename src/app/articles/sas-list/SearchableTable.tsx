@@ -46,6 +46,8 @@ const LOAD_MORE_THROTTLE_MS = 200;
 const MIN_SERVER_SEARCH_CHARS = 1;
 const SEARCH_DEBOUNCE_MS = 200;
 const STORAGE_KEY_VERSION = "rsacs_data_version";
+const STORAGE_KEY_CACHE_TIME = "rsacs_cache_time";
+const CACHE_EXPIRY_MS = 12 * 60 * 60 * 1000; // Clear in-memory cache every 12 hours
 const inFlightRowRequests = new Map<string, Promise<RsacsApiResponse>>();
 const inFlightAbortControllers = new Map<string, AbortController>();
 const searchResultsCache = new Map<string, RsacsApiResponse>();
@@ -169,6 +171,21 @@ export default function SearchableTable({
   ) => {
     return fetchRsacsRows(query, offset, limit, signal, onSourceDetected);
   }, [onSourceDetected]);
+
+  // Clear old cached searches every 12 hours (zero Vercel CPU)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    
+    const lastCacheTime = localStorage.getItem(STORAGE_KEY_CACHE_TIME);
+    const now = Date.now();
+    const lastTime = lastCacheTime ? parseInt(lastCacheTime, 10) : 0;
+
+    if (now - lastTime > CACHE_EXPIRY_MS) {
+      // Clear in-memory cache and update timestamp
+      searchResultsCache.clear();
+      localStorage.setItem(STORAGE_KEY_CACHE_TIME, String(now));
+    }
+  }, []);
 
   useEffect(() => {
     const normalizedInput = searchInput.trim().toLowerCase();
