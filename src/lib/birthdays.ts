@@ -29,10 +29,38 @@ function findHeader(headers: string[], candidates: string[]): string | null {
   return headers.find((header) => candidates.includes(normalizeHeader(header))) ?? null;
 }
 
+async function fetchBirthdaysFromWorker(dateKey: string): Promise<Birthday[]> {
+  const workerBaseUrl = (process.env.NEXT_PUBLIC_WORKER_BASE_URL || "").trim().replace(/\/+$/, "");
+
+  if (!workerBaseUrl) {
+    return [];
+  }
+
+  const response = await fetch(`${workerBaseUrl}/api/rsacs/birthdays?date=${encodeURIComponent(dateKey)}`, {
+    cache: "force-cache",
+    next: {
+      tags: ["birthdays"],
+    },
+  });
+
+  if (!response.ok) {
+    return [];
+  }
+
+  const data = (await response.json()) as { birthdays?: Birthday[] };
+  return Array.isArray(data.birthdays) ? data.birthdays : [];
+}
+
 export const getTodayBirthdays = cache(async (): Promise<Birthday[]> => {
+  const dateKey = getIstDateKey();
+  const workerBirthdays = await fetchBirthdaysFromWorker(dateKey);
+
+  if (workerBirthdays.length > 0) {
+    return workerBirthdays;
+  }
+
   const snapshot = await readPublishedRsacsSnapshot();
   const headers = snapshot.headers;
-  const dateKey = getIstDateKey();
   const [year, month, day] = dateKey.split("-").map((part) => Number(part));
   const targetDate = new Date(year, month - 1, day);
   const bucket = getBirthdayBucketForDate(targetDate);

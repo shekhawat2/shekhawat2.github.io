@@ -28,6 +28,25 @@ function getBirthdayBucketForDate(date: Date): string {
 
 export async function GET(req: Request) {
   try {
+    const workerBaseUrl = (process.env.NEXT_PUBLIC_WORKER_BASE_URL || "").trim().replace(/\/+$/, "");
+
+    if (workerBaseUrl) {
+      const url = new URL(req.url);
+      const workerResponse = await fetch(`${workerBaseUrl}/api/rsacs/birthdays${url.search}`, {
+        cache: "no-store",
+        headers: { Accept: "application/json" },
+      });
+
+      if (workerResponse.ok) {
+        const payload = await workerResponse.json();
+        return NextResponse.json(payload, {
+          headers: {
+            "Cache-Control": "public, max-age=0, s-maxage=900, stale-while-revalidate=86400",
+          },
+        });
+      }
+    }
+
     const url = new URL(req.url);
     const dateParam = url.searchParams.get("date");
 

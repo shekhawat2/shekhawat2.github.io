@@ -9,6 +9,8 @@ compatibility_date = "2026-05-04"
 RSACS_BASE_SNAPSHOT_URL = "https://shekhawat2.vercel.app/api/rsacs/base-snapshot"
 RSACS_PUBLISHED_EDITS_URL = "https://shekhawat2.vercel.app/api/rsacs/published-edits"
 RSACS_PUBLISHED_EDITS_FALLBACK_URL = "https://shekhawat2.vercel.app/rsacs/published-accepted-edits.json"
+FEEDBACK_SOURCE_URL = "https://shekhawat2.vercel.app/api/admin/feedback/data"
+BIRTHDAY_REFRESH_URL = "https://shekhawat2.vercel.app/api/rsacs/birthdays/refresh"
 # Set via wrangler secret:
 # npx wrangler secret put INTERNAL_REFRESH_SECRET
 # Keep the merged snapshot URL as a fallback for older deployments.
@@ -33,3 +35,6 @@ SNAPSHOT_CACHE_TTL_MS = "1800000"
 SEARCH_CACHE_TTL_MS = "150000"
 ALL_ROWS_MAX_AGE = "1800"
 PARTIAL_ROWS_MAX_AGE = "450"
+
+[triggers]
+crons = ["*/5 * * * *"]

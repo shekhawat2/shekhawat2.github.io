@@ -87,6 +87,7 @@ interface Env {
   RSACS_BASE_SNAPSHOT_URL?: string;
   RSACS_PUBLISHED_EDITS_URL?: string;
   RSACS_PUBLISHED_EDITS_FALLBACK_URL?: string;
+  BIRTHDAY_REFRESH_URL?: string;
   INTERNAL_REFRESH_SECRET?: string;
   GOOGLE_DRIVE_FOLDER_ID?: string;
   GOOGLE_DRIVE_API_KEY?: string;
@@ -765,6 +766,19 @@ function getBirthdayBucketForDate(date: Date): string {
   return `${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
 
+function getIstNow(): Date {
+  return new Date(Date.now() + 5.5 * 60 * 60 * 1000);
+}
+
+function getIstDateKeyFromIstDate(date: Date): string {
+  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}-${String(date.getUTCDate()).padStart(2, "0")}`;
+}
+
+async function prewarmBirthdayCacheForDate(env: Env, dateKey: string): Promise<void> {
+  const request = new Request(`https://worker.local/api/rsacs/birthdays?date=${encodeURIComponent(dateKey)}`);
+  await handleBirthdaysRequest(request, env, null);
+}
+
 async function handleBirthdaysRequest(request: Request, env: Env, requestOrigin: string | null): Promise<Response> {
   const snapshot = await loadSnapshot(env);
   const now = Date.now();
@@ -942,6 +956,41 @@ async function handleInternalRefreshRequest(request: Request, env: Env): Promise
 }
 
 export default {
+  async scheduled(_event: { scheduledTime: number }, env: Env, ctx: { waitUntil(promise: Promise<unknown>): void }): Promise<void> {
+    ctx.waitUntil((async () => {
+      const istNow = getIstNow();
+      const hour = istNow.getUTCHours();
+      const minute = istNow.getUTCMinutes();
+
+      const todayKey = getIstDateKeyFromIstDate(istNow);
+      const tomorrow = new Date(istNow.getTime());
+      tomorrow.setUTCDate(tomorrow.getUTCDate() + 1);
+      const tomorrowKey = getIstDateKeyFromIstDate(tomorrow);
+
+      if (hour === 23 && minute >= 55) {
+        await prewarmBirthdayCacheForDate(env, tomorrowKey);
+      }
+
+      if (hour === 0 && minute < 5) {
+        await prewarmBirthdayCacheForDate(env, todayKey);
+
+        const refreshUrl = (env.BIRTHDAY_REFRESH_URL || "").trim();
+        const refreshSecret = (env.INTERNAL_REFRESH_SECRET || "").trim();
+
+        if (refreshUrl && refreshSecret) {
+          await fetch(refreshUrl, {
+            method: "POST",
+            headers: {
+              "x-rsacs-refresh-secret": refreshSecret,
+              Accept: "application/json",
+            },
+            cache: "no-store",
+          });
+        }
+      }
+    })());
+  },
+
   async fetch(request: Request, env: Env): Promise<Response> {
     const requestOrigin = request.headers.get("Origin");
 
