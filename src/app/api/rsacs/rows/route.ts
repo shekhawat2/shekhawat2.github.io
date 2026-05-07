@@ -70,6 +70,30 @@ function getCountKey(postValue: string): keyof RsacsCounts | null {
 }
 
 export async function GET(req: Request) {
+  const workerBaseUrl = (process.env.NEXT_PUBLIC_WORKER_BASE_URL || "").trim().replace(/\/+$/, "");
+  
+  if (workerBaseUrl) {
+    const url = new URL(req.url);
+    const workerUrl = `${workerBaseUrl}/api/rsacs/rows${url.search}`;
+    try {
+      const workerResponse = await fetch(workerUrl, {
+        cache: "force-cache",
+        headers: { Accept: "application/json" },
+      });
+      
+      if (workerResponse.ok) {
+        const data = await workerResponse.json();
+        return NextResponse.json(data, {
+          headers: {
+            "Cache-Control": "public, max-age=30, s-maxage=1800, stale-while-revalidate=3600",
+          },
+        });
+      }
+    } catch {
+      // Fall through to local implementation
+    }
+  }
+
   const now = Date.now();
   let snapshot: Awaited<ReturnType<typeof readPublishedRsacsSnapshot>>;
 

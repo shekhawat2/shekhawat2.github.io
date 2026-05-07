@@ -24,6 +24,25 @@ export async function GET(req: Request) {
     );
   }
 
+  const workerBaseUrl = (process.env.NEXT_PUBLIC_WORKER_BASE_URL || "").trim().replace(/\/+$/, "");
+  
+  if (workerBaseUrl) {
+    const workerUrl = `${workerBaseUrl}/api/rsacs/pending-edit?${url.search}`;
+    try {
+      const workerResponse = await fetch(workerUrl, {
+        cache: "no-store",
+        headers: { Accept: "application/json" },
+      });
+      
+      if (workerResponse.ok) {
+        const data = await workerResponse.json();
+        return NextResponse.json(data, { status: 200, headers: NO_STORE_HEADERS });
+      }
+    } catch {
+      // Fall through to local implementation
+    }
+  }
+
   const pendingEditRequest = await getPendingEditRequestForRow({
     selectedRowKey,
     serialNumber,
