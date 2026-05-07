@@ -375,7 +375,7 @@ async function loadPublishedEdits(env: Env): Promise<AcceptedEditRecord[]> {
       const response = await fetch(sourceUrl, {
         method: "GET",
         headers: { Accept: "application/json" },
-        cache: "force-cache",
+        cache: "no-store",
       });
 
       if (!response.ok) {
@@ -398,7 +398,6 @@ async function loadPublishedEdits(env: Env): Promise<AcceptedEditRecord[]> {
             updatedRow: item.updatedRow && typeof item.updatedRow === "object" ? Object.fromEntries(Object.entries(item.updatedRow as Record<string, unknown>).map(([key, value]) => [key, String(value ?? "")])) : {},
           }))
           .filter((item) => item.id.length > 0);
-      ;
 
       publishedEditsCache = {
         items,
