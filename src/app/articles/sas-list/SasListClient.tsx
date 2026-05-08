@@ -19,7 +19,7 @@ export default function SasListClient({
   const [toast, setToast] = useState<{ message: string; source: "cloudflare" } | null>(null);
   const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const showSourceToast = useCallback((source: "cloudflare") => {
+  const showSourceToast = useCallback(() => {
     if (toastTimeoutRef.current) {
       clearTimeout(toastTimeoutRef.current);
     }

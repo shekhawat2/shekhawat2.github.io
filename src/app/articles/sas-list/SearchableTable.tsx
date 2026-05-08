@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 function buildRsacsRowsApiUrl(params?: URLSearchParams | string): string {
   const RSACS_ROWS_API_BASE = (process.env.NEXT_PUBLIC_WORKER_BASE_URL || "").trim().replace(/\/+$/, "");
@@ -46,8 +46,6 @@ const LOAD_MORE_THROTTLE_MS = 200;
 const MIN_SERVER_SEARCH_CHARS = 1;
 const SEARCH_DEBOUNCE_MS = 200;
 const STORAGE_KEY_VERSION = "rsacs_data_version";
-const STORAGE_KEY_CACHE_TIME = "rsacs_cache_time";
-const CACHE_EXPIRY_MS = 12 * 60 * 60 * 1000; // Clear in-memory cache every 12 hours
 const inFlightRowRequests = new Map<string, Promise<RsacsApiResponse>>();
 const inFlightAbortControllers = new Map<string, AbortController>();
 const searchResultsCache = new Map<string, RsacsApiResponse>();
@@ -173,6 +171,14 @@ export default function SearchableTable({
       onSourceDetected
     );
   }, [onSourceDetected]);
+
+  // Debounce user input into an actual search query used by effects and fetches.
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      setSearchQuery(searchInput.trim().toLowerCase());
+    }, SEARCH_DEBOUNCE_MS);
+    return () => window.clearTimeout(t);
+  }, [searchInput]);
 
   // Search debounce effect
   useEffect(() => {
