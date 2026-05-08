@@ -71,6 +71,23 @@ export async function POST(
 
       // One-click accept: store the accepted edit and make it live immediately
       await acceptAcceptedEditRecord(record);
+
+      // Clear Cloudflare worker cache on-demand
+      if (process.env.NEXT_PUBLIC_WORKER_BASE_URL && process.env.INTERNAL_REFRESH_SECRET) {
+        try {
+          await fetch(`${process.env.NEXT_PUBLIC_WORKER_BASE_URL.replace(/\/+$/, '')}/internal/rsacs/refresh`, {
+            method: "POST",
+            headers: {
+              "x-rsacs-refresh-secret": process.env.INTERNAL_REFRESH_SECRET,
+              "Accept": "application/json",
+            },
+            cache: "no-store",
+          });
+        } catch (error) {
+          console.warn("Failed to refresh Cloudflare worker cache:", error);
+          // Don't fail the request if refresh fails
+        }
+      }
     }
   }
 
