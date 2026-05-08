@@ -186,10 +186,10 @@ async function readWorkbookRows() {
 
 async function refreshWorkerCache() {
   const workerUrl = (process.env.NEXT_PUBLIC_WORKER_BASE_URL || "").trim();
-  const refreshSecret = (process.env.INTERNAL_REFRESH_SECRET || "").trim();
+  const refreshSecret = (process.env.RSACS_WORKER_REFRESH_SECRET || process.env.INTERNAL_REFRESH_SECRET || "").trim();
 
   if (!workerUrl || !refreshSecret) {
-    console.log("[rebuild-rsacs-base-snapshot] Skipping worker cache refresh: env vars not configured");
+    console.log("[rebuild-rsacs-base-snapshot] Skipping worker cache refresh: NEXT_PUBLIC_WORKER_BASE_URL or RSACS_WORKER_REFRESH_SECRET not configured");
     return;
   }
 
@@ -221,7 +221,6 @@ async function refreshWorkerCache() {
 
 async function main() {
   const currentVersion = await buildVersion(await readWorkbookPaths());
-  let snapshotWasRebuilt = false;
 
   // Check if snapshot exists and is up-to-date
   try {
@@ -269,12 +268,9 @@ async function main() {
 
   await writeFile(BASE_SNAPSHOT_FILE, JSON.stringify(snapshot, null, 2), "utf-8");
   console.log(`[rebuild-rsacs-base-snapshot] Wrote ${BASE_SNAPSHOT_FILE}`);
-  snapshotWasRebuilt = true;
 
-  // Clear worker cache so fresh snapshot is served immediately
-  if (snapshotWasRebuilt) {
-    await refreshWorkerCache();
-  }
+  // Clear worker cache so fresh snapshot is served immediately.
+  await refreshWorkerCache();
 }
 
 main().catch((error) => {

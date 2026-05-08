@@ -6,10 +6,10 @@
  */
 
 const WORKER_BASE_URL = process.env.NEXT_PUBLIC_WORKER_BASE_URL || '';
-const REFRESH_SECRET = process.env.INTERNAL_REFRESH_SECRET || '';
+const REFRESH_SECRET = process.env.RSACS_WORKER_REFRESH_SECRET || process.env.INTERNAL_REFRESH_SECRET || '';
 
 if (!WORKER_BASE_URL || !REFRESH_SECRET) {
-  console.log('[refresh-worker-cache] Skipping: NEXT_PUBLIC_WORKER_BASE_URL or INTERNAL_REFRESH_SECRET not configured');
+  console.log('[refresh-worker-cache] Skipping: NEXT_PUBLIC_WORKER_BASE_URL or RSACS_WORKER_REFRESH_SECRET not configured');
   process.exit(0);
 }
 

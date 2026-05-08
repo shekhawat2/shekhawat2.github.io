@@ -73,12 +73,15 @@ export async function POST(
       await acceptAcceptedEditRecord(record);
 
       // Clear Cloudflare worker cache on-demand
-      if (process.env.NEXT_PUBLIC_WORKER_BASE_URL && process.env.INTERNAL_REFRESH_SECRET) {
+      const workerBaseUrl = (process.env.NEXT_PUBLIC_WORKER_BASE_URL || "").trim().replace(/\/+$/, "");
+      const refreshSecret = (process.env.RSACS_WORKER_REFRESH_SECRET || process.env.INTERNAL_REFRESH_SECRET || "").trim();
+
+      if (workerBaseUrl && refreshSecret) {
         try {
-          await fetch(`${process.env.NEXT_PUBLIC_WORKER_BASE_URL.replace(/\/+$/, '')}/internal/rsacs/refresh`, {
+          await fetch(`${workerBaseUrl}/internal/rsacs/refresh`, {
             method: "POST",
             headers: {
-              "x-rsacs-refresh-secret": process.env.INTERNAL_REFRESH_SECRET,
+              "x-rsacs-refresh-secret": refreshSecret,
               "Accept": "application/json",
             },
             cache: "no-store",
