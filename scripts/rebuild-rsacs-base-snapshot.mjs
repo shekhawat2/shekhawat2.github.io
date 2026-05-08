@@ -185,6 +185,21 @@ async function readWorkbookRows() {
 }
 
 async function main() {
+  const currentVersion = await buildVersion(await readWorkbookPaths());
+
+  // Check if snapshot exists and is up-to-date
+  try {
+    const existingSnapshot = JSON.parse(await readFile(BASE_SNAPSHOT_FILE, "utf-8"));
+    if (existingSnapshot.version === currentVersion) {
+      console.log(`[rebuild-rsacs-base-snapshot] Snapshot is up-to-date (version: ${currentVersion}). Skipping rebuild.`);
+      return;
+    }
+  } catch {
+    // Snapshot doesn't exist, continue with rebuild
+  }
+
+  console.log(`[rebuild-rsacs-base-snapshot] Rebuilding snapshot (new version: ${currentVersion})...`);
+
   const { name, headers, rows, workbookPaths } = await readWorkbookRows();
   const searchableRows = rows.map((row) => buildSearchableRow(row, headers));
   const indexes = buildSnapshotIndexes(rows, headers);
@@ -207,7 +222,7 @@ async function main() {
 
   const snapshot = {
     name,
-    version: await buildVersion(workbookPaths),
+    version: currentVersion,
     headers,
     rows,
     searchableRows,
