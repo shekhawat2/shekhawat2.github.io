@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { readPublishedRsacsSnapshot } from "@/lib/accepted-edits-store";
+import { readAcceptedRsacsSnapshot } from "@/lib/accepted-edits-store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -7,7 +7,7 @@ export const revalidate = 0;
 
 export async function GET() {
   try {
-    const snapshot = await readPublishedRsacsSnapshot();
+    const snapshot = await readAcceptedRsacsSnapshot();
 
     return NextResponse.json(snapshot, {
       headers: {

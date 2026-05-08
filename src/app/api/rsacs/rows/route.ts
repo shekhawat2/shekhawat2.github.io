@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { readPublishedRsacsSnapshot } from "@/lib/accepted-edits-store";
+import { readAcceptedRsacsSnapshot } from "@/lib/accepted-edits-store";
 
 export const runtime = "nodejs";
 // Cache responses with revalidation tag for on-demand invalidation
@@ -32,7 +32,7 @@ const routeResponseCache = new Map<string, CachedRowsResponse>();
 const searchResultsCache = new Map<string, { indices: number[]; matchedRows: number; counts: RsacsCounts }>();
 const ALL_ROWS_RESPONSE_TTL_MS = process.env.NODE_ENV === "development" ? 8_000 : 30_000;
 const PARTIAL_ROWS_RESPONSE_TTL_MS = process.env.NODE_ENV === "development" ? 5_000 : 15_000;
-let cachedSnapshot: { snapshot: Awaited<ReturnType<typeof readPublishedRsacsSnapshot>>; loadedAt: number } | null = null;
+let cachedSnapshot: { snapshot: Awaited<ReturnType<typeof readAcceptedRsacsSnapshot>>; loadedAt: number } | null = null;
 const SNAPSHOT_CACHE_TTL_MS = 5000;
 
 async function getSearchResultsCache(query: string): Promise<{ indices: number[]; matchedRows: number; counts: RsacsCounts } | null> {
@@ -73,12 +73,12 @@ export async function GET(req: Request) {
   
   // Load snapshot upfront to get version for all response paths
   const now = Date.now();
-  let snapshot: Awaited<ReturnType<typeof readPublishedRsacsSnapshot>>;
+  let snapshot: Awaited<ReturnType<typeof readAcceptedRsacsSnapshot>>;
 
   if (cachedSnapshot && now - cachedSnapshot.loadedAt < SNAPSHOT_CACHE_TTL_MS) {
     snapshot = cachedSnapshot.snapshot;
   } else {
-    snapshot = await readPublishedRsacsSnapshot();
+    snapshot = await readAcceptedRsacsSnapshot();
     if (!cachedSnapshot || cachedSnapshot.snapshot.version !== snapshot.version) {
       searchResultsCache.clear();
     }

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { readPublishedRsacsSnapshot } from "@/lib/accepted-edits-store";
+import { readAcceptedRsacsSnapshot } from "@/lib/accepted-edits-store";
 
 export const runtime = "nodejs";
 // Enable ISR: revalidate every 6 hours for birthday data
@@ -59,7 +59,7 @@ export async function GET(req: Request) {
     }
 
     const dateKey = targetDate.toISOString().slice(0, 10);
-    const snapshot = await readPublishedRsacsSnapshot();
+    const snapshot = await readAcceptedRsacsSnapshot();
     const cacheKey = `${dateKey}|${snapshot.version}`;
     const now = Date.now();
     const cached = responseCache.get(cacheKey);

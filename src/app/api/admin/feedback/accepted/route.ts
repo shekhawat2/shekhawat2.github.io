@@ -3,9 +3,8 @@ import { revalidateTag } from "next/cache";
 import { isAdminAuthenticated } from "@/lib/admin-auth";
 import {
   deleteAcceptedEditsByIds,
-  deletePublishedAcceptedEditsByIds,
-  readPublishedAcceptedEditsList,
-  publishAcceptedEditsByIds,
+  deleteAcceptedResultEditsByIds,
+  readAcceptedResultEditsList,
   replaceAcceptedEditsList,
   type AcceptedEditRecord,
 } from "@/lib/accepted-edits-store";
@@ -14,7 +13,7 @@ import {
 export const revalidate = false;
 
 type AcceptedEditsAction = "publish" | "delete";
-type AcceptedEditsScope = "staged" | "published";
+type AcceptedEditsScope = "staged" | "accepted" | "published";
 
 const ACCEPTED_EDIT_METADATA_HEADERS = [
   "id",
@@ -272,7 +271,7 @@ function parseAcceptedEditsCsv(text: string): AcceptedEditRecord[] {
 }
 
 async function buildCsvResponse(): Promise<NextResponse> {
-  const acceptedEdits = await readPublishedAcceptedEditsList();
+  const acceptedEdits = await readAcceptedResultEditsList();
   const headerSet = new Set<string>();
 
   for (const item of acceptedEdits) {
@@ -318,7 +317,7 @@ async function buildCsvResponse(): Promise<NextResponse> {
 }
 
 async function buildJsonResponse(): Promise<NextResponse> {
-  const acceptedEdits = await readPublishedAcceptedEditsList();
+  const acceptedEdits = await readAcceptedResultEditsList();
   return new NextResponse(JSON.stringify(acceptedEdits, null, 2), {
     headers: {
       "Content-Type": "application/json",
@@ -389,30 +388,23 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "No accepted edits were selected." }, { status: 400 });
   }
 
-  if (action === "publish") {
-    const published = await publishAcceptedEditsByIds(ids);
-    if (published === 0) {
-      return NextResponse.json({ error: "No matching accepted edits were found." }, { status: 400 });
-    }
+  // Publishing is performed immediately when an edit is accepted.
+  // The UI no longer stages edits for a separate publish step.
 
-    revalidateTag("published-edits");
-    await triggerWorkerRsacsRefresh();
+  const finalScope = scope === "published" ? "accepted" : scope;
 
-    return NextResponse.json({ action, published, ids }, { status: 200 });
-  }
-
-  const deleted = scope === "published"
-    ? await deletePublishedAcceptedEditsByIds(ids)
+  const deleted = finalScope === "accepted"
+    ? await deleteAcceptedResultEditsByIds(ids)
     : await deleteAcceptedEditsByIds(ids);
 
   if (deleted === 0) {
     return NextResponse.json({ error: "No matching accepted edits were found." }, { status: 400 });
   }
 
-  if (scope === "published") {
-    revalidateTag("published-edits");
+  if (finalScope === "accepted") {
+    revalidateTag("accepted-edits");
     await triggerWorkerRsacsRefresh();
   }
 
-  return NextResponse.json({ action, scope, deleted, ids }, { status: 200 });
+  return NextResponse.json({ action, scope: finalScope, deleted, ids }, { status: 200 });
 }

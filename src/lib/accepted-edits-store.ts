@@ -20,9 +20,10 @@ export type AcceptedEditRecord = {
 const ACCEPTED_EDITS_FILE_PATH = path.join(process.cwd(), "data", "accepted-edits.json");
 const ACCEPTED_EDITS_DIR_PATH = path.join(process.cwd(), "data");
 const ACCEPTED_EDITS_KV_KEY = "accepted-edit-requests";
-const PUBLISHED_ACCEPTED_EDITS_FILE_PATH = path.join(process.cwd(), "data", "published-accepted-edits.json");
-const PUBLISHED_ACCEPTED_EDITS_KV_KEY = "published-accepted-edit-requests";
-const PUBLISHED_ACCEPTED_EDITS_CACHE_TTL_MS = process.env.NODE_ENV === "development" ? 1500 : 5000;
+const ACCEPTED_RESULT_EDITS_FILE_PATH = path.join(process.cwd(), "data", "published-accepted-edits.json");
+const ACCEPTED_RESULT_EDITS_KV_KEY = "accepted-edits-live";
+const ACCEPTED_RESULT_RSACS_SNAPSHOT_KV_KEY = "accepted-rsacs-snapshot";
+const ACCEPTED_RESULT_EDITS_CACHE_TTL_MS = process.env.NODE_ENV === "development" ? 1500 : 5000;
 
 type PublishedRsacsSnapshot = Awaited<ReturnType<typeof readMergedRsacsData>> & {
   version: string;
@@ -30,15 +31,15 @@ type PublishedRsacsSnapshot = Awaited<ReturnType<typeof readMergedRsacsData>> & 
   birthdayIndex: Record<string, number[]>;
 };
 
-type CachedPublishedAcceptedEdits = {
+type CachedAcceptedResultEdits = {
   source: "file" | "kv";
   cachedAt: number;
   fileMtimeMs: number;
   items: AcceptedEditRecord[];
 };
 
-let publishedAcceptedEditsCache: CachedPublishedAcceptedEdits | null = null;
-let pendingPublishedAcceptedEditsRead: Promise<AcceptedEditRecord[]> | null = null;
+let acceptedResultEditsCache: CachedAcceptedResultEdits | null = null;
+let pendingAcceptedResultEditsRead: Promise<AcceptedEditRecord[]> | null = null;
 
 function isKvConfigured(): boolean {
   return Boolean(process.env.KV_REST_API_URL && process.env.KV_REST_API_TOKEN);
@@ -155,7 +156,7 @@ function buildSnapshotIndexes(rows: Record<string, string>[], headers: string[])
   };
 }
 
-function getPublishedAcceptedEditsSignature(acceptedEdits: AcceptedEditRecord[]): string {
+function getAcceptedEditsSignature(acceptedEdits: AcceptedEditRecord[]): string {
   if (acceptedEdits.length === 0) {
     return "none";
   }
@@ -163,7 +164,7 @@ function getPublishedAcceptedEditsSignature(acceptedEdits: AcceptedEditRecord[])
   return acceptedEdits.map((edit) => `${edit.id}:${edit.acceptedAt}`).join("|");
 }
 
-async function buildPublishedRsacsSnapshot(acceptedEdits: AcceptedEditRecord[]): Promise<PublishedRsacsSnapshot> {
+async function buildAcceptedRsacsSnapshot(acceptedEdits: AcceptedEditRecord[]): Promise<PublishedRsacsSnapshot> {
   const merged = await readMergedRsacsData();
   const rows = applyAcceptedEditsToRows(merged.rows, acceptedEdits);
   const searchableRows = rows.map((row) => buildSearchableRow(row, merged.headers));
@@ -187,7 +188,7 @@ async function buildPublishedRsacsSnapshot(acceptedEdits: AcceptedEditRecord[]):
 
   return {
     name: merged.name,
-    version: getPublishedAcceptedEditsSignature(acceptedEdits),
+    version: getAcceptedEditsSignature(acceptedEdits),
     headers: merged.headers,
     rows,
     searchableRows,
@@ -197,9 +198,21 @@ async function buildPublishedRsacsSnapshot(acceptedEdits: AcceptedEditRecord[]):
   };
 }
 
-export async function readPublishedRsacsSnapshot(): Promise<PublishedRsacsSnapshot> {
-  const publishedEdits = await readPublishedAcceptedEditsList();
-  return await buildPublishedRsacsSnapshot(publishedEdits);
+export async function readAcceptedRsacsSnapshot(): Promise<PublishedRsacsSnapshot> {
+  // Prefer a prebuilt snapshot in KV to avoid rebuilding on every request
+  if (isKvConfigured()) {
+    try {
+      const parsed = (await kv.get<unknown>(ACCEPTED_RESULT_RSACS_SNAPSHOT_KV_KEY)) ?? (await kv.get<unknown>("published-rsacs-snapshot"));
+      if (parsed && typeof parsed === "object") {
+        return parsed as PublishedRsacsSnapshot;
+      }
+    } catch {
+      // Fall through to rebuild below
+    }
+  }
+
+  const publishedEdits = await readAcceptedResultEditsList();
+  return await buildAcceptedRsacsSnapshot(publishedEdits);
 }
 
 function findSerialHeader(headers: string[]): string | null {
@@ -363,7 +376,7 @@ function normalizeAcceptedEditsList(list: AcceptedEditRecord[]): AcceptedEditRec
   return deduped;
 }
 
-function normalizePublishedAcceptedEditsList(list: AcceptedEditRecord[]): AcceptedEditRecord[] {
+function normalizeAcceptedResultEditsList(list: AcceptedEditRecord[]): AcceptedEditRecord[] {
   const sortedNewestFirst = [...list].sort((a, b) => (a.acceptedAt < b.acceptedAt ? 1 : -1));
   // For published edits we want to keep only the latest edit for any given
   // row identity. Sort newest-first and drop earlier edits affecting the
@@ -495,13 +508,13 @@ export async function readAcceptedEditsList(): Promise<AcceptedEditRecord[]> {
   return readAcceptedEditsFromFile(ACCEPTED_EDITS_FILE_PATH);
 }
 
-export async function readPublishedAcceptedEditsList(): Promise<AcceptedEditRecord[]> {
+export async function readAcceptedResultEditsList(): Promise<AcceptedEditRecord[]> {
   if (process.env.VERCEL) {
     if (isKvConfigured()) {
       try {
-        const parsed = await kv.get<unknown>(PUBLISHED_ACCEPTED_EDITS_KV_KEY);
+        const parsed = (await kv.get<unknown>(ACCEPTED_RESULT_EDITS_KV_KEY)) ?? (await kv.get<unknown>("published-accepted-edit-requests"));
         if (Array.isArray(parsed)) {
-          return normalizePublishedAcceptedEditsList(
+          return normalizeAcceptedResultEditsList(
             parsed
               .map((item) => normalizeRecord(item))
               .filter((item): item is AcceptedEditRecord => item !== null)
@@ -512,30 +525,30 @@ export async function readPublishedAcceptedEditsList(): Promise<AcceptedEditReco
       }
     }
 
-    return readAcceptedEditsFromFile(PUBLISHED_ACCEPTED_EDITS_FILE_PATH, normalizePublishedAcceptedEditsList);
+    return readAcceptedEditsFromFile(ACCEPTED_RESULT_EDITS_FILE_PATH, normalizeAcceptedResultEditsList);
   }
 
   const now = Date.now();
 
-  if (publishedAcceptedEditsCache && now - publishedAcceptedEditsCache.cachedAt < PUBLISHED_ACCEPTED_EDITS_CACHE_TTL_MS) {
-    return cloneAcceptedEditList(publishedAcceptedEditsCache.items);
+  if (acceptedResultEditsCache && now - acceptedResultEditsCache.cachedAt < ACCEPTED_RESULT_EDITS_CACHE_TTL_MS) {
+    return cloneAcceptedEditList(acceptedResultEditsCache.items);
   }
 
-  if (pendingPublishedAcceptedEditsRead) {
-    return cloneAcceptedEditList(await pendingPublishedAcceptedEditsRead);
+  if (pendingAcceptedResultEditsRead) {
+    return cloneAcceptedEditList(await pendingAcceptedResultEditsRead);
   }
 
-  pendingPublishedAcceptedEditsRead = (async () => {
+  pendingAcceptedResultEditsRead = (async () => {
     if (isKvConfigured()) {
       try {
-        const parsed = await kv.get<unknown>(PUBLISHED_ACCEPTED_EDITS_KV_KEY);
+        const parsed = (await kv.get<unknown>(ACCEPTED_RESULT_EDITS_KV_KEY)) ?? (await kv.get<unknown>("published-accepted-edit-requests"));
         if (Array.isArray(parsed)) {
-          const items = normalizePublishedAcceptedEditsList(
+          const items = normalizeAcceptedResultEditsList(
             parsed
               .map((item) => normalizeRecord(item))
               .filter((item): item is AcceptedEditRecord => item !== null)
           );
-          publishedAcceptedEditsCache = {
+          acceptedResultEditsCache = {
             source: "kv",
             cachedAt: Date.now(),
             fileMtimeMs: 0,
@@ -548,8 +561,8 @@ export async function readPublishedAcceptedEditsList(): Promise<AcceptedEditReco
       }
     }
 
-    const items = await readAcceptedEditsFromFile(PUBLISHED_ACCEPTED_EDITS_FILE_PATH, normalizePublishedAcceptedEditsList);
-    publishedAcceptedEditsCache = {
+    const items = await readAcceptedEditsFromFile(ACCEPTED_RESULT_EDITS_FILE_PATH, normalizeAcceptedResultEditsList);
+    acceptedResultEditsCache = {
       source: "file",
       cachedAt: Date.now(),
       fileMtimeMs: 0,
@@ -559,10 +572,10 @@ export async function readPublishedAcceptedEditsList(): Promise<AcceptedEditReco
   })();
 
   try {
-    const items = await pendingPublishedAcceptedEditsRead;
+    const items = await pendingAcceptedResultEditsRead;
     return cloneAcceptedEditList(items);
   } finally {
-    pendingPublishedAcceptedEditsRead = null;
+    pendingAcceptedResultEditsRead = null;
   }
 }
 
@@ -597,12 +610,12 @@ export async function replaceAcceptedEditsList(list: AcceptedEditRecord[]): Prom
   await writeAcceptedEditsList(normalizeImportedAcceptedEditsList(hydrated));
 }
 
-export async function writePublishedAcceptedEditsList(list: AcceptedEditRecord[]): Promise<void> {
-  const normalized = normalizePublishedAcceptedEditsList(list);
+export async function writeAcceptedResultEditsList(list: AcceptedEditRecord[]): Promise<void> {
+  const normalized = normalizeAcceptedResultEditsList(list);
 
   if (isKvConfigured()) {
-    await kv.set(PUBLISHED_ACCEPTED_EDITS_KV_KEY, normalized);
-    publishedAcceptedEditsCache = {
+    await kv.set(ACCEPTED_RESULT_EDITS_KV_KEY, normalized);
+    acceptedResultEditsCache = {
       source: "kv",
       cachedAt: Date.now(),
       fileMtimeMs: 0,
@@ -617,8 +630,8 @@ export async function writePublishedAcceptedEditsList(list: AcceptedEditRecord[]
     );
   }
 
-  await writeAcceptedEditsToFile(PUBLISHED_ACCEPTED_EDITS_FILE_PATH, normalized);
-  publishedAcceptedEditsCache = {
+  await writeAcceptedEditsToFile(ACCEPTED_RESULT_EDITS_FILE_PATH, normalized);
+  acceptedResultEditsCache = {
     source: "file",
     cachedAt: Date.now(),
     fileMtimeMs: 0,
@@ -626,19 +639,19 @@ export async function writePublishedAcceptedEditsList(list: AcceptedEditRecord[]
   };
 }
 
-async function rebuildPublishedEditsWithAppliedRows(
-  publishedEdits: AcceptedEditRecord[]
+async function rebuildAcceptedResultEditsWithAppliedRows(
+  acceptedResultEdits: AcceptedEditRecord[]
 ): Promise<AcceptedEditRecord[]> {
-  if (publishedEdits.length === 0) {
+  if (acceptedResultEdits.length === 0) {
     return [];
   }
 
   const merged = await readMergedRsacsData();
-  const appliedRows = applyAcceptedEditsToRows(merged.rows, publishedEdits);
+  const appliedRows = applyAcceptedEditsToRows(merged.rows, acceptedResultEdits);
   const serialHeader = findSerialHeader(merged.headers);
   const linkHeader = findLinkHeader(merged.headers);
 
-  return publishedEdits.map((edit) => {
+  return acceptedResultEdits.map((edit) => {
     let appliedRowIndex = -1;
 
     // Try exact match on updatedRow
@@ -679,7 +692,7 @@ async function rebuildPublishedEditsWithAppliedRows(
       return edit;
     }
 
-    // Store the applied row state in the published edit
+    // Store the applied row state in the accepted result edit
     return {
       ...edit,
       appliedRow: appliedRows[appliedRowIndex],
@@ -687,9 +700,9 @@ async function rebuildPublishedEditsWithAppliedRows(
   });
 }
 
-export async function publishAcceptedEditsByIds(ids: string[]): Promise<number> {
+async function acceptAcceptedEditsByIds(ids: string[]): Promise<number> {
   const acceptedEdits = await readAcceptedEditsList();
-  const publishedEdits = await readPublishedAcceptedEditsList();
+  const acceptedResultEdits = await readAcceptedResultEditsList();
   const selectedIds = normalizeAcceptedEditIds(ids);
   const selectedIdSet = new Set(selectedIds);
   const items = selectedIds.length === 0 ? acceptedEdits : acceptedEdits.filter((item) => selectedIdSet.has(item.id));
@@ -698,8 +711,8 @@ export async function publishAcceptedEditsByIds(ids: string[]): Promise<number> 
     return 0;
   }
 
-  const publishedIdSet = new Set(publishedEdits.map((item) => item.id));
-  const movedItems = items.filter((item) => !publishedIdSet.has(item.id));
+  const acceptedResultIdSet = new Set(acceptedResultEdits.map((item) => item.id));
+  const movedItems = items.filter((item) => !acceptedResultIdSet.has(item.id));
   const remainingAcceptedEdits = acceptedEdits.filter((item) => !selectedIdSet.has(item.id));
 
   if (movedItems.length === 0) {
@@ -711,17 +724,39 @@ export async function publishAcceptedEditsByIds(ids: string[]): Promise<number> 
   }
 
   await writeAcceptedEditsList(normalizeAcceptedEditsList(remainingAcceptedEdits));
-  const updatedPublishedEdits = [...publishedEdits, ...movedItems];
+  const updatedAcceptedResultEdits = [...acceptedResultEdits, ...movedItems];
 
-  // Rebuild published edits with applied row state
-  const publishedEditsWithAppliedRows = await rebuildPublishedEditsWithAppliedRows(updatedPublishedEdits);
-  await writePublishedAcceptedEditsList(publishedEditsWithAppliedRows);
+  // Rebuild accepted result edits with applied row state
+  const acceptedResultEditsWithAppliedRows = await rebuildAcceptedResultEditsWithAppliedRows(updatedAcceptedResultEdits);
+  await writeAcceptedResultEditsList(acceptedResultEditsWithAppliedRows);
+
+  // Attempt to persist a prebuilt snapshot to KV so runtime reads can avoid rebuilding
+  if (isKvConfigured()) {
+    try {
+      const snapshot = await buildAcceptedRsacsSnapshot(acceptedResultEditsWithAppliedRows);
+      await kv.set(ACCEPTED_RESULT_RSACS_SNAPSHOT_KV_KEY, snapshot);
+    } catch {
+      // If snapshot build or KV write fails, ignore — runtime will rebuild on demand
+    }
+  }
 
   return movedItems.length;
 }
 
-export async function publishAcceptedEdits(): Promise<number> {
-  return publishAcceptedEditsByIds([]);
+export async function acceptAcceptedEditRecord(record: AcceptedEditRecord): Promise<void> {
+  const hydrated = await hydrateAcceptedEditRecord(record);
+
+  if (isNoOpAcceptedEdit(hydrated, hydrated.matchRow ?? undefined)) {
+    return;
+  }
+
+  const existing = await readAcceptedEditsList();
+  const filtered = existing.filter((item) => getRowIdentity(item) !== getRowIdentity(hydrated));
+
+  filtered.push(hydrated);
+  await writeAcceptedEditsList(normalizeAcceptedEditsList(filtered));
+
+  await acceptAcceptedEditsByIds([hydrated.id]);
 }
 
 export async function addAcceptedEditRecord(record: AcceptedEditRecord): Promise<void> {
@@ -769,8 +804,8 @@ export async function deleteAcceptedEditsByIds(ids: string[]): Promise<number> {
   return deletedCount;
 }
 
-export async function deletePublishedAcceptedEditsByIds(ids: string[]): Promise<number> {
-  const existing = await readPublishedAcceptedEditsList();
+export async function deleteAcceptedResultEditsByIds(ids: string[]): Promise<number> {
+  const existing = await readAcceptedResultEditsList();
   const selectedIds = normalizeAcceptedEditIds(ids);
 
   if (selectedIds.length === 0) {
@@ -785,7 +820,7 @@ export async function deletePublishedAcceptedEditsByIds(ids: string[]): Promise<
     return 0;
   }
 
-  await writePublishedAcceptedEditsList(filtered);
+  await writeAcceptedResultEditsList(filtered);
 
   return deletedCount;
 }

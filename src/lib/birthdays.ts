@@ -1,7 +1,7 @@
 import "server-only";
 
 import { cache } from "react";
-import { readPublishedRsacsSnapshot } from "@/lib/accepted-edits-store";
+import { readAcceptedRsacsSnapshot } from "@/lib/accepted-edits-store";
 
 export type Birthday = {
   name: string;
@@ -59,7 +59,7 @@ export const getTodayBirthdays = cache(async (): Promise<Birthday[]> => {
     return workerBirthdays;
   }
 
-  const snapshot = await readPublishedRsacsSnapshot();
+  const snapshot = await readAcceptedRsacsSnapshot();
   const headers = snapshot.headers;
   const [year, month, day] = dateKey.split("-").map((part) => Number(part));
   const targetDate = new Date(year, month - 1, day);

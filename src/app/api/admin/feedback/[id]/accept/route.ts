@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { isAdminAuthenticated } from "@/lib/admin-auth";
 import { readFeedbackList, writeFeedbackList } from "@/lib/feedback-store";
-import { addAcceptedEditRecord } from "@/lib/accepted-edits-store";
+import { acceptAcceptedEditRecord, type AcceptedEditRecord } from "@/lib/accepted-edits-store";
 
 type StructuredEditPayload = {
   selectedRowKey?: string;
@@ -56,8 +56,9 @@ export async function POST(
     const payload = parseStructuredPayload(item.message);
 
     if (payload?.originalRow && payload?.updatedRow) {
-      await addAcceptedEditRecord({
-        id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      const recordId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      const record: AcceptedEditRecord = {
+        id: recordId,
         feedbackId: id,
         acceptedAt: new Date().toISOString(),
         selectedRowKey: String(payload.selectedRowKey ?? ""),
@@ -66,7 +67,10 @@ export async function POST(
         reason: String(payload.reason ?? item.message),
         matchRow: payload.originalRow,
         updatedRow: payload.updatedRow,
-      });
+      };
+
+      // One-click accept: store the accepted edit and make it live immediately
+      await acceptAcceptedEditRecord(record);
     }
   }
 

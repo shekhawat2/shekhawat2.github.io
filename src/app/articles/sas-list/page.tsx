@@ -1,6 +1,6 @@
 import SasListClient from "./SasListClient";
 import { getTodayBirthdays } from "@/lib/birthdays";
-import { readPublishedRsacsSnapshot } from "@/lib/accepted-edits-store";
+import { readAcceptedRsacsSnapshot } from "@/lib/accepted-edits-store";
 import type { RsacsInitialData } from "./SearchableTable";
 
 // Keep page static - revalidate only on-demand when data changes
@@ -12,7 +12,7 @@ export default async function Page() {
   // Fetch fresh RSACS data and tag for on-demand cache invalidation
   let initialData: RsacsInitialData | undefined;
   try {
-    const snapshot = await readPublishedRsacsSnapshot();
+    const snapshot = await readAcceptedRsacsSnapshot();
     if (snapshot?.rows && snapshot.rows.length > 0) {
       initialData = {
         name: snapshot.name || "RSACS Cadre List",
