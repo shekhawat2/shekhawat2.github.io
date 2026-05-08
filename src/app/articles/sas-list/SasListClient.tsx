@@ -5,21 +5,28 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import SearchableTable from "./SearchableTable";
 import BirthdayBanner from "@/components/BirthdayBanner";
 import type { Birthday } from "@/lib/birthdays";
+import type { RsacsInitialData } from "./SearchableTable";
 
 const RSACS_RELATIVE_DIR = "files/rsacs";
 
-export default function SasListClient({ birthdays }: { birthdays: Birthday[] }) {
-  const [toast, setToast] = useState<{ message: string; source: "cloudflare" | "fallback" } | null>(null);
+export default function SasListClient({ 
+  birthdays, 
+  initialData 
+}: { 
+  birthdays: Birthday[];
+  initialData?: RsacsInitialData;
+}) {
+  const [toast, setToast] = useState<{ message: string; source: "cloudflare" } | null>(null);
   const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const showSourceToast = useCallback((source: "cloudflare" | "fallback") => {
+  const showSourceToast = useCallback((source: "cloudflare") => {
     if (toastTimeoutRef.current) {
       clearTimeout(toastTimeoutRef.current);
     }
 
     setToast({
-      message: source === "cloudflare" ? "☁️ Using Cloudflare Worker" : "📍 Using Vercel (Fallback)",
-      source,
+      message: "☁️ Using Cloudflare Worker",
+      source: "cloudflare",
     });
 
     toastTimeoutRef.current = setTimeout(() => {
@@ -54,13 +61,7 @@ export default function SasListClient({ birthdays }: { birthdays: Birthday[] }) 
         </p>
 
         {toast ? (
-          <div
-            className={`animate-pulse rounded-full border px-2 py-1 text-[11px] font-semibold shadow-sm ${
-              toast.source === "cloudflare"
-                ? "border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-900/70 dark:bg-sky-950/50 dark:text-sky-300"
-                : "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900/70 dark:bg-amber-950/50 dark:text-amber-300"
-            }`}
-          >
+          <div className="animate-pulse rounded-full border border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-900/70 dark:bg-sky-950/50 dark:text-sky-300 px-2 py-1 text-[11px] font-semibold shadow-sm">
             {toast.message}
           </div>
         ) : (
@@ -83,7 +84,7 @@ export default function SasListClient({ birthdays }: { birthdays: Birthday[] }) 
         <BirthdayBanner birthdays={birthdays} />
       </div>
 
-      <SearchableTable onSourceDetected={showSourceToast} />
+      <SearchableTable initialData={initialData} onSourceDetected={showSourceToast} />
     </article>
   );
 }

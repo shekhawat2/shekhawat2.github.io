@@ -57,8 +57,7 @@ async function fetchRsacsRows(
   offset: number,
   limit: number,
   signal?: AbortSignal,
-  onSourceDetected?: (source: "cloudflare") => void,
-  onVersionMismatch?: () => void
+  onSourceDetected?: (source: "cloudflare") => void
 ): Promise<RsacsApiResponse> {
   const requestKey = `${query}::${offset}::${limit}`;
   
@@ -98,16 +97,10 @@ async function fetchRsacsRows(
 
     const data = (await response.json()) as RsacsApiResponse & { version?: string };
 
-    // Check if data version changed on every API response
+    // Track data version for consistency (server revalidates every 60s)
     if (typeof window !== "undefined") {
       const currentVersion = response.headers.get("X-Data-Version") || data.version;
       if (currentVersion) {
-        const lastStoredVersion = localStorage.getItem(STORAGE_KEY_VERSION);
-        if (lastStoredVersion && lastStoredVersion !== currentVersion) {
-          searchResultsCache.clear();
-          // Notify component to clear stale state and reload
-          onVersionMismatch?.();
-        }
         localStorage.setItem(STORAGE_KEY_VERSION, currentVersion);
       }
     }
@@ -159,7 +152,6 @@ export default function SearchableTable({
   const [isInitialLoading, setIsInitialLoading] = useState(!initialData);
   const [displayCount, setDisplayCount] = useState(initialData ? Math.min(DISPLAY_INITIAL, initialData.rows.length) : 0);
   const [error, setError] = useState<string | null>(null);
-  const [versionMismatchDetected, setVersionMismatchDetected] = useState(false);
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
   const lastLoadTimeRef = useRef(0);
   const searchRequestVersionRef = useRef(0);
@@ -178,100 +170,11 @@ export default function SearchableTable({
       offset,
       limit,
       signal,
-      onSourceDetected,
-      () => {
-        // Clear stale state when version changes
-        setAllRows([]);
-        setServerSearchRows(null);
-        setVersionMismatchDetected(true);
-      }
+      onSourceDetected
     );
   }, [onSourceDetected]);
 
-  // On mount, validate initialData version against current API version
-  // If mismatch, clear initialData to force a fresh fetch
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    
-    const storedVersion = localStorage.getItem(STORAGE_KEY_VERSION);
-    searchResultsCache.clear();
-    
-    if (!initialData) return;
-    
-    // If we have initialData and a stored version, check if they match the current API version
-    // by making a quick HEAD-like request just to get the version header
-    const validateInitialDataVersion = async () => {
-      try {
-        const response = await fetch(buildRsacsRowsApiUrl("?limit=1"), {
-          cache: "no-store",
-          headers: { Accept: "application/json" },
-        });
-        const currentVersion = response.headers.get("X-Data-Version");
-        
-        if (currentVersion && storedVersion && storedVersion !== currentVersion) {
-          // Version mismatch: initialData is stale, clear it and force refetch
-          setAllRows([]);
-          setServerSearchRows(null);
-          setVersionMismatchDetected(true);
-        } else if (currentVersion) {
-          // Version OK, store it
-          localStorage.setItem(STORAGE_KEY_VERSION, currentVersion);
-        }
-      } catch {
-        // If check fails, keep initialData as-is
-      }
-    };
-    
-    validateInitialDataVersion();
-  }, [initialData]);
-
-  // When version mismatch is detected, reload fresh data from API
-  useEffect(() => {
-    if (!versionMismatchDetected) return;
-
-    let cancelled = false;
-
-    void (async () => {
-      try {
-        const data = await fetchRsacsRowsWithToast("", 0, DISPLAY_INITIAL);
-        if (cancelled) return;
-
-        setSheetName(data.name);
-        setHeaders(data.headers);
-        setAllRows(data.rows);
-        setTotalRows(data.totalRows);
-        setCounts(data.counts);
-        setAllCounts(data.counts);
-        setDisplayCount(Math.min(DISPLAY_INITIAL, data.rows.length));
-        baseFetchOffsetRef.current = data.rows.length;
-        setError(null);
-        setVersionMismatchDetected(false);
-      } catch (err) {
-        if (!cancelled) {
-          setError((err as Error)?.message || "Failed to reload RSACS data after version change");
-          setVersionMismatchDetected(false);
-        }
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [versionMismatchDetected, fetchRsacsRowsWithToast]);
-
-  useEffect(() => {
-    const normalizedInput = searchInput.trim().toLowerCase();
-    const timeoutId = window.setTimeout(() => {
-      startTransition(() => {
-        setSearchQuery(normalizedInput);
-      });
-    }, SEARCH_DEBOUNCE_MS);
-
-    return () => {
-      window.clearTimeout(timeoutId);
-    };
-  }, [searchInput]);
-
+  // Search debounce effect
   useEffect(() => {
     let cancelled = false;
 
