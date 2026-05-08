@@ -184,8 +184,44 @@ async function readWorkbookRows() {
   return { name: "Combined RSACS Cadre List", headers: mergedHeaders, rows: mergedRows, workbookPaths };
 }
 
+async function refreshWorkerCache() {
+  const workerUrl = (process.env.NEXT_PUBLIC_WORKER_BASE_URL || "").trim();
+  const refreshSecret = (process.env.INTERNAL_REFRESH_SECRET || "").trim();
+
+  if (!workerUrl || !refreshSecret) {
+    console.log("[rebuild-rsacs-base-snapshot] Skipping worker cache refresh: env vars not configured");
+    return;
+  }
+
+  try {
+    const refreshEndpoint = `${workerUrl.replace(/\/+$/, "")}/internal/rsacs/refresh`;
+    const response = await fetch(refreshEndpoint, {
+      method: "POST",
+      headers: {
+        "x-rsacs-refresh-secret": refreshSecret,
+        "Accept": "application/json",
+      },
+    });
+
+    if (!response.ok) {
+      console.warn(
+        `[rebuild-rsacs-base-snapshot] Worker refresh returned ${response.status}. Data will be fresh on next cache expiration.`
+      );
+      return;
+    }
+
+    const data = await response.json();
+    console.log(`[rebuild-rsacs-base-snapshot] ✓ Worker cache refreshed at ${data.at}`);
+  } catch (error) {
+    console.warn(
+      `[rebuild-rsacs-base-snapshot] ⚠ Could not refresh worker cache (${error instanceof Error ? error.message : String(error)}). Data will be fresh on next cache expiration (24h).`
+    );
+  }
+}
+
 async function main() {
   const currentVersion = await buildVersion(await readWorkbookPaths());
+  let snapshotWasRebuilt = false;
 
   // Check if snapshot exists and is up-to-date
   try {
@@ -233,6 +269,12 @@ async function main() {
 
   await writeFile(BASE_SNAPSHOT_FILE, JSON.stringify(snapshot, null, 2), "utf-8");
   console.log(`[rebuild-rsacs-base-snapshot] Wrote ${BASE_SNAPSHOT_FILE}`);
+  snapshotWasRebuilt = true;
+
+  // Clear worker cache so fresh snapshot is served immediately
+  if (snapshotWasRebuilt) {
+    await refreshWorkerCache();
+  }
 }
 
 main().catch((error) => {
