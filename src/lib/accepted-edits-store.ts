@@ -19,26 +19,24 @@ export type AcceptedEditRecord = {
 
 const ACCEPTED_EDITS_FILE_PATH = path.join(process.cwd(), "data", "accepted-edits.json");
 const ACCEPTED_EDITS_DIR_PATH = path.join(process.cwd(), "data");
-const ACCEPTED_EDITS_KV_KEY = "accepted-edit-requests";
-const ACCEPTED_RESULT_EDITS_FILE_PATH = path.join(process.cwd(), "data", "published-accepted-edits.json");
-const ACCEPTED_RESULT_EDITS_KV_KEY = "accepted-edits-live";
-const ACCEPTED_RESULT_RSACS_SNAPSHOT_KV_KEY = "accepted-rsacs-snapshot";
-const ACCEPTED_RESULT_EDITS_CACHE_TTL_MS = process.env.NODE_ENV === "development" ? 1500 : 5000;
+const ACCEPTED_EDITS_KV_KEY = "accepted-edits-live";
+const ACCEPTED_RSACS_SNAPSHOT_KV_KEY = "accepted-rsacs-snapshot";
+const ACCEPTED_EDITS_CACHE_TTL_MS = process.env.NODE_ENV === "development" ? 1500 : 5000;
 
-type PublishedRsacsSnapshot = Awaited<ReturnType<typeof readMergedRsacsData>> & {
+type AcceptedRsacsSnapshot = Awaited<ReturnType<typeof readMergedRsacsData>> & {
   version: string;
   searchTokenIndex: Record<string, number[]>;
   birthdayIndex: Record<string, number[]>;
 };
 
-type CachedAcceptedResultEdits = {
+type CachedAcceptedEdits = {
   source: "file" | "kv";
   cachedAt: number;
   fileMtimeMs: number;
   items: AcceptedEditRecord[];
 };
 
-let acceptedResultEditsCache: CachedAcceptedResultEdits | null = null;
+let acceptedEditsCache: CachedAcceptedEdits | null = null;
 let pendingAcceptedResultEditsRead: Promise<AcceptedEditRecord[]> | null = null;
 
 function isKvConfigured(): boolean {
@@ -57,7 +55,7 @@ function normalizePostValue(value: string): string {
   return value.toLowerCase().replace(/\s+/g, " ").trim();
 }
 
-function getCountKey(postValue: string): keyof PublishedRsacsSnapshot["counts"] | null {
+function getCountKey(postValue: string): keyof AcceptedRsacsSnapshot["counts"] | null {
   if (/\baao\s*[- ]?i\b|\baao\s*[- ]?1\b/.test(postValue)) {
     return "aao1";
   }
@@ -164,7 +162,7 @@ function getAcceptedEditsSignature(acceptedEdits: AcceptedEditRecord[]): string 
   return acceptedEdits.map((edit) => `${edit.id}:${edit.acceptedAt}`).join("|");
 }
 
-async function buildAcceptedRsacsSnapshot(acceptedEdits: AcceptedEditRecord[]): Promise<PublishedRsacsSnapshot> {
+async function buildAcceptedRsacsSnapshot(acceptedEdits: AcceptedEditRecord[]): Promise<AcceptedRsacsSnapshot> {
   const merged = await readMergedRsacsData();
   const rows = applyAcceptedEditsToRows(merged.rows, acceptedEdits);
   const searchableRows = rows.map((row) => buildSearchableRow(row, merged.headers));
@@ -198,13 +196,13 @@ async function buildAcceptedRsacsSnapshot(acceptedEdits: AcceptedEditRecord[]): 
   };
 }
 
-export async function readAcceptedRsacsSnapshot(): Promise<PublishedRsacsSnapshot> {
+export async function readAcceptedRsacsSnapshot(): Promise<AcceptedRsacsSnapshot> {
   // Prefer a prebuilt snapshot in KV to avoid rebuilding on every request
   if (isKvConfigured()) {
     try {
-      const parsed = (await kv.get<unknown>(ACCEPTED_RESULT_RSACS_SNAPSHOT_KV_KEY)) ?? (await kv.get<unknown>("published-rsacs-snapshot"));
+      const parsed = (await kv.get<unknown>(ACCEPTED_RSACS_SNAPSHOT_KV_KEY)) ?? (await kv.get<unknown>("published-rsacs-snapshot"));
       if (parsed && typeof parsed === "object") {
-        return parsed as PublishedRsacsSnapshot;
+        return parsed as AcceptedRsacsSnapshot;
       }
     } catch {
       // Fall through to rebuild below
@@ -512,7 +510,7 @@ export async function readAcceptedResultEditsList(): Promise<AcceptedEditRecord[
   if (process.env.VERCEL) {
     if (isKvConfigured()) {
       try {
-        const parsed = (await kv.get<unknown>(ACCEPTED_RESULT_EDITS_KV_KEY)) ?? (await kv.get<unknown>("published-accepted-edit-requests"));
+        const parsed = (await kv.get<unknown>(ACCEPTED_EDITS_KV_KEY)) ?? (await kv.get<unknown>("published-accepted-edit-requests"));
         if (Array.isArray(parsed)) {
           return normalizeAcceptedResultEditsList(
             parsed
@@ -525,13 +523,13 @@ export async function readAcceptedResultEditsList(): Promise<AcceptedEditRecord[
       }
     }
 
-    return readAcceptedEditsFromFile(ACCEPTED_RESULT_EDITS_FILE_PATH, normalizeAcceptedResultEditsList);
+    return readAcceptedEditsFromFile(ACCEPTED_EDITS_FILE_PATH, normalizeAcceptedResultEditsList);
   }
 
   const now = Date.now();
 
-  if (acceptedResultEditsCache && now - acceptedResultEditsCache.cachedAt < ACCEPTED_RESULT_EDITS_CACHE_TTL_MS) {
-    return cloneAcceptedEditList(acceptedResultEditsCache.items);
+  if (acceptedEditsCache && now - acceptedEditsCache.cachedAt < ACCEPTED_EDITS_CACHE_TTL_MS) {
+    return cloneAcceptedEditList(acceptedEditsCache.items);
   }
 
   if (pendingAcceptedResultEditsRead) {
@@ -541,14 +539,14 @@ export async function readAcceptedResultEditsList(): Promise<AcceptedEditRecord[
   pendingAcceptedResultEditsRead = (async () => {
     if (isKvConfigured()) {
       try {
-        const parsed = (await kv.get<unknown>(ACCEPTED_RESULT_EDITS_KV_KEY)) ?? (await kv.get<unknown>("published-accepted-edit-requests"));
+        const parsed = (await kv.get<unknown>(ACCEPTED_EDITS_KV_KEY)) ?? (await kv.get<unknown>("published-accepted-edit-requests"));
         if (Array.isArray(parsed)) {
           const items = normalizeAcceptedResultEditsList(
             parsed
               .map((item) => normalizeRecord(item))
               .filter((item): item is AcceptedEditRecord => item !== null)
           );
-          acceptedResultEditsCache = {
+          acceptedEditsCache = {
             source: "kv",
             cachedAt: Date.now(),
             fileMtimeMs: 0,
@@ -561,8 +559,8 @@ export async function readAcceptedResultEditsList(): Promise<AcceptedEditRecord[
       }
     }
 
-    const items = await readAcceptedEditsFromFile(ACCEPTED_RESULT_EDITS_FILE_PATH, normalizeAcceptedResultEditsList);
-    acceptedResultEditsCache = {
+    const items = await readAcceptedEditsFromFile(ACCEPTED_EDITS_FILE_PATH, normalizeAcceptedResultEditsList);
+    acceptedEditsCache = {
       source: "file",
       cachedAt: Date.now(),
       fileMtimeMs: 0,
@@ -614,8 +612,8 @@ export async function writeAcceptedResultEditsList(list: AcceptedEditRecord[]): 
   const normalized = normalizeAcceptedResultEditsList(list);
 
   if (isKvConfigured()) {
-    await kv.set(ACCEPTED_RESULT_EDITS_KV_KEY, normalized);
-    acceptedResultEditsCache = {
+    await kv.set(ACCEPTED_EDITS_KV_KEY, normalized);
+    acceptedEditsCache = {
       source: "kv",
       cachedAt: Date.now(),
       fileMtimeMs: 0,
@@ -630,8 +628,8 @@ export async function writeAcceptedResultEditsList(list: AcceptedEditRecord[]): 
     );
   }
 
-  await writeAcceptedEditsToFile(ACCEPTED_RESULT_EDITS_FILE_PATH, normalized);
-  acceptedResultEditsCache = {
+  await writeAcceptedEditsToFile(ACCEPTED_EDITS_FILE_PATH, normalized);
+  acceptedEditsCache = {
     source: "file",
     cachedAt: Date.now(),
     fileMtimeMs: 0,
@@ -734,7 +732,7 @@ async function acceptAcceptedEditsByIds(ids: string[]): Promise<number> {
   if (isKvConfigured()) {
     try {
       const snapshot = await buildAcceptedRsacsSnapshot(acceptedResultEditsWithAppliedRows);
-      await kv.set(ACCEPTED_RESULT_RSACS_SNAPSHOT_KV_KEY, snapshot);
+      await kv.set(ACCEPTED_RSACS_SNAPSHOT_KV_KEY, snapshot);
     } catch {
       // If snapshot build or KV write fails, ignore — runtime will rebuild on demand
     }
