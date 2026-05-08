@@ -99,7 +99,7 @@ export async function GET(req: Request) {
         const data = await workerResponse.json();
         return NextResponse.json(data, {
           headers: {
-            "Cache-Control": "public, max-age=30, s-maxage=1800, stale-while-revalidate=3600",
+            "Cache-Control": "public, max-age=30, s-maxage=0, stale-while-revalidate=60",
             "X-Data-Version": snapshot.version,
           },
         });
@@ -123,10 +123,10 @@ export async function GET(req: Request) {
   if (cached && cached.expiresAt > now) {
     const cachedHeaders: Record<string, string> = allRowsRequested
       ? {
-          "Cache-Control": "public, max-age=30, s-maxage=60, stale-while-revalidate=120",
+          "Cache-Control": "public, max-age=30, s-maxage=0, stale-while-revalidate=120",
         }
       : {
-          "Cache-Control": "public, max-age=15, s-maxage=30, stale-while-revalidate=60",
+          "Cache-Control": "public, max-age=15, s-maxage=0, stale-while-revalidate=60",
         };
 
     return NextResponse.json(cached.payload, {
@@ -160,10 +160,10 @@ export async function GET(req: Request) {
 
     const cacheHeaders: Record<string, string> = allRowsRequested
       ? {
-          "Cache-Control": "public, max-age=30, s-maxage=60, stale-while-revalidate=120",
+          "Cache-Control": "public, max-age=30, s-maxage=0, stale-while-revalidate=120",
         }
       : {
-          "Cache-Control": "public, max-age=15, s-maxage=30, stale-while-revalidate=60",
+          "Cache-Control": "public, max-age=15, s-maxage=0, stale-while-revalidate=60",
         };
 
     return NextResponse.json(response, {
@@ -242,10 +242,10 @@ export async function GET(req: Request) {
 
   const cacheHeaders: Record<string, string> = allRowsRequested
     ? {
-        "Cache-Control": "public, max-age=30, s-maxage=60, stale-while-revalidate=120",
+        "Cache-Control": "public, max-age=30, s-maxage=0, stale-while-revalidate=120",
       }
     : {
-        "Cache-Control": "public, max-age=15, s-maxage=30, stale-while-revalidate=60",
+        "Cache-Control": "public, max-age=15, s-maxage=0, stale-while-revalidate=60",
       };
 
   return NextResponse.json(response, {

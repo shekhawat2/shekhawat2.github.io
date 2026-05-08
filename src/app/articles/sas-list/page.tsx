@@ -1,7 +1,8 @@
 import SasListClient from "./SasListClient";
 import { getTodayBirthdays } from "@/lib/birthdays";
 
-export const revalidate = 86400;
+// Revalidate every 60 seconds so new RSACS data appears quickly
+export const revalidate = 60;
 
 export default async function Page() {
   const birthdays = await getTodayBirthdays();
