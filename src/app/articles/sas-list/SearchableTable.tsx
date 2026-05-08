@@ -496,7 +496,21 @@ export default function SearchableTable({
       void (async () => {
         try {
           const data = await fetchRsacsRowsWithToast(searchQuery, rows.length, BACKGROUND_PREFETCH_SIZE);
-          setServerSearchRows((current) => [...(current ?? []), ...data.rows]);
+          // Append new server rows but avoid duplicates (use `sno` as stable id or fallback to JSON)
+          setServerSearchRows((current) => {
+            const existing = current ?? [];
+            const seen = new Set(existing.map((r) => String(r.sno ?? JSON.stringify(r))));
+            const appended: typeof existing = [];
+            for (const r of data.rows) {
+              const key = String(r.sno ?? JSON.stringify(r));
+              if (!seen.has(key)) {
+                seen.add(key);
+                appended.push(r);
+              }
+            }
+            return [...existing, ...appended];
+          });
+
           setServerSearchMatchedRows(data.matchedRows);
           setCounts(data.counts);
           setDisplayCount((current) => current + Math.min(LOAD_MORE_SIZE, data.rows.length));
@@ -561,7 +575,19 @@ export default function SearchableTable({
             return;
           }
 
-          setServerSearchRows((current) => [...(current ?? []), ...data.rows]);
+          setServerSearchRows((current) => {
+            const existing = current ?? [];
+            const seen = new Set(existing.map((r) => String(r.sno ?? JSON.stringify(r))));
+            const appended: typeof existing = [];
+            for (const r of data.rows) {
+              const key = String(r.sno ?? JSON.stringify(r));
+              if (!seen.has(key)) {
+                seen.add(key);
+                appended.push(r);
+              }
+            }
+            return [...existing, ...appended];
+          });
           setServerSearchMatchedRows(data.matchedRows);
           setCounts(data.counts);
         } catch {
@@ -659,7 +685,8 @@ export default function SearchableTable({
     };
   }, [displayCount, isInitialLoading, isLoadingMore, isServerSearchLoading, isServerSearchMode, loadMoreRows, matchedRows, rows.length, totalRows]);
 
-  const resultText = searchQuery ? `${matchedRows} / ${totalRows} results` : `${totalRows} rows`;
+  // When searching, show matched count only (totalRows can be misleading during server searches)
+  const resultText = searchQuery ? `${matchedRows} results` : `${totalRows} rows`;
 
   const visibleRows = displayRows.slice(0, displayCount);
 
