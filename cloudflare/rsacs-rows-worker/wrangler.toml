@@ -29,8 +29,8 @@ GDRIVE_CACHE_TTL_MS = "3600000"
 # ALL_ROWS_MAX_AGE = "30"
 # PARTIAL_ROWS_MAX_AGE = "15"
 
-# Cache tuning - keep snapshot hot for a day and invalidate via explicit refresh on publish/delete
-SNAPSHOT_CACHE_TTL_MS = "86400000"
+# Cache tuning - keep snapshot fresh and invalidate via explicit refresh on publish/delete
+SNAPSHOT_CACHE_TTL_MS = "300000"
 SEARCH_CACHE_TTL_MS = "150000"
 ALL_ROWS_MAX_AGE = "1800"
 PARTIAL_ROWS_MAX_AGE = "450"
