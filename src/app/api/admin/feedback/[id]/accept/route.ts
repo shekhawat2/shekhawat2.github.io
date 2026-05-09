@@ -91,65 +91,70 @@ export async function POST(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const authenticated = await isAdminAuthenticated();
+  try {
+    const authenticated = await isAdminAuthenticated();
 
-  if (!authenticated) {
-    return NextResponse.redirect(new URL("/admin/login", req.url));
-  }
-
-  const { id } = await params;
-  const feedbackItems = await readFeedbackList();
-  const item = feedbackItems.find((entry) => entry.id === id);
-
-  if (item?.type === "edit-request") {
-    const mirroredRequests = await readEditRequests();
-    const mirrored = mirroredRequests.find((request) => request.feedbackId === id || request.id === id);
-
-    // Prefer mirrored KV request because it is canonical and avoids payload parsing drift.
-    if (mirrored) {
-      await acceptEditRequest(mirrored);
-    } else {
-      const payload = parseAnyEditPayload(item.message);
-
-      if (!payload?.originalRow || !payload?.updatedRow) {
-        return NextResponse.json(
-          {
-            error: "Could not parse edit payload for this request. It was not accepted.",
-          },
-          { status: 400 }
-        );
-      }
-
-      const request: EditRequest = {
-        id,
-        feedbackId: id,
-        createdAt: item.createdAt || new Date().toISOString(),
-        selectedRowKey: String(payload.selectedRowKey ?? ""),
-        serialNumber: String(payload.serialNumber ?? ""),
-        rowLabel: String(payload.rowLabel ?? ""),
-        reason: String(payload.reason ?? item.message),
-        matchRow: payload.originalRow,
-        updatedRow: payload.updatedRow,
-      };
-
-      await acceptEditRequest(request);
+    if (!authenticated) {
+      return NextResponse.redirect(new URL("/admin/login", req.url));
     }
-  }
 
-  const updatedFeedbackItems = feedbackItems.map((entry) =>
-    entry.id === id
-      ? {
-          ...entry,
-          status: "accepted" as const,
+    const { id } = await params;
+    const feedbackItems = await readFeedbackList();
+    const item = feedbackItems.find((entry) => entry.id === id);
+
+    if (item?.type === "edit-request") {
+      const mirroredRequests = await readEditRequests();
+      const mirrored = mirroredRequests.find((request) => request.feedbackId === id || request.id === id);
+
+      // Prefer mirrored KV request because it is canonical and avoids payload parsing drift.
+      if (mirrored) {
+        await acceptEditRequest(mirrored);
+      } else {
+        const payload = parseAnyEditPayload(item.message);
+
+        if (!payload?.originalRow || !payload?.updatedRow) {
+          return NextResponse.json(
+            {
+              error: "Could not parse edit payload for this request. It was not accepted.",
+            },
+            { status: 400 }
+          );
         }
-      : entry
-  );
 
-  await writeFeedbackList(updatedFeedbackItems);
+        const request: EditRequest = {
+          id,
+          feedbackId: id,
+          createdAt: item.createdAt || new Date().toISOString(),
+          selectedRowKey: String(payload.selectedRowKey ?? ""),
+          serialNumber: String(payload.serialNumber ?? ""),
+          rowLabel: String(payload.rowLabel ?? ""),
+          reason: String(payload.reason ?? item.message),
+          matchRow: payload.originalRow,
+          updatedRow: payload.updatedRow,
+        };
 
-  revalidatePath("/admin/feedback/accepted");
-  revalidatePath("/articles/sas-list");
-  revalidatePath("/api/rsacs/rows");
+        await acceptEditRequest(request);
+      }
+    }
 
-  return NextResponse.redirect(new URL("/admin/feedback", req.url));
+    const updatedFeedbackItems = feedbackItems.map((entry) =>
+      entry.id === id
+        ? {
+            ...entry,
+            status: "accepted" as const,
+          }
+        : entry
+    );
+
+    await writeFeedbackList(updatedFeedbackItems);
+
+    revalidatePath("/admin/feedback/accepted");
+    revalidatePath("/articles/sas-list");
+    revalidatePath("/api/rsacs/rows");
+
+    return NextResponse.redirect(new URL("/admin/feedback", req.url));
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Failed to accept edit request";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
 }

@@ -201,6 +201,25 @@ async function triggerWorkerRsacsRefresh(): Promise<void> {
   }
 }
 
+function isReadOnlySnapshotWriteError(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const code = (error as NodeJS.ErrnoException).code;
+  return code === "EROFS" || code === "EACCES" || code === "EPERM";
+}
+
+async function persistAcceptedSnapshot(snapshot: AcceptedRsacsSnapshot): Promise<void> {
+  try {
+    await mkdir(path.dirname(ACCEPTED_RSACS_SNAPSHOT_FILE_PATH), { recursive: true });
+    await writeFile(ACCEPTED_RSACS_SNAPSHOT_FILE_PATH, JSON.stringify(snapshot, null, 2), "utf-8");
+  } catch (error) {
+    // Vercel/serverless runtimes can have a read-only filesystem.
+    if (isReadOnlySnapshotWriteError(error)) {
+      return;
+    }
+    throw error;
+  }
+}
+
 // ============ EDIT REQUESTS (Feedback Inbox) ============
 
 export async function readEditRequests(): Promise<EditRequest[]> {
@@ -273,10 +292,9 @@ export async function acceptEditRequest(request: EditRequest): Promise<void> {
   withoutSameFeedback.push(acceptedEdit);
   await kv.set(ACCEPTED_EDITS_KV_KEY, withoutSameFeedback);
 
-  // Rebuild snapshot - error must propagate
+  // Rebuild snapshot - data/build errors must propagate
   const snapshot = await buildAcceptedRsacsSnapshot(withoutSameFeedback);
-  await mkdir(path.dirname(ACCEPTED_RSACS_SNAPSHOT_FILE_PATH), { recursive: true });
-  await writeFile(ACCEPTED_RSACS_SNAPSHOT_FILE_PATH, JSON.stringify(snapshot, null, 2), "utf-8");
+  await persistAcceptedSnapshot(snapshot);
 
   // Clear worker cache
   await triggerWorkerRsacsRefresh();
@@ -292,10 +310,9 @@ export async function deleteAcceptedEditById(editId: string): Promise<boolean> {
 
   await kv.set(ACCEPTED_EDITS_KV_KEY, filtered);
 
-  // Rebuild snapshot - error must propagate
+  // Rebuild snapshot - data/build errors must propagate
   const snapshot = await buildAcceptedRsacsSnapshot(filtered);
-  await mkdir(path.dirname(ACCEPTED_RSACS_SNAPSHOT_FILE_PATH), { recursive: true });
-  await writeFile(ACCEPTED_RSACS_SNAPSHOT_FILE_PATH, JSON.stringify(snapshot, null, 2), "utf-8");
+  await persistAcceptedSnapshot(snapshot);
 
   // Clear worker cache
   await triggerWorkerRsacsRefresh();
@@ -344,10 +361,9 @@ export async function moveAcceptedEditsToPending(editIds: string[]): Promise<Acc
 
   await kv.set(EDIT_REQUESTS_KV_KEY, Array.from(pendingByFeedbackId.values()));
 
-  // Rebuild snapshot - error must propagate
+  // Rebuild snapshot - data/build errors must propagate
   const snapshot = await buildAcceptedRsacsSnapshot(remaining);
-  await mkdir(path.dirname(ACCEPTED_RSACS_SNAPSHOT_FILE_PATH), { recursive: true });
-  await writeFile(ACCEPTED_RSACS_SNAPSHOT_FILE_PATH, JSON.stringify(snapshot, null, 2), "utf-8");
+  await persistAcceptedSnapshot(snapshot);
   await triggerWorkerRsacsRefresh();
 
   return moved;

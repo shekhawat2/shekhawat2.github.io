@@ -68,8 +68,15 @@ export function FeedbackItemsClient({ submissions }: FeedbackItemsClientProps) {
       });
 
       if (!response.ok) {
-        const errorText = await response.text();
-        throw new Error(errorText || "Failed to accept edit");
+        let message = "Failed to accept edit";
+        try {
+          const data = (await response.json()) as { error?: string };
+          if (data?.error) message = data.error;
+        } catch {
+          const errorText = await response.text();
+          if (errorText) message = errorText;
+        }
+        throw new Error(message);
       }
 
       showToast("Edit accepted successfully", "success");
