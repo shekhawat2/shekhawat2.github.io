@@ -92,6 +92,7 @@ interface Env {
   RSACS_BASE_SNAPSHOT_URL?: string;
   RSACS_PUBLISHED_EDITS_URL?: string;
   RSACS_PUBLISHED_EDITS_FALLBACK_URL?: string;
+  RSACS_ACCEPTED_SNAPSHOT_URL?: string;
   BIRTHDAY_REFRESH_URL?: string;
   INTERNAL_REFRESH_SECRET?: string;
   GOOGLE_DRIVE_FOLDER_ID?: string;
@@ -526,6 +527,7 @@ async function loadSnapshot(env: Env): Promise<RsacsSnapshot> {
   const now = Date.now();
   const baseSnapshotUrl = (env.RSACS_BASE_SNAPSHOT_URL || "").trim();
   const publishedEditsUrl = (env.RSACS_PUBLISHED_EDITS_URL || "").trim();
+  const acceptedSnapshotUrl = (env.RSACS_ACCEPTED_SNAPSHOT_URL || "").trim();
   const snapshotCacheTtlMs = toPositiveInt(env.SNAPSHOT_CACHE_TTL_MS, DEFAULT_SNAPSHOT_CACHE_TTL_MS);
 
   if (snapshotCache && now - snapshotCache.loadedAt < snapshotCacheTtlMs) {
@@ -577,6 +579,97 @@ async function loadSnapshot(env: Env): Promise<RsacsSnapshot> {
       birthdayIndex: indexes.birthdayIndex,
       counts,
       version: `${baseSnapshot.version}|${getPublishedEditsSignature(publishedEdits)}`,
+    };
+
+    if (!snapshotCache || snapshotCache.signature !== mergedSnapshot.version) {
+      searchResultsCache.clear();
+      routeResponseCache.clear();
+    }
+
+    snapshotCache = {
+      snapshot: mergedSnapshot,
+      loadedAt: now,
+      signature: mergedSnapshot.version,
+    };
+
+    return mergedSnapshot;
+  }
+
+  // If a dedicated accepted snapshot file is provided, prefer fetching
+  // base + accepted snapshot and merge by overlaying accepted rows onto base.
+  if (baseSnapshotUrl && acceptedSnapshotUrl) {
+    const [baseResponse, acceptedResponse] = await Promise.all([
+      fetch(baseSnapshotUrl, { method: "GET", headers: { Accept: "application/json" }, cache: "no-store" }),
+      fetch(acceptedSnapshotUrl, { method: "GET", headers: { Accept: "application/json" }, cache: "no-store" }),
+    ]);
+
+    if (!baseResponse.ok) {
+      throw new Error(`Failed to fetch base RSACS snapshot (${baseResponse.status}).`);
+    }
+
+    if (!acceptedResponse.ok) {
+      throw new Error(`Failed to fetch accepted RSACS snapshot (${acceptedResponse.status}).`);
+    }
+
+    const [baseSnapshotRaw, acceptedSnapshotRaw] = await Promise.all([baseResponse.json(), acceptedResponse.json()]);
+
+    const baseSnapshot = normalizeSnapshot(baseSnapshotRaw);
+    const acceptedSnapshot = normalizeSnapshot(acceptedSnapshotRaw);
+
+    if (!baseSnapshot || !acceptedSnapshot) {
+      throw new Error("RSACS snapshot JSON shape is invalid.");
+    }
+
+    // Build a map of accepted rows by a stable key (prefer serial/link headers)
+    const keyHeaders = [
+      baseSnapshot.headers.find((h) => h.toLowerCase().replace(/[^a-z0-9]/g, "") === "sno" || h.toLowerCase().includes("s. no") || h.toLowerCase().includes("sno")),
+      baseSnapshot.headers.find((h) => h.toLowerCase().replace(/[^a-z0-9]/g, "") === "linkno" || h.toLowerCase().includes("link")),
+    ].filter(Boolean) as string[];
+
+    const acceptedMap = new Map<string, RsacsRow>();
+    if (keyHeaders.length > 0) {
+      const keyHeader = keyHeaders[0];
+      for (const row of acceptedSnapshot.rows) {
+        const key = String(row[keyHeader] ?? "").trim();
+        if (key) acceptedMap.set(key, row);
+      }
+    }
+
+    // Merge: prefer accepted row when key matches, otherwise fallback to base row
+    const mergedRows: RsacsRow[] = baseSnapshot.rows.map((baseRow) => {
+      if (acceptedMap.size > 0) {
+        const keyHeader = keyHeaders[0];
+        const k = String(baseRow[keyHeader] ?? "").trim();
+        if (k && acceptedMap.has(k)) {
+          return acceptedMap.get(k)!;
+        }
+      }
+      return baseRow;
+    });
+
+    const searchableRows = mergedRows.map((row) => buildSearchableRow(row, baseSnapshot.headers));
+    const indexes = buildSnapshotIndexes(mergedRows, baseSnapshot.headers);
+    const counts: RsacsCounts = { aao1: 0, aao2: 0, jra: 0 };
+    const postHeader = baseSnapshot.headers.find((header) => header.toLowerCase().replace(/[^a-z0-9]/g, "") === "post") || null;
+
+    if (postHeader) {
+      for (const row of mergedRows) {
+        const postValue = normalizePostValue(row[postHeader] || "");
+        const key = getCountKey(postValue);
+        if (key) {
+          counts[key] += 1;
+        }
+      }
+    }
+
+    const mergedSnapshot: RsacsSnapshot = {
+      ...baseSnapshot,
+      rows: mergedRows,
+      searchableRows,
+      searchTokenIndex: indexes.searchTokenIndex,
+      birthdayIndex: indexes.birthdayIndex,
+      counts,
+      version: `${baseSnapshot.version}|accepted:${acceptedSnapshot.version}`,
     };
 
     if (!snapshotCache || snapshotCache.signature !== mergedSnapshot.version) {
