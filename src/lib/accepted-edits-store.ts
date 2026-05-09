@@ -429,7 +429,6 @@ function applyAcceptedEditsToRows(
 
 export function applyAcceptedEditsToRowsPublic(
   rows: Record<string, string>[],
-    // Rebuild snapshot - error must propagate
   acceptedEdits: AcceptedEdit[]
 ): Record<string, string>[] {
   return applyAcceptedEditsToRows(rows, acceptedEdits);
