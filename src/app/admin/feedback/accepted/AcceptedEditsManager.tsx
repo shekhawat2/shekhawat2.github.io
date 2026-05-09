@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { formatDateTime } from "@/lib/time";
+import { Toast, useToast } from "@/components/Toast";
 
 type AcceptedEditSummary = {
   id: string;
@@ -18,8 +19,9 @@ type AcceptedEditsManagerProps = {
 
 export function AcceptedEditsManager({ acceptedItems }: AcceptedEditsManagerProps) {
   const router = useRouter();
+  const { toast, showToast } = useToast();
   const [selectedAcceptedIds, setSelectedAcceptedIds] = useState<string[]>([]);
-  const [busyAction, setBusyAction] = useState<"delete-accepted" | "export" | null>(null);
+  const [busyAction, setBusyAction] = useState<"delete-accepted" | "unaccept" | "export" | null>(null);
 
   const selectedAcceptedIdSet = new Set(selectedAcceptedIds);
   const allAcceptedSelected = acceptedItems.length > 0 && selectedAcceptedIds.length === acceptedItems.length;
@@ -56,8 +58,9 @@ export function AcceptedEditsManager({ acceptedItems }: AcceptedEditsManagerProp
       anchor.click();
       window.URL.revokeObjectURL(url);
       document.body.removeChild(anchor);
+      showToast(`Exported ${acceptedItems.length} edits as ${format.toUpperCase()}`, "success");
     } catch (err) {
-      window.alert(err instanceof Error ? err.message : "Failed to export data");
+      showToast(err instanceof Error ? err.message : "Failed to export data", "error");
     } finally {
       setBusyAction(null);
     }
@@ -77,9 +80,35 @@ export function AcceptedEditsManager({ acceptedItems }: AcceptedEditsManagerProp
       });
       if (!response.ok) throw new Error("Failed to delete accepted edits");
       setSelectedAcceptedIds([]);
+      showToast(`Deleted ${selectedAcceptedIds.length} accepted edit${selectedAcceptedIds.length === 1 ? "" : "s"}`, "success");
       router.refresh();
     } catch (err) {
-      window.alert(err instanceof Error ? err.message : "Failed to delete accepted edits");
+      showToast(err instanceof Error ? err.message : "Failed to delete accepted edits", "error");
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const unacceptSelected = async () => {
+    if (selectedAcceptedIds.length === 0 || busyAction) return;
+    const confirmed = window.confirm(
+      `Move ${selectedAcceptedIds.length} accepted edit${selectedAcceptedIds.length === 1 ? "" : "s"} back to pending?`
+    );
+    if (!confirmed) return;
+
+    setBusyAction("unaccept");
+    try {
+      const response = await fetch("/api/admin/feedback/accepted", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "unaccept", scope: "accepted", ids: selectedAcceptedIds }),
+      });
+      if (!response.ok) throw new Error("Failed to move accepted edits to pending");
+      setSelectedAcceptedIds([]);
+      showToast(`Moved ${selectedAcceptedIds.length} accepted edit${selectedAcceptedIds.length === 1 ? "" : "s"} to pending`, "success");
+      router.refresh();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Failed to move accepted edits to pending", "error");
     } finally {
       setBusyAction(null);
     }
@@ -143,6 +172,7 @@ export function AcceptedEditsManager({ acceptedItems }: AcceptedEditsManagerProp
               </label>
               <span className="text-sm text-slate-600 dark:text-slate-400">{selectedAcceptedIds.length} selected</span>
             </div>
+            <ActionPill label="Move to Pending" tone="teal" onClick={unacceptSelected} disabled={selectedAcceptedIds.length === 0 || busyAction !== null} busyLabel={busyAction === "unaccept" ? "Moving..." : undefined} />
             <ActionPill label="Delete Accepted" tone="rose" onClick={deleteAcceptedSelected} disabled={selectedAcceptedIds.length === 0 || busyAction !== null} busyLabel={busyAction === "delete-accepted" ? "Deleting..." : undefined} />
           </div>
 
@@ -169,6 +199,7 @@ export function AcceptedEditsManager({ acceptedItems }: AcceptedEditsManagerProp
           )}
         </section>
       </div>
+      <Toast toast={toast} />
     </div>
   );
 }

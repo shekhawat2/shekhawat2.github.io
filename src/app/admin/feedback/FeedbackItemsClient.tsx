@@ -1,0 +1,263 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { Toast, useToast } from "@/components/Toast";
+
+type FeedbackItem = {
+  id: string;
+  type: string;
+  status: string;
+  highlighted: boolean;
+  createdAt?: string;
+  name?: string;
+  email?: string;
+  message: string;
+};
+
+interface FeedbackItemsClientProps {
+  submissions: FeedbackItem[];
+  parsePayloadFromMessage: (message: string) => {
+    selectedRowKey?: string;
+    serialNumber?: string;
+    rowLabel?: string;
+    reason?: string;
+    originalRow?: Record<string, string>;
+    updatedRow?: Record<string, string>;
+  } | null;
+  formatDateTime: (date: string) => string;
+}
+
+export function FeedbackItemsClient({
+  submissions,
+  parsePayloadFromMessage,
+  formatDateTime,
+}: FeedbackItemsClientProps) {
+  const router = useRouter();
+  const { toast, showToast } = useToast();
+  const [acceptingId, setAcceptingId] = useState<string | null>(null);
+
+  function computeEditedFields(originalRow: Record<string, string>, updatedRow: Record<string, string>) {
+    const normalize = (v: string) => String(v ?? "").trim().replace(/\s+/g, " ");
+    const keys = new Set([...Object.keys(originalRow ?? {}), ...Object.keys(updatedRow ?? {})]);
+    const edited: string[] = [];
+    for (const k of keys) {
+      if (normalize(originalRow[k] ?? "") !== normalize(updatedRow[k] ?? "")) {
+        edited.push(k);
+      }
+    }
+    return edited;
+  }
+
+  const handleAccept = async (itemId: string) => {
+    setAcceptingId(itemId);
+    try {
+      const response = await fetch(`/api/admin/feedback/${itemId}/accept`, {
+        method: "POST",
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(errorText || "Failed to accept edit");
+      }
+
+      showToast("Edit accepted successfully", "success");
+      // Refresh the page after a short delay to show the toast
+      setTimeout(() => {
+        router.refresh();
+      }, 500);
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Failed to accept edit", "error");
+    } finally {
+      setAcceptingId(null);
+    }
+  };
+
+  const handleHighlight = async (itemId: string, isHighlighted: boolean) => {
+    try {
+      const response = await fetch(`/api/admin/feedback/${itemId}/highlight`, {
+        method: "POST",
+      });
+
+      if (!response.ok) throw new Error("Failed to toggle highlight");
+      showToast(isHighlighted ? "Unhighlighted" : "Highlighted", "success");
+      router.refresh();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Failed to toggle highlight", "error");
+    }
+  };
+
+  const handleDelete = async (itemId: string) => {
+    const confirmed = window.confirm("Delete this submission? This action cannot be undone.");
+    if (!confirmed) return;
+
+    try {
+      const response = await fetch(`/api/admin/feedback/${itemId}/delete`, {
+        method: "POST",
+      });
+
+      if (!response.ok) throw new Error("Failed to delete submission");
+      showToast("Submission deleted", "success");
+      router.refresh();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : "Failed to delete submission", "error");
+    }
+  };
+
+  return (
+    <>
+      <ul className="space-y-3">
+        {submissions.map((item) => {
+          const preview = (() => {
+            if (item.type !== "edit-request") return null;
+            const payload = parsePayloadFromMessage(String(item.message ?? ""));
+            if (!payload) return null;
+            const originalRow = payload.originalRow ?? {};
+            const updatedRow = payload.updatedRow ?? {};
+            const editedFields = computeEditedFields(originalRow, updatedRow);
+            return { originalRow, updatedRow, editedFields, reason: payload.reason ?? "" };
+          })();
+
+          const liPadding = item.type === "edit-request" ? "p-2 sm:p-2" : "p-3 sm:p-4";
+
+          return (
+            <li
+              key={item.id}
+              className={`min-w-0 rounded-lg border ${liPadding} ${
+                item.highlighted
+                  ? "border-amber-300 bg-amber-50/50 dark:border-amber-700 dark:bg-amber-950/20"
+                  : "border-slate-200 bg-slate-50/40 dark:border-slate-700 dark:bg-slate-900/50"
+              }`}
+            >
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-full border border-slate-300 bg-slate-100 px-2 py-0.5 text-xs font-semibold uppercase text-slate-700 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200">
+                    {item.type}
+                  </span>
+                  <span
+                    className={`rounded-full border px-2 py-0.5 text-xs font-semibold uppercase ${
+                      item.status === "accepted"
+                        ? "border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
+                        : "border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-300"
+                    }`}
+                  >
+                    {item.status}
+                  </span>
+                </div>
+                <span className="text-xs text-slate-500 dark:text-slate-400">
+                  {item.createdAt ? formatDateTime(item.createdAt) : "Unknown time"}
+                </span>
+              </div>
+
+              <div className="mb-3 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleHighlight(item.id, item.highlighted)}
+                  className="rounded-md border border-amber-400 px-2.5 py-1 text-xs font-medium text-amber-700 hover:bg-amber-100 dark:border-amber-500 dark:text-amber-300 dark:hover:bg-amber-900/40"
+                >
+                  {item.highlighted ? "Unhighlight" : "Highlight"}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => handleDelete(item.id)}
+                  className="rounded-md border border-rose-400 px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-100 dark:border-rose-500 dark:text-rose-300 dark:hover:bg-rose-900/40"
+                >
+                  Delete
+                </button>
+
+                {item.type === "edit-request" && item.status !== "accepted" && (
+                  <button
+                    type="button"
+                    onClick={() => handleAccept(item.id)}
+                    disabled={acceptingId !== null}
+                    className="rounded-md border border-emerald-400 px-2.5 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-100 disabled:border-slate-300 disabled:bg-slate-200 disabled:text-slate-500 dark:border-emerald-500 dark:text-emerald-300 dark:hover:bg-emerald-900/40 dark:disabled:border-slate-700 dark:disabled:bg-slate-800 dark:disabled:text-slate-500"
+                  >
+                    {acceptingId === item.id ? "Accepting..." : "Accept"}
+                  </button>
+                )}
+              </div>
+
+              <p className="mb-1 text-sm text-slate-700 dark:text-slate-300">
+                <span className="font-semibold">Name:</span> {item.name || "Not provided"}
+              </p>
+
+              <p className="mb-1 text-sm text-slate-700 dark:text-slate-300 break-all">
+                <span className="font-semibold">Email:</span>{" "}
+                {item.email ? (
+                  <Link className="underline" href={`mailto:${item.email}`}>
+                    {item.email}
+                  </Link>
+                ) : (
+                  "Not provided"
+                )}
+              </p>
+
+              <div className="max-w-full overflow-hidden rounded-md border border-slate-200 bg-white p-0.5 dark:border-slate-700 dark:bg-slate-900">
+                {preview ? (
+                  <div className="text-sm leading-5 text-slate-800 dark:text-slate-100">
+                    <div className="mb-0">
+                      <div className="w-full text-center rounded px-1 py-0.5 text-xs font-semibold bg-amber-50 dark:bg-amber-950/20 text-amber-800 dark:text-amber-300">
+                        Edit request preview
+                      </div>
+                    </div>
+                    {preview.reason ? (
+                      <div className="mb-1 px-1 py-0.5 text-sm text-slate-700 dark:text-slate-300 bg-slate-50 dark:bg-slate-900/40 rounded">
+                        <span className="font-semibold">Reason:</span> <span className="ml-1 break-words">{preview.reason}</span>
+                      </div>
+                    ) : null}
+                    <div className="flex flex-col gap-0.5 w-full">
+                      <div className="flex items-center gap-2 px-1 py-0.5 text-xs leading-tight bg-indigo-50 dark:bg-indigo-900/20 rounded-md">
+                        <div className="w-20 flex-shrink-0"></div>
+                        <div className="flex-1 grid grid-cols-2 gap-3">
+                          <div className="text-sm text-indigo-700 dark:text-indigo-300 text-left font-medium">Old</div>
+                          <div className="text-sm text-indigo-700 dark:text-indigo-300 text-left font-medium">New</div>
+                        </div>
+                      </div>
+
+                      {Array.from(new Set([...Object.keys(preview.originalRow), ...Object.keys(preview.updatedRow)])).map((field) => {
+                        const changed = preview.editedFields.includes(field);
+                        return (
+                          <div
+                            key={field}
+                            className={`w-full rounded-md border px-1 py-0.5 flex items-center gap-2 min-w-0 ${
+                              changed
+                                ? "border-amber-200 bg-amber-50 dark:border-amber-700 dark:bg-amber-950/20"
+                                : "border-slate-100 bg-white dark:border-slate-700 dark:bg-slate-900/60"
+                            }`}
+                          >
+                            <div className="text-xs font-semibold text-slate-600 dark:text-slate-300 w-20 flex-shrink-0">
+                              {field}
+                            </div>
+                            <div className="flex-1 grid grid-cols-2 gap-2 items-center min-w-0">
+                              <div className="break-words whitespace-normal [overflow-wrap:anywhere] text-sm text-slate-600 dark:text-slate-400">
+                                {preview.originalRow[field] ?? ""}
+                              </div>
+                              <div
+                                className={`text-sm font-semibold ${
+                                  changed ? "text-amber-800 dark:text-amber-300" : "text-slate-800 dark:text-slate-100"
+                                } break-words whitespace-normal [overflow-wrap:anywhere] text-left`}
+                              >
+                                {preview.updatedRow[field] ?? ""}
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : (
+                  <p className="whitespace-pre-wrap text-sm leading-5 text-slate-800 break-words [overflow-wrap:anywhere] dark:text-slate-100">
+                    {item.message}
+                  </p>
+                )}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <Toast toast={toast} />
+    </>
+  );
+}

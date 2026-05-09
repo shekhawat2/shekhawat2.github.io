@@ -1,16 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import { isAdminAuthenticated } from "@/lib/admin-auth";
+import { readFeedbackList, writeFeedbackList } from "@/lib/feedback-store";
 import {
   readAcceptedEditsList,
   deleteAcceptedEditById,
+  moveAcceptedEditsToPending,
   type AcceptedEdit,
 } from "@/lib/accepted-edits-store";
 
 // Revalidate only on explicit publish/delete via revalidateTag, not on schedule
 export const revalidate = false;
 
-type AcceptedEditsAction = "publish" | "delete";
+type AcceptedEditsAction = "publish" | "delete" | "unaccept";
 type AcceptedEditsScope = "staged" | "accepted" | "published";
 
 const ACCEPTED_EDIT_METADATA_HEADERS = [
@@ -380,7 +382,7 @@ export async function POST(req: Request) {
   const scope = String(body?.scope ?? "staged").trim() as AcceptedEditsScope;
   const ids = normalizeIds(body?.ids);
 
-  if (action !== "publish" && action !== "delete") {
+  if (action !== "publish" && action !== "delete" && action !== "unaccept") {
     return NextResponse.json({ error: "Invalid action." }, { status: 400 });
   }
 
@@ -393,8 +395,28 @@ export async function POST(req: Request) {
 
   const finalScope = scope === "published" ? "accepted" : scope;
 
+  if (action === "unaccept") {
+    const moved = await moveAcceptedEditsToPending(ids);
+
+    if (moved.length === 0) {
+      return NextResponse.json({ error: "No matching accepted edits were found." }, { status: 400 });
+    }
+
+    const movedFeedbackIds = new Set(moved.map((item) => item.feedbackId));
+    const feedback = await readFeedbackList({ forceFresh: true });
+    const updatedFeedback = feedback.map((item) => {
+      if (item.type === "edit-request" && movedFeedbackIds.has(item.id)) {
+        return { ...item, status: "pending" as const };
+      }
+      return item;
+    });
+    await writeFeedbackList(updatedFeedback);
+
+    revalidateTag("accepted-edits");
+    return NextResponse.json({ action, scope: "pending", moved: moved.length, ids }, { status: 200 });
+  }
+
   // Delete from accepted edits list
-  // Delete accepted edits
   let deleted = 0;
   for (const id of ids) {
     if (await deleteAcceptedEditById(id)) deleted++;

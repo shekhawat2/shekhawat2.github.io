@@ -254,21 +254,28 @@ export async function readAcceptedEditsList(): Promise<AcceptedEdit[]> {
 export async function acceptEditRequest(request: EditRequest): Promise<void> {
   if (!isKvConfigured()) throw new Error("KV not configured");
 
-  // Remove from requests
-  await deleteEditRequest(request.id);
+  // Remove from requests (support both request-id and feedback-id for older records)
+  const pendingRequests = await readEditRequests();
+  const remainingRequests = pendingRequests.filter(
+    (item) => item.id !== request.id && item.feedbackId !== request.feedbackId
+  );
+  if (remainingRequests.length !== pendingRequests.length) {
+    await kv.set(EDIT_REQUESTS_KV_KEY, remainingRequests);
+  }
 
-  // Add to accepted edits
+  // Add/update in accepted edits (idempotent by feedbackId)
   const existing = await readAcceptedEditsList();
+  const withoutSameFeedback = existing.filter((item) => item.feedbackId !== request.feedbackId);
   const acceptedEdit: AcceptedEdit = {
     ...request,
     acceptedAt: new Date().toISOString(),
   };
-  existing.push(acceptedEdit);
-  await kv.set(ACCEPTED_EDITS_KV_KEY, existing);
+  withoutSameFeedback.push(acceptedEdit);
+  await kv.set(ACCEPTED_EDITS_KV_KEY, withoutSameFeedback);
 
   // Rebuild snapshot
   try {
-    const snapshot = await buildAcceptedRsacsSnapshot(existing);
+    const snapshot = await buildAcceptedRsacsSnapshot(withoutSameFeedback);
     await mkdir(path.dirname(ACCEPTED_RSACS_SNAPSHOT_FILE_PATH), { recursive: true });
     await writeFile(ACCEPTED_RSACS_SNAPSHOT_FILE_PATH, JSON.stringify(snapshot, null, 2), "utf-8");
   } catch (err) {
@@ -301,6 +308,61 @@ export async function deleteAcceptedEditById(editId: string): Promise<boolean> {
   // Clear worker cache
   await triggerWorkerRsacsRefresh();
   return true;
+}
+
+export async function moveAcceptedEditsToPending(editIds: string[]): Promise<AcceptedEdit[]> {
+  if (!isKvConfigured()) throw new Error("KV not configured");
+
+  const idSet = new Set(editIds.map((id) => String(id).trim()).filter(Boolean));
+  if (idSet.size === 0) return [];
+
+  const accepted = await readAcceptedEditsList();
+  const moved: AcceptedEdit[] = [];
+  const remaining: AcceptedEdit[] = [];
+
+  for (const item of accepted) {
+    if (idSet.has(item.id)) {
+      moved.push(item);
+    } else {
+      remaining.push(item);
+    }
+  }
+
+  if (moved.length === 0) return [];
+
+  await kv.set(ACCEPTED_EDITS_KV_KEY, remaining);
+
+  const pending = await readEditRequests();
+  const pendingByFeedbackId = new Map(pending.map((item) => [item.feedbackId, item] as const));
+
+  for (const item of moved) {
+    const request: EditRequest = {
+      id: item.feedbackId || item.id,
+      feedbackId: item.feedbackId,
+      createdAt: item.acceptedAt,
+      selectedRowKey: item.selectedRowKey,
+      serialNumber: item.serialNumber,
+      rowLabel: item.rowLabel,
+      reason: item.reason,
+      matchRow: item.matchRow,
+      updatedRow: item.updatedRow,
+    };
+    pendingByFeedbackId.set(request.feedbackId, request);
+  }
+
+  await kv.set(EDIT_REQUESTS_KV_KEY, Array.from(pendingByFeedbackId.values()));
+
+  try {
+    const snapshot = await buildAcceptedRsacsSnapshot(remaining);
+    await mkdir(path.dirname(ACCEPTED_RSACS_SNAPSHOT_FILE_PATH), { recursive: true });
+    await writeFile(ACCEPTED_RSACS_SNAPSHOT_FILE_PATH, JSON.stringify(snapshot, null, 2), "utf-8");
+  } catch (err) {
+    console.error("Failed to rebuild snapshot:", err);
+  }
+
+  await triggerWorkerRsacsRefresh();
+
+  return moved;
 }
 
 // ============ SNAPSHOT ============

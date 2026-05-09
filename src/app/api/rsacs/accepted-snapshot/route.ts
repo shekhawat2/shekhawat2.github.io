@@ -16,7 +16,7 @@ export async function GET() {
         "Cache-Control": "public, max-age=300, s-maxage=86400, stale-while-revalidate=604800",
       },
     });
-  } catch (err) {
+  } catch {
     return NextResponse.json({ error: "Failed to load accepted snapshot." }, { status: 500, headers: { "Cache-Control": "no-store" } });
   }
 }
