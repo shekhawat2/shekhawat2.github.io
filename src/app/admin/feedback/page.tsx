@@ -2,7 +2,6 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { isAdminAuthenticated } from "@/lib/admin-auth";
 import { purgeNoOpEditRequests, readFeedbackList } from "@/lib/feedback-store";
-import { formatDateTime } from "@/lib/time";
 import { FeedbackItemsClient } from "./FeedbackItemsClient";
 
 // Enable ISR: revalidate every 5 minutes to reduce serverless invocations
@@ -17,28 +16,6 @@ export default async function AdminFeedbackPage() {
 
   await purgeNoOpEditRequests();
   const submissions = await readFeedbackList();
-
-  function parsePayloadFromMessage(message: string) {
-    const startMarker = "REQUEST_EDIT_PAYLOAD_START";
-    const endMarker = "REQUEST_EDIT_PAYLOAD_END";
-    const startIndex = message.indexOf(startMarker);
-    const endIndex = message.indexOf(endMarker);
-    if (startIndex === -1 || endIndex === -1 || endIndex <= startIndex) return null;
-    const jsonText = message.slice(startIndex + startMarker.length, endIndex).trim();
-    try {
-      const parsed = JSON.parse(jsonText);
-      return parsed as {
-        selectedRowKey?: string;
-        serialNumber?: string;
-        rowLabel?: string;
-        reason?: string;
-        originalRow?: Record<string, string>;
-        updatedRow?: Record<string, string>;
-      };
-    } catch {
-      return null;
-    }
-  }
 
   const highlightedCount = submissions.filter((item) => item.highlighted).length;
   const pendingEditRequests = submissions.filter(
@@ -79,11 +56,7 @@ export default async function AdminFeedbackPage() {
             No feedback submissions yet.
           </p>
         ) : (
-          <FeedbackItemsClient
-            submissions={submissions}
-            parsePayloadFromMessage={parsePayloadFromMessage}
-            formatDateTime={formatDateTime}
-          />
+          <FeedbackItemsClient submissions={submissions} />
         )}
       </section>
     </div>

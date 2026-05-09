@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Toast, useToast } from "@/components/Toast";
+import { formatDateTime } from "@/lib/time";
 
 type FeedbackItem = {
   id: string;
@@ -18,22 +19,31 @@ type FeedbackItem = {
 
 interface FeedbackItemsClientProps {
   submissions: FeedbackItem[];
-  parsePayloadFromMessage: (message: string) => {
-    selectedRowKey?: string;
-    serialNumber?: string;
-    rowLabel?: string;
-    reason?: string;
-    originalRow?: Record<string, string>;
-    updatedRow?: Record<string, string>;
-  } | null;
-  formatDateTime: (date: string) => string;
 }
 
-export function FeedbackItemsClient({
-  submissions,
-  parsePayloadFromMessage,
-  formatDateTime,
-}: FeedbackItemsClientProps) {
+function parsePayloadFromMessage(message: string) {
+  const startMarker = "REQUEST_EDIT_PAYLOAD_START";
+  const endMarker = "REQUEST_EDIT_PAYLOAD_END";
+  const startIndex = message.indexOf(startMarker);
+  const endIndex = message.indexOf(endMarker);
+  if (startIndex === -1 || endIndex === -1 || endIndex <= startIndex) return null;
+  const jsonText = message.slice(startIndex + startMarker.length, endIndex).trim();
+  try {
+    const parsed = JSON.parse(jsonText);
+    return parsed as {
+      selectedRowKey?: string;
+      serialNumber?: string;
+      rowLabel?: string;
+      reason?: string;
+      originalRow?: Record<string, string>;
+      updatedRow?: Record<string, string>;
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function FeedbackItemsClient({ submissions }: FeedbackItemsClientProps) {
   const router = useRouter();
   const { toast, showToast } = useToast();
   const [acceptingId, setAcceptingId] = useState<string | null>(null);
