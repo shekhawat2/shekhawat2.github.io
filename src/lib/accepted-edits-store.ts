@@ -273,14 +273,10 @@ export async function acceptEditRequest(request: EditRequest): Promise<void> {
   withoutSameFeedback.push(acceptedEdit);
   await kv.set(ACCEPTED_EDITS_KV_KEY, withoutSameFeedback);
 
-  // Rebuild snapshot
-  try {
-    const snapshot = await buildAcceptedRsacsSnapshot(withoutSameFeedback);
-    await mkdir(path.dirname(ACCEPTED_RSACS_SNAPSHOT_FILE_PATH), { recursive: true });
-    await writeFile(ACCEPTED_RSACS_SNAPSHOT_FILE_PATH, JSON.stringify(snapshot, null, 2), "utf-8");
-  } catch (err) {
-    console.error("Failed to rebuild snapshot:", err);
-  }
+  // Rebuild snapshot - error must propagate
+  const snapshot = await buildAcceptedRsacsSnapshot(withoutSameFeedback);
+  await mkdir(path.dirname(ACCEPTED_RSACS_SNAPSHOT_FILE_PATH), { recursive: true });
+  await writeFile(ACCEPTED_RSACS_SNAPSHOT_FILE_PATH, JSON.stringify(snapshot, null, 2), "utf-8");
 
   // Clear worker cache
   await triggerWorkerRsacsRefresh();
@@ -296,14 +292,10 @@ export async function deleteAcceptedEditById(editId: string): Promise<boolean> {
 
   await kv.set(ACCEPTED_EDITS_KV_KEY, filtered);
 
-  // Rebuild snapshot
-  try {
-    const snapshot = await buildAcceptedRsacsSnapshot(filtered);
-    await mkdir(path.dirname(ACCEPTED_RSACS_SNAPSHOT_FILE_PATH), { recursive: true });
-    await writeFile(ACCEPTED_RSACS_SNAPSHOT_FILE_PATH, JSON.stringify(snapshot, null, 2), "utf-8");
-  } catch (err) {
-    console.error("Failed to rebuild snapshot:", err);
-  }
+  // Rebuild snapshot - error must propagate
+  const snapshot = await buildAcceptedRsacsSnapshot(filtered);
+  await mkdir(path.dirname(ACCEPTED_RSACS_SNAPSHOT_FILE_PATH), { recursive: true });
+  await writeFile(ACCEPTED_RSACS_SNAPSHOT_FILE_PATH, JSON.stringify(snapshot, null, 2), "utf-8");
 
   // Clear worker cache
   await triggerWorkerRsacsRefresh();
@@ -352,14 +344,10 @@ export async function moveAcceptedEditsToPending(editIds: string[]): Promise<Acc
 
   await kv.set(EDIT_REQUESTS_KV_KEY, Array.from(pendingByFeedbackId.values()));
 
-  try {
-    const snapshot = await buildAcceptedRsacsSnapshot(remaining);
-    await mkdir(path.dirname(ACCEPTED_RSACS_SNAPSHOT_FILE_PATH), { recursive: true });
-    await writeFile(ACCEPTED_RSACS_SNAPSHOT_FILE_PATH, JSON.stringify(snapshot, null, 2), "utf-8");
-  } catch (err) {
-    console.error("Failed to rebuild snapshot:", err);
-  }
-
+  // Rebuild snapshot - error must propagate
+  const snapshot = await buildAcceptedRsacsSnapshot(remaining);
+  await mkdir(path.dirname(ACCEPTED_RSACS_SNAPSHOT_FILE_PATH), { recursive: true });
+  await writeFile(ACCEPTED_RSACS_SNAPSHOT_FILE_PATH, JSON.stringify(snapshot, null, 2), "utf-8");
   await triggerWorkerRsacsRefresh();
 
   return moved;
@@ -441,6 +429,7 @@ function applyAcceptedEditsToRows(
 
 export function applyAcceptedEditsToRowsPublic(
   rows: Record<string, string>[],
+    // Rebuild snapshot - error must propagate
   acceptedEdits: AcceptedEdit[]
 ): Record<string, string>[] {
   return applyAcceptedEditsToRows(rows, acceptedEdits);

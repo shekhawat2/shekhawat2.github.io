@@ -135,15 +135,17 @@ export function FeedbackItemsClient({
                   <span className="rounded-full border border-slate-300 bg-slate-100 px-2 py-0.5 text-xs font-semibold uppercase text-slate-700 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-200">
                     {item.type}
                   </span>
-                  <span
-                    className={`rounded-full border px-2 py-0.5 text-xs font-semibold uppercase ${
-                      item.status === "accepted"
-                        ? "border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
-                        : "border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-300"
-                    }`}
-                  >
-                    {item.status}
-                  </span>
+                    {item.type === "edit-request" && (
+                      <span
+                        className={`rounded-full border px-2 py-0.5 text-xs font-semibold uppercase ${
+                          item.status === "accepted"
+                            ? "border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
+                            : "border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-300"
+                        }`}
+                      >
+                        {item.status}
+                      </span>
+                    )}
                 </div>
                 <span className="text-xs text-slate-500 dark:text-slate-400">
                   {item.createdAt ? formatDateTime(item.createdAt) : "Unknown time"}
