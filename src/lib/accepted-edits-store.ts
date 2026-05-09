@@ -18,6 +18,7 @@ export type AcceptedEditRecord = {
 };
 
 const ACCEPTED_EDITS_KV_KEY = "accepted-edits-live";
+const PUBLISHED_ACCEPTED_EDITS_KV_KEY = "published-accepted-edits";
 const ACCEPTED_RSACS_SNAPSHOT_KV_KEY = "accepted-rsacs-snapshot";
 const PUBLISHED_ACCEPTED_EDITS_FILE_PATH = path.join(process.cwd(), "data", "published-accepted-edits.json");
 const ACCEPTED_EDITS_CACHE_TTL_MS = process.env.NODE_ENV === "development" ? 1500 : 5000;
@@ -203,7 +204,7 @@ export async function readAcceptedRsacsSnapshot(): Promise<AcceptedRsacsSnapshot
   // Prefer a prebuilt snapshot in KV to avoid rebuilding on every request
   if (isKvConfigured()) {
     try {
-      const parsed = (await kv.get<unknown>(ACCEPTED_RSACS_SNAPSHOT_KV_KEY)) ?? (await kv.get<unknown>("published-rsacs-snapshot"));
+      const parsed = await kv.get<unknown>(ACCEPTED_RSACS_SNAPSHOT_KV_KEY);
       if (parsed && typeof parsed === "object") {
         const snapshot = parsed as Partial<AcceptedRsacsSnapshot>;
         if (snapshot.baseVersion === merged.version) {
@@ -505,29 +506,26 @@ export async function readAcceptedEditsList(): Promise<AcceptedEditRecord[]> {
   if (isKvConfigured()) {
     try {
       const parsed = await kv.get<unknown>(ACCEPTED_EDITS_KV_KEY);
-      if (!Array.isArray(parsed)) {
-        return [];
+      if (Array.isArray(parsed)) {
+        return normalizeAcceptedEditsList(
+          parsed
+            .map((item) => normalizeRecord(item))
+            .filter((item): item is AcceptedEditRecord => item !== null)
+        );
       }
-
-      return normalizeAcceptedEditsList(
-        parsed
-        .map((item) => normalizeRecord(item))
-        .filter((item): item is AcceptedEditRecord => item !== null)
-      );
     } catch {
-      // Fall through to local file fallback.
+      // Fall through to empty list.
     }
   }
 
-  // Fall back to published edits file when no KV is available
-  return readAcceptedEditsFromFile(PUBLISHED_ACCEPTED_EDITS_FILE_PATH);
+  return [];
 }
 
 export async function readAcceptedResultEditsList(): Promise<AcceptedEditRecord[]> {
   if (process.env.VERCEL) {
     if (isKvConfigured()) {
       try {
-        const parsed = (await kv.get<unknown>(ACCEPTED_EDITS_KV_KEY)) ?? (await kv.get<unknown>("published-accepted-edit-requests"));
+        const parsed = await kv.get<unknown>(PUBLISHED_ACCEPTED_EDITS_KV_KEY);
         if (Array.isArray(parsed)) {
           return normalizeAcceptedResultEditsList(
             parsed
@@ -538,16 +536,6 @@ export async function readAcceptedResultEditsList(): Promise<AcceptedEditRecord[
       } catch {
         // Fall through to file fallback.
       }
-    }
-
-    // Prefer the published-accepted-edits file if it exists (kept in sync by build scripts)
-    try {
-      const published = await readAcceptedEditsFromFile(PUBLISHED_ACCEPTED_EDITS_FILE_PATH, normalizeAcceptedResultEditsList);
-      if (published && published.length > 0) {
-        return published;
-      }
-    } catch {
-      // ignore and fall back
     }
 
     return readAcceptedEditsFromFile(PUBLISHED_ACCEPTED_EDITS_FILE_PATH, normalizeAcceptedResultEditsList);
@@ -566,7 +554,7 @@ export async function readAcceptedResultEditsList(): Promise<AcceptedEditRecord[
   pendingAcceptedResultEditsRead = (async () => {
     if (isKvConfigured()) {
       try {
-        const parsed = (await kv.get<unknown>(ACCEPTED_EDITS_KV_KEY)) ?? (await kv.get<unknown>("published-accepted-edit-requests"));
+        const parsed = await kv.get<unknown>(PUBLISHED_ACCEPTED_EDITS_KV_KEY);
         if (Array.isArray(parsed)) {
           const items = normalizeAcceptedResultEditsList(
             parsed
@@ -639,7 +627,7 @@ export async function writeAcceptedResultEditsList(list: AcceptedEditRecord[]): 
   const normalized = normalizeAcceptedResultEditsList(list);
 
   if (isKvConfigured()) {
-    await kv.set(ACCEPTED_EDITS_KV_KEY, normalized);
+    await kv.set(PUBLISHED_ACCEPTED_EDITS_KV_KEY, normalized);
     acceptedEditsCache = {
       source: "kv",
       cachedAt: Date.now(),

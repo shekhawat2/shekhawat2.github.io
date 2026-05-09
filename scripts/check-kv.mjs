@@ -30,10 +30,8 @@ async function main() {
 
   const keysToCheck = [
     'accepted-edits-live',
-    'published-accepted-edit-requests',
     'published-accepted-edits',
-    'accepted-rsacs-snapshot',
-    'published-rsacs-snapshot'
+    'accepted-rsacs-snapshot'
   ];
 
   const allEntries = [];
