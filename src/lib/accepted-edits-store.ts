@@ -223,14 +223,27 @@ async function persistAcceptedSnapshot(snapshot: AcceptedRsacsSnapshot): Promise
 // ============ EDIT REQUESTS (Feedback Inbox) ============
 
 export async function readEditRequests(): Promise<EditRequest[]> {
-  if (!isKvConfigured()) return [];
+  console.log(`[readEditRequests] Reading from KV key: "${EDIT_REQUESTS_KV_KEY}"`);
+  
+  if (!isKvConfigured()) {
+    console.log(`[readEditRequests] KV not configured, returning empty`);
+    return [];
+  }
+  
   try {
+    console.log(`[readEditRequests] Fetching from KV...`);
     const parsed = await kv.get<unknown>(EDIT_REQUESTS_KV_KEY);
+    console.log(`[readEditRequests] Raw result from KV:`, parsed ? `${typeof parsed}` : "null");
+    
     if (Array.isArray(parsed)) {
-      return parsed.filter((item): item is EditRequest => item && typeof item === "object");
+      const filtered = parsed.filter((item): item is EditRequest => item && typeof item === "object");
+      console.log(`[readEditRequests] Found ${filtered.length} edit requests in KV`);
+      return filtered;
+    } else {
+      console.log(`[readEditRequests] KV result is not an array, returning empty`);
     }
-  } catch {
-    // KV error
+  } catch (error) {
+    console.error(`[readEditRequests] KV read error:`, error);
   }
   return [];
 }
@@ -269,14 +282,27 @@ export async function deleteEditRequest(requestId: string): Promise<boolean> {
 // ============ ACCEPTED EDITS ============
 
 export async function readAcceptedEditsList(): Promise<AcceptedEdit[]> {
-  if (!isKvConfigured()) return [];
+  console.log(`[readAcceptedEditsList] Reading from KV key: "${ACCEPTED_EDITS_KV_KEY}"`);
+  
+  if (!isKvConfigured()) {
+    console.log(`[readAcceptedEditsList] KV not configured, returning empty`);
+    return [];
+  }
+  
   try {
+    console.log(`[readAcceptedEditsList] Fetching from KV...`);
     const parsed = await kv.get<unknown>(ACCEPTED_EDITS_KV_KEY);
+    console.log(`[readAcceptedEditsList] Raw result from KV:`, parsed ? `${typeof parsed}` : "null");
+    
     if (Array.isArray(parsed)) {
-      return parsed.filter((item): item is AcceptedEdit => item && typeof item === "object");
+      const filtered = parsed.filter((item): item is AcceptedEdit => item && typeof item === "object");
+      console.log(`[readAcceptedEditsList] Found ${filtered.length} accepted edits in KV`);
+      return filtered;
+    } else {
+      console.log(`[readAcceptedEditsList] KV result is not an array, returning empty`);
     }
-  } catch {
-    // KV error
+  } catch (error) {
+    console.error(`[readAcceptedEditsList] KV read error:`, error);
   }
   return [];
 }
