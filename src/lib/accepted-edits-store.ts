@@ -271,34 +271,62 @@ export async function readAcceptedEditsList(): Promise<AcceptedEdit[]> {
 }
 
 export async function acceptEditRequest(request: EditRequest): Promise<void> {
-  if (!isKvConfigured()) throw new Error("KV not configured");
+  console.log(`[acceptEditRequest] Starting for request ${request.id}, feedbackId=${request.feedbackId}`);
+  
+  if (!isKvConfigured()) {
+    console.error(`[acceptEditRequest] KV not configured!`);
+    throw new Error("KV not configured");
+  }
+  
+  console.log(`[acceptEditRequest] KV is configured`);
 
   // Remove from requests (support both request-id and feedback-id for older records)
+  console.log(`[acceptEditRequest] Reading edit requests from KV...`);
   const pendingRequests = await readEditRequests();
+  console.log(`[acceptEditRequest] Found ${pendingRequests.length} pending requests in KV`);
+  
   const remainingRequests = pendingRequests.filter(
     (item) => item.id !== request.id && item.feedbackId !== request.feedbackId
   );
+  console.log(`[acceptEditRequest] After filter: ${remainingRequests.length} requests will remain`);
+  
   if (remainingRequests.length !== pendingRequests.length) {
+    console.log(`[acceptEditRequest] Writing updated edit-requests KV...`);
     await kv.set(EDIT_REQUESTS_KV_KEY, remainingRequests);
+    console.log(`[acceptEditRequest] edit-requests KV updated`);
   }
 
   // Add/update in accepted edits (idempotent by feedbackId)
+  console.log(`[acceptEditRequest] Reading accepted edits from KV...`);
   const existing = await readAcceptedEditsList();
+  console.log(`[acceptEditRequest] Found ${existing.length} accepted edits in KV`);
+  
   const withoutSameFeedback = existing.filter((item) => item.feedbackId !== request.feedbackId);
+  console.log(`[acceptEditRequest] After dedupe by feedbackId: ${withoutSameFeedback.length} edits`);
+  
   const acceptedEdit: AcceptedEdit = {
     ...request,
     acceptedAt: new Date().toISOString(),
   };
   withoutSameFeedback.push(acceptedEdit);
+  console.log(`[acceptEditRequest] After adding new edit: ${withoutSameFeedback.length} edits`);
+  console.log(`[acceptEditRequest] Writing accepted-edits KV...`);
   await kv.set(ACCEPTED_EDITS_KV_KEY, withoutSameFeedback);
+  console.log(`[acceptEditRequest] accepted-edits KV updated successfully`);
 
   // Rebuild snapshot - data/build errors must propagate
+  console.log(`[acceptEditRequest] Building snapshot...`);
   const snapshot = await buildAcceptedRsacsSnapshot(withoutSameFeedback);
+  console.log(`[acceptEditRequest] Snapshot built, persisting...`);
   await persistAcceptedSnapshot(snapshot);
+  console.log(`[acceptEditRequest] Snapshot persisted`);
 
   // Clear worker cache
+  console.log(`[acceptEditRequest] Triggering worker refresh...`);
   await triggerWorkerRsacsRefresh();
+  console.log(`[acceptEditRequest] Worker refresh triggered, acceptEditRequest complete`);
 }
+
 
 export async function deleteAcceptedEditById(editId: string): Promise<boolean> {
   if (!isKvConfigured()) throw new Error("KV not configured");
