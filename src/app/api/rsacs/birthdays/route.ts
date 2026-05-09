@@ -60,7 +60,7 @@ export async function GET(req: Request) {
 
     const dateKey = targetDate.toISOString().slice(0, 10);
     const snapshot = await readAcceptedRsacsSnapshot();
-    const cacheKey = `${dateKey}|${snapshot.version}`;
+    const cacheKey = `${dateKey}|${snapshot.baseVersion}|${snapshot.version}`;
     const now = Date.now();
     const cached = responseCache.get(cacheKey);
 

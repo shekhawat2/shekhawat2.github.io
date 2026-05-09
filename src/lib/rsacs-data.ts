@@ -4,6 +4,7 @@ import { cache } from "react";
 import { readWorkbookFromPublic } from "@/lib/excel";
 
 export type MergedRsacsData = {
+  version: string;
   name: string;
   headers: string[];
   rows: Record<string, string>[];
@@ -31,8 +32,18 @@ export const readWorkbookPaths = cache(async function readWorkbookPaths(): Promi
     .sort((a, b) => a.localeCompare(b));
 });
 
-async function buildMergedRsacsDataFromWorkbooks(): Promise<MergedRsacsData> {
-  const workbookPaths = await readWorkbookPaths();
+async function readWorkbookSourceVersion(workbookPaths: string[]): Promise<string> {
+  const parts = await Promise.all(
+    workbookPaths.map(async (workbookPath) => {
+      const stats = await fs.stat(path.join(process.cwd(), "public", workbookPath));
+      return `${path.basename(workbookPath)}:${stats.size}:${stats.mtimeMs}`;
+    })
+  );
+
+  return parts.join("|");
+}
+
+async function buildMergedRsacsDataFromWorkbooks(workbookPaths: string[], version: string): Promise<MergedRsacsData> {
   const workbookResults = await Promise.all(
     workbookPaths.map(async (workbookPath) => ({
       workbookPath,
@@ -89,6 +100,7 @@ async function buildMergedRsacsDataFromWorkbooks(): Promise<MergedRsacsData> {
   }
 
   return {
+    version,
     name: "Combined RSACS Cadre List",
     headers: mergedHeaders,
     rows: mergedRows,
@@ -101,11 +113,15 @@ async function buildMergedRsacsDataFromWorkbooks(): Promise<MergedRsacsData> {
 let cachedData: MergedRsacsData | null = null;
 let pendingDataPromise: Promise<MergedRsacsData> | null = null;
 let cacheTimestamp = 0;
+let cachedVersion = "";
 const CACHE_TTL_MS = process.env.NODE_ENV === "development" ? 60 * 1000 : 60 * 60 * 1000;
 
 export const readMergedRsacsData = async (): Promise<MergedRsacsData> => {
   const now = Date.now();
-  if (cachedData && now - cacheTimestamp < CACHE_TTL_MS) {
+  const workbookPaths = await readWorkbookPaths();
+  const currentVersion = await readWorkbookSourceVersion(workbookPaths);
+
+  if (cachedData && cachedVersion === currentVersion && now - cacheTimestamp < CACHE_TTL_MS) {
     return cachedData;
   }
 
@@ -113,9 +129,10 @@ export const readMergedRsacsData = async (): Promise<MergedRsacsData> => {
     return pendingDataPromise;
   }
 
-  pendingDataPromise = buildMergedRsacsDataFromWorkbooks()
+  pendingDataPromise = buildMergedRsacsDataFromWorkbooks(workbookPaths, currentVersion)
     .then((data) => {
       cachedData = data;
+      cachedVersion = data.version;
       cacheTimestamp = Date.now();
       return data;
     })

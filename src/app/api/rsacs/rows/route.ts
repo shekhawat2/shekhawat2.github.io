@@ -32,8 +32,7 @@ const routeResponseCache = new Map<string, CachedRowsResponse>();
 const searchResultsCache = new Map<string, { indices: number[]; matchedRows: number; counts: RsacsCounts }>();
 const ALL_ROWS_RESPONSE_TTL_MS = process.env.NODE_ENV === "development" ? 8_000 : 30_000;
 const PARTIAL_ROWS_RESPONSE_TTL_MS = process.env.NODE_ENV === "development" ? 5_000 : 15_000;
-let cachedSnapshot: { snapshot: Awaited<ReturnType<typeof readAcceptedRsacsSnapshot>>; loadedAt: number } | null = null;
-const SNAPSHOT_CACHE_TTL_MS = 5000;
+let lastSnapshotCacheKey = "";
 
 async function getSearchResultsCache(query: string): Promise<{ indices: number[]; matchedRows: number; counts: RsacsCounts } | null> {
   const inProcessCached = searchResultsCache.get(query);
@@ -70,27 +69,21 @@ function getCountKey(postValue: string): keyof RsacsCounts | null {
 
 export async function GET(req: Request) {
   const workerBaseUrl = (process.env.NEXT_PUBLIC_WORKER_BASE_URL || "").trim().replace(/\/+$/, "");
-  
-  // Load snapshot upfront to get version for all response paths
   const now = Date.now();
-  let snapshot: Awaited<ReturnType<typeof readAcceptedRsacsSnapshot>>;
+  const snapshot = await readAcceptedRsacsSnapshot();
+  const snapshotCacheKey = `${snapshot.baseVersion}|${snapshot.version}`;
 
-  if (cachedSnapshot && now - cachedSnapshot.loadedAt < SNAPSHOT_CACHE_TTL_MS) {
-    snapshot = cachedSnapshot.snapshot;
-  } else {
-    snapshot = await readAcceptedRsacsSnapshot();
-    if (!cachedSnapshot || cachedSnapshot.snapshot.version !== snapshot.version) {
-      searchResultsCache.clear();
-    }
-    cachedSnapshot = { snapshot, loadedAt: now };
+  if (lastSnapshotCacheKey !== snapshotCacheKey) {
+    searchResultsCache.clear();
+    lastSnapshotCacheKey = snapshotCacheKey;
   }
-  
+
   if (workerBaseUrl) {
     const url = new URL(req.url);
     const workerUrl = `${workerBaseUrl}/api/rsacs/rows${url.search}`;
     try {
       const workerResponse = await fetch(workerUrl, {
-        cache: "force-cache",
+        cache: "no-store",
         headers: { Accept: "application/json" },
       });
       
@@ -99,7 +92,7 @@ export async function GET(req: Request) {
         return NextResponse.json(data, {
           headers: {
             "Cache-Control": "public, max-age=30, s-maxage=0, stale-while-revalidate=60",
-            "X-Data-Version": snapshot.version,
+            "X-Data-Version": snapshotCacheKey,
           },
         });
       }
@@ -116,7 +109,7 @@ export async function GET(req: Request) {
   const requestedLimit = Math.max(1, Number.parseInt(url.searchParams.get("limit") || String(DEFAULT_LIMIT), 10) || DEFAULT_LIMIT);
   const limit = allRowsRequested ? Number.MAX_SAFE_INTEGER : Math.min(MAX_LIMIT, requestedLimit);
   const searchTokens = query ? query.split(/\s+/).filter(Boolean) : [];
-  const cacheKey = `${snapshot.version}|q=${query}|offset=${offset}|limit=${limit}|all=${allRowsRequested ? 1 : 0}`;
+  const cacheKey = `${snapshotCacheKey}|q=${query}|offset=${offset}|limit=${limit}|all=${allRowsRequested ? 1 : 0}`;
   const cached = routeResponseCache.get(cacheKey);
 
   if (cached && cached.expiresAt > now) {
@@ -131,7 +124,7 @@ export async function GET(req: Request) {
     return NextResponse.json(cached.payload, {
       headers: {
         ...cachedHeaders,
-        "X-Data-Version": snapshot.version,
+        "X-Data-Version": snapshotCacheKey,
       },
     });
   }
@@ -168,7 +161,7 @@ export async function GET(req: Request) {
     return NextResponse.json(response, {
       headers: {
         ...cacheHeaders,
-        "X-Data-Version": snapshot.version,
+        "X-Data-Version": snapshotCacheKey,
       },
     });
   }
@@ -250,7 +243,7 @@ export async function GET(req: Request) {
   return NextResponse.json(response, {
     headers: {
       ...cacheHeaders,
-      "X-Data-Version": snapshot.version,
+        "X-Data-Version": snapshotCacheKey,
     },
   });
 }

@@ -24,6 +24,7 @@ const ACCEPTED_RSACS_SNAPSHOT_KV_KEY = "accepted-rsacs-snapshot";
 const ACCEPTED_EDITS_CACHE_TTL_MS = process.env.NODE_ENV === "development" ? 1500 : 5000;
 
 type AcceptedRsacsSnapshot = Awaited<ReturnType<typeof readMergedRsacsData>> & {
+  baseVersion: string;
   version: string;
   searchTokenIndex: Record<string, number[]>;
   birthdayIndex: Record<string, number[]>;
@@ -186,6 +187,7 @@ async function buildAcceptedRsacsSnapshot(acceptedEdits: AcceptedEditRecord[]): 
 
   return {
     name: merged.name,
+    baseVersion: merged.version,
     version: getAcceptedEditsSignature(acceptedEdits),
     headers: merged.headers,
     rows,
@@ -197,12 +199,17 @@ async function buildAcceptedRsacsSnapshot(acceptedEdits: AcceptedEditRecord[]): 
 }
 
 export async function readAcceptedRsacsSnapshot(): Promise<AcceptedRsacsSnapshot> {
+  const merged = await readMergedRsacsData();
+
   // Prefer a prebuilt snapshot in KV to avoid rebuilding on every request
   if (isKvConfigured()) {
     try {
       const parsed = (await kv.get<unknown>(ACCEPTED_RSACS_SNAPSHOT_KV_KEY)) ?? (await kv.get<unknown>("published-rsacs-snapshot"));
       if (parsed && typeof parsed === "object") {
-        return parsed as AcceptedRsacsSnapshot;
+        const snapshot = parsed as Partial<AcceptedRsacsSnapshot>;
+        if (snapshot.baseVersion === merged.version) {
+          return snapshot as AcceptedRsacsSnapshot;
+        }
       }
     } catch {
       // Fall through to rebuild below
@@ -210,7 +217,17 @@ export async function readAcceptedRsacsSnapshot(): Promise<AcceptedRsacsSnapshot
   }
 
   const publishedEdits = await readAcceptedResultEditsList();
-  return await buildAcceptedRsacsSnapshot(publishedEdits);
+  const rebuiltSnapshot = await buildAcceptedRsacsSnapshot(publishedEdits);
+
+  if (isKvConfigured()) {
+    try {
+      await kv.set(ACCEPTED_RSACS_SNAPSHOT_KV_KEY, rebuiltSnapshot);
+    } catch {
+      // Ignore KV write failures; the rebuilt snapshot is still returned.
+    }
+  }
+
+  return rebuiltSnapshot;
 }
 
 function findSerialHeader(headers: string[]): string | null {
