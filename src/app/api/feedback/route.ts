@@ -5,6 +5,7 @@ import {
   PendingEditConflictError,
   type FeedbackType,
 } from "@/lib/feedback-store";
+import { addEditRequest, type EditRequest } from "@/lib/accepted-edits-store";
 
 type FeedbackPayload = {
   name?: string;
@@ -13,6 +14,15 @@ type FeedbackPayload = {
   message?: string;
   website?: string;
   replacePrevious?: boolean;
+};
+
+type StructuredEditPayload = {
+  selectedRowKey?: string;
+  serialNumber?: string;
+  rowLabel?: string;
+  reason?: string;
+  originalRow?: Record<string, string>;
+  updatedRow?: Record<string, string>;
 };
 
 const ALLOWED_TYPES: FeedbackType[] = ["suggestion", "issue", "appreciation", "other", "edit-request"];
@@ -25,6 +35,30 @@ function cleanText(value: unknown, maxLength: number): string {
 function isValidEmail(email: string): boolean {
   if (!email) return true;
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+}
+
+function parseStructuredPayload(message: string): StructuredEditPayload | null {
+  const startMarker = "REQUEST_EDIT_PAYLOAD_START";
+  const endMarker = "REQUEST_EDIT_PAYLOAD_END";
+  const startIndex = message.indexOf(startMarker);
+  const endIndex = message.indexOf(endMarker);
+
+  if (startIndex === -1 || endIndex === -1 || endIndex <= startIndex) {
+    return null;
+  }
+
+  const jsonText = message.slice(startIndex + startMarker.length, endIndex).trim();
+
+  try {
+    const parsed = JSON.parse(jsonText) as StructuredEditPayload;
+    if (!parsed || typeof parsed !== "object") {
+      return null;
+    }
+
+    return parsed;
+  } catch {
+    return null;
+  }
 }
 
 export async function POST(req: Request) {
@@ -70,6 +104,26 @@ export async function POST(req: Request) {
     await addFeedbackRecord(record, {
       replacePendingConflict: Boolean(payload.replacePrevious),
     });
+
+    if (type === "edit-request") {
+      const structuredPayload = parseStructuredPayload(message);
+
+      if (structuredPayload?.originalRow && structuredPayload?.updatedRow) {
+        const editRequest: EditRequest = {
+          id: record.id,
+          feedbackId: record.id,
+          createdAt: record.createdAt,
+          selectedRowKey: String(structuredPayload.selectedRowKey ?? ""),
+          serialNumber: String(structuredPayload.serialNumber ?? ""),
+          rowLabel: String(structuredPayload.rowLabel ?? ""),
+          reason: String(structuredPayload.reason ?? message),
+          matchRow: structuredPayload.originalRow,
+          updatedRow: structuredPayload.updatedRow,
+        };
+
+        await addEditRequest(editRequest);
+      }
+    }
   } catch (error) {
     if (error instanceof NoFieldChangesError) {
       return NextResponse.json(
