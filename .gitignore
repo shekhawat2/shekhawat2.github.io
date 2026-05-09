@@ -25,7 +25,6 @@
 *.pem
 /data/ozolinks-cache.json
 /data/feedback-submissions.json
-/data/accepted-edits.json
 /data/published-accepted-edits.json
 
 # Generated public snapshot (created at build/publish time)

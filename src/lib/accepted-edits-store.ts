@@ -17,10 +17,9 @@ export type AcceptedEditRecord = {
   appliedRow?: Record<string, string>;
 };
 
-const ACCEPTED_EDITS_FILE_PATH = path.join(process.cwd(), "data", "accepted-edits.json");
-const ACCEPTED_EDITS_DIR_PATH = path.join(process.cwd(), "data");
 const ACCEPTED_EDITS_KV_KEY = "accepted-edits-live";
 const ACCEPTED_RSACS_SNAPSHOT_KV_KEY = "accepted-rsacs-snapshot";
+const PUBLISHED_ACCEPTED_EDITS_FILE_PATH = path.join(process.cwd(), "data", "published-accepted-edits.json");
 const ACCEPTED_EDITS_CACHE_TTL_MS = process.env.NODE_ENV === "development" ? 1500 : 5000;
 
 type AcceptedRsacsSnapshot = Awaited<ReturnType<typeof readMergedRsacsData>> & {
@@ -520,7 +519,8 @@ export async function readAcceptedEditsList(): Promise<AcceptedEditRecord[]> {
     }
   }
 
-  return readAcceptedEditsFromFile(ACCEPTED_EDITS_FILE_PATH);
+  // Fall back to published edits file when no KV is available
+  return readAcceptedEditsFromFile(PUBLISHED_ACCEPTED_EDITS_FILE_PATH);
 }
 
 export async function readAcceptedResultEditsList(): Promise<AcceptedEditRecord[]> {
@@ -540,7 +540,17 @@ export async function readAcceptedResultEditsList(): Promise<AcceptedEditRecord[
       }
     }
 
-    return readAcceptedEditsFromFile(ACCEPTED_EDITS_FILE_PATH, normalizeAcceptedResultEditsList);
+    // Prefer the published-accepted-edits file if it exists (kept in sync by build scripts)
+    try {
+      const published = await readAcceptedEditsFromFile(PUBLISHED_ACCEPTED_EDITS_FILE_PATH, normalizeAcceptedResultEditsList);
+      if (published && published.length > 0) {
+        return published;
+      }
+    } catch {
+      // ignore and fall back
+    }
+
+    return readAcceptedEditsFromFile(PUBLISHED_ACCEPTED_EDITS_FILE_PATH, normalizeAcceptedResultEditsList);
   }
 
   const now = Date.now();
@@ -576,7 +586,7 @@ export async function readAcceptedResultEditsList(): Promise<AcceptedEditRecord[
       }
     }
 
-    const items = await readAcceptedEditsFromFile(ACCEPTED_EDITS_FILE_PATH, normalizeAcceptedResultEditsList);
+    const items = await readAcceptedEditsFromFile(PUBLISHED_ACCEPTED_EDITS_FILE_PATH, normalizeAcceptedResultEditsList);
     acceptedEditsCache = {
       source: "file",
       cachedAt: Date.now(),
@@ -606,8 +616,8 @@ export async function writeAcceptedEditsList(list: AcceptedEditRecord[]): Promis
     );
   }
 
-  await mkdir(ACCEPTED_EDITS_DIR_PATH, { recursive: true });
-  await writeFile(ACCEPTED_EDITS_FILE_PATH, JSON.stringify(list, null, 2), "utf-8");
+  await mkdir(path.dirname(PUBLISHED_ACCEPTED_EDITS_FILE_PATH), { recursive: true });
+  await writeFile(PUBLISHED_ACCEPTED_EDITS_FILE_PATH, JSON.stringify(list, null, 2), "utf-8");
 }
 
 export async function hydrateAcceptedEditRecord(record: AcceptedEditRecord): Promise<AcceptedEditRecord> {
@@ -645,7 +655,8 @@ export async function writeAcceptedResultEditsList(list: AcceptedEditRecord[]): 
     );
   }
 
-  await writeAcceptedEditsToFile(ACCEPTED_EDITS_FILE_PATH, normalized);
+  await mkdir(path.dirname(PUBLISHED_ACCEPTED_EDITS_FILE_PATH), { recursive: true });
+  await writeFile(PUBLISHED_ACCEPTED_EDITS_FILE_PATH, JSON.stringify(normalized, null, 2), "utf-8");
   acceptedEditsCache = {
     source: "file",
     cachedAt: Date.now(),
