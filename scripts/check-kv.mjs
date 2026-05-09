@@ -29,9 +29,7 @@ async function main() {
   console.log('KV_REST_API_TOKEN=', process.env.KV_REST_API_TOKEN ? '[set]' : '[missing]');
 
   const keysToCheck = [
-    'accepted-edits-live',
-    'published-accepted-edits',
-    'accepted-rsacs-snapshot'
+    'accepted-edits'
   ];
 
   const allEntries = [];

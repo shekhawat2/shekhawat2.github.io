@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { readAcceptedResultEditsList } from "@/lib/accepted-edits-store";
+import { readAcceptedEditsList } from "@/lib/accepted-edits-store";
 
 export const runtime = "nodejs";
 // Cache for 24 hours; only invalidated via revalidateTag on publish/delete
@@ -7,7 +7,7 @@ export const revalidate = 86400;
 
 export async function GET() {
   try {
-    const edits = await readAcceptedResultEditsList();
+    const edits = await readAcceptedEditsList();
 
     return NextResponse.json(edits, {
       headers: {

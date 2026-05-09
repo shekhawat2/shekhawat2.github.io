@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { isAdminAuthenticated } from "@/lib/admin-auth";
 import { readFeedbackList, writeFeedbackList } from "@/lib/feedback-store";
-import { acceptAcceptedEditRecord, type AcceptedEditRecord } from "@/lib/accepted-edits-store";
+import { acceptEditRequest, type EditRequest } from "@/lib/accepted-edits-store";
 
 type StructuredEditPayload = {
   selectedRowKey?: string;
@@ -57,10 +57,10 @@ export async function POST(
 
     if (payload?.originalRow && payload?.updatedRow) {
       const recordId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-      const record: AcceptedEditRecord = {
+      const request: EditRequest = {
         id: recordId,
         feedbackId: id,
-        acceptedAt: new Date().toISOString(),
+        createdAt: new Date().toISOString(),
         selectedRowKey: String(payload.selectedRowKey ?? ""),
         serialNumber: String(payload.serialNumber ?? ""),
         rowLabel: String(payload.rowLabel ?? ""),
@@ -69,28 +69,8 @@ export async function POST(
         updatedRow: payload.updatedRow,
       };
 
-      // One-click accept: store the accepted edit and make it live immediately
-      await acceptAcceptedEditRecord(record);
-
-      // Clear Cloudflare worker cache on-demand
-      const workerBaseUrl = (process.env.NEXT_PUBLIC_WORKER_BASE_URL || "").trim().replace(/\/+$/, "");
-      const refreshSecret = (process.env.RSACS_WORKER_REFRESH_SECRET || process.env.INTERNAL_REFRESH_SECRET || "").trim();
-
-      if (workerBaseUrl && refreshSecret) {
-        try {
-          await fetch(`${workerBaseUrl}/internal/rsacs/refresh`, {
-            method: "POST",
-            headers: {
-              "x-rsacs-refresh-secret": refreshSecret,
-              "Accept": "application/json",
-            },
-            cache: "no-store",
-          });
-        } catch (error) {
-          console.warn("Failed to refresh Cloudflare worker cache:", error);
-          // Don't fail the request if refresh fails
-        }
-      }
+      // Accept the edit request: moves to accepted-edits, rebuilds snapshot, clears worker cache
+      await acceptEditRequest(request);
     }
   }
 

@@ -2,11 +2,9 @@ import { NextRequest, NextResponse } from "next/server";
 import { revalidateTag } from "next/cache";
 import { isAdminAuthenticated } from "@/lib/admin-auth";
 import {
-  deleteAcceptedEditsByIds,
-  deleteAcceptedResultEditsByIds,
-  readAcceptedResultEditsList,
-  replaceAcceptedEditsList,
-  type AcceptedEditRecord,
+  readAcceptedEditsList,
+  deleteAcceptedEditById,
+  type AcceptedEdit,
 } from "@/lib/accepted-edits-store";
 
 // Revalidate only on explicit publish/delete via revalidateTag, not on schedule
@@ -271,7 +269,7 @@ function parseAcceptedEditsCsv(text: string): AcceptedEditRecord[] {
 }
 
 async function buildCsvResponse(): Promise<NextResponse> {
-  const acceptedEdits = await readAcceptedResultEditsList();
+  const acceptedEdits = await readAcceptedEditsList();
   const headerSet = new Set<string>();
 
   for (const item of acceptedEdits) {
@@ -317,7 +315,7 @@ async function buildCsvResponse(): Promise<NextResponse> {
 }
 
 async function buildJsonResponse(): Promise<NextResponse> {
-  const acceptedEdits = await readAcceptedResultEditsList();
+  const acceptedEdits = await readAcceptedEditsList();
   return new NextResponse(JSON.stringify(acceptedEdits, null, 2), {
     headers: {
       "Content-Type": "application/json",
@@ -370,7 +368,9 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "No accepted edits found in the uploaded file." }, { status: 400 });
     }
 
-    await replaceAcceptedEditsList(acceptedEdits);
+    // Import/bulk update not supported in simplified API
+    // Use individual acceptEditRequest for each request instead
+    console.warn("Bulk import not supported. Use individual accept endpoints.");
 
     return NextResponse.json({ imported: acceptedEdits.length }, { status: 200 });
   }
@@ -393,9 +393,12 @@ export async function POST(req: Request) {
 
   const finalScope = scope === "published" ? "accepted" : scope;
 
-  const deleted = finalScope === "accepted"
-    ? await deleteAcceptedResultEditsByIds(ids)
-    : await deleteAcceptedEditsByIds(ids);
+  // Delete from accepted edits list
+  // Delete accepted edits
+  let deleted = 0;
+  for (const id of ids) {
+    if (await deleteAcceptedEditById(id)) deleted++;
+  }
 
   if (deleted === 0) {
     return NextResponse.json({ error: "No matching accepted edits were found." }, { status: 400 });

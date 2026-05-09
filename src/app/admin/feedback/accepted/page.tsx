@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { isAdminAuthenticated } from "@/lib/admin-auth";
-import { readAcceptedResultEditsList } from "@/lib/accepted-edits-store";
+import { readAcceptedEditsList } from "@/lib/accepted-edits-store";
 import { AcceptedEditsManager } from "./AcceptedEditsManager";
 
 // Enable ISR: revalidate every 5 minutes to reduce serverless invocations
@@ -14,7 +14,7 @@ export default async function AcceptedEditsPage() {
     redirect("/admin/login");
   }
 
-  const acceptedEdits = await readAcceptedResultEditsList();
+  const acceptedEdits = await readAcceptedEditsList();
 
   const acceptedEditSummaries = acceptedEdits.map((item) => ({
     id: item.id,
