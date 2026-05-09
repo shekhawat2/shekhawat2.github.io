@@ -147,10 +147,10 @@ function stripRowPrefix(header: string, prefix: string): string {
   return header.slice(prefix.length);
 }
 
-function normalizeImportedRecord(record: Partial<AcceptedEditRecord> & {
+function normalizeImportedRecord(record: Partial<AcceptedEdit> & {
   matchRow?: Record<string, string>;
   updatedRow?: Record<string, string>;
-}): AcceptedEditRecord | null {
+}): AcceptedEdit | null {
   const matchRow = record.matchRow ?? {};
   const updatedRow = record.updatedRow ?? {};
 
@@ -175,7 +175,7 @@ function normalizeImportedRecord(record: Partial<AcceptedEditRecord> & {
   };
 }
 
-function parseAcceptedEditsJson(text: string): AcceptedEditRecord[] {
+function parseAcceptedEditsJson(text: string): AcceptedEdit[] {
   const parsed = JSON.parse(text) as unknown;
   const items = Array.isArray(parsed)
     ? parsed
@@ -209,10 +209,10 @@ function parseAcceptedEditsJson(text: string): AcceptedEditRecord[] {
         updatedRow,
       });
     })
-    .filter((item): item is AcceptedEditRecord => item !== null);
+    .filter((item): item is AcceptedEdit => item !== null);
 }
 
-function parseAcceptedEditsCsv(text: string): AcceptedEditRecord[] {
+  function parseAcceptedEditsCsv(text: string): AcceptedEdit[] {
   const rows = parseCsv(text).filter((row) => row.some((cell) => cell.trim().length > 0));
   if (rows.length === 0) return [];
 
@@ -233,7 +233,7 @@ function parseAcceptedEditsCsv(text: string): AcceptedEditRecord[] {
     throw new Error("CSV import expects the main table columns from this site. Export a fresh CSV from this site or use JSON import.");
   }
 
-  const records: AcceptedEditRecord[] = [];
+  const records: AcceptedEdit[] = [];
 
   for (const row of rows.slice(1)) {
     const get = (header: string) => row[headerIndex.get(header) ?? -1] ?? "";
