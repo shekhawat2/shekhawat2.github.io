@@ -236,11 +236,22 @@ export async function readEditRequests(): Promise<EditRequest[]> {
 }
 
 export async function addEditRequest(request: EditRequest): Promise<void> {
-  if (!isKvConfigured()) throw new Error("KV not configured");
+  console.log(`[addEditRequest] Adding request id=${request.id}, feedbackId=${request.feedbackId}`);
   
+  if (!isKvConfigured()) {
+    console.error(`[addEditRequest] KV not configured!`);
+    throw new Error("KV not configured");
+  }
+  
+  console.log(`[addEditRequest] KV is configured`);
   const existing = await readEditRequests();
+  console.log(`[addEditRequest] Found ${existing.length} existing requests in KV`);
+  
   existing.push(request);
+  console.log(`[addEditRequest] Adding new request, total will be ${existing.length}`);
+  
   await kv.set(EDIT_REQUESTS_KV_KEY, existing);
+  console.log(`[addEditRequest] Request added to edit-requests KV successfully`);
 }
 
 export async function deleteEditRequest(requestId: string): Promise<boolean> {
