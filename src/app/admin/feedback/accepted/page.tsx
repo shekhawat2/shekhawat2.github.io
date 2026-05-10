@@ -15,8 +15,15 @@ export default async function AcceptedEditsPage() {
   }
 
   const acceptedEdits = await readAcceptedEditsList();
+  const sortedAcceptedEdits = [...acceptedEdits].sort((a, b) => {
+    if (a.acceptedAt === b.acceptedAt) {
+      return b.id.localeCompare(a.id);
+    }
 
-  const acceptedEditSummaries = acceptedEdits.map((item) => ({
+    return a.acceptedAt < b.acceptedAt ? 1 : -1;
+  });
+
+  const acceptedEditSummaries = sortedAcceptedEdits.map((item) => ({
     id: item.id,
     acceptedAt: item.acceptedAt,
     serialNumber: item.serialNumber,

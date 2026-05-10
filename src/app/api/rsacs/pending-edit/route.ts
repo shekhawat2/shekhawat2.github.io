@@ -12,6 +12,20 @@ const NO_STORE_HEADERS = {
   Expires: "0",
 };
 
+async function fetchWithTimeout(input: string, init: RequestInit, timeoutMs: number): Promise<Response> {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    return await fetch(input, {
+      ...init,
+      signal: controller.signal,
+    });
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
 export async function GET(req: Request) {
   const url = new URL(req.url);
   const selectedRowKey = url.searchParams.get("rowKey") || "";
@@ -29,10 +43,10 @@ export async function GET(req: Request) {
   if (workerBaseUrl) {
     const workerUrl = `${workerBaseUrl}/api/rsacs/pending-edit?${url.search}`;
     try {
-      const workerResponse = await fetch(workerUrl, {
+      const workerResponse = await fetchWithTimeout(workerUrl, {
         cache: "no-store",
         headers: { Accept: "application/json" },
-      });
+      }, 3000);
       
       if (workerResponse.ok) {
         const data = await workerResponse.json();
