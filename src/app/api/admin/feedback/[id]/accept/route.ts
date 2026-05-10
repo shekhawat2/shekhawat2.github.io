@@ -102,25 +102,17 @@ export async function POST(
     const feedbackItems = await readFeedbackList();
     const item = feedbackItems.find((entry) => entry.id === id);
 
-    console.log(`[accept] Processing item ${id}, type=${item?.type}, status=${item?.status}`);
-
     if (item?.type === "edit-request") {
-      console.log(`[accept] Item is edit-request, attempting to accept...`);
       const mirroredRequests = await readEditRequests();
-      console.log(`[accept] Found ${mirroredRequests.length} mirrored requests in KV`);
       const mirrored = mirroredRequests.find((request) => request.feedbackId === id || request.id === id);
 
       // Prefer mirrored KV request because it is canonical and avoids payload parsing drift.
       if (mirrored) {
-        console.log(`[accept] Using mirrored request from KV`);
         await acceptEditRequest(mirrored);
       } else {
-        console.log(`[accept] No mirrored request, parsing from message`);
         const payload = parseAnyEditPayload(item.message);
-        console.log(`[accept] Parsed payload: originalRow keys=${Object.keys(payload?.originalRow ?? {}).length}, updatedRow keys=${Object.keys(payload?.updatedRow ?? {}).length}`);
 
         if (!payload?.originalRow || !payload?.updatedRow) {
-          console.log(`[accept] Payload invalid, returning 400`);
           return NextResponse.json(
             {
               error: "Could not parse edit payload for this request. It was not accepted.",
@@ -141,15 +133,10 @@ export async function POST(
           updatedRow: payload.updatedRow,
         };
 
-        console.log(`[accept] Calling acceptEditRequest with request ${request.id}`);
         await acceptEditRequest(request);
-        console.log(`[accept] acceptEditRequest completed successfully`);
       }
-    } else {
-      console.log(`[accept] Item type is NOT edit-request (type=${item?.type}), skipping acceptEditRequest`);
     }
 
-    console.log(`[accept] Updating feedback status to accepted`);
     const updatedFeedbackItems = feedbackItems.map((entry) =>
       entry.id === id
         ? {
@@ -160,17 +147,14 @@ export async function POST(
     );
 
     await writeFeedbackList(updatedFeedbackItems);
-    console.log(`[accept] Feedback status updated`);
 
     revalidatePath("/admin/feedback/accepted");
     revalidatePath("/articles/sas-list");
     revalidatePath("/api/rsacs/rows");
 
-    console.log(`[accept] Paths revalidated, redirecting`);
     return NextResponse.redirect(new URL("/admin/feedback", req.url));
   } catch (error) {
     const message = error instanceof Error ? error.message : "Failed to accept edit request";
-    console.error(`[accept] ERROR: ${message}`, error);
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

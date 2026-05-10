@@ -223,48 +223,29 @@ async function persistAcceptedSnapshot(snapshot: AcceptedRsacsSnapshot): Promise
 // ============ EDIT REQUESTS (Feedback Inbox) ============
 
 export async function readEditRequests(): Promise<EditRequest[]> {
-  console.log(`[readEditRequests] Reading from KV key: "${EDIT_REQUESTS_KV_KEY}"`);
-  
   if (!isKvConfigured()) {
-    console.log(`[readEditRequests] KV not configured, returning empty`);
     return [];
   }
   
   try {
-    console.log(`[readEditRequests] Fetching from KV...`);
     const parsed = await kv.get<unknown>(EDIT_REQUESTS_KV_KEY);
-    console.log(`[readEditRequests] Raw result from KV:`, parsed ? `${typeof parsed}` : "null");
     
     if (Array.isArray(parsed)) {
-      const filtered = parsed.filter((item): item is EditRequest => item && typeof item === "object");
-      console.log(`[readEditRequests] Found ${filtered.length} edit requests in KV`);
-      return filtered;
-    } else {
-      console.log(`[readEditRequests] KV result is not an array, returning empty`);
+      return parsed.filter((item): item is EditRequest => item && typeof item === "object");
     }
-  } catch (error) {
-    console.error(`[readEditRequests] KV read error:`, error);
+  } catch {
+    // KV error
   }
   return [];
 }
 
 export async function addEditRequest(request: EditRequest): Promise<void> {
-  console.log(`[addEditRequest] Adding request id=${request.id}, feedbackId=${request.feedbackId}`);
-  
   if (!isKvConfigured()) {
-    console.error(`[addEditRequest] KV not configured!`);
     throw new Error("KV not configured");
   }
-  
-  console.log(`[addEditRequest] KV is configured`);
   const existing = await readEditRequests();
-  console.log(`[addEditRequest] Found ${existing.length} existing requests in KV`);
-  
   existing.push(request);
-  console.log(`[addEditRequest] Adding new request, total will be ${existing.length}`);
-  
   await kv.set(EDIT_REQUESTS_KV_KEY, existing);
-  console.log(`[addEditRequest] Request added to edit-requests KV successfully`);
 }
 
 export async function deleteEditRequest(requestId: string): Promise<boolean> {
@@ -282,86 +263,52 @@ export async function deleteEditRequest(requestId: string): Promise<boolean> {
 // ============ ACCEPTED EDITS ============
 
 export async function readAcceptedEditsList(): Promise<AcceptedEdit[]> {
-  console.log(`[readAcceptedEditsList] Reading from KV key: "${ACCEPTED_EDITS_KV_KEY}"`);
-  
   if (!isKvConfigured()) {
-    console.log(`[readAcceptedEditsList] KV not configured, returning empty`);
     return [];
   }
-  
+
   try {
-    console.log(`[readAcceptedEditsList] Fetching from KV...`);
     const parsed = await kv.get<unknown>(ACCEPTED_EDITS_KV_KEY);
-    console.log(`[readAcceptedEditsList] Raw result from KV:`, parsed ? `${typeof parsed}` : "null");
-    
+
     if (Array.isArray(parsed)) {
-      const filtered = parsed.filter((item): item is AcceptedEdit => item && typeof item === "object");
-      console.log(`[readAcceptedEditsList] Found ${filtered.length} accepted edits in KV`);
-      return filtered;
-    } else {
-      console.log(`[readAcceptedEditsList] KV result is not an array, returning empty`);
+      return parsed.filter((item): item is AcceptedEdit => item && typeof item === "object");
     }
-  } catch (error) {
-    console.error(`[readAcceptedEditsList] KV read error:`, error);
+  } catch {
+    // KV error
   }
   return [];
 }
 
 export async function acceptEditRequest(request: EditRequest): Promise<void> {
-  console.log(`[acceptEditRequest] Starting for request ${request.id}, feedbackId=${request.feedbackId}`);
-  
   if (!isKvConfigured()) {
-    console.error(`[acceptEditRequest] KV not configured!`);
     throw new Error("KV not configured");
   }
-  
-  console.log(`[acceptEditRequest] KV is configured`);
 
   // Remove from requests (support both request-id and feedback-id for older records)
-  console.log(`[acceptEditRequest] Reading edit requests from KV...`);
   const pendingRequests = await readEditRequests();
-  console.log(`[acceptEditRequest] Found ${pendingRequests.length} pending requests in KV`);
-  
   const remainingRequests = pendingRequests.filter(
     (item) => item.id !== request.id && item.feedbackId !== request.feedbackId
   );
-  console.log(`[acceptEditRequest] After filter: ${remainingRequests.length} requests will remain`);
-  
   if (remainingRequests.length !== pendingRequests.length) {
-    console.log(`[acceptEditRequest] Writing updated edit-requests KV...`);
     await kv.set(EDIT_REQUESTS_KV_KEY, remainingRequests);
-    console.log(`[acceptEditRequest] edit-requests KV updated`);
   }
 
   // Add/update in accepted edits (idempotent by feedbackId)
-  console.log(`[acceptEditRequest] Reading accepted edits from KV...`);
   const existing = await readAcceptedEditsList();
-  console.log(`[acceptEditRequest] Found ${existing.length} accepted edits in KV`);
-  
   const withoutSameFeedback = existing.filter((item) => item.feedbackId !== request.feedbackId);
-  console.log(`[acceptEditRequest] After dedupe by feedbackId: ${withoutSameFeedback.length} edits`);
-  
   const acceptedEdit: AcceptedEdit = {
     ...request,
     acceptedAt: new Date().toISOString(),
   };
   withoutSameFeedback.push(acceptedEdit);
-  console.log(`[acceptEditRequest] After adding new edit: ${withoutSameFeedback.length} edits`);
-  console.log(`[acceptEditRequest] Writing accepted-edits KV...`);
   await kv.set(ACCEPTED_EDITS_KV_KEY, withoutSameFeedback);
-  console.log(`[acceptEditRequest] accepted-edits KV updated successfully`);
 
   // Rebuild snapshot - data/build errors must propagate
-  console.log(`[acceptEditRequest] Building snapshot...`);
   const snapshot = await buildAcceptedRsacsSnapshot(withoutSameFeedback);
-  console.log(`[acceptEditRequest] Snapshot built, persisting...`);
   await persistAcceptedSnapshot(snapshot);
-  console.log(`[acceptEditRequest] Snapshot persisted`);
 
   // Clear worker cache
-  console.log(`[acceptEditRequest] Triggering worker refresh...`);
   await triggerWorkerRsacsRefresh();
-  console.log(`[acceptEditRequest] Worker refresh triggered, acceptEditRequest complete`);
 }
 
 
