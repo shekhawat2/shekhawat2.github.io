@@ -184,33 +184,20 @@ async function buildAcceptedRsacsSnapshot(acceptedEdits: AcceptedEdit[]): Promis
   };
 }
 
-async function triggerWorkerRsacsRefresh(): Promise<boolean> {
+async function triggerWorkerRsacsRefresh(): Promise<void> {
   const workerBaseUrl = (process.env.NEXT_PUBLIC_WORKER_BASE_URL || "").trim().replace(/\/+$/, "");
   const refreshSecret = (process.env.RSACS_WORKER_REFRESH_SECRET || "").trim();
 
-  if (!workerBaseUrl || !refreshSecret) {
-    console.error("triggerWorkerRsacsRefresh: missing workerBaseUrl or refreshSecret");
-    return false;
-  }
+  if (!workerBaseUrl || !refreshSecret) return;
 
   try {
-    const resp = await fetch(`${workerBaseUrl}/internal/rsacs/refresh`, {
+    await fetch(`${workerBaseUrl}/internal/rsacs/refresh`, {
       method: "POST",
-      headers: { "x-rsacs-refresh-secret": refreshSecret, Accept: "application/json" },
+      headers: { "x-rsacs-refresh-secret": refreshSecret },
       cache: "no-store",
     });
-
-    if (!resp.ok) {
-      const text = await resp.text().catch(() => "");
-      console.error(`triggerWorkerRsacsRefresh: worker responded ${resp.status} - ${text}`);
-      return false;
-    }
-
-    return true;
-  } catch (error) {
-    const msg = error instanceof Error ? error.message : String(error);
-    console.error(`triggerWorkerRsacsRefresh: fetch failed - ${msg}`);
-    return false;
+  } catch {
+    // Ignore worker refresh failures
   }
 }
 
@@ -321,10 +308,7 @@ export async function acceptEditRequest(request: EditRequest): Promise<void> {
   await persistAcceptedSnapshot(snapshot);
 
   // Clear worker cache
-  const refreshed = await triggerWorkerRsacsRefresh();
-  if (!refreshed) {
-    console.error("acceptEditRequest: worker refresh failed after accepting edit", acceptedEdit.id);
-  }
+  await triggerWorkerRsacsRefresh();
 }
 
 
@@ -343,10 +327,7 @@ export async function deleteAcceptedEditById(editId: string): Promise<boolean> {
   await persistAcceptedSnapshot(snapshot);
 
   // Clear worker cache
-  const refreshed = await triggerWorkerRsacsRefresh();
-  if (!refreshed) {
-    console.error("deleteAcceptedEditById: worker refresh failed after deleting edit", editId);
-  }
+  await triggerWorkerRsacsRefresh();
   return true;
 }
 
@@ -395,10 +376,7 @@ export async function moveAcceptedEditsToPending(editIds: string[]): Promise<Acc
   // Rebuild snapshot - data/build errors must propagate
   const snapshot = await buildAcceptedRsacsSnapshot(remaining);
   await persistAcceptedSnapshot(snapshot);
-  const refreshed = await triggerWorkerRsacsRefresh();
-  if (!refreshed) {
-    console.error("moveAcceptedEditsToPending: worker refresh failed after moving edits", Array.from(idSet));
-  }
+  await triggerWorkerRsacsRefresh();
 
   return moved;
 }
