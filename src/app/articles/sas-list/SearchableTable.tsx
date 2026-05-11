@@ -50,6 +50,46 @@ const inFlightRowRequests = new Map<string, Promise<RsacsApiResponse>>();
 const inFlightAbortControllers = new Map<string, AbortController>();
 const searchResultsCache = new Map<string, RsacsApiResponse>();
 
+// Find the serial number header by normalizing header names
+function findSerialHeader(headers: string[]): string | null {
+  return headers.find((header) => {
+    const normalized = header.toLowerCase().replace(/[^a-z0-9]/g, "");
+    return normalized === "sno" || normalized === "serialno" || normalized === "srno";
+  }) ?? null;
+}
+
+// Find the post header by normalizing header names
+function findPostHeader(headers: string[]): string | null {
+  return headers.find((header) => {
+    const normalized = header.toLowerCase().replace(/[^a-z0-9]/g, "");
+    return normalized === "post" || normalized === "designation" || normalized === "position";
+  }) ?? null;
+}
+
+// Extract a unique composite key from a row (S. No. + Post to handle multiple categories)
+function getRowSerialKey(row: RsacsRow, headers?: string[]): string {
+  if (!headers || headers.length === 0) {
+    return JSON.stringify(row);
+  }
+  const serialHeader = findSerialHeader(headers);
+  const postHeader = findPostHeader(headers);
+  
+  if (serialHeader && postHeader) {
+    const sno = String(row[serialHeader] ?? "").trim();
+    const post = String(row[postHeader] ?? "").trim();
+    if (sno && post) {
+      return `${post}:${sno}`;
+    }
+  }
+  
+  if (serialHeader) {
+    const sno = String(row[serialHeader] ?? "").trim();
+    if (sno) return sno;
+  }
+  
+  return JSON.stringify(row);
+}
+
 async function fetchRsacsRows(
   query: string,
   offset: number,
@@ -502,13 +542,13 @@ export default function SearchableTable({
       void (async () => {
         try {
           const data = await fetchRsacsRowsWithToast(searchQuery, rows.length, BACKGROUND_PREFETCH_SIZE);
-          // Append new server rows but avoid duplicates (use `sno` as stable id or fallback to JSON)
+          // Append new server rows but avoid duplicates (use serial number as stable id)
           setServerSearchRows((current) => {
             const existing = current ?? [];
-            const seen = new Set(existing.map((r) => String(r.sno ?? JSON.stringify(r))));
+            const seen = new Set(existing.map((r) => getRowSerialKey(r, headers)));
             const appended: typeof existing = [];
             for (const r of data.rows) {
-              const key = String(r.sno ?? JSON.stringify(r));
+              const key = getRowSerialKey(r, headers);
               if (!seen.has(key)) {
                 seen.add(key);
                 appended.push(r);
@@ -583,10 +623,10 @@ export default function SearchableTable({
 
           setServerSearchRows((current) => {
             const existing = current ?? [];
-            const seen = new Set(existing.map((r) => String(r.sno ?? JSON.stringify(r))));
+            const seen = new Set(existing.map((r) => getRowSerialKey(r, headers)));
             const appended: typeof existing = [];
             for (const r of data.rows) {
-              const key = String(r.sno ?? JSON.stringify(r));
+              const key = getRowSerialKey(r, headers);
               if (!seen.has(key)) {
                 seen.add(key);
                 appended.push(r);
