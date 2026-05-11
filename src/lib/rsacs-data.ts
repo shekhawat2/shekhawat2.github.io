@@ -17,18 +17,9 @@ export type MergedRsacsData = {
 };
 
 const RSACS_RELATIVE_DIR = "files/rsacs";
-const RSACS_DATA_BUILD_VERSION = "2";
 
 function normalizeHeader(header: string): string {
   return header.toLowerCase().replace(/[^a-z0-9_]/g, "");
-}
-
-function normalizeCell(value: string | null | undefined): string {
-  return String(value ?? "").trim().replace(/\s+/g, " ");
-}
-
-function buildRowIdentityKey(row: Record<string, string>, headers: string[]): string {
-  return headers.map((header) => `${header}=${normalizeCell(row[header])}`).join("|");
 }
 
 export const readWorkbookPaths = cache(async function readWorkbookPaths(): Promise<string[]> {
@@ -73,25 +64,16 @@ async function buildMergedRsacsDataFromWorkbooks(workbookPaths: string[], versio
     )
   );
 
-  const mergedRows: Record<string, string>[] = [];
-  const seenRowKeys = new Set<string>();
-
-  for (const sheet of allSheets) {
-    for (const row of sheet.rows) {
-      const normalizedRow = Object.fromEntries(
+  const mergedRows = allSheets.flatMap((sheet) =>
+    sheet.rows.map((row) =>
+      Object.fromEntries(
         mergedHeaders.map((header) => [
           header,
           row[header] !== null && row[header] !== undefined ? String(row[header]) : "",
         ])
-      );
-      const rowKey = buildRowIdentityKey(normalizedRow, mergedHeaders);
-      if (seenRowKeys.has(rowKey)) {
-        continue;
-      }
-      seenRowKeys.add(rowKey);
-      mergedRows.push(normalizedRow);
-    }
-  }
+      )
+    )
+  );
 
   const searchableRows = mergedRows.map((row) =>
     mergedHeaders.map((header) => (row[header] || "").toLowerCase()).join(" ")
@@ -118,7 +100,7 @@ async function buildMergedRsacsDataFromWorkbooks(workbookPaths: string[], versio
   }
 
   return {
-    version: `${RSACS_DATA_BUILD_VERSION}:${version}`,
+    version,
     name: "Combined RSACS Cadre List",
     headers: mergedHeaders,
     rows: mergedRows,
