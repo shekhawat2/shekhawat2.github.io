@@ -3,8 +3,7 @@ import fs from "fs/promises";
 import path from "path";
 
 export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
+export const revalidate = 86400;
 
 export async function GET() {
   try {
@@ -14,7 +13,7 @@ export async function GET() {
 
     return NextResponse.json(parsed, {
       headers: {
-        "Cache-Control": "no-store, no-cache, must-revalidate, proxy-revalidate, max-age=0",
+        "Cache-Control": "public, max-age=300, s-maxage=86400, stale-while-revalidate=604800",
       },
     });
   } catch {

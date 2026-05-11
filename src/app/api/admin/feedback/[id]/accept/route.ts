@@ -151,8 +151,6 @@ export async function POST(
     revalidatePath("/admin/feedback/accepted");
     revalidatePath("/articles/sas-list");
     revalidatePath("/api/rsacs/rows");
-    revalidatePath("/api/rsacs/accepted-snapshot");
-    revalidatePath("/api/rsacs/snapshot");
 
     return NextResponse.redirect(new URL("/admin/feedback", req.url));
   } catch (error) {
