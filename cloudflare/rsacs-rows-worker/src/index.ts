@@ -528,10 +528,74 @@ async function loadSnapshot(env: Env): Promise<RsacsSnapshot> {
   const baseSnapshotUrl = (env.RSACS_BASE_SNAPSHOT_URL || "").trim();
   const publishedEditsUrl = (env.RSACS_PUBLISHED_EDITS_URL || "").trim();
   const acceptedSnapshotUrl = (env.RSACS_ACCEPTED_SNAPSHOT_URL || "").trim();
+  const snapshotUrl = (env.RSACS_SNAPSHOT_URL || "").trim();
   const snapshotCacheTtlMs = toPositiveInt(env.SNAPSHOT_CACHE_TTL_MS, DEFAULT_SNAPSHOT_CACHE_TTL_MS);
 
   if (snapshotCache && now - snapshotCache.loadedAt < snapshotCacheTtlMs) {
     return snapshotCache.snapshot;
+  }
+
+  // Prefer the pre-merged accepted snapshot source. This keeps worker reads
+  // lightweight and avoids merge drift between multiple upstream sources.
+  if (acceptedSnapshotUrl) {
+    const response = await fetch(acceptedSnapshotUrl, {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+    });
+
+    if (!response.ok) {
+      throw new Error(`Failed to fetch accepted RSACS snapshot (${response.status}).`);
+    }
+
+    const parsed = normalizeSnapshot(await response.json());
+    if (!parsed) {
+      throw new Error("Accepted RSACS snapshot JSON shape is invalid.");
+    }
+
+    if (!snapshotCache || snapshotCache.signature !== parsed.version) {
+      searchResultsCache.clear();
+      routeResponseCache.clear();
+    }
+
+    snapshotCache = {
+      snapshot: parsed,
+      loadedAt: now,
+      signature: parsed.version,
+    };
+
+    return parsed;
+  }
+
+  // Fallback to merged snapshot endpoint when accepted snapshot URL is not set.
+  if (snapshotUrl) {
+    const response = await fetch(snapshotUrl, {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+    });
+
+    if (!response.ok) {
+      throw new Error(`Failed to fetch RSACS snapshot (${response.status}).`);
+    }
+
+    const parsed = normalizeSnapshot(await response.json());
+    if (!parsed) {
+      throw new Error("RSACS snapshot JSON shape is invalid.");
+    }
+
+    if (!snapshotCache || snapshotCache.signature !== parsed.version) {
+      searchResultsCache.clear();
+      routeResponseCache.clear();
+    }
+
+    snapshotCache = {
+      snapshot: parsed,
+      loadedAt: now,
+      signature: parsed.version,
+    };
+
+    return parsed;
   }
 
   // Prefer dedicated accepted snapshot when available so recently accepted edits
@@ -690,7 +754,6 @@ async function loadSnapshot(env: Env): Promise<RsacsSnapshot> {
     return mergedSnapshot;
   }
 
-  const snapshotUrl = (env.RSACS_SNAPSHOT_URL || "").trim();
   if (!snapshotUrl) {
     throw new Error("RSACS_SNAPSHOT_URL is missing.");
   }
