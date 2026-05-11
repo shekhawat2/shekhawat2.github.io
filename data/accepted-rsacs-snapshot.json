@@ -2131,7 +2131,7 @@
       "DOB": "28/07/1996",
       "PRESENT POSTING": "CBEO, SMSA RAJASTHAN SCHOOL EDUCATION COUNCIL SSA (EX CADRE POSTS) KOTPUTLI - KOTPUTLI-BEHROR - 8000260",
       "JOINING AT PRESENT POSTING": "08/04/2025",
-      "MOBILE": "9549930031"
+      "MOBILE": "9000000000"
     },
     {
       "S. No.": "213",
@@ -50831,7 +50831,7 @@
       "DOB": "28/07/1996",
       "PRESENT POSTING": "CBEO, SMSA RAJASTHAN SCHOOL EDUCATION COUNCIL SSA (EX CADRE POSTS) KOTPUTLI - KOTPUTLI-BEHROR - 8000260",
       "JOINING AT PRESENT POSTING": "08/04/2025",
-      "MOBILE": "9549930031"
+      "MOBILE": "9000000000"
     },
     {
       "S. No.": "213",
@@ -100486,7 +100486,7 @@
     "209 mohan lal charpota aao i 10369 22/06/1988 development officer panchayat samiti (1952) panchayati raj department sajjangarh (banswara) 20/01/2025 -",
     "210 manilal damor aao i 10368 28/01/1976 development officer panchayat samiti (2092) panchayati raj department chhoti talwara (banswara) 21/01/2025 -",
     "211 vaibhav chanchavat aao i 11935 31/10/1985 executive engineer division (3408) public health engineering department (banswara) 09/09/2022 -",
-    "212 anand singh shekhawat jra 128226 28/07/1996 cbeo, smsa rajasthan school education council ssa (ex cadre posts) kotputli - kotputli-behror - 8000260 08/04/2025 9549930031",
+    "212 anand singh shekhawat jra 128226 28/07/1996 cbeo, smsa rajasthan school education council ssa (ex cadre posts) kotputli - kotputli-behror - 8000260 08/04/2025 9000000000",
     "213 dinesh chandra huvor aao i 10420 20/12/1993 principal polytechnic college head quarter (28440) technical education (polytechnic) department bagidora (banswara) 27/09/2023 -",
     "214 pramod kumar vyas aao i 10405 23/03/1986 executive engineer quality control division (4825) public works department banswara 07/07/2017 -",
     "215 raj mohan aao i 10375 01/12/1990 executive engineer division (4000153) public works department kushalgarh (banswara) 19/08/2021 -",
@@ -105356,7 +105356,7 @@
     "209 anamika singh rathore jra 124250 12/10/2000 cdpo (city) integrated child development services churu - 22928 08/04/2025 7014088585",
     "210 anamika jra 124741 30/12/1991 medical officer chc medical and health goluwala - hanumangarh - 22955 08/04/2025 6350089613",
     "211 anand singh rathor jra 126896 25/03/1994 commissioner tribal area development udaipur - 3427 15/04/2025 9783858415",
-    "212 anand singh shekhawat jra 128226 28/07/1996 cbeo, smsa rajasthan school education council ssa (ex cadre posts) kotputli - kotputli-behror - 8000260 08/04/2025 9549930031",
+    "212 anand singh shekhawat jra 128226 28/07/1996 cbeo, smsa rajasthan school education council ssa (ex cadre posts) kotputli - kotputli-behror - 8000260 08/04/2025 9000000000",
     "213 anandswaroop kumawat jra 104119 12/07/2001 tehsildar revenue department jaitaran - beawar - 10788 08/04/2025 7412850152",
     "214 anchal gaba jra 73738 09/06/1997 addl.director pension and pensioners welfare bikaner - 908 09/04/2025 7339746644",
     "215 anchal gupta jra 124571 10/01/1996 c.e.o. district h.q. mgnregp dausa - 3000155 09/04/2025 9351976264",
@@ -257078,10 +257078,6 @@
       10023,
       10025
     ],
-    "9549930031": [
-      211,
-      5081
-    ],
     "huvor": [
       212
     ],
@@ -371178,6 +371174,10 @@
     ],
     "6376018655": [
       10025
+    ],
+    "9000000000": [
+      211,
+      5081
     ]
   },
   "birthdayIndex": {
