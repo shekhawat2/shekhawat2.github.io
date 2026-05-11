@@ -89,6 +89,7 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
   const pendingCheckAbortControllerRef = useRef<AbortController | null>(null);
   const hasCheckedPendingRef = useRef(false);
   const pendingCheckRequestSeqRef = useRef(0);
+  const pendingLoadingOwnerSeqRef = useRef<number | null>(null);
   const lastSelectedRowSyncSeqRef = useRef(0);
   const previousPendingEditRef = useRef<PendingEditRequest | null>(null);
   const toastTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -276,6 +277,7 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
     // Only show loading on first check of a new row, not on subsequent polls
     const shouldShowLoading = options?.forceLoading || !hasCheckedPendingRef.current;
     if (shouldShowLoading) {
+      pendingLoadingOwnerSeqRef.current = requestSeq;
       setPendingRequestLoading(true);
     }
 
@@ -314,7 +316,8 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
       }
       return null;
     } finally {
-      if (shouldShowLoading && requestSeq === pendingCheckRequestSeqRef.current) {
+      if (pendingLoadingOwnerSeqRef.current === requestSeq) {
+        pendingLoadingOwnerSeqRef.current = null;
         setPendingRequestLoading(false);
       }
     }
