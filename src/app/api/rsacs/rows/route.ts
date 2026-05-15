@@ -67,20 +67,6 @@ function getCountKey(postValue: string): keyof RsacsCounts | null {
   return null;
 }
 
-async function fetchWithTimeout(input: string, init: RequestInit, timeoutMs: number): Promise<Response> {
-  const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
-
-  try {
-    return await fetch(input, {
-      ...init,
-      signal: controller.signal,
-    });
-  } finally {
-    clearTimeout(timeoutId);
-  }
-}
-
 export async function GET(req: Request) {
   const workerBaseUrl = (process.env.NEXT_PUBLIC_WORKER_BASE_URL || "").trim().replace(/\/+$/, "");
   const now = Date.now();
@@ -95,17 +81,12 @@ export async function GET(req: Request) {
   if (workerBaseUrl) {
     const url = new URL(req.url);
     const workerUrl = `${workerBaseUrl}/api/rsacs/rows${url.search}`;
-
     try {
-      const workerResponse = await fetchWithTimeout(
-        workerUrl,
-        {
-          cache: "no-store",
-          headers: { Accept: "application/json" },
-        },
-        2500
-      );
-
+      const workerResponse = await fetch(workerUrl, {
+        cache: "no-store",
+        headers: { Accept: "application/json" },
+      });
+      
       if (workerResponse.ok) {
         const data = await workerResponse.json();
         return NextResponse.json(data, {
@@ -116,9 +97,10 @@ export async function GET(req: Request) {
         });
       }
     } catch {
-      // Fall through to local implementation.
+      // Fall through to local implementation
     }
   }
+
 
   const url = new URL(req.url);
   const query = (url.searchParams.get("q") || "").trim().toLowerCase();
