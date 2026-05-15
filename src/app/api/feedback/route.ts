@@ -100,13 +100,18 @@ export async function POST(req: Request) {
     status: type === "edit-request" ? "pending" as const : "accepted" as const,
   };
 
+  console.log(`[feedback] Creating record id=${record.id}, type=${type}, status=${record.status}`);
+
   try {
     await addFeedbackRecord(record, {
       replacePendingConflict: Boolean(payload.replacePrevious),
     });
+    console.log(`[feedback] Record added to feedback-submissions KV`);
 
     if (type === "edit-request") {
+      console.log(`[feedback] Processing edit-request, parsing payload from message...`);
       const structuredPayload = parseStructuredPayload(message);
+      console.log(`[feedback] Parsed payload: has originalRow=${!!structuredPayload?.originalRow}, has updatedRow=${!!structuredPayload?.updatedRow}`);
 
       if (structuredPayload?.originalRow && structuredPayload?.updatedRow) {
         const editRequest: EditRequest = {
@@ -121,10 +126,15 @@ export async function POST(req: Request) {
           updatedRow: structuredPayload.updatedRow,
         };
 
+        console.log(`[feedback] Calling addEditRequest with id=${editRequest.id}`);
         await addEditRequest(editRequest);
+        console.log(`[feedback] Edit request added to edit-requests KV`);
+      } else {
+        console.log(`[feedback] Payload missing originalRow or updatedRow, NOT adding to edit-requests KV`);
       }
     }
   } catch (error) {
+    console.error(`[feedback] ERROR:`, error);
     if (error instanceof NoFieldChangesError) {
       return NextResponse.json(
         {
