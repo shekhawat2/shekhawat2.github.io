@@ -438,6 +438,8 @@ export async function moveAcceptedEditsToPending(editIds: string[]): Promise<Acc
 
 export async function readAcceptedRsacsSnapshot(): Promise<AcceptedRsacsSnapshot> {
   const merged = await readMergedRsacsData();
+  const acceptedEdits = await readAcceptedEditsList();
+  const acceptedEditsSignature = getAcceptedEditsSignature(acceptedEdits);
 
   // Prefer snapshot from file to avoid rebuilds
   try {
@@ -445,7 +447,7 @@ export async function readAcceptedRsacsSnapshot(): Promise<AcceptedRsacsSnapshot
     const parsed = JSON.parse(content);
     if (parsed && typeof parsed === "object") {
       const snapshot = parsed as Partial<AcceptedRsacsSnapshot>;
-      if (snapshot.baseVersion === merged.version) {
+      if (snapshot.baseVersion === merged.version && snapshot.version === acceptedEditsSignature) {
         return snapshot as AcceptedRsacsSnapshot;
       }
     }
@@ -454,7 +456,6 @@ export async function readAcceptedRsacsSnapshot(): Promise<AcceptedRsacsSnapshot
   }
 
   // Rebuild on-demand if stale
-  const acceptedEdits = await readAcceptedEditsList();
   const rebuiltSnapshot = await buildAcceptedRsacsSnapshot(acceptedEdits);
 
   try {
