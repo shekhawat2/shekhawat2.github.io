@@ -25,7 +25,15 @@ export async function GET(req: Request) {
   const q = (searchParams.get("q") || "").trim();
 
   if (q.length < 2) {
-    return NextResponse.json({ results: [] as Result[] });
+    return NextResponse.json(
+      { results: [] as Result[] },
+      {
+        headers: {
+          "Cache-Control": "public, max-age=30, s-maxage=300, stale-while-revalidate=1800",
+          "Vercel-CDN-Cache-Control": "public, s-maxage=300, stale-while-revalidate=1800",
+        },
+      }
+    );
   }
 
   const queryTokens = q.toLowerCase().split(/\s+/).filter(Boolean);
@@ -63,5 +71,13 @@ export async function GET(req: Request) {
       snippet: makeSnippet(item.content, q),
     }));
 
-  return NextResponse.json({ results: matches });
+  return NextResponse.json(
+    { results: matches },
+    {
+      headers: {
+        "Cache-Control": "public, max-age=30, s-maxage=120, stale-while-revalidate=900",
+        "Vercel-CDN-Cache-Control": "public, s-maxage=120, stale-while-revalidate=900",
+      },
+    }
+  );
 }
