@@ -79,7 +79,7 @@ async function fetchRsacsRows(
   }
 
   const requestPromise = (async () => {
-    const cacheMode: RequestCache = query ? "no-store" : "force-cache";
+    const cacheMode: RequestCache = query ? "default" : "force-cache";
     // Always use worker for both search and non-search queries.
     const primaryUrl = buildRsacsRowsApiUrl(params);
     

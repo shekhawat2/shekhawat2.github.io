@@ -71,6 +71,8 @@ export async function GET(req: Request) {
   const workerBaseUrl = (process.env.NEXT_PUBLIC_WORKER_BASE_URL || "").trim().replace(/\/+$/, "");
   const now = Date.now();
   const snapshot = await readAcceptedRsacsSnapshot();
+  const headers = snapshot.headers;
+  const rows = snapshot.rows;
   const snapshotCacheKey = `${snapshot.baseVersion}|${snapshot.version}`;
 
   if (lastSnapshotCacheKey !== snapshotCacheKey) {
@@ -103,6 +105,40 @@ export async function GET(req: Request) {
 
 
   const url = new URL(req.url);
+  const rowKeyParam = url.searchParams.get("rowKey");
+  if (rowKeyParam !== null) {
+    const rowIndex = Number.parseInt(rowKeyParam, 10);
+
+    if (!Number.isInteger(rowIndex) || rowIndex < 0 || rowIndex >= rows.length) {
+      return NextResponse.json(
+        { error: "Invalid rowKey" },
+        {
+          status: 400,
+          headers: {
+            "Cache-Control": "public, max-age=15, s-maxage=60, stale-while-revalidate=60",
+            "X-Data-Version": snapshotCacheKey,
+          },
+        }
+      );
+    }
+
+    const response: RsacsRowsResponse = {
+      name: snapshot.name,
+      headers,
+      rows: [rows[rowIndex]],
+      totalRows: rows.length,
+      matchedRows: 1,
+      counts: snapshot.counts,
+    };
+
+    return NextResponse.json(response, {
+      headers: {
+        "Cache-Control": "public, max-age=30, s-maxage=300, stale-while-revalidate=600",
+        "X-Data-Version": snapshotCacheKey,
+      },
+    });
+  }
+
   const query = (url.searchParams.get("q") || "").trim().toLowerCase();
   const allRowsRequested = url.searchParams.get("all") === "1" || url.searchParams.get("all") === "true";
   const offset = Math.max(0, Number.parseInt(url.searchParams.get("offset") || "0", 10) || 0);
@@ -129,8 +165,6 @@ export async function GET(req: Request) {
     });
   }
 
-  const headers = snapshot.headers;
-  const rows = snapshot.rows;
   const postHeader = headers.find((header) => header.toLowerCase().replace(/[^a-z0-9]/g, "") === "post") ?? null;
 
   if (searchTokens.length === 0) {
@@ -234,10 +268,10 @@ export async function GET(req: Request) {
 
   const cacheHeaders: Record<string, string> = allRowsRequested
     ? {
-        "Cache-Control": "public, max-age=30, s-maxage=0, stale-while-revalidate=120",
+        "Cache-Control": "public, max-age=30, s-maxage=60, stale-while-revalidate=120",
       }
     : {
-        "Cache-Control": "public, max-age=15, s-maxage=0, stale-while-revalidate=60",
+        "Cache-Control": "public, max-age=15, s-maxage=60, stale-while-revalidate=60",
       };
 
   return NextResponse.json(response, {

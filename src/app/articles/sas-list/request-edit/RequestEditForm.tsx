@@ -434,10 +434,11 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
     }
 
     try {
-      const primaryUrl = buildRsacsRowsApiUrl("all=1");
+      const rowKeyParam = new URLSearchParams({ rowKey: effectiveRowKey }).toString();
+      const primaryUrl = buildRsacsRowsApiUrl(rowKeyParam);
       try {
         const response = await fetch(primaryUrl, {
-          cache: "no-store",
+          cache: "default",
         });
 
         if (!response.ok) {
@@ -448,13 +449,13 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
           rows?: Record<string, string>[];
         };
 
-        const latestRow = data.rows?.[Number(effectiveRowKey)] ?? null;
+        const latestRow = data.rows?.[0] ?? null;
         showToast('cloudflare');
         return latestRow;
       } catch {
         // Fallback to local API
-        const fallbackResponse = await fetch("/api/rsacs/rows?all=1", {
-          cache: "no-store",
+        const fallbackResponse = await fetch(`/api/rsacs/rows?${rowKeyParam}`, {
+          cache: "default",
         });
 
         if (!fallbackResponse.ok) {
@@ -465,7 +466,7 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
           rows?: Record<string, string>[];
         };
 
-        const latestRow = data.rows?.[Number(effectiveRowKey)] ?? null;
+        const latestRow = data.rows?.[0] ?? null;
         showToast('fallback');
         return latestRow;
       }
