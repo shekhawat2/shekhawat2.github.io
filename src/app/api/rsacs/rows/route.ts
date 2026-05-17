@@ -91,7 +91,7 @@ export async function GET(req: Request) {
         const data = await workerResponse.json();
         return NextResponse.json(data, {
           headers: {
-            "Cache-Control": "public, max-age=30, s-maxage=0, stale-while-revalidate=60",
+            "Cache-Control": "public, max-age=30, s-maxage=60, stale-while-revalidate=60",
             "X-Data-Version": snapshotCacheKey,
           },
         });
@@ -115,10 +115,10 @@ export async function GET(req: Request) {
   if (cached && cached.expiresAt > now) {
     const cachedHeaders: Record<string, string> = allRowsRequested
       ? {
-          "Cache-Control": "public, max-age=30, s-maxage=0, stale-while-revalidate=120",
+          "Cache-Control": "public, max-age=30, s-maxage=60, stale-while-revalidate=120",
         }
       : {
-          "Cache-Control": "public, max-age=15, s-maxage=0, stale-while-revalidate=60",
+          "Cache-Control": "public, max-age=15, s-maxage=60, stale-while-revalidate=60",
         };
 
     return NextResponse.json(cached.payload, {
@@ -150,13 +150,13 @@ export async function GET(req: Request) {
       payload: response,
     });
 
-    const cacheHeaders: Record<string, string> = allRowsRequested
-      ? {
-          "Cache-Control": "public, max-age=30, s-maxage=0, stale-while-revalidate=120",
-        }
-      : {
-          "Cache-Control": "public, max-age=15, s-maxage=0, stale-while-revalidate=60",
-        };
+  const cacheHeaders: Record<string, string> = allRowsRequested
+    ? {
+        "Cache-Control": "public, max-age=30, s-maxage=60, stale-while-revalidate=120",
+      }
+    : {
+        "Cache-Control": "public, max-age=15, s-maxage=60, stale-while-revalidate=60",
+      };
 
     return NextResponse.json(response, {
       headers: {
