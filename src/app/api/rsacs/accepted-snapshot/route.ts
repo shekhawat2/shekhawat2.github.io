@@ -1,22 +1,20 @@
 import { NextResponse } from "next/server";
-import fs from "fs/promises";
-import path from "path";
+import { readAcceptedEditsList } from "@/lib/accepted-edits-store";
 
 export const runtime = "nodejs";
-export const revalidate = 86400;
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 export async function GET() {
   try {
-    const filePath = path.join(process.cwd(), "data", "accepted-rsacs-snapshot.json");
-    const content = await fs.readFile(filePath, "utf-8");
-    const parsed = JSON.parse(content);
+    const edits = await readAcceptedEditsList();
 
-    return NextResponse.json(parsed, {
+    return NextResponse.json({ version: edits.length === 0 ? "none" : edits.map((edit) => `${edit.id}:${edit.acceptedAt}`).join("|"), acceptedEdits: edits, generatedAt: new Date().toISOString() }, {
       headers: {
-        "Cache-Control": "public, max-age=300, s-maxage=86400, stale-while-revalidate=604800",
+        "Cache-Control": "no-store",
       },
     });
   } catch {
-    return NextResponse.json({ error: "Failed to load accepted snapshot." }, { status: 500, headers: { "Cache-Control": "no-store" } });
+    return NextResponse.json({ error: "Failed to load accepted edits." }, { status: 500, headers: { "Cache-Control": "no-store" } });
   }
 }

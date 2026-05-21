@@ -80,20 +80,18 @@ This repo includes a ready worker package at `cloudflare/rsacs-rows-worker`.
 This repo now supports a snapshot flow designed for Cloudflare Workers:
 
 - Build time: `prebuild` generates `data/rsacs-base-snapshot.json` and syncs the static base snapshot fallback.
-- Publish edit time: when accepted edits are published, the live published-edits feed updates immediately and the worker merges it with the base snapshot.
+- Publish edit time: when accepted edits are published, the accepted-snapshot feed updates immediately and the worker merges it with the base snapshot.
 
 Public URLs you can use:
 
 - Base snapshot: `/api/rsacs/base-snapshot`
-- Live published edits: `/api/rsacs/published-edits`
-- Merged snapshot fallback: `/api/rsacs/snapshot`
+- Accepted snapshot: `/api/rsacs/accepted-snapshot`
 
 For the Cloudflare Worker, set:
 
 ```bash
 RSACS_BASE_SNAPSHOT_URL=https://your-vercel-domain.example/api/rsacs/base-snapshot
-RSACS_PUBLISHED_EDITS_URL=https://your-vercel-domain.example/api/rsacs/published-edits
-RSACS_SNAPSHOT_URL=https://your-vercel-domain.example/api/rsacs/snapshot
+RSACS_ACCEPTED_SNAPSHOT_URL=https://your-vercel-domain.example/api/rsacs/accepted-snapshot
 ```
 
 Then keep app-side RSACS search requests pointed to the worker and GDrive files fetches to the same worker:

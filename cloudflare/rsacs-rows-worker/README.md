@@ -13,16 +13,14 @@ This worker executes the same filtering model as the Next.js route and returns t
 
 ## 1) Configure snapshot source
 
-Set `RSACS_BASE_SNAPSHOT_URL` and either `RSACS_PUBLISHED_EDITS_URL` or `RSACS_ACCEPTED_SNAPSHOT_URL` in `wrangler.toml` (or via environment overrides).
+Set `RSACS_BASE_SNAPSHOT_URL` and `RSACS_ACCEPTED_SNAPSHOT_URL` in `wrangler.toml` (or via environment overrides).
 
-The base snapshot URL must return RSACS JSON with `rows`, `headers`, `searchableRows`, and `searchTokenIndex`. The published-edits URL should return the live accepted-edit array.
+The base snapshot URL must return RSACS JSON with `rows`, `headers`, `searchableRows`, and `searchTokenIndex`. The accepted-snapshot URL should return the live accepted-edit array or a small JSON object with an `acceptedEdits` array.
 
 Recommended sources from this Next.js app:
 
 - `https://<your-vercel-domain>/api/rsacs/base-snapshot` (build-time base RSACS snapshot)
-- `https://<your-vercel-domain>/api/rsacs/published-edits` (live published edits, updated immediately)
 - `https://<your-vercel-domain>/api/rsacs/accepted-snapshot` (accepted/merged snapshot served by the app)
-- Fallback: `https://<your-vercel-domain>/api/rsacs/snapshot` (merged snapshot)
 
 ## 2) Install and deploy
 

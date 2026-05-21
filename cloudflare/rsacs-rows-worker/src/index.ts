@@ -88,10 +88,7 @@ interface CachedBirthdayResponse {
 }
 
 interface Env {
-  RSACS_SNAPSHOT_URL: string;
   RSACS_BASE_SNAPSHOT_URL?: string;
-  RSACS_PUBLISHED_EDITS_URL?: string;
-  RSACS_PUBLISHED_EDITS_FALLBACK_URL?: string;
   RSACS_ACCEPTED_SNAPSHOT_URL?: string;
   BIRTHDAY_REFRESH_URL?: string;
   INTERNAL_REFRESH_SECRET?: string;
@@ -123,7 +120,6 @@ const routeResponseCache = new Map<string, CachedRouteResponse>();
 const searchResultsCache = new Map<string, CachedSearchResult>();
 let driveFilesCache: CachedDriveFiles | null = null;
 const birthdayResponseCache = new Map<string, CachedBirthdayResponse>();
-let publishedEditsCache: CachedPublishedEdits | null = null;
 
 type AcceptedEditRecord = {
   id: string;
@@ -139,7 +135,6 @@ function resetRsacsCaches(): void {
   routeResponseCache.clear();
   searchResultsCache.clear();
   birthdayResponseCache.clear();
-  publishedEditsCache = null;
 }
 
 function toPositiveInt(value: string | undefined, fallback: number): number {
@@ -290,7 +285,7 @@ function buildSnapshotIndexes(rows: Record<string, string>[], headers: string[])
   };
 }
 
-function getPublishedEditsSignature(edits: AcceptedEditRecord[]): string {
+function getAcceptedEditsSignature(edits: AcceptedEditRecord[]): string {
   if (edits.length === 0) {
     return "none";
   }
@@ -351,72 +346,6 @@ function applyAcceptedEditsToRows(rows: Record<string, string>[], acceptedEdits:
   return editedRows;
 }
 
-async function loadPublishedEdits(env: Env): Promise<AcceptedEditRecord[]> {
-  if (publishedEditsCache) {
-    return publishedEditsCache.items.map((item) => ({
-      ...item,
-      matchRow: { ...(item.matchRow ?? {}) },
-      updatedRow: { ...(item.updatedRow ?? {}) },
-    }));
-  }
-
-  const sources = [
-    (env.RSACS_PUBLISHED_EDITS_URL || "").trim(),
-    (env.RSACS_PUBLISHED_EDITS_FALLBACK_URL || "").trim(),
-  ].filter(Boolean);
-
-  if (sources.length === 0) {
-    return [];
-  }
-
-  let lastError: unknown = null;
-
-  for (const sourceUrl of sources) {
-    try {
-      const response = await fetch(sourceUrl, {
-        method: "GET",
-        headers: { Accept: "application/json" },
-        cache: "no-store",
-      });
-
-      if (!response.ok) {
-        throw new Error(`Failed to fetch published edits (${response.status}).`);
-      }
-
-      const parsed = (await response.json()) as unknown;
-      if (!Array.isArray(parsed)) {
-        return [];
-      }
-
-      const items = parsed
-          .filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === "object")
-          .map((item) => ({
-            id: String(item.id ?? ""),
-            acceptedAt: String(item.acceptedAt ?? ""),
-            selectedRowKey: String(item.selectedRowKey ?? "").trim(),
-            serialNumber: String(item.serialNumber ?? ""),
-            matchRow: item.matchRow && typeof item.matchRow === "object" ? Object.fromEntries(Object.entries(item.matchRow as Record<string, unknown>).map(([key, value]) => [key, String(value ?? "")])) : {},
-            updatedRow: item.updatedRow && typeof item.updatedRow === "object" ? Object.fromEntries(Object.entries(item.updatedRow as Record<string, unknown>).map(([key, value]) => [key, String(value ?? "")])) : {},
-          }))
-          .filter((item) => item.id.length > 0);
-
-      publishedEditsCache = {
-        items,
-        loadedAt: Date.now(),
-      };
-
-      return items.map((item) => ({
-        ...item,
-        matchRow: { ...(item.matchRow ?? {}) },
-        updatedRow: { ...(item.updatedRow ?? {}) },
-      }));
-    } catch (error) {
-      lastError = error;
-    }
-  }
-
-  throw lastError instanceof Error ? lastError : new Error("Failed to fetch published edits.");
-}
 
 function normalizePostValue(value: string): string {
   return value.toLowerCase().replace(/\s+/g, " ").trim();
@@ -526,7 +455,6 @@ function normalizeSnapshot(raw: unknown): RsacsSnapshot | null {
 async function loadSnapshot(env: Env): Promise<RsacsSnapshot> {
   const now = Date.now();
   const baseSnapshotUrl = (env.RSACS_BASE_SNAPSHOT_URL || "").trim();
-  const publishedEditsUrl = (env.RSACS_PUBLISHED_EDITS_URL || "").trim();
   const acceptedSnapshotUrl = (env.RSACS_ACCEPTED_SNAPSHOT_URL || "").trim();
   const snapshotCacheTtlMs = toPositiveInt(env.SNAPSHOT_CACHE_TTL_MS, DEFAULT_SNAPSHOT_CACHE_TTL_MS);
 
@@ -534,190 +462,76 @@ async function loadSnapshot(env: Env): Promise<RsacsSnapshot> {
     return snapshotCache.snapshot;
   }
 
-  if (baseSnapshotUrl && publishedEditsUrl) {
-    const baseResponse = await fetch(baseSnapshotUrl, {
-      method: "GET",
-      headers: { Accept: "application/json" },
-      cache: "no-store",
-    });
+  if (!baseSnapshotUrl || !acceptedSnapshotUrl) {
+    throw new Error("RSACS_BASE_SNAPSHOT_URL and RSACS_ACCEPTED_SNAPSHOT_URL are required.");
+  }
 
-    if (!baseResponse.ok) {
-      throw new Error(`Failed to fetch base RSACS snapshot (${baseResponse.status}).`);
-    }
+  const [baseResponse, acceptedResponse] = await Promise.all([
+    fetch(baseSnapshotUrl, { method: "GET", headers: { Accept: "application/json" }, cache: "no-store" }),
+    fetch(acceptedSnapshotUrl, { method: "GET", headers: { Accept: "application/json" }, cache: "no-store" }),
+  ]);
 
-    const [baseSnapshotRaw, publishedEdits] = await Promise.all([
-      baseResponse.json(),
-      loadPublishedEdits(env),
-    ]);
+  if (!baseResponse.ok) {
+    throw new Error(`Failed to fetch base RSACS snapshot (${baseResponse.status}).`);
+  }
 
-    const baseSnapshot = normalizeSnapshot(baseSnapshotRaw);
-    if (!baseSnapshot) {
-      throw new Error("Base RSACS snapshot JSON shape is invalid.");
-    }
+  if (!acceptedResponse.ok) {
+    throw new Error(`Failed to fetch accepted edits snapshot (${acceptedResponse.status}).`);
+  }
 
-    const mergedRows = applyAcceptedEditsToRows(baseSnapshot.rows, publishedEdits);
-    const searchableRows = mergedRows.map((row) => buildSearchableRow(row, baseSnapshot.headers));
-    const indexes = buildSnapshotIndexes(mergedRows, baseSnapshot.headers);
-    const counts: RsacsCounts = { aao1: 0, aao2: 0, jra: 0 };
-    const postHeader = baseSnapshot.headers.find((header) => header.toLowerCase().replace(/[^a-z0-9]/g, "") === "post") || null;
+  const baseSnapshot = normalizeSnapshot(await baseResponse.json());
+  if (!baseSnapshot) {
+    throw new Error("Base RSACS snapshot JSON shape is invalid.");
+  }
 
-    if (postHeader) {
-      for (const row of mergedRows) {
-        const postValue = normalizePostValue(row[postHeader] || "");
-        const key = getCountKey(postValue);
-        if (key) {
-          counts[key] += 1;
-        }
+  const acceptedSnapshotRaw = await acceptedResponse.json();
+  const acceptedEdits = Array.isArray(acceptedSnapshotRaw)
+    ? acceptedSnapshotRaw
+    : Array.isArray((acceptedSnapshotRaw as { acceptedEdits?: unknown }).acceptedEdits)
+      ? (acceptedSnapshotRaw as { acceptedEdits: AcceptedEditRecord[] }).acceptedEdits
+      : [];
+  const acceptedVersion = Array.isArray(acceptedSnapshotRaw)
+    ? getAcceptedEditsSignature(acceptedEdits)
+    : String((acceptedSnapshotRaw as { version?: unknown }).version || getAcceptedEditsSignature(acceptedEdits));
+
+  const mergedRows = applyAcceptedEditsToRows(baseSnapshot.rows, acceptedEdits);
+  const searchableRows = mergedRows.map((row) => buildSearchableRow(row, baseSnapshot.headers));
+  const indexes = buildSnapshotIndexes(mergedRows, baseSnapshot.headers);
+  const counts: RsacsCounts = { aao1: 0, aao2: 0, jra: 0 };
+  const postHeader = baseSnapshot.headers.find((header) => header.toLowerCase().replace(/[^a-z0-9]/g, "") === "post") || null;
+
+  if (postHeader) {
+    for (const row of mergedRows) {
+      const postValue = normalizePostValue(row[postHeader] || "");
+      const key = getCountKey(postValue);
+      if (key) {
+        counts[key] += 1;
       }
     }
-
-    const mergedSnapshot: RsacsSnapshot = {
-      ...baseSnapshot,
-      rows: mergedRows,
-      searchableRows,
-      searchTokenIndex: indexes.searchTokenIndex,
-      birthdayIndex: indexes.birthdayIndex,
-      counts,
-      version: `${baseSnapshot.version}|${getPublishedEditsSignature(publishedEdits)}`,
-    };
-
-    if (!snapshotCache || snapshotCache.signature !== mergedSnapshot.version) {
-      searchResultsCache.clear();
-      routeResponseCache.clear();
-    }
-
-    snapshotCache = {
-      snapshot: mergedSnapshot,
-      loadedAt: now,
-      signature: mergedSnapshot.version,
-    };
-
-    return mergedSnapshot;
   }
 
-  // If a dedicated accepted snapshot file is provided, prefer fetching
-  // base + accepted snapshot and merge by overlaying accepted rows onto base.
-  if (baseSnapshotUrl && acceptedSnapshotUrl) {
-    const [baseResponse, acceptedResponse] = await Promise.all([
-      fetch(baseSnapshotUrl, { method: "GET", headers: { Accept: "application/json" }, cache: "no-store" }),
-      fetch(acceptedSnapshotUrl, { method: "GET", headers: { Accept: "application/json" }, cache: "no-store" }),
-    ]);
+  const mergedSnapshot: RsacsSnapshot = {
+    ...baseSnapshot,
+    rows: mergedRows,
+    searchableRows,
+    searchTokenIndex: indexes.searchTokenIndex,
+    birthdayIndex: indexes.birthdayIndex,
+    counts,
+    version: `${baseSnapshot.version}|accepted:${acceptedVersion}`,
+  };
 
-    if (!baseResponse.ok) {
-      throw new Error(`Failed to fetch base RSACS snapshot (${baseResponse.status}).`);
-    }
-
-    if (!acceptedResponse.ok) {
-      throw new Error(`Failed to fetch accepted RSACS snapshot (${acceptedResponse.status}).`);
-    }
-
-    const [baseSnapshotRaw, acceptedSnapshotRaw] = await Promise.all([baseResponse.json(), acceptedResponse.json()]);
-
-    const baseSnapshot = normalizeSnapshot(baseSnapshotRaw);
-    const acceptedSnapshot = normalizeSnapshot(acceptedSnapshotRaw);
-
-    if (!baseSnapshot || !acceptedSnapshot) {
-      throw new Error("RSACS snapshot JSON shape is invalid.");
-    }
-
-    // Build a map of accepted rows by a stable key (prefer serial/link headers)
-    const keyHeaders = [
-      baseSnapshot.headers.find((h) => h.toLowerCase().replace(/[^a-z0-9]/g, "") === "sno" || h.toLowerCase().includes("s. no") || h.toLowerCase().includes("sno")),
-      baseSnapshot.headers.find((h) => h.toLowerCase().replace(/[^a-z0-9]/g, "") === "linkno" || h.toLowerCase().includes("link")),
-    ].filter(Boolean) as string[];
-
-    const acceptedMap = new Map<string, RsacsRow>();
-    if (keyHeaders.length > 0) {
-      const keyHeader = keyHeaders[0];
-      for (const row of acceptedSnapshot.rows) {
-        const key = String(row[keyHeader] ?? "").trim();
-        if (key) acceptedMap.set(key, row);
-      }
-    }
-
-    // Merge: prefer accepted row when key matches, otherwise fallback to base row
-    const mergedRows: RsacsRow[] = baseSnapshot.rows.map((baseRow) => {
-      if (acceptedMap.size > 0) {
-        const keyHeader = keyHeaders[0];
-        const k = String(baseRow[keyHeader] ?? "").trim();
-        if (k && acceptedMap.has(k)) {
-          return acceptedMap.get(k)!;
-        }
-      }
-      return baseRow;
-    });
-
-    const searchableRows = mergedRows.map((row) => buildSearchableRow(row, baseSnapshot.headers));
-    const indexes = buildSnapshotIndexes(mergedRows, baseSnapshot.headers);
-    const counts: RsacsCounts = { aao1: 0, aao2: 0, jra: 0 };
-    const postHeader = baseSnapshot.headers.find((header) => header.toLowerCase().replace(/[^a-z0-9]/g, "") === "post") || null;
-
-    if (postHeader) {
-      for (const row of mergedRows) {
-        const postValue = normalizePostValue(row[postHeader] || "");
-        const key = getCountKey(postValue);
-        if (key) {
-          counts[key] += 1;
-        }
-      }
-    }
-
-    const mergedSnapshot: RsacsSnapshot = {
-      ...baseSnapshot,
-      rows: mergedRows,
-      searchableRows,
-      searchTokenIndex: indexes.searchTokenIndex,
-      birthdayIndex: indexes.birthdayIndex,
-      counts,
-      version: `${baseSnapshot.version}|accepted:${acceptedSnapshot.version}`,
-    };
-
-    if (!snapshotCache || snapshotCache.signature !== mergedSnapshot.version) {
-      searchResultsCache.clear();
-      routeResponseCache.clear();
-    }
-
-    snapshotCache = {
-      snapshot: mergedSnapshot,
-      loadedAt: now,
-      signature: mergedSnapshot.version,
-    };
-
-    return mergedSnapshot;
-  }
-
-  const snapshotUrl = (env.RSACS_SNAPSHOT_URL || "").trim();
-  if (!snapshotUrl) {
-    throw new Error("RSACS_SNAPSHOT_URL is missing.");
-  }
-
-  const response = await fetch(snapshotUrl, {
-    method: "GET",
-    headers: { Accept: "application/json" },
-    cache: "no-store",
-  });
-
-  if (!response.ok) {
-    throw new Error(`Failed to fetch RSACS snapshot (${response.status}).`);
-  }
-
-  const parsed = normalizeSnapshot(await response.json());
-  if (!parsed) {
-    throw new Error("RSACS snapshot JSON shape is invalid.");
-  }
-
-  if (!snapshotCache || snapshotCache.signature !== parsed.version) {
+  if (!snapshotCache || snapshotCache.signature !== mergedSnapshot.version) {
     searchResultsCache.clear();
     routeResponseCache.clear();
   }
 
   snapshotCache = {
-    snapshot: parsed,
+    snapshot: mergedSnapshot,
     loadedAt: now,
-    signature: parsed.version,
+    signature: mergedSnapshot.version,
   };
 
-  return parsed;
+  return mergedSnapshot;
 }
 
 function getCandidateRowIndices(searchTokenIndex: Record<string, number[]>, searchTokens: string[]): number[] | null {

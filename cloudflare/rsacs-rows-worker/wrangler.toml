@@ -7,13 +7,10 @@ compatibility_date = "2026-05-04"
 [vars]
 # Use the live API sources so the worker can merge the base snapshot with the latest published edits.
 RSACS_BASE_SNAPSHOT_URL = "https://shekhawat2.vercel.app/api/rsacs/base-snapshot"
-RSACS_PUBLISHED_EDITS_URL = "https://shekhawat2.vercel.app/api/rsacs/published-edits"
 RSACS_ACCEPTED_SNAPSHOT_URL = "https://shekhawat2.vercel.app/api/rsacs/accepted-snapshot"
 BIRTHDAY_REFRESH_URL = "https://shekhawat2.vercel.app/api/rsacs/birthdays/refresh"
 # Set via wrangler secret:
 # npx wrangler secret put INTERNAL_REFRESH_SECRET
-# Keep the merged snapshot URL as a fallback for older deployments.
-RSACS_SNAPSHOT_URL = "https://shekhawat2.vercel.app/api/rsacs/snapshot"
 ALLOWED_ORIGIN = "https://shekhawat2.vercel.app,http://localhost:3000,http://127.0.0.1:3000,http://[::1]:3000"
 GOOGLE_DRIVE_FOLDER_ID = "13vw9Eu6maUy7eYXwV435K9_xOV4VZzg9"
 GDRIVE_CACHE_TTL_MS = "3600000"

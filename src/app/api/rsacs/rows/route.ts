@@ -69,17 +69,6 @@ function getCountKey(postValue: string): keyof RsacsCounts | null {
 
 export async function GET(req: Request) {
   const workerBaseUrl = (process.env.NEXT_PUBLIC_WORKER_BASE_URL || "").trim().replace(/\/+$/, "");
-  const now = Date.now();
-  const snapshot = await readAcceptedRsacsSnapshot();
-  const headers = snapshot.headers;
-  const rows = snapshot.rows;
-  const snapshotCacheKey = `${snapshot.baseVersion}|${snapshot.version}`;
-
-  if (lastSnapshotCacheKey !== snapshotCacheKey) {
-    searchResultsCache.clear();
-    lastSnapshotCacheKey = snapshotCacheKey;
-  }
-
   if (workerBaseUrl) {
     const url = new URL(req.url);
     const workerUrl = `${workerBaseUrl}/api/rsacs/rows${url.search}`;
@@ -90,17 +79,25 @@ export async function GET(req: Request) {
       });
       
       if (workerResponse.ok) {
-        const data = await workerResponse.json();
-        return NextResponse.json(data, {
-          headers: {
-            "Cache-Control": "public, max-age=30, s-maxage=60, stale-while-revalidate=60",
-            "X-Data-Version": snapshotCacheKey,
-          },
+        return new NextResponse(workerResponse.body, {
+          status: workerResponse.status,
+          headers: workerResponse.headers,
         });
       }
     } catch {
       // Fall through to local implementation
     }
+  }
+
+  const now = Date.now();
+  const snapshot = await readAcceptedRsacsSnapshot();
+  const headers = snapshot.headers;
+  const rows = snapshot.rows;
+  const snapshotCacheKey = `${snapshot.baseVersion}|${snapshot.version}`;
+
+  if (lastSnapshotCacheKey !== snapshotCacheKey) {
+    searchResultsCache.clear();
+    lastSnapshotCacheKey = snapshotCacheKey;
   }
 
 
