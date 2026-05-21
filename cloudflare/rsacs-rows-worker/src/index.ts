@@ -788,6 +788,30 @@ async function handleRowsRequest(request: Request, env: Env, requestOrigin: stri
   const now = Date.now();
   const url = new URL(request.url);
 
+  const rowKeyParam = url.searchParams.get("rowKey");
+  if (rowKeyParam !== null) {
+    const rowIndex = Number.parseInt(rowKeyParam, 10);
+    if (!Number.isInteger(rowIndex) || rowIndex < 0 || rowIndex >= snapshot.rows.length) {
+      return jsonResponse({ error: "Invalid rowKey" }, 400, env, requestOrigin, {
+        "Cache-Control": routeCacheControl(false, env),
+      });
+    }
+
+    const payload = buildResponsePayload(snapshot, [snapshot.rows[rowIndex]], snapshot.rows.length, snapshot.counts);
+    const cacheKey = `${snapshot.version}|rowKey=${rowIndex}`;
+    const cachedRouteResponse = routeResponseCache.get(cacheKey);
+    if (!cachedRouteResponse || cachedRouteResponse.expiresAt <= now) {
+      routeResponseCache.set(cacheKey, {
+        payload,
+        expiresAt: now + getResponseCacheTtlMs(false),
+      });
+    }
+
+    return jsonResponse(payload, 200, env, requestOrigin, {
+      "Cache-Control": routeCacheControl(false, env),
+    });
+  }
+
   const query = (url.searchParams.get("q") || "").trim().toLowerCase();
   const allRowsRequested = url.searchParams.get("all") === "1" || url.searchParams.get("all") === "true";
   const offset = Math.max(0, Number.parseInt(url.searchParams.get("offset") || "0", 10) || 0);
