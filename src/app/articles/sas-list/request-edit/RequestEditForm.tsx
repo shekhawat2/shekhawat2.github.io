@@ -131,7 +131,7 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
         const primaryUrl = buildRsacsRowsApiUrl("all=1");
         try {
           const response = await fetch(primaryUrl, {
-            cache: "force-cache",
+            cache: "default",
           });
           if (!response.ok) {
             throw new Error("Primary API failed");
@@ -146,7 +146,7 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
         } catch {
           // Fallback to local API
           const fallbackResponse = await fetch("/api/rsacs/rows?all=1", {
-            cache: "force-cache",
+            cache: "default",
           });
           if (!fallbackResponse.ok) {
             setDataError("Failed to load RSACS data.");

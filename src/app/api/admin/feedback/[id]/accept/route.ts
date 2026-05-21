@@ -164,6 +164,7 @@ export async function POST(
 
     revalidatePath("/admin/feedback/accepted");
     revalidatePath("/articles/sas-list");
+    revalidatePath("/articles/sas-list/request-edit");
     revalidatePath("/api/rsacs/rows");
 
     console.log(`[accept] Paths revalidated, redirecting`);
