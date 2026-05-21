@@ -1,7 +1,20 @@
 import Link from "next/link";
+import { readAcceptedRsacsSnapshot } from "@/lib/accepted-edits-store";
 import RequestEditForm from "./RequestEditForm";
 
-export default function SasRequestEditPage() {
+export default async function SasRequestEditPage() {
+  const snapshot = await readAcceptedRsacsSnapshot();
+  const initialData = snapshot.rows.length > 0
+    ? {
+        name: snapshot.name || "RSACS Cadre List",
+        headers: snapshot.headers || [],
+        rows: snapshot.rows,
+        totalRows: snapshot.rows.length,
+        matchedRows: snapshot.rows.length,
+        counts: snapshot.counts || { aao1: 0, aao2: 0, jra: 0 },
+      }
+    : undefined;
+
   return (
     <article className="w-full max-w-none px-0 py-3">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -20,7 +33,7 @@ export default function SasRequestEditPage() {
         Select a serial number, edit row fields, and submit your request. Admin will review and accept valid corrections.
       </p>
 
-      <RequestEditForm />
+      <RequestEditForm initialData={initialData} />
     </article>
   );
 }
