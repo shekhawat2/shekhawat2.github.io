@@ -50,6 +50,55 @@ function normalizeHeader(header: string): string {
   return header.toLowerCase().replace(/[^a-z0-9]/g, "");
 }
 
+function findRowFieldValue(row: Record<string, string> | undefined, headerNames: string[]): string {
+  if (!row) {
+    return "";
+  }
+
+  for (const [key, value] of Object.entries(row)) {
+    if (headerNames.includes(normalizeHeader(key))) {
+      return normalizeCellValue(String(value ?? ""));
+    }
+  }
+
+  return "";
+}
+
+function buildAcceptedEditRowKey(edit: Pick<AcceptedEdit, "matchRow" | "serialNumber">): string {
+  const matchRow = edit.matchRow || {};
+  const serial = findRowFieldValue(matchRow, ["sno", "serialno", "srno"]) || normalizeCellValue(edit.serialNumber || "");
+  const linkNo = findRowFieldValue(matchRow, ["linkno", "linknumber", "link"]);
+  const name = findRowFieldValue(matchRow, ["name"]);
+  const post = findRowFieldValue(matchRow, ["post"]);
+
+  return [serial, linkNo, name, post].join("|");
+}
+
+function dedupeAcceptedEditsByRowIdentity(edits: AcceptedEdit[]): AcceptedEdit[] {
+  const ordered = [...edits].sort((left, right) => {
+    if (left.acceptedAt === right.acceptedAt) {
+      return left.id.localeCompare(right.id);
+    }
+
+    return left.acceptedAt < right.acceptedAt ? -1 : 1;
+  });
+
+  const latestByRow = new Map<string, AcceptedEdit>();
+
+  for (const edit of ordered) {
+    const rowKey = buildAcceptedEditRowKey(edit);
+    latestByRow.set(rowKey, edit);
+  }
+
+  return Array.from(latestByRow.values()).sort((left, right) => {
+    if (left.acceptedAt === right.acceptedAt) {
+      return left.id.localeCompare(right.id);
+    }
+
+    return left.acceptedAt < right.acceptedAt ? 1 : -1;
+  });
+}
+
 function normalizePostValue(value: string): string {
   return value.toLowerCase().replace(/\s+/g, " ").trim();
 }
@@ -156,8 +205,9 @@ function getAcceptedEditsSignature(edits: AcceptedEdit[]): string {
 }
 
 async function buildAcceptedRsacsSnapshot(acceptedEdits: AcceptedEdit[]): Promise<AcceptedRsacsSnapshot> {
+  const dedupedAcceptedEdits = dedupeAcceptedEditsByRowIdentity(acceptedEdits);
   const merged = await readMergedRsacsData();
-  const rows = applyAcceptedEditsToRows(merged.rows, acceptedEdits);
+  const rows = applyAcceptedEditsToRows(merged.rows, dedupedAcceptedEdits);
   const searchableRows = rows.map((row) => buildSearchableRow(row, merged.headers));
   const indexes = buildSnapshotIndexes(rows, merged.headers);
   const counts = { aao1: 0, aao2: 0, jra: 0 };
@@ -174,7 +224,7 @@ async function buildAcceptedRsacsSnapshot(acceptedEdits: AcceptedEdit[]): Promis
   return {
     name: merged.name,
     baseVersion: merged.version,
-    version: getAcceptedEditsSignature(acceptedEdits),
+    version: getAcceptedEditsSignature(dedupedAcceptedEdits),
     headers: merged.headers,
     rows,
     searchableRows,
@@ -296,8 +346,9 @@ export async function readAcceptedEditsList(): Promise<AcceptedEdit[]> {
     
     if (Array.isArray(parsed)) {
       const filtered = parsed.filter((item): item is AcceptedEdit => item && typeof item === "object");
-      console.log(`[readAcceptedEditsList] Found ${filtered.length} accepted edits in KV`);
-      return filtered;
+      const deduped = dedupeAcceptedEditsByRowIdentity(filtered);
+      console.log(`[readAcceptedEditsList] Found ${filtered.length} accepted edits in KV, ${deduped.length} after row dedupe`);
+      return deduped;
     } else {
       console.log(`[readAcceptedEditsList] KV result is not an array, returning empty`);
     }
@@ -337,7 +388,7 @@ export async function acceptEditRequest(request: EditRequest): Promise<void> {
   console.log(`[acceptEditRequest] Reading accepted edits from KV...`);
   const existing = await readAcceptedEditsList();
   console.log(`[acceptEditRequest] Found ${existing.length} accepted edits in KV`);
-  
+
   const withoutSameFeedback = existing.filter((item) => item.feedbackId !== request.feedbackId);
   console.log(`[acceptEditRequest] After dedupe by feedbackId: ${withoutSameFeedback.length} edits`);
   
@@ -345,15 +396,15 @@ export async function acceptEditRequest(request: EditRequest): Promise<void> {
     ...request,
     acceptedAt: new Date().toISOString(),
   };
-  withoutSameFeedback.push(acceptedEdit);
-  console.log(`[acceptEditRequest] After adding new edit: ${withoutSameFeedback.length} edits`);
+  const dedupedAcceptedEdits = dedupeAcceptedEditsByRowIdentity([...withoutSameFeedback, acceptedEdit]);
+  console.log(`[acceptEditRequest] After adding new edit and row dedupe: ${dedupedAcceptedEdits.length} edits`);
   console.log(`[acceptEditRequest] Writing accepted-edits KV...`);
-  await kv.set(ACCEPTED_EDITS_KV_KEY, withoutSameFeedback);
+  await kv.set(ACCEPTED_EDITS_KV_KEY, dedupedAcceptedEdits);
   console.log(`[acceptEditRequest] accepted-edits KV updated successfully`);
 
   // Rebuild snapshot - data/build errors must propagate
   console.log(`[acceptEditRequest] Building snapshot...`);
-  const snapshot = await buildAcceptedRsacsSnapshot(withoutSameFeedback);
+  const snapshot = await buildAcceptedRsacsSnapshot(dedupedAcceptedEdits);
   console.log(`[acceptEditRequest] Snapshot built, persisting...`);
   await persistAcceptedSnapshot(snapshot);
   console.log(`[acceptEditRequest] Snapshot persisted`);

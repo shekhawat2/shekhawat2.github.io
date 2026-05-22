@@ -130,6 +130,52 @@ type AcceptedEditRecord = {
   updatedRow: Record<string, string>;
 };
 
+function normalizeCellValue(value: string): string {
+  return String(value ?? "").trim().replace(/\s+/g, " ");
+}
+
+function normalizeHeader(header: string): string {
+  return String(header || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+function findRowFieldValue(row: Record<string, string> | undefined, headerNames: string[]): string {
+  if (!row) return "";
+  for (const [key, value] of Object.entries(row)) {
+    if (headerNames.includes(normalizeHeader(key))) {
+      return normalizeCellValue(String(value ?? ""));
+    }
+  }
+  return "";
+}
+
+function buildAcceptedEditRowKey(edit: AcceptedEditRecord): string {
+  const matchRow = edit.matchRow || {};
+  const serial = findRowFieldValue(matchRow, ["sno", "serialno", "srno"]) || normalizeCellValue(edit.serialNumber || "");
+  const linkNo = findRowFieldValue(matchRow, ["linkno", "linknumber", "link"]);
+  const name = findRowFieldValue(matchRow, ["name"]);
+  const post = findRowFieldValue(matchRow, ["post"]);
+
+  return [serial, linkNo, name, post].join("|");
+}
+
+function dedupeAcceptedEditsByRowIdentity(edits: AcceptedEditRecord[]): AcceptedEditRecord[] {
+  const ordered = [...edits].sort((left, right) => {
+    if (left.acceptedAt === right.acceptedAt) return left.id.localeCompare(right.id);
+    return left.acceptedAt < right.acceptedAt ? -1 : 1;
+  });
+
+  const latestByRow = new Map<string, AcceptedEditRecord>();
+  for (const edit of ordered) {
+    const key = buildAcceptedEditRowKey(edit);
+    latestByRow.set(key, edit);
+  }
+
+  return Array.from(latestByRow.values()).sort((left, right) => {
+    if (left.acceptedAt === right.acceptedAt) return left.id.localeCompare(right.id);
+    return left.acceptedAt < right.acceptedAt ? 1 : -1;
+  });
+}
+
 function resetRsacsCaches(): void {
   snapshotCache = null;
   routeResponseCache.clear();
@@ -490,11 +536,12 @@ async function loadSnapshot(env: Env): Promise<RsacsSnapshot> {
     : Array.isArray((acceptedSnapshotRaw as { acceptedEdits?: unknown }).acceptedEdits)
       ? (acceptedSnapshotRaw as { acceptedEdits: AcceptedEditRecord[] }).acceptedEdits
       : [];
+  const dedupedAcceptedEdits = dedupeAcceptedEditsByRowIdentity(acceptedEdits);
   const acceptedVersion = Array.isArray(acceptedSnapshotRaw)
-    ? getAcceptedEditsSignature(acceptedEdits)
-    : String((acceptedSnapshotRaw as { version?: unknown }).version || getAcceptedEditsSignature(acceptedEdits));
+    ? getAcceptedEditsSignature(dedupedAcceptedEdits)
+    : String((acceptedSnapshotRaw as { version?: unknown }).version || getAcceptedEditsSignature(dedupedAcceptedEdits));
 
-  const mergedRows = applyAcceptedEditsToRows(baseSnapshot.rows, acceptedEdits);
+  const mergedRows = applyAcceptedEditsToRows(baseSnapshot.rows, dedupedAcceptedEdits);
   const searchableRows = mergedRows.map((row) => buildSearchableRow(row, baseSnapshot.headers));
   const indexes = buildSnapshotIndexes(mergedRows, baseSnapshot.headers);
   const counts: RsacsCounts = { aao1: 0, aao2: 0, jra: 0 };
