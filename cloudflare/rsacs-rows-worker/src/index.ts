@@ -150,12 +150,16 @@ function findRowFieldValue(row: Record<string, string> | undefined, headerNames:
 
 function buildAcceptedEditRowKey(edit: AcceptedEditRecord): string {
   const matchRow = edit.matchRow || {};
+  function normalizeForKey(value: string): string {
+    return String(value ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  }
+
   const serial = findRowFieldValue(matchRow, ["sno", "serialno", "srno"]) || normalizeCellValue(edit.serialNumber || "");
   const linkNo = findRowFieldValue(matchRow, ["linkno", "linknumber", "link"]);
   const name = findRowFieldValue(matchRow, ["name"]);
   const post = findRowFieldValue(matchRow, ["post"]);
 
-  return [serial, linkNo, name, post].join("|");
+  return [normalizeForKey(serial), normalizeForKey(linkNo), normalizeForKey(name), normalizeForKey(post)].join("|");
 }
 
 function dedupeAcceptedEditsByRowIdentity(edits: AcceptedEditRecord[]): AcceptedEditRecord[] {
