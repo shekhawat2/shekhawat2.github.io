@@ -22,6 +22,7 @@ export type RsacsInitialData = {
   rows: Record<string, string>[];
   totalRows: number;
   matchedRows: number;
+  isPartial?: boolean;
   counts: {
     aao1: number;
     aao2: number;
@@ -156,16 +157,18 @@ export const readMergedRsacsData = async (): Promise<MergedRsacsData> => {
   return pendingDataPromise;
 };
 
-export const getRsacsInitialData = cache(async function getRsacsInitialData(): Promise<RsacsInitialData> {
+export const getRsacsInitialData = cache(async function getRsacsInitialData(previewRows?: number): Promise<RsacsInitialData> {
   const { readAcceptedRsacsSnapshot } = await import("@/lib/accepted-edits-store");
   const snapshot = await readAcceptedRsacsSnapshot();
+  const rows = typeof previewRows === "number" ? snapshot.rows.slice(0, previewRows) : snapshot.rows;
 
   return {
     name: snapshot.name,
     headers: snapshot.headers,
-    rows: snapshot.rows,
+    rows,
     totalRows: snapshot.rows.length,
     matchedRows: snapshot.rows.length,
+    isPartial: rows.length < snapshot.rows.length,
     counts: snapshot.counts,
   };
 });

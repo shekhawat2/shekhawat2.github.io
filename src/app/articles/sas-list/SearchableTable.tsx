@@ -207,6 +207,22 @@ export default function SearchableTable({
     };
   }, [initialData, fetchRsacsRowsWithToast]);
 
+  useEffect(() => {
+    if (headers.length === 0 || allRows.length === 0) {
+      return;
+    }
+
+    setRsacsClientCache({
+      name: sheetName,
+      headers,
+      rows: allRows,
+      totalRows,
+      matchedRows: totalRows,
+      isPartial: allRows.length < totalRows,
+      counts,
+    });
+  }, [allRows, counts, headers, sheetName, totalRows]);
+
   // We'll offload building searchables and running local queries to a WebWorker.
   const workerRef = useRef<Worker | null>(null);
   const lastSentCountRef = useRef(0);

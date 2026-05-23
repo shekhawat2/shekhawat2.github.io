@@ -120,7 +120,7 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
     // Try client cache populated by SAS list page to avoid refetch
     try {
       const cached = getRsacsClientCache();
-      if (cached) {
+      if (cached && !cached.isPartial) {
         setSheet({ headers: cached.headers, rows: cached.rows });
         setLoadingData(false);
         // show origin toast via existing logic later when used
