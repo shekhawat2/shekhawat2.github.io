@@ -103,6 +103,77 @@ function dedupeAcceptedEditsByRowIdentity(edits: AcceptedEdit[]): AcceptedEdit[]
   });
 }
 
+async function removeNoOpAcceptedEdits(edits: AcceptedEdit[]): Promise<AcceptedEdit[]> {
+  if (edits.length === 0) return edits;
+
+  const merged = await readMergedRsacsData();
+  const rows = merged.rows;
+  const headers = merged.headers;
+
+  function findMatchingRowIndexForEdit(edit: AcceptedEdit): number {
+    const serialHeader = rows.length > 0 ? findSerialHeader(headers) : null;
+    const linkHeader = rows.length > 0 ? findLinkHeader(headers) : null;
+
+    const matchRowEntries = Object.entries(edit.matchRow || {}).map(([key, value]) => [key, normalizeCellValue(String(value ?? ""))] as const);
+
+    let index = rows.findIndex((row) => matchRowEntries.every(([key, value]) => normalizeCellValue(String(row[key] ?? "")) === value));
+
+    if (index === -1 && linkHeader) {
+      const linkNum = String(edit.matchRow["Link Number"] ?? edit.matchRow["link no"] ?? edit.matchRow["link"] ?? edit.matchRow["Link No"] ?? "").trim();
+      if (linkNum) {
+        index = rows.findIndex((row) => normalizeCellValue(String(row[linkHeader] ?? "")) === normalizeCellValue(linkNum));
+      }
+    }
+
+    if (index === -1 && edit.selectedRowKey) {
+      const rowIndex = Number(edit.selectedRowKey);
+      if (Number.isInteger(rowIndex) && rowIndex >= 0 && rowIndex < rows.length) {
+        index = rowIndex;
+      }
+    }
+
+    if (index === -1 && serialHeader && edit.serialNumber) {
+      index = rows.findIndex((row) => normalizeCellValue(String(row[serialHeader] ?? "")) === normalizeCellValue(edit.serialNumber));
+    }
+
+    return index;
+  }
+
+  const result: AcceptedEdit[] = [];
+
+  for (const edit of edits) {
+    const idx = findMatchingRowIndexForEdit(edit);
+    if (idx === -1) {
+      // Keep edits we cannot confidently locate
+      result.push(edit);
+      continue;
+    }
+
+    const baseRow = rows[idx];
+
+    // For strict comparison, consider union of headers and keys present in updatedRow/matchRow
+    const keysToCheck = new Set<string>(headers.concat(Object.keys(edit.updatedRow || {}), Object.keys(edit.matchRow || {})));
+
+    let differs = false;
+    for (const header of keysToCheck) {
+      const baseVal = normalizeCellValue(String(baseRow[header] ?? ""));
+      const editVal = normalizeCellValue(String((edit.updatedRow && edit.updatedRow[header]) ?? (edit.matchRow && edit.matchRow[header]) ?? ""));
+      if (baseVal !== editVal) {
+        differs = true;
+        break;
+      }
+    }
+
+    if (differs) {
+      result.push(edit);
+    } else {
+      // it's a no-op; skip it
+    }
+  }
+
+  return result;
+}
+
 function normalizePostValue(value: string): string {
   return value.toLowerCase().replace(/\s+/g, " ").trim();
 }
@@ -353,17 +424,24 @@ export async function readAcceptedEditsList(): Promise<AcceptedEdit[]> {
       const deduped = dedupeAcceptedEditsByRowIdentity(filtered);
       console.log(`[readAcceptedEditsList] Found ${filtered.length} accepted edits in KV, ${deduped.length} after row dedupe`);
 
-      // Persist deduped list back to KV to remove legacy duplicates.
+      // Remove strict no-op edits (where accepted edit equals base row)
       try {
-        if (deduped.length !== filtered.length) {
-          console.log(`[readAcceptedEditsList] Persisting deduped accepted edits back to KV (changed ${filtered.length} -> ${deduped.length})`);
-          await kv.set(ACCEPTED_EDITS_KV_KEY, deduped);
+        const cleaned = await removeNoOpAcceptedEdits(deduped);
+        if (cleaned.length !== deduped.length) {
+          console.log(`[readAcceptedEditsList] Removing ${deduped.length - cleaned.length} no-op accepted edits`);
         }
-      } catch (err) {
-        console.error(`[readAcceptedEditsList] Failed to persist deduped accepted edits to KV:`, err);
-      }
 
-      return deduped;
+        // Persist cleaned list back to KV to remove legacy duplicates/no-ops.
+        if (cleaned.length !== filtered.length) {
+          console.log(`[readAcceptedEditsList] Persisting cleaned accepted edits back to KV (changed ${filtered.length} -> ${cleaned.length})`);
+          await kv.set(ACCEPTED_EDITS_KV_KEY, cleaned);
+        }
+
+        return cleaned;
+      } catch (err) {
+        console.error(`[readAcceptedEditsList] Error while removing no-op accepted edits:`, err);
+        return deduped;
+      }
     } else {
       console.log(`[readAcceptedEditsList] KV result is not an array, returning empty`);
     }
@@ -411,8 +489,20 @@ export async function acceptEditRequest(request: EditRequest): Promise<void> {
     ...request,
     acceptedAt: new Date().toISOString(),
   };
-  const dedupedAcceptedEdits = dedupeAcceptedEditsByRowIdentity([...withoutSameFeedback, acceptedEdit]);
+  let dedupedAcceptedEdits = dedupeAcceptedEditsByRowIdentity([...withoutSameFeedback, acceptedEdit]);
   console.log(`[acceptEditRequest] After adding new edit and row dedupe: ${dedupedAcceptedEdits.length} edits`);
+
+  // Remove no-op accepted edits (strict comparison to base snapshot)
+  try {
+    const cleaned = await removeNoOpAcceptedEdits(dedupedAcceptedEdits);
+    if (cleaned.length !== dedupedAcceptedEdits.length) {
+      console.log(`[acceptEditRequest] Removed ${dedupedAcceptedEdits.length - cleaned.length} no-op accepted edits before persisting`);
+      dedupedAcceptedEdits = cleaned;
+    }
+  } catch (err) {
+    console.error(`[acceptEditRequest] Failed to remove no-op accepted edits:`, err);
+  }
+
   console.log(`[acceptEditRequest] Writing accepted-edits KV...`);
   await kv.set(ACCEPTED_EDITS_KV_KEY, dedupedAcceptedEdits);
   console.log(`[acceptEditRequest] accepted-edits KV updated successfully`);
