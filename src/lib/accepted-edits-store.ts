@@ -38,6 +38,16 @@ type AcceptedRsacsSnapshot = Awaited<ReturnType<typeof readMergedRsacsData>> & {
   birthdayIndex: Record<string, number[]>;
 };
 
+type CachedAcceptedRsacsSnapshot = {
+  baseVersion: string;
+  version: string;
+  snapshot: AcceptedRsacsSnapshot;
+  cachedAt: number;
+};
+
+let cachedAcceptedRsacsSnapshot: CachedAcceptedRsacsSnapshot | null = null;
+const ACCEPTED_RSACS_SNAPSHOT_CACHE_TTL_MS = process.env.NODE_ENV === "development" ? 30 * 1000 : 5 * 60 * 1000;
+
 function isKvConfigured(): boolean {
   return Boolean(process.env.KV_REST_API_URL && process.env.KV_REST_API_TOKEN);
 }
@@ -597,6 +607,16 @@ export async function readAcceptedRsacsSnapshot(): Promise<AcceptedRsacsSnapshot
   const acceptedEdits = await readAcceptedEditsList();
   const acceptedEditsSignature = getAcceptedEditsSignature(acceptedEdits);
 
+  const cached = cachedAcceptedRsacsSnapshot;
+  if (
+    cached &&
+    cached.baseVersion === merged.version &&
+    cached.version === acceptedEditsSignature &&
+    Date.now() - cached.cachedAt < ACCEPTED_RSACS_SNAPSHOT_CACHE_TTL_MS
+  ) {
+    return cached.snapshot;
+  }
+
   // Prefer snapshot from file to avoid rebuilds
   try {
     const content = await readFile(ACCEPTED_RSACS_SNAPSHOT_FILE_PATH, "utf-8");
@@ -604,7 +624,14 @@ export async function readAcceptedRsacsSnapshot(): Promise<AcceptedRsacsSnapshot
     if (parsed && typeof parsed === "object") {
       const snapshot = parsed as Partial<AcceptedRsacsSnapshot>;
       if (snapshot.baseVersion === merged.version && snapshot.version === acceptedEditsSignature) {
-        return snapshot as AcceptedRsacsSnapshot;
+        const resolvedSnapshot = snapshot as AcceptedRsacsSnapshot;
+        cachedAcceptedRsacsSnapshot = {
+          baseVersion: resolvedSnapshot.baseVersion,
+          version: resolvedSnapshot.version,
+          snapshot: resolvedSnapshot,
+          cachedAt: Date.now(),
+        };
+        return resolvedSnapshot;
       }
     }
   } catch {
@@ -620,6 +647,13 @@ export async function readAcceptedRsacsSnapshot(): Promise<AcceptedRsacsSnapshot
   } catch {
     // Ignore write failures
   }
+
+  cachedAcceptedRsacsSnapshot = {
+    baseVersion: rebuiltSnapshot.baseVersion,
+    version: rebuiltSnapshot.version,
+    snapshot: rebuiltSnapshot,
+    cachedAt: Date.now(),
+  };
 
   return rebuiltSnapshot;
 }
