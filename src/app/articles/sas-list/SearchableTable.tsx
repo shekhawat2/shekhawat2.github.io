@@ -2,9 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { RsacsInitialData } from "@/lib/rsacs-data";
-import { setRsacsClientCache } from "@/lib/rsacs-client";
-
-import { buildRsacsRowsApiUrl } from "@/lib/rsacs-api";
+import { buildRsacsRowsApiUrl, setRsacsClientCache } from "@/lib/rsacs-client";
 
 type RsacsRow = Record<string, string>;
 type RsacsApiResponse = {
