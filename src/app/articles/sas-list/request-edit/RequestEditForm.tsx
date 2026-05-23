@@ -332,33 +332,9 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
     void refreshPendingRequest();
   }, [sheet, selectedRowKey, currentSerialNumber, refreshPendingRequest]);
 
-  // Separate effect for polling and event listeners to avoid infinite loops
-  useEffect(() => {
-    if (!sheet || !selectedRowKey || !currentSerialNumber) {
-      return;
-    }
-
-    const handleFocus = () => refreshPendingRequest();
-    const handleVisibilityChange = () => {
-      if (document.visibilityState === "visible") {
-        void refreshPendingRequest();
-      }
-    };
-
-    window.addEventListener("focus", handleFocus);
-    document.addEventListener("visibilitychange", handleVisibilityChange);
-
-    // Poll every 15 seconds (reduced from 10s to lower server load)
-    const intervalId = window.setInterval(() => {
-      void refreshPendingRequest();
-    }, 15000);
-
-    return () => {
-      window.clearInterval(intervalId);
-      window.removeEventListener("focus", handleFocus);
-      document.removeEventListener("visibilitychange", handleVisibilityChange);
-    };
-  }, [sheet, selectedRowKey, currentSerialNumber, refreshPendingRequest]);
+  // We intentionally do NOT poll frequently. Per requirements we only check
+  // for pending edits on initial load (handled above) and immediately
+  // before submission. This avoids continuous background checks.
 
   useEffect(() => {
     return () => {
@@ -488,12 +464,14 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
       return;
     }
 
+    // Re-check pending edits just before submission (strict: no frequent polling)
+    const latestPending = await refreshPendingRequest({ forceLoading: true });
     const latestSelectedRow = selectedRow;
-    const baselineRow = pendingEditRequest?.updatedRow ?? latestSelectedRow;
-    const changedFields = sheet.headers.filter(
-      (header) =>
-        (formValues[header] || "").trim().replace(/\s+/g, " ") !==
-        (baselineRow[header] || "").trim().replace(/\s+/g, " ")
+    const baselineRow = latestPending?.updatedRow ?? pendingEditRequest?.updatedRow ?? latestSelectedRow;
+
+    const changedFields = sheet.headers.filter((header) =>
+      (formValues[header] || "").trim().replace(/\s+/g, " ") !==
+      (baselineRow[header] || "").trim().replace(/\s+/g, " ")
     );
 
     if (changedFields.length === 0) {
@@ -505,7 +483,9 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
       return;
     }
 
-    if (pendingEditRequest && !replacePreviousPending) {
+    // If there is now a pending edit and the user didn't tick the replace box,
+    // block submission.
+    if ((latestPending || pendingEditRequest) && !replacePreviousPending) {
       setError("This row already has a pending edit request. Check the box to replace it.");
       return;
     }
@@ -804,6 +784,19 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
               </div>
             )}
           </div>
+          <div className="mt-1 text-xs text-slate-600 dark:text-slate-400">
+            {pendingRequestLoading ? (
+              <span>Checking for pending edits...</span>
+            ) : pendingEditRequest ? (
+              <span>
+                Pending edit exists for this row — created {pendingEditRequest.createdAt ? formatDateTime(pendingEditRequest.createdAt) : "(unknown)"}.
+              </span>
+            ) : lastPendingCheckTime ? (
+              <span>No pending edits for this row. Last checked {formatTime(new Date(lastPendingCheckTime))}.</span>
+            ) : (
+              <span>No pending edits checked yet.</span>
+            )}
+          </div>
           <p className="text-[11px] text-slate-500 dark:text-slate-400">Type and pick a suggestion from the dropdown.</p>
         </label>
 
@@ -928,6 +921,19 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
               Admin can review and accept this request.
             </span>
           </div>
+
+          {/* Helpful explanation when submission is blocked due to an existing pending edit */}
+          {((error && error.includes("pending edit request")) || (pendingEditRequest && !replacePreviousPending)) && (
+            <div className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
+              <p className="font-semibold">Why your submission is blocked</p>
+              <ul className="mt-1 ml-4 list-disc text-xs text-amber-800 dark:text-amber-200">
+                <li>There is already a pending edit request for this row that an admin will review.</li>
+                <li>To replace that pending request with yours, check <span className="font-semibold">Replace the pending edit request with this one</span>.</li>
+                <li>If you do not replace it, your submission will be blocked to avoid creating duplicate/conflicting edits.</li>
+                <li>If you believe the pending request is incorrect, you can wait for admin action or contact the site admins to remove it.</li>
+              </ul>
+            </div>
+          )}
 
           {error && (
             <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:border-rose-900/70 dark:bg-rose-950/40 dark:text-rose-300">
