@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import SearchableTable from "./SearchableTable";
 import BirthdayBanner from "@/components/BirthdayBanner";
 import type { Birthday } from "@/lib/birthdays";
-import type { RsacsInitialData } from "./SearchableTable";
+import type { RsacsInitialData } from "@/lib/rsacs-data";
 
 const RSACS_RELATIVE_DIR = "files/rsacs";
 

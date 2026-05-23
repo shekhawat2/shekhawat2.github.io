@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { RsacsInitialData } from "@/lib/rsacs-data";
 
 function buildRsacsRowsApiUrl(params?: URLSearchParams | string): string {
   const RSACS_ROWS_API_BASE = (process.env.NEXT_PUBLIC_WORKER_BASE_URL || "").trim().replace(/\/+$/, "");
@@ -14,19 +15,6 @@ function buildRsacsRowsApiUrl(params?: URLSearchParams | string): string {
 
 type RsacsRow = Record<string, string>;
 type RsacsApiResponse = {
-  name: string;
-  headers: string[];
-  rows: RsacsRow[];
-  totalRows: number;
-  matchedRows: number;
-  counts: {
-    aao1: number;
-    aao2: number;
-    jra: number;
-  };
-};
-
-export type RsacsInitialData = {
   name: string;
   headers: string[];
   rows: RsacsRow[];
