@@ -348,6 +348,17 @@ export async function readAcceptedEditsList(): Promise<AcceptedEdit[]> {
       const filtered = parsed.filter((item): item is AcceptedEdit => item && typeof item === "object");
       const deduped = dedupeAcceptedEditsByRowIdentity(filtered);
       console.log(`[readAcceptedEditsList] Found ${filtered.length} accepted edits in KV, ${deduped.length} after row dedupe`);
+
+      // Persist deduped list back to KV to remove legacy duplicates.
+      try {
+        if (deduped.length !== filtered.length) {
+          console.log(`[readAcceptedEditsList] Persisting deduped accepted edits back to KV (changed ${filtered.length} -> ${deduped.length})`);
+          await kv.set(ACCEPTED_EDITS_KV_KEY, deduped);
+        }
+      } catch (err) {
+        console.error(`[readAcceptedEditsList] Failed to persist deduped accepted edits to KV:`, err);
+      }
+
       return deduped;
     } else {
       console.log(`[readAcceptedEditsList] KV result is not an array, returning empty`);
