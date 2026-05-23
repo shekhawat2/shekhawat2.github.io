@@ -6,6 +6,7 @@ import SearchableTable from "./SearchableTable";
 import BirthdayBanner from "@/components/BirthdayBanner";
 import type { Birthday } from "@/lib/birthdays";
 import type { RsacsInitialData } from "@/lib/rsacs-data";
+import { setRsacsClientCache } from "@/lib/rsacs-client";
 
 const RSACS_RELATIVE_DIR = "files/rsacs";
 
@@ -35,6 +36,9 @@ export default function SasListClient({
   }, []);
 
   useEffect(() => {
+    if (initialData) {
+      setRsacsClientCache(initialData);
+    }
     return () => {
       if (toastTimeoutRef.current) {
         clearTimeout(toastTimeoutRef.current);

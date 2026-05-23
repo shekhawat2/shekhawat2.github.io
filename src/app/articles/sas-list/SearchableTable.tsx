@@ -2,16 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { RsacsInitialData } from "@/lib/rsacs-data";
+import { setRsacsClientCache } from "@/lib/rsacs-client";
 
-function buildRsacsRowsApiUrl(params?: URLSearchParams | string): string {
-  const RSACS_ROWS_API_BASE = (process.env.NEXT_PUBLIC_WORKER_BASE_URL || "").trim().replace(/\/+$/, "");
-  const queryString = typeof params === "string" ? params : params?.toString() || "";
-  const pathWithQuery = queryString ? `/api/rsacs/rows?${queryString}` : "/api/rsacs/rows";
-  if (!RSACS_ROWS_API_BASE) {
-    return pathWithQuery;
-  }
-  return `${RSACS_ROWS_API_BASE}${pathWithQuery}`;
-}
+import { buildRsacsRowsApiUrl } from "@/lib/rsacs-api";
 
 type RsacsRow = Record<string, string>;
 type RsacsApiResponse = {
@@ -186,6 +179,16 @@ export default function SearchableTable({
           setAllCounts(data.counts);
           setDisplayCount(Math.min(DISPLAY_INITIAL, data.rows.length));
           baseFetchOffsetRef.current = data.rows.length;
+          try {
+            setRsacsClientCache({
+              name: data.name,
+              headers: data.headers,
+              rows: data.rows,
+              totalRows: data.totalRows,
+              matchedRows: data.matchedRows ?? data.rows.length,
+              counts: data.counts,
+            });
+          } catch {}
           setError(null);
         } catch (err) {
           if (!cancelled) {

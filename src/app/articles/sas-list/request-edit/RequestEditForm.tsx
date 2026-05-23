@@ -1,17 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { getRsacsClientCache } from "@/lib/rsacs-client";
 import { formatDateTime, formatTime } from "@/lib/time";
 
-function buildRsacsRowsApiUrl(params?: URLSearchParams | string): string {
-  const RSACS_ROWS_API_BASE = (process.env.NEXT_PUBLIC_WORKER_BASE_URL || "").trim().replace(/\/+$/, "");
-  const queryString = typeof params === "string" ? params : params?.toString() || "";
-  const pathWithQuery = queryString ? `/api/rsacs/rows?${queryString}` : "/api/rsacs/rows";
-  if (!RSACS_ROWS_API_BASE) {
-    return pathWithQuery;
-  }
-  return `${RSACS_ROWS_API_BASE}${pathWithQuery}`;
-}
+import { buildRsacsRowsApiUrl } from "@/lib/rsacs-api";
 
 type SheetData = {
   headers: string[];
@@ -136,6 +129,17 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
       setLoadingData(false);
       return;
     }
+
+    // Try client cache populated by SAS list page to avoid refetch
+    try {
+      const cached = getRsacsClientCache();
+      if (cached) {
+        setSheet({ headers: cached.headers, rows: cached.rows });
+        setLoadingData(false);
+        // show origin toast via existing logic later when used
+        return;
+      }
+    } catch {}
 
     const loadData = async () => {
       try {
