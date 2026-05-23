@@ -44,7 +44,7 @@ export default function SasListClient({
         clearTimeout(toastTimeoutRef.current);
       }
     };
-  }, []);
+  }, [initialData]);
 
   return (
     <article className="w-full max-w-none px-0 py-3">

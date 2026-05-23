@@ -109,17 +109,6 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
     }, 3000);
   }, []);
 
-  const showRefreshToast = useCallback((source: 'cloudflare' | 'fallback') => {
-    if (toastTimeoutRef.current) {
-      clearTimeout(toastTimeoutRef.current);
-    }
-    const message = source === 'cloudflare' ? 'Data refreshed from worker' : 'Data refreshed (fallback)';
-    setToast({ message, type: source });
-    toastTimeoutRef.current = setTimeout(() => {
-      setToast(null);
-    }, 2500);
-  }, []);
-
   // Load data from API on mount
   useEffect(() => {
     if (initialData) {
