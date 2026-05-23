@@ -141,7 +141,7 @@ export function AcceptedEditsManager({ acceptedItems }: AcceptedEditsManagerProp
         type="button"
         onClick={onClick}
         disabled={disabled}
-        className={`rounded-md border px-2 py-0.5 sm:px-2.5 sm:py-1 text-xs font-semibold disabled:cursor-not-allowed disabled:border-slate-300 disabled:bg-slate-200 disabled:text-slate-500 dark:disabled:border-slate-700 dark:disabled:bg-slate-800 dark:disabled:text-slate-500 ${palette} ${className}`}
+        className={`h-8 flex items-center justify-center rounded-md border px-3 text-sm font-semibold leading-none disabled:cursor-not-allowed disabled:border-slate-300 disabled:bg-slate-200 disabled:text-slate-500 dark:disabled:border-slate-700 dark:disabled:bg-slate-800 dark:disabled:text-slate-500 ${palette} ${className}`}
       >
         {busyLabel ?? label}
       </button>
@@ -160,24 +160,25 @@ export function AcceptedEditsManager({ acceptedItems }: AcceptedEditsManagerProp
             <span className="text-sm text-slate-600 dark:text-slate-400">{acceptedItems.length} items</span>
           </div>
 
-          <div className="mb-3 rounded-lg border border-teal-200 bg-teal-50 px-2 py-1 dark:border-teal-800 dark:bg-teal-950/20">
-            <div className="flex flex-row flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 flex-none">
+          <div className="mb-3 rounded-lg border border-teal-200 bg-teal-50 px-3 py-2 dark:border-teal-800 dark:bg-teal-950/20">
+            <div className="flex flex-col sm:flex-row items-start gap-2">
+              <div className="w-full sm:w-auto flex items-center gap-2 justify-start">
                 <ActionPill label="Export CSV" tone="emerald" onClick={() => handleExport("csv")} disabled={busyAction !== null} />
                 <ActionPill label="Export JSON" tone="teal" onClick={() => handleExport("json")} disabled={busyAction !== null} />
               </div>
+              <div className="w-full flex items-center justify-between gap-2 sm:justify-end sm:w-auto">
+                <div className="flex items-center gap-2">
+                  <label className="h-8 flex items-center gap-2 rounded-md border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+                    <input type="checkbox" checked={allAcceptedSelected} onChange={(event) => setAllAcceptedSelected(event.target.checked)} className="h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500 dark:border-slate-600 dark:bg-slate-900" />
+                    <span className="leading-none text-sm">Select all accepted</span>
+                  </label>
+                  <span className="h-8 flex items-center text-sm text-slate-600 dark:text-slate-400">{selectedAcceptedIds.length} selected</span>
+                </div>
 
-              <div className="flex items-center gap-2 mx-1">
-                <label className="flex items-center gap-2 rounded-md border border-slate-200 bg-white px-2 py-0.5 text-xs font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
-                  <input type="checkbox" checked={allAcceptedSelected} onChange={(event) => setAllAcceptedSelected(event.target.checked)} className="h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500 dark:border-slate-600 dark:bg-slate-900" />
-                  <span className="leading-none">Select all accepted</span>
-                </label>
-                <span className="text-sm text-slate-600 dark:text-slate-400">{selectedAcceptedIds.length} selected</span>
-              </div>
-
-              <div className="flex items-center gap-2 justify-end flex-none">
-                <ActionPill label="Move to Pending" tone="teal" onClick={unacceptSelected} disabled={selectedAcceptedIds.length === 0 || busyAction !== null} busyLabel={busyAction === "unaccept" ? "Moving..." : undefined} />
-                <ActionPill label="Delete Accepted" tone="rose" onClick={deleteAcceptedSelected} disabled={selectedAcceptedIds.length === 0 || busyAction !== null} busyLabel={busyAction === "delete-accepted" ? "Deleting..." : undefined} />
+                <div className="flex items-center gap-2">
+                  <ActionPill label="Move to Pending" tone="teal" onClick={unacceptSelected} disabled={selectedAcceptedIds.length === 0 || busyAction !== null} busyLabel={busyAction === "unaccept" ? "Moving..." : undefined} />
+                  <ActionPill label="Delete Accepted" tone="rose" onClick={deleteAcceptedSelected} disabled={selectedAcceptedIds.length === 0 || busyAction !== null} busyLabel={busyAction === "delete-accepted" ? "Deleting..." : undefined} />
+                </div>
               </div>
             </div>
           </div>
