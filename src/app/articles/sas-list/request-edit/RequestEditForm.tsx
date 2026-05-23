@@ -817,19 +817,6 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
               </div>
             )}
           </div>
-          <div className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-            {pendingRequestLoading ? (
-              <span>Checking for pending edits...</span>
-            ) : pendingEditRequest ? (
-              <span>
-                Pending edit exists for this row — created {pendingEditRequest.createdAt ? formatDateTime(pendingEditRequest.createdAt) : "(unknown)"}.
-              </span>
-            ) : lastPendingCheckTime ? (
-              <span>No pending edits for this row. Last checked {formatTime(new Date(lastPendingCheckTime))}.</span>
-            ) : (
-              <span>No pending edits checked yet.</span>
-            )}
-          </div>
           <p className="text-[11px] text-slate-500 dark:text-slate-400">Type and pick a suggestion from the dropdown.</p>
         </label>
 
@@ -909,9 +896,11 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
             </div>
           ) : pendingEditRequest ? (
             <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
-              <p className="font-semibold">⚠️ A pending edit request already exists for this row.</p>
+              <p className="font-semibold">
+                Pending edit exists for this row — created {pendingEditRequest.createdAt ? formatDateTime(pendingEditRequest.createdAt) : "(unknown)"}.
+              </p>
               <p className="mt-1 text-xs text-amber-700 dark:text-amber-300">
-                Pending since {pendingEditRequest.createdAt ? formatDateTime(pendingEditRequest.createdAt) : "unknown time"}
+                Review the edited fields below before replacing it.
               </p>
               <div className="mt-2 space-y-1 text-xs">
                 {pendingEditRequest.editedFields.map((field) => (
