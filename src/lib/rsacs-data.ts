@@ -16,6 +16,19 @@ export type MergedRsacsData = {
   };
 };
 
+export type RsacsInitialData = {
+  name: string;
+  headers: string[];
+  rows: Record<string, string>[];
+  totalRows: number;
+  matchedRows: number;
+  counts: {
+    aao1: number;
+    aao2: number;
+    jra: number;
+  };
+};
+
 const RSACS_RELATIVE_DIR = "files/rsacs";
 
 function normalizeHeader(header: string): string {
@@ -142,3 +155,17 @@ export const readMergedRsacsData = async (): Promise<MergedRsacsData> => {
 
   return pendingDataPromise;
 };
+
+export const getRsacsInitialData = cache(async function getRsacsInitialData(): Promise<RsacsInitialData> {
+  const { readAcceptedRsacsSnapshot } = await import("@/lib/accepted-edits-store");
+  const snapshot = await readAcceptedRsacsSnapshot();
+
+  return {
+    name: snapshot.name,
+    headers: snapshot.headers,
+    rows: snapshot.rows,
+    totalRows: snapshot.rows.length,
+    matchedRows: snapshot.rows.length,
+    counts: snapshot.counts,
+  };
+});

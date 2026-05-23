@@ -132,73 +132,33 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
   // Load data from API on mount
   useEffect(() => {
     if (initialData) {
-      // Use provided initialData for immediate render, but always refresh
-      // from the same source as the SAS list so fields stay up-to-date.
       setSheet(initialData);
       setLoadingData(false);
+      return;
     }
 
     const loadData = async () => {
       try {
         const primaryUrl = buildRsacsRowsApiUrl("all=1");
-        try {
-          // Use the same cache mode as SearchableTable for non-search requests
-          const response = await fetch(primaryUrl, {
-            cache: "force-cache",
-            headers: { Accept: "application/json" },
-          });
-          if (!response.ok) {
-            throw new Error("Primary API failed");
-          }
-          const apiData = await response.json();
-          // Update sheet only if data differs (avoid flicker). If we had
-          // initialData, this is a background refresh — show a brief toast.
-          const current = sheet;
-          const newRowsJson = JSON.stringify(apiData.rows || []);
-          const currentRowsJson = JSON.stringify(current?.rows || []);
-          const headersJson = JSON.stringify(apiData.headers || []);
-          const currentHeadersJson = JSON.stringify(current?.headers || []);
+        const response = await fetch(primaryUrl, {
+          cache: "force-cache",
+          headers: { Accept: "application/json" },
+        });
 
-          if (newRowsJson !== currentRowsJson || headersJson !== currentHeadersJson) {
-            setSheet({ headers: apiData.headers, rows: apiData.rows });
-            showRefreshToast('cloudflare');
-          }
-          showToast('cloudflare');
-          return;
-        } catch {
-          // Fallback to local API
-          const fallbackResponse = await fetch("/api/rsacs/rows?all=1", {
-            cache: "force-cache",
-            headers: { Accept: "application/json" },
-          });
-          if (!fallbackResponse.ok) {
-            setDataError("Failed to load RSACS data.");
-            return;
-          }
-          const apiData = await fallbackResponse.json();
-          const current = sheet;
-          const newRowsJson = JSON.stringify(apiData.rows || []);
-          const currentRowsJson = JSON.stringify(current?.rows || []);
-          const headersJson = JSON.stringify(apiData.headers || []);
-          const currentHeadersJson = JSON.stringify(current?.headers || []);
-
-          if (newRowsJson !== currentRowsJson || headersJson !== currentHeadersJson) {
-            setSheet({ headers: apiData.headers, rows: apiData.rows });
-            showRefreshToast('fallback');
-          }
-          showToast('fallback');
+        if (!response.ok) {
+          throw new Error("Failed to load RSACS data.");
         }
+
+        const apiData = await response.json();
+        setSheet({ headers: apiData.headers, rows: apiData.rows });
+        showToast("cloudflare");
       } catch {
         setDataError("Network error loading data. Please refresh.");
       } finally {
-        // Only clear loading if we didn't have initialData (to avoid flicker)
-        if (!initialData) setLoadingData(false);
+        setLoadingData(false);
       }
     };
 
-    // Always attempt to refresh in background so the edit form uses same
-    // live data as the SAS list. Do not block initial render when initialData
-    // is present.
     void loadData();
   }, [initialData, showToast]);
 

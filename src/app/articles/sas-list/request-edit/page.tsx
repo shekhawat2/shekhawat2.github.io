@@ -1,7 +1,12 @@
 import Link from "next/link";
 import RequestEditForm from "./RequestEditForm";
+import { getRsacsInitialData } from "@/lib/rsacs-data";
 
-export default function SasRequestEditPage() {
+export const dynamic = "force-dynamic";
+
+export default async function SasRequestEditPage() {
+  const initialData = await getRsacsInitialData();
+
   return (
     <article className="w-full max-w-none px-0 py-3">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -20,7 +25,7 @@ export default function SasRequestEditPage() {
         Select a serial number, edit row fields, and submit your request. Admin will review and accept valid corrections.
       </p>
 
-      <RequestEditForm />
+      <RequestEditForm initialData={initialData} />
     </article>
   );
 }

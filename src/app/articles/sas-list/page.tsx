@@ -1,11 +1,11 @@
 import SasListClient from "./SasListClient";
 import { getTodayBirthdays } from "@/lib/birthdays";
+import { getRsacsInitialData } from "@/lib/rsacs-data";
 
-// Keep page static - revalidate only on-demand when data changes
-export const revalidate = false;
+export const dynamic = "force-dynamic";
 
 export default async function Page() {
-  const birthdays = await getTodayBirthdays();
+  const [birthdays, initialData] = await Promise.all([getTodayBirthdays(), getRsacsInitialData()]);
 
-  return <SasListClient birthdays={birthdays} />;
+  return <SasListClient birthdays={birthdays} initialData={initialData} />;
 }
