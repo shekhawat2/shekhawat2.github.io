@@ -22,7 +22,6 @@ export type RsacsInitialData = {
   rows: Record<string, string>[];
   totalRows: number;
   matchedRows: number;
-  isPartial?: boolean;
   counts: {
     aao1: number;
     aao2: number;

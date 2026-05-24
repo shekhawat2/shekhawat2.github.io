@@ -184,6 +184,7 @@ export default function SearchableTable({
               rows: data.rows,
               totalRows: data.totalRows,
               matchedRows: data.matchedRows ?? data.rows.length,
+              isPartial: data.rows.length < data.totalRows,
               counts: data.counts,
             });
           } catch {}

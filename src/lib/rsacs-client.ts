@@ -1,8 +1,12 @@
 // Client-safe helpers for RSACS UI: URL builder + lightweight in-memory cache
 import type { RsacsInitialData } from "./rsacs-data";
 
+export type RsacsClientCacheData = RsacsInitialData & {
+  isPartial: boolean;
+};
+
 type RsacsWindow = Window & {
-  __RSACS_INITIAL_DATA?: RsacsInitialData;
+  __RSACS_INITIAL_DATA?: RsacsClientCacheData;
 };
 
 function getRsacsWindow(): RsacsWindow | null {
@@ -27,9 +31,9 @@ export function buildRsacsRowsApiUrl(params?: URLSearchParams | string): string 
   return buildRsacsWorkerApiUrl("/api/rsacs/rows", params);
 }
 
-let clientCache: RsacsInitialData | null = null;
+let clientCache: RsacsClientCacheData | null = null;
 
-export function setRsacsClientCache(data: RsacsInitialData) {
+export function setRsacsClientCache(data: RsacsClientCacheData) {
   clientCache = data;
   const rsacsWindow = getRsacsWindow();
   if (rsacsWindow) {
@@ -39,7 +43,7 @@ export function setRsacsClientCache(data: RsacsInitialData) {
   }
 }
 
-export function getRsacsClientCache(): RsacsInitialData | null {
+export function getRsacsClientCache(): RsacsClientCacheData | null {
   const rsacsWindow = getRsacsWindow();
   if (rsacsWindow) {
     try {
