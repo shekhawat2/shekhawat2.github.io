@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { buildRsacsRowsApiUrl, getRsacsClientCache } from "@/lib/rsacs-client";
+import { buildRsacsRowsApiUrl, fetchRsacsAllRows, getRsacsClientCache } from "@/lib/rsacs-client";
 import { formatDateTime, formatTime } from "@/lib/time";
 
 type SheetData = {
@@ -111,46 +111,43 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
 
   // Load data from API on mount
   useEffect(() => {
-    if (initialData) {
-      setSheet(initialData);
-      setLoadingData(false);
-      return;
-    }
+    let cancelled = false;
 
-    // Try client cache populated by SAS list page to avoid refetch
     try {
       const cached = getRsacsClientCache();
-      if (cached && !cached.isPartial) {
+      if (cached) {
         setSheet({ headers: cached.headers, rows: cached.rows });
         setLoadingData(false);
-        // show origin toast via existing logic later when used
-        return;
+
+        if (!cached.isPartial) {
+          return () => {
+            cancelled = true;
+          };
+        }
       }
     } catch {}
 
     const loadData = async () => {
       try {
-        const primaryUrl = buildRsacsRowsApiUrl("all=1");
-        const response = await fetch(primaryUrl, {
-          cache: "force-cache",
-          headers: { Accept: "application/json" },
-        });
-
-        if (!response.ok) {
-          throw new Error("Failed to load RSACS data.");
-        }
-
-        const apiData = await response.json();
+        const apiData = await fetchRsacsAllRows();
+        if (cancelled) return;
         setSheet({ headers: apiData.headers, rows: apiData.rows });
         showToast("cloudflare");
       } catch {
+        if (cancelled) return;
         setDataError("Network error loading data. Please refresh.");
       } finally {
-        setLoadingData(false);
+        if (!cancelled) {
+          setLoadingData(false);
+        }
       }
     };
 
     void loadData();
+
+    return () => {
+      cancelled = true;
+    };
   }, [initialData, showToast]);
 
   const serialHeader = useMemo(() => {

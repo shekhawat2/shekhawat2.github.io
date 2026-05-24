@@ -31,6 +31,38 @@ export function buildRsacsRowsApiUrl(params?: URLSearchParams | string): string 
   return buildRsacsWorkerApiUrl("/api/rsacs/rows", params);
 }
 
+export async function fetchRsacsAllRows(signal?: AbortSignal): Promise<RsacsClientCacheData> {
+  const primaryUrl = buildRsacsRowsApiUrl("all=1");
+  const response = await fetch(primaryUrl, {
+    cache: "force-cache",
+    headers: { Accept: "application/json" },
+    signal,
+  });
+
+  if (!response.ok) {
+    throw new Error("Failed to load RSACS data.");
+  }
+
+  const data = (await response.json()) as {
+    name: string;
+    headers: string[];
+    rows: Record<string, string>[];
+    totalRows: number;
+    matchedRows: number;
+    counts: RsacsInitialData["counts"];
+  };
+
+  return {
+    name: data.name,
+    headers: data.headers,
+    rows: data.rows,
+    totalRows: data.totalRows,
+    matchedRows: data.matchedRows,
+    isPartial: false,
+    counts: data.counts,
+  };
+}
+
 let clientCache: RsacsClientCacheData | null = null;
 
 export function setRsacsClientCache(data: RsacsClientCacheData) {
