@@ -13,14 +13,18 @@ function getRsacsWindow(): RsacsWindow | null {
   return window as RsacsWindow;
 }
 
-export function buildRsacsRowsApiUrl(params?: URLSearchParams | string): string {
+export function buildRsacsWorkerApiUrl(pathname: string, params?: URLSearchParams | string): string {
   const RSACS_ROWS_API_BASE = (process.env.NEXT_PUBLIC_WORKER_BASE_URL || "").trim().replace(/\/+$/g, "");
   const queryString = typeof params === "string" ? params : params?.toString() || "";
-  const pathWithQuery = queryString ? `/api/rsacs/rows?${queryString}` : "/api/rsacs/rows";
+  const pathWithQuery = queryString ? `${pathname}?${queryString}` : pathname;
   if (!RSACS_ROWS_API_BASE) {
     return pathWithQuery;
   }
   return `${RSACS_ROWS_API_BASE}${pathWithQuery}`;
+}
+
+export function buildRsacsRowsApiUrl(params?: URLSearchParams | string): string {
+  return buildRsacsWorkerApiUrl("/api/rsacs/rows", params);
 }
 
 let clientCache: RsacsInitialData | null = null;

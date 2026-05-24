@@ -4,19 +4,10 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import SearchableTable from "./SearchableTable";
 import BirthdayBanner from "@/components/BirthdayBanner";
-import type { Birthday } from "@/lib/birthdays";
-import type { RsacsInitialData } from "@/lib/rsacs-data";
-import { setRsacsClientCache } from "@/lib/rsacs-client";
 
 const RSACS_RELATIVE_DIR = "files/rsacs";
 
-export default function SasListClient({ 
-  birthdays, 
-  initialData 
-}: { 
-  birthdays: Birthday[];
-  initialData?: RsacsInitialData;
-}) {
+export default function SasListClient() {
   const [toast, setToast] = useState<{ message: string; source: "cloudflare" } | null>(null);
   const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -36,15 +27,12 @@ export default function SasListClient({
   }, []);
 
   useEffect(() => {
-    if (initialData) {
-      setRsacsClientCache(initialData);
-    }
     return () => {
       if (toastTimeoutRef.current) {
         clearTimeout(toastTimeoutRef.current);
       }
     };
-  }, [initialData]);
+  }, []);
 
   return (
     <article className="w-full max-w-none px-0 py-3">
@@ -85,10 +73,10 @@ export default function SasListClient({
       </div>
 
       <div className="mb-0.1">
-        <BirthdayBanner birthdays={birthdays} />
+        <BirthdayBanner />
       </div>
 
-      <SearchableTable initialData={initialData} onSourceDetected={showSourceToast} />
+      <SearchableTable onSourceDetected={showSourceToast} />
     </article>
   );
 }

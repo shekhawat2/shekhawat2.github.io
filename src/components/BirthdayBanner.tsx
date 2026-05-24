@@ -1,6 +1,7 @@
 "use client";
 
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { buildRsacsWorkerApiUrl } from "@/lib/rsacs-client";
 
 type Birthday = {
   name: string;
@@ -11,16 +12,94 @@ type Birthday = {
   mobile?: string;
 };
 
-export default function BirthdayBanner({ birthdays }: { birthdays: Birthday[] }) {
+const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
+
+function getIstDateKey(now = Date.now()): string {
+  return new Date(now + IST_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+function getMsUntilNextIstMidnight(now = Date.now()): number {
+  const istNow = new Date(now + IST_OFFSET_MS);
+  const nextMidnightUtcMs = Date.UTC(
+    istNow.getUTCFullYear(),
+    istNow.getUTCMonth(),
+    istNow.getUTCDate() + 1,
+    0,
+    0,
+    0,
+    0
+  ) - IST_OFFSET_MS;
+  return Math.max(0, nextMidnightUtcMs - now);
+}
+
+async function fetchWorkerBirthdays(dateKey: string, signal?: AbortSignal): Promise<Birthday[]> {
+  const response = await fetch(
+    buildRsacsWorkerApiUrl("/api/rsacs/birthdays", new URLSearchParams({ date: dateKey })),
+    {
+      cache: "no-store",
+      signal,
+      headers: { Accept: "application/json" },
+    }
+  );
+
+  if (!response.ok) {
+    return [];
+  }
+
+  const data = (await response.json()) as { birthdays?: Birthday[] };
+  return Array.isArray(data.birthdays) ? data.birthdays : [];
+}
+
+export default function BirthdayBanner() {
+  const [birthdays, setBirthdays] = useState<Birthday[] | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const singleRef = useRef<HTMLDivElement | null>(null);
 
-  // Prepare display text early so hooks below can reference it unconditionally
-  const text = birthdays.length > 0 ? birthdays.map((b) => `${b.name}${b.post ? ` (${b.post})` : ""}`).join("  •  ") : "";
+  const text = useMemo(
+    () => (birthdays && birthdays.length > 0 ? birthdays.map((b) => `${b.name}${b.post ? ` (${b.post})` : ""}`).join("  •  ") : ""),
+    [birthdays]
+  );
 
   // Small initial pause so the text is readable on load before scrolling
   const initialDelaySeconds = 1.5;
+
+  useEffect(() => {
+    const abortController = new AbortController();
+    let timeoutId: ReturnType<typeof setTimeout> | null = null;
+    let cancelled = false;
+
+    const loadBirthdays = async () => {
+      const dateKey = getIstDateKey();
+      const nextBirthdays = await fetchWorkerBirthdays(dateKey, abortController.signal);
+      if (!cancelled) {
+        setBirthdays(nextBirthdays);
+      }
+    };
+
+    void loadBirthdays();
+
+    const scheduleMidnightRefresh = () => {
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+      }
+
+      timeoutId = setTimeout(() => {
+        void loadBirthdays();
+        scheduleMidnightRefresh();
+      }, getMsUntilNextIstMidnight());
+    };
+
+    scheduleMidnightRefresh();
+
+    return () => {
+      cancelled = true;
+      abortController.abort();
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+      }
+    };
+  }, []);
 
   // Compute and apply a seamless marquee animation using the measured width
   useLayoutEffect(() => {
@@ -57,7 +136,7 @@ export default function BirthdayBanner({ birthdays }: { birthdays: Birthday[] })
   }, [text]);
 
   // If no birthdays, render nothing
-  if (birthdays.length === 0) return null;
+  if (birthdays === null || birthdays.length === 0) return null;
 
   return (
     <div className="w-full py-2">
