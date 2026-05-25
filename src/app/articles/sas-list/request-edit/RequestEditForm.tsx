@@ -395,7 +395,7 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
       const primaryUrl = buildRsacsRowsApiUrl(rowKeyParam);
       try {
         const response = await fetch(primaryUrl, {
-          cache: "default",
+          cache: "no-store",
         });
 
         if (!response.ok) {
@@ -411,7 +411,7 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
         return latestRow;
       } catch {
         const fallbackResponse = await fetch(`/api/rsacs/rows?${rowKeyParam}`, {
-          cache: "default",
+          cache: "no-store",
         });
 
         if (!fallbackResponse.ok) {

@@ -34,7 +34,7 @@ export function buildRsacsRowsApiUrl(params?: URLSearchParams | string): string 
 export async function fetchRsacsAllRows(signal?: AbortSignal): Promise<RsacsClientCacheData> {
   const primaryUrl = buildRsacsRowsApiUrl("all=1");
   const response = await fetch(primaryUrl, {
-    cache: "force-cache",
+    cache: "no-store",
     headers: { Accept: "application/json" },
     signal,
   });
