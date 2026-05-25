@@ -203,7 +203,7 @@ export default function SearchableTable({
               matchedRows: data.matchedRows ?? data.rows.length,
               isPartial: data.rows.length < data.totalRows,
               counts: data.counts,
-              version,
+              version: data.version,
             });
           } catch {}
           setError(null);
