@@ -9,6 +9,13 @@ type SheetData = {
   rows: Record<string, string>[];
 };
 
+type RowOption = {
+  key: string;
+  serial: string;
+  name: string;
+  linkNo: string;
+};
+
 type PendingEditRequest = {
   id: string;
   createdAt: string;
@@ -73,13 +80,17 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
   const [pendingRequestLoading, setPendingRequestLoading] = useState(false);
   const [lastPendingCheckTime, setLastPendingCheckTime] = useState<number | null>(null);
   const [showRowSuggestions, setShowRowSuggestions] = useState(false);
+  const [serverRowOptions, setServerRowOptions] = useState<RowOption[]>([]);
+  const [isRowSearchLoading, setIsRowSearchLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
   const pendingCheckAbortControllerRef = useRef<AbortController | null>(null);
+  const rowSearchAbortControllerRef = useRef<AbortController | null>(null);
   const hasCheckedPendingRef = useRef(false);
   const pendingCheckRequestSeqRef = useRef(0);
+  const rowSearchRequestSeqRef = useRef(0);
   const lastSelectedRowSyncSeqRef = useRef(0);
   const previousPendingEditRef = useRef<PendingEditRequest | null>(null);
   const toastTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -218,41 +229,119 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
     );
   }, [serialOptions]);
 
+  const searchableRows = useMemo(() => {
+    if (!sheet) return [];
+
+    return sheet.rows.map((row) =>
+      sheet.headers.map((header) => String(row[header] || "").toLowerCase()).join(" ")
+    );
+  }, [sheet]);
+
   const filteredRowOptions = useMemo(() => {
     const query = rowSearchText.trim().toLowerCase();
     if (!query) return serialOptions;
 
-    // Split into tokens and require all tokens to match somewhere in the
-    // option (serial, name, linkNo or the combined label). This makes multi-
-    // keyword searches like "raj 123" work as expected.
+    // Match against all fields, same as the SAS list search behavior.
     const tokens = query.split(/\s+/).filter(Boolean);
 
     return serialOptions.filter((option) => {
+      const rowIndex = Number(option.key);
+      const searchable = searchableRows[rowIndex] ?? "";
       const label = (rowLabelByKey.get(option.key) ?? "").toLowerCase();
-      const serial = (option.serial || "").toLowerCase();
-      const name = (option.name || "").toLowerCase();
-      const linkNo = (option.linkNo || "").toLowerCase();
 
-      return tokens.every((token) => {
-        // Prefer exact/startsWith match for numeric tokens against serial or link number
-        if (/^\d+$/.test(token)) {
-          if (serial.startsWith(token)) return true;
-          if (linkNo.startsWith(token)) return true;
-        }
-
-        return (
-          label.includes(token) ||
-          serial.includes(token) ||
-          name.includes(token) ||
-          linkNo.includes(token)
-        );
-      });
+      return tokens.every((token) => searchable.includes(token) || label.includes(token));
     });
-  }, [rowSearchText, rowLabelByKey, serialOptions]);
+  }, [rowSearchText, rowLabelByKey, searchableRows, serialOptions]);
 
   const visibleRowOptions = useMemo(() => {
+    const query = rowSearchText.trim().toLowerCase();
+    if (query.length >= 2) {
+      return serverRowOptions.slice(0, 120);
+    }
+
     return filteredRowOptions.slice(0, 120);
-  }, [filteredRowOptions]);
+  }, [filteredRowOptions, rowSearchText, serverRowOptions]);
+
+  useEffect(() => {
+    const query = rowSearchText.trim().toLowerCase();
+
+    if (!sheet || query.length < 2) {
+      setIsRowSearchLoading(false);
+      setServerRowOptions([]);
+      if (rowSearchAbortControllerRef.current) {
+        rowSearchAbortControllerRef.current.abort();
+      }
+      return;
+    }
+
+    if (rowSearchAbortControllerRef.current) {
+      rowSearchAbortControllerRef.current.abort();
+    }
+
+    const abortController = new AbortController();
+    rowSearchAbortControllerRef.current = abortController;
+    const requestSeq = ++rowSearchRequestSeqRef.current;
+    setIsRowSearchLoading(true);
+
+    void (async () => {
+      try {
+        const params = new URLSearchParams({ q: query, offset: "0", limit: "120" });
+        const response = await fetch(buildRsacsRowsApiUrl(params), {
+          cache: "default",
+          headers: { Accept: "application/json" },
+          signal: abortController.signal,
+        });
+
+        if (requestSeq !== rowSearchRequestSeqRef.current) {
+          return;
+        }
+
+        if (!response.ok) {
+          setServerRowOptions([]);
+          return;
+        }
+
+        const data = (await response.json()) as { rows?: Record<string, string>[] };
+        const rows = Array.isArray(data.rows) ? data.rows : [];
+        const headersSnapshot = sheet.headers;
+
+        const mappedOptions = rows
+          .map((row) => {
+            const rowIndex = sheet.rows.findIndex((candidate) =>
+              headersSnapshot.every((header) => String(candidate[header] || "").trim() === String(row[header] || "").trim())
+            );
+
+            if (rowIndex < 0) {
+              return null;
+            }
+
+            return {
+              key: String(rowIndex),
+              serial: (row[serialHeader] || "").trim() || `Row ${rowIndex + 1}`,
+              name: (row[nameHeader] || "").trim(),
+              linkNo: (row[linkNoHeader] || "").trim(),
+            } satisfies RowOption;
+          })
+          .filter((option): option is RowOption => Boolean(option));
+
+        setServerRowOptions(mappedOptions);
+      } catch (error) {
+        if (error instanceof DOMException || abortController.signal.aborted) {
+          return;
+        }
+
+        setServerRowOptions([]);
+      } finally {
+        if (requestSeq === rowSearchRequestSeqRef.current) {
+          setIsRowSearchLoading(false);
+        }
+      }
+    })();
+
+    return () => {
+      abortController.abort();
+    };
+  }, [rowSearchText, sheet, serialHeader, nameHeader, linkNoHeader]);
 
   const selectedRow = useMemo(() => {
     if (!sheet || !selectedRowKey) return null;
@@ -818,7 +907,9 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
 
             {showRowSuggestions && (
               <div className="absolute z-20 mt-1 max-h-56 w-full overflow-auto rounded-xl border border-amber-200 bg-white shadow-lg dark:border-amber-900/70 dark:bg-slate-900">
-                {visibleRowOptions.length > 0 ? (
+                {isRowSearchLoading ? (
+                  <p className="px-3 py-2 text-sm text-slate-500 dark:text-slate-400">Searching RSACS rows...</p>
+                ) : visibleRowOptions.length > 0 ? (
                   <ul>
                     {visibleRowOptions.map((option) => (
                       <li key={option.key}>
