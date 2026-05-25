@@ -91,7 +91,7 @@ interface Env {
   RSACS_BASE_SNAPSHOT_URL?: string;
   RSACS_ACCEPTED_SNAPSHOT_URL?: string;
   BIRTHDAY_REFRESH_URL?: string;
-  INTERNAL_REFRESH_SECRET?: string;
+  RSACS_WORKER_REFRESH_SECRET?: string;
   GOOGLE_DRIVE_FOLDER_ID?: string;
   GOOGLE_DRIVE_API_KEY?: string;
   ALLOWED_ORIGIN?: string;
@@ -934,7 +934,7 @@ async function handleGdriveFilesRequest(env: Env, requestOrigin: string | null):
 }
 
 async function handleInternalRefreshRequest(request: Request, env: Env): Promise<Response> {
-  const configuredSecret = (env.INTERNAL_REFRESH_SECRET || "").trim();
+  const configuredSecret = (env.RSACS_WORKER_REFRESH_SECRET || "").trim();
   if (!configuredSecret) {
     return new Response(JSON.stringify({ error: "Refresh secret is not configured." }), {
       status: 503,
@@ -987,7 +987,7 @@ export default {
         await prewarmBirthdayCacheForDate(env, todayKey);
 
         const refreshUrl = (env.BIRTHDAY_REFRESH_URL || "").trim();
-        const refreshSecret = (env.INTERNAL_REFRESH_SECRET || "").trim();
+        const refreshSecret = (env.RSACS_WORKER_REFRESH_SECRET || "").trim();
 
         if (refreshUrl && refreshSecret) {
           await fetch(refreshUrl, {

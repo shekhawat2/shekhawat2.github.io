@@ -10,7 +10,7 @@ RSACS_BASE_SNAPSHOT_URL = "https://shekhawat2.vercel.app/api/rsacs/base-snapshot
 RSACS_ACCEPTED_SNAPSHOT_URL = "https://shekhawat2.vercel.app/api/rsacs/accepted-snapshot"
 BIRTHDAY_REFRESH_URL = "https://shekhawat2.vercel.app/api/rsacs/birthdays/refresh"
 # Set via wrangler secret:
-# npx wrangler secret put INTERNAL_REFRESH_SECRET
+# npx wrangler secret put RSACS_WORKER_REFRESH_SECRET
 ALLOWED_ORIGIN = "https://shekhawat2.vercel.app,http://localhost:3000,http://127.0.0.1:3000,http://[::1]:3000"
 GOOGLE_DRIVE_FOLDER_ID = "13vw9Eu6maUy7eYXwV435K9_xOV4VZzg9"
 GDRIVE_CACHE_TTL_MS = "3600000"

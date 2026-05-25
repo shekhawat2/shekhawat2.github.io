@@ -321,7 +321,7 @@ async function buildAcceptedRsacsSnapshot(acceptedEdits: AcceptedEdit[]): Promis
 
 async function triggerWorkerRsacsRefresh(): Promise<void> {
   const workerBaseUrl = (process.env.NEXT_PUBLIC_WORKER_BASE_URL || "").trim().replace(/\/+$/, "");
-  const refreshSecret = (process.env.RSACS_WORKER_REFRESH_SECRET || process.env.INTERNAL_REFRESH_SECRET || "").trim();
+  const refreshSecret = (process.env.RSACS_WORKER_REFRESH_SECRET || "").trim();
 
   if (!workerBaseUrl || !refreshSecret) return;
 

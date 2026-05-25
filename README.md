@@ -98,7 +98,7 @@ Then keep app-side RSACS search requests pointed to the worker and GDrive files 
 
 ```bash
 NEXT_PUBLIC_WORKER_BASE_URL=https://your-worker-subdomain.workers.dev
-RSACS_WORKER_REFRESH_SECRET=<same-secret-as-worker-INTERNAL_REFRESH_SECRET>
+RSACS_WORKER_REFRESH_SECRET=<your-worker-refresh-secret>
 ```
 
 ## On-Demand GDrive Refresh
@@ -107,7 +107,7 @@ The GDrive list now stays cached until you explicitly invalidate it. Use the sec
 
 ```bash
 POST /api/gdrive/refresh
-x-rsacs-refresh-secret: <same-secret-as-worker-INTERNAL_REFRESH_SECRET>
+x-rsacs-refresh-secret: <your-worker-refresh-secret>
 ```
 
 This invalidates the cached `/gdrive` page, the tagged GDrive data fetches, and the Cloudflare worker cache in one call.
