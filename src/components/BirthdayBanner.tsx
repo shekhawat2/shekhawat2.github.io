@@ -65,13 +65,12 @@ export default function BirthdayBanner() {
   const initialDelaySeconds = 1.5;
 
   useEffect(() => {
-    const abortController = new AbortController();
     let timeoutId: ReturnType<typeof setTimeout> | null = null;
     let cancelled = false;
 
     const loadBirthdays = async () => {
       const dateKey = getIstDateKey();
-      const nextBirthdays = await fetchWorkerBirthdays(dateKey, abortController.signal);
+      const nextBirthdays = await fetchWorkerBirthdays(dateKey);
       if (!cancelled) {
         setBirthdays(nextBirthdays);
       }
@@ -94,7 +93,6 @@ export default function BirthdayBanner() {
 
     return () => {
       cancelled = true;
-      abortController.abort();
       if (timeoutId) {
         clearTimeout(timeoutId);
       }
