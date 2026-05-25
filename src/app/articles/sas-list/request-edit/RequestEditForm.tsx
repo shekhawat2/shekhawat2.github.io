@@ -120,6 +120,25 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
         setLoadingData(false);
 
         if (!cached.isPartial) {
+          // Even when we have a full cached snapshot, perform a background
+          // forced fetch to ensure we sync to the latest worker-merged data
+          // (updates are cheap and this avoids stale client-side cache). If
+          // the version changed, we'll replace the sheet silently.
+          const doBackgroundSync = async () => {
+            try {
+              const STORAGE_KEY_VERSION = "rsacs_data_version";
+              const prevVersion = typeof window !== "undefined" ? localStorage.getItem(STORAGE_KEY_VERSION) : null;
+              const apiData = await fetchRsacsAllRows(undefined, { force: true });
+              if (cancelled) return;
+              const newVersion = typeof window !== "undefined" ? localStorage.getItem(STORAGE_KEY_VERSION) : null;
+              if (newVersion && prevVersion !== newVersion) {
+                setSheet({ headers: apiData.headers, rows: apiData.rows });
+              }
+            } catch {}
+          };
+
+          void doBackgroundSync();
+
           return () => {
             cancelled = true;
           };
