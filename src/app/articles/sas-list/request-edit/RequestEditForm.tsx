@@ -128,7 +128,7 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
             try {
               const STORAGE_KEY_VERSION = "rsacs_data_version";
               const prevVersion = typeof window !== "undefined" ? localStorage.getItem(STORAGE_KEY_VERSION) : null;
-              const apiData = await fetchRsacsAllRows(undefined, { force: true });
+              const apiData = await fetchRsacsAllRows();
               if (cancelled) return;
               const newVersion = typeof window !== "undefined" ? localStorage.getItem(STORAGE_KEY_VERSION) : null;
               if (newVersion && prevVersion !== newVersion) {
