@@ -31,10 +31,11 @@ export function buildRsacsRowsApiUrl(params?: URLSearchParams | string): string 
   return buildRsacsWorkerApiUrl("/api/rsacs/rows", params);
 }
 
-export async function fetchRsacsAllRows(signal?: AbortSignal): Promise<RsacsClientCacheData> {
+export async function fetchRsacsAllRows(signal?: AbortSignal, options?: { force?: boolean }): Promise<RsacsClientCacheData> {
   const primaryUrl = buildRsacsRowsApiUrl("all=1");
+  const cacheMode: RequestCache = options?.force ? "no-store" : "force-cache";
   const response = await fetch(primaryUrl, {
-    cache: "no-store",
+    cache: cacheMode,
     headers: { Accept: "application/json" },
     signal,
   });
@@ -52,7 +53,28 @@ export async function fetchRsacsAllRows(signal?: AbortSignal): Promise<RsacsClie
     counts: RsacsInitialData["counts"];
   };
 
-  return {
+  // Track data version and populate client cache so other components can reuse it.
+  if (typeof window !== "undefined") {
+    try {
+      const STORAGE_KEY_VERSION = "rsacs_data_version";
+      const currentVersion = response.headers.get("X-Data-Version") || (data as { version?: string })?.version;
+      const previousVersion = localStorage.getItem(STORAGE_KEY_VERSION);
+      if (previousVersion && currentVersion && previousVersion !== currentVersion) {
+        // Clear any existing client-side caches to avoid stale data
+        try {
+          const rsacsWindow = getRsacsWindow();
+          if (rsacsWindow) {
+            try { rsacsWindow.__RSACS_INITIAL_DATA = undefined; } catch {}
+          }
+        } catch {}
+      }
+      if (currentVersion) {
+        localStorage.setItem(STORAGE_KEY_VERSION, String(currentVersion));
+      }
+    } catch {}
+  }
+
+  const result: RsacsClientCacheData = {
     name: data.name,
     headers: data.headers,
     rows: data.rows,
@@ -61,6 +83,12 @@ export async function fetchRsacsAllRows(signal?: AbortSignal): Promise<RsacsClie
     isPartial: false,
     counts: data.counts,
   };
+
+  try {
+    setRsacsClientCache(result);
+  } catch {}
+
+  return result;
 }
 
 let clientCache: RsacsClientCacheData | null = null;
