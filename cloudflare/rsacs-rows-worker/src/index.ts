@@ -674,6 +674,7 @@ async function handleRowsRequest(request: Request, env: Env, requestOrigin: stri
 
     return jsonResponse(payload, 200, env, requestOrigin, {
       "Cache-Control": routeCacheControl(false, env),
+      "X-Data-Version": snapshot.version,
     });
   }
 
@@ -689,6 +690,7 @@ async function handleRowsRequest(request: Request, env: Env, requestOrigin: stri
   if (cachedRouteResponse && cachedRouteResponse.expiresAt > now) {
     return jsonResponse(cachedRouteResponse.payload, 200, env, requestOrigin, {
       "Cache-Control": routeCacheControl(allRowsRequested, env),
+      "X-Data-Version": snapshot.version,
     });
   }
 
@@ -706,6 +708,7 @@ async function handleRowsRequest(request: Request, env: Env, requestOrigin: stri
 
     return jsonResponse(payload, 200, env, requestOrigin, {
       "Cache-Control": routeCacheControl(allRowsRequested, env),
+      "X-Data-Version": snapshot.version,
     });
   }
 
@@ -826,6 +829,7 @@ async function handleBirthdaysRequest(request: Request, env: Env, requestOrigin:
     birthdayResponseCache.set(cacheKey, { payload, expiresAt: now + birthdaysCacheTtlMs });
     return jsonResponse(payload, 200, env, requestOrigin, {
       "Cache-Control": "public, max-age=300, s-maxage=900, stale-while-revalidate=86400",
+      "X-Data-Version": snapshot.version,
     });
   }
 
