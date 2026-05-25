@@ -78,6 +78,21 @@ async function fetchRsacsRows(
     if (typeof window !== "undefined") {
       const currentVersion = response.headers.get("X-Data-Version") || data.version;
       if (currentVersion) {
+        try {
+          const previousVersion = localStorage.getItem(STORAGE_KEY_VERSION);
+          if (previousVersion && previousVersion !== currentVersion) {
+            // Clear client-side caches to avoid showing stale search/results
+            searchResultsCache.clear();
+            inFlightRowRequests.clear();
+            try {
+              for (const c of inFlightAbortControllers.values()) {
+                try { c.abort(); } catch {}
+              }
+            } catch {}
+            inFlightAbortControllers.clear();
+          }
+        } catch {}
+
         localStorage.setItem(STORAGE_KEY_VERSION, currentVersion);
       }
     }

@@ -407,6 +407,29 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
         };
 
         const latestRow = data.rows?.[0] ?? null;
+        // Version-change handling: clear request-edit caches/abort controllers if server data changed
+        if (typeof window !== "undefined") {
+          try {
+            const STORAGE_KEY_VERSION = "rsacs_data_version";
+            const currentVersion = response.headers.get("X-Data-Version") || (data as { version?: string })?.version;
+            if (currentVersion) {
+              const previousVersion = localStorage.getItem(STORAGE_KEY_VERSION);
+              if (previousVersion && previousVersion !== currentVersion) {
+                try {
+                  if (pendingCheckAbortControllerRef.current) {
+                    try { pendingCheckAbortControllerRef.current.abort(); } catch {}
+                  }
+                } catch {}
+                pendingCheckAbortControllerRef.current = null;
+                hasCheckedPendingRef.current = false;
+                setPendingEditRequest(null);
+                setPendingRequestLoading(false);
+              }
+            }
+            localStorage.setItem(STORAGE_KEY_VERSION, String(currentVersion ?? ""));
+          } catch {}
+        }
+
         showToast('cloudflare');
         return latestRow;
       } catch {
@@ -423,6 +446,28 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
         };
 
         const latestRow = data.rows?.[0] ?? null;
+        if (typeof window !== "undefined") {
+          try {
+            const STORAGE_KEY_VERSION = "rsacs_data_version";
+            const currentVersion = fallbackResponse.headers.get("X-Data-Version") || (data as { version?: string })?.version;
+            if (currentVersion) {
+              const previousVersion = localStorage.getItem(STORAGE_KEY_VERSION);
+              if (previousVersion && previousVersion !== currentVersion) {
+                try {
+                  if (pendingCheckAbortControllerRef.current) {
+                    try { pendingCheckAbortControllerRef.current.abort(); } catch {}
+                  }
+                } catch {}
+                pendingCheckAbortControllerRef.current = null;
+                hasCheckedPendingRef.current = false;
+                setPendingEditRequest(null);
+                setPendingRequestLoading(false);
+              }
+            }
+            localStorage.setItem(STORAGE_KEY_VERSION, String(currentVersion ?? ""));
+          } catch {}
+        }
+
         showToast('fallback');
         return latestRow;
       }
