@@ -109,42 +109,21 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
     }, 3000);
   }, []);
 
+  const getCurrentRsacsVersion = useCallback(() => {
+    if (typeof window === "undefined") {
+      return "";
+    }
+
+    try {
+      return localStorage.getItem("rsacs_data_version") || "";
+    } catch {
+      return "";
+    }
+  }, []);
+
   // Load data from API on mount
   useEffect(() => {
     let cancelled = false;
-
-    try {
-      const cached = getRsacsClientCache();
-      if (cached) {
-        setSheet({ headers: cached.headers, rows: cached.rows });
-        setLoadingData(false);
-
-        if (!cached.isPartial) {
-          // Even when we have a full cached snapshot, perform a background
-          // forced fetch to ensure we sync to the latest worker-merged data
-          // (updates are cheap and this avoids stale client-side cache). If
-          // the version changed, we'll replace the sheet silently.
-          const doBackgroundSync = async () => {
-            try {
-              const STORAGE_KEY_VERSION = "rsacs_data_version";
-              const prevVersion = typeof window !== "undefined" ? localStorage.getItem(STORAGE_KEY_VERSION) : null;
-              const apiData = await fetchRsacsAllRows();
-              if (cancelled) return;
-              const newVersion = typeof window !== "undefined" ? localStorage.getItem(STORAGE_KEY_VERSION) : null;
-              if (newVersion && prevVersion !== newVersion) {
-                setSheet({ headers: apiData.headers, rows: apiData.rows });
-              }
-            } catch {}
-          };
-
-          void doBackgroundSync();
-
-          return () => {
-            cancelled = true;
-          };
-        }
-      }
-    } catch {}
 
     const loadData = async () => {
       try {
@@ -162,12 +141,43 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
       }
     };
 
+    try {
+      const cached = getRsacsClientCache();
+      const currentVersion = getCurrentRsacsVersion();
+      const cachedVersion = cached?.version || "";
+      const hasFreshCachedSnapshot = Boolean(cached && cachedVersion && currentVersion && cachedVersion === currentVersion);
+      if (cached && hasFreshCachedSnapshot) {
+        setSheet({ headers: cached.headers, rows: cached.rows });
+        setLoadingData(false);
+
+        if (!cached.isPartial) {
+          const doBackgroundSync = async () => {
+            try {
+              const prevVersion = getCurrentRsacsVersion();
+              const apiData = await fetchRsacsAllRows();
+              if (cancelled) return;
+              const newVersion = getCurrentRsacsVersion();
+              if (newVersion && prevVersion !== newVersion) {
+                setSheet({ headers: apiData.headers, rows: apiData.rows });
+              }
+            } catch {}
+          };
+
+          void doBackgroundSync();
+        }
+
+        return () => {
+          cancelled = true;
+        };
+      }
+    } catch {}
+
     void loadData();
 
     return () => {
       cancelled = true;
     };
-  }, [initialData, showToast]);
+  }, [getCurrentRsacsVersion, showToast]);
 
   const serialHeader = useMemo(() => {
     if (!sheet) return "";

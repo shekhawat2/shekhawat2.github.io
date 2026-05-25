@@ -3,6 +3,7 @@ import type { RsacsInitialData } from "./rsacs-data";
 
 export type RsacsClientCacheData = RsacsInitialData & {
   isPartial: boolean;
+  version?: string;
 };
 
 type RsacsWindow = Window & {
@@ -51,6 +52,7 @@ export async function fetchRsacsAllRows(signal?: AbortSignal, options?: { force?
     totalRows: number;
     matchedRows: number;
     counts: RsacsInitialData["counts"];
+    version?: string;
   };
 
   // Track data version and populate client cache so other components can reuse it.
@@ -82,6 +84,7 @@ export async function fetchRsacsAllRows(signal?: AbortSignal, options?: { force?
     matchedRows: data.matchedRows,
     isPartial: false,
     counts: data.counts,
+    version: response.headers.get("X-Data-Version") || data.version,
   };
 
   try {

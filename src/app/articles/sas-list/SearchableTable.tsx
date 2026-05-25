@@ -16,6 +16,7 @@ type RsacsApiResponse = {
     aao2: number;
     jra: number;
   };
+  version?: string;
 };
 
 const DISPLAY_INITIAL = 16;
@@ -72,11 +73,12 @@ async function fetchRsacsRows(
       throw new Error("Failed to load RSACS rows.");
     }
 
-    const data = (await response.json()) as RsacsApiResponse & { version?: string };
+    const data = (await response.json()) as RsacsApiResponse;
+    const version = response.headers.get("X-Data-Version") || data.version;
 
     // Track data version for consistency (server revalidates every 60s)
     if (typeof window !== "undefined") {
-      const currentVersion = response.headers.get("X-Data-Version") || data.version;
+      const currentVersion = version;
       if (currentVersion) {
         try {
           const previousVersion = localStorage.getItem(STORAGE_KEY_VERSION);
@@ -201,6 +203,7 @@ export default function SearchableTable({
               matchedRows: data.matchedRows ?? data.rows.length,
               isPartial: data.rows.length < data.totalRows,
               counts: data.counts,
+              version,
             });
           } catch {}
           setError(null);
@@ -236,6 +239,7 @@ export default function SearchableTable({
       matchedRows: totalRows,
       isPartial: allRows.length < totalRows,
       counts,
+      version: localStorage.getItem(STORAGE_KEY_VERSION) || undefined,
     });
   }, [allRows, counts, headers, sheetName, totalRows]);
 
