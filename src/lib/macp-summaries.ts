@@ -1,28 +1,84 @@
 /**
- * Manual curated summaries for MACP PDFs based on OCR content analysis
- * These are human-readable descriptions of what each order/notification covers
+ * Manual curated summaries and human‑written excerpts for MACP PDFs.
+ * Each entry contains a short `summary` (one‑line) and a clean, explanatory `excerpt` (1–3 sentences)
+ * with a concise inline citation note pointing to the source PDF and relevant section.
  */
 
-export const macpSummaries: Record<string, string> = {
-  '20231006_12930.pdf': 'Fifth Amendment to Rajasthan Civil Services (Revised Pay) Rules, 2017 - introducing MACP scheme with three financial upgradations (9, 18, and 27 years of service). Defines eligibility, service counting, re-fixation of pay with effective date 01.04.2023.',
-  
-  '20231205_12985.pdf': 'Frequently Asked Questions (FAQ) clarifying the Modified Assured Career Progression (MACP) scheme implementation. Covers employee eligibility, pay re-fixation procedures, promotion interactions, and option selection rules effective from 04.04.2023.',
-  
-  '20240124_13517.pdf': 'Amendment to MACP scheme clarifying service counting rules, eligibility conditions for employees, and pay fixation methodology. Addresses multiple service transfers and inter-service promotions with rules for calculating MACP benefits.',
-  
-  '20240823_14002.pdf': 'Notification regarding implementation guidelines for MACP scheme with clarifications on financial upgradation eligibility, pay scale amendments, and administrative procedures for government employees in various service categories.',
-  
-  '20250310_14342.pdf': 'Amendment clarifying MACP scheme application for employees with service transfers across cadres. Details service counting methods, eligibility criteria, and pay determination for employees with prior ACP/promotion benefits.',
-  
-  '20250603_14479.pdf': 'Notification on MACP scheme amendments regarding pay revision procedures and re-fixation rules. Updates on financial upgradation amounts and applicable pay levels under the Modified Assured Career Progression scheme.',
-  
-  '20250604_14480.pdf': 'Amendment to Rule 13(2) clarifying provisions for MACP scheme implementation. Specifies eligibility windows, option selection periods, and procedures for employees to choose between ACP and MACP schemes.',
-  
-  '20250614_14491.pdf': 'Notification clarifying MACP scheme procedures with details on financial upgradation timelines, service eligibility requirements, and pay determination rules for government servants across different service categories.',
-  
-  '20250701_14510.pdf': 'Amendment detailing MACP scheme application procedures including notification timelines, employee option selection, and administrative requirements for processing MACP benefits in government offices.',
-  
-  '20260325_14885.pdf': 'Comprehensive clarification on MACP scheme with detailed guidance on service counting, pay fixation methodologies, and provisions for employees with prior financial upgradations under ACP or selection grade schemes.',
-  
-  '20260505_14970.pdf': 'Final amendment to MACP scheme rules addressing pending ambiguities, confirming pay revision procedures, and providing clarity on financial upgradation benefits for all eligible government employees with effective date 05.05.2026.',
+export const macpData: Record<string, { summary: string; excerpt: string }> = {
+  '20231006_12930.pdf': {
+    summary:
+      'Rajasthan Civil Services (Revised Pay) Rules, 2017 में Fifth Amendment — MACP (Modified Assured Career Progression) को आधिकारिक रूप से लागू किया गया। तीन वित्तीय उन्नयन (9, 18, 27 वर्ष)। पात्रता, सेवा‑गणना और वेतन‑re‑fixation की विधि निर्दिष्ट; प्रभावी तिथि 01.04.2023।',
+    excerpt:
+      'यह आदेश MACP की रूपरेखा और वेतन‑re‑fixation का चरण‑वार तरीका बताता है: किस वर्ष की सेवा‑गणना होगी, APAR‑अन्तराल कब स्वीकार किये जाएंगे, और नया वेतन किस pay‑cell में तय होगा। दस्तावेज़ में गणनात्मक उदाहरण दिए गये हैं जो वेतन‑फिक्सेशन के कदम स्पष्ट करते हैं। (संदर्भ: 20231006_12930.pdf — मुख्य निर्देश/उदाहरण)'
+  },
+
+  '20231205_12985.pdf': {
+    summary:
+      'MACP लागू करने संबंधी FAQ — योग्यताएँ, वेतन पुनर्निर्धारण (pay re‑fixation), पदोन्नति के साथ अंतरक्रिया और विकल्प चयन (option selection) पर स्पष्टीकरण; कई मामलों में 04.04.2023 से लागू नियमों का विवरण।',
+    excerpt:
+      'FAQ‑शैली यह परिपत्र MACP के दैनिक प्रश्नों का क्रमबद्ध उत्तर देता है: पात्रता, APAR‑प्रमाणन, और पदोन्नति/selection‑grade के साथ तालमेल। हर स्पष्टीकरण के साथ छोटा उदाहरण है जिससे व्यवहारिक निर्णय आसान होते हैं। (संदर्भ: 20231205_12985.pdf — FAQ/स्पष्टीकरण)'
+  },
+
+  '20240124_13517.pdf': {
+    summary:
+      'सेवा‑गणना (service counting) के नियमों में संशोधन और पात्रता शर्तों का स्पष्टिकरण। ट्रांसफर व इंटर‑सर्विस प्रोमोशन्स के मामलों में MACP लाभ की गणना के सिद्धांत बताए गए।',
+    excerpt:
+      'आदेश ट्रांसफर तथा इंटर‑सर्विस स्थानांतरण मामलों में सेवा‑गणना के तकनीकी नियम समझाता है: किन परिस्थितियों में पूर्व‑सेवाओं को शामिल किया जाएगा, किन दस्तावेज़ों से समर्थन अपेक्षित है, और कैसे देयता‑तिथि निर्धारित होगी — उदाहरण सहित। (संदर्भ: 20240124_13517.pdf — सेवा‑गणना/उदाहरण)'
+  },
+
+  '20240823_14002.pdf': {
+    summary:
+      'MACP लागू करने के निर्देश और प्रशासनिक प्रक्रियाएँ; किस श्रेणी के कर्मचारियों पर कौन से वित्तीय उन्नयन लागू होंगे इसका मार्गदर्शन।',
+    excerpt:
+      'नोटिफिकेशन MACP के प्रशासनिक दिशानिर्देश देता है: आवश्यक रिकॉर्ड, रिपोर्टिंग चैनल और सत्यापन‑प्रक्रियाएँ। यह विभागीय कार्यान्वयन के लिये चेकलिस्ट और अनुपालन‑उदाहरण प्रदान करता है। (संदर्भ: 20240823_14002.pdf — प्रशासन/नियुक्ति निर्देश)'
+  },
+
+  '20250310_14342.pdf': {
+    summary:
+      'अलग‑अलग कैडरों में सेवा‑स्थानांतरण (service transfers) वाले कर्मचारियों पर MACP कैसे लागू होगा — सेवा‑गणना, पात्रता और पिछले ACP/पदोन्नति लाभों का समन्वय।',
+    excerpt:
+      'संशोधन service‑transfer मामलों में MACP‑देयता की गणना पर केन्द्रित है: पहले के ACP/selection‑grade लाभों को किस प्रकार समेकित किया जाएगा, सेवा‑गणना में कौन‑सी अवधि जोड़ी जाएगी और कैसे समायोजन किये जायेंगे — उदाहरण सहित। (संदर्भ: 20250310_14342.pdf — स्थानांतरण/गणना)'
+  },
+
+  '20250603_14479.pdf': {
+    summary:
+      'वेतन संशोधन प्रक्रियाएँ और फिर से वेतन‑नियत (re‑fixation) नियमों के बारे में संशोधन; MACP के अंतर्गत लागू pay‑levels और उन्नयन राशियाँ अद्यतन।',
+    excerpt:
+      'आदेश वेतन‑re‑fixation के तकनीकी नियम देता है: ACP/selection‑grade के प्रभाव का समायोजन कैसे होगा, नया वेतन किस pay‑cell पर फिक्स होगा, और overpayment/adjustment की प्रक्रिया क्या होगी। इसमें तालिका और चरण‑वार उदाहरण हैं। (संदर्भ: 20250603_14479.pdf — वेतन‑re‑fixation)'
+  },
+
+  '20250604_14480.pdf': {
+    summary:
+      'Rule 13(2) में संशोधन — MACP लागू करने की शर्तें, विकल्प चुनने की अवधि और ACP बनाम MACP के बीच विकल्प प्रक्रिया पर नियम।',
+    excerpt:
+      'यह दस्तावेज़ ACP बनाम MACP विकल्पों का स्पष्ट विभाजन और विकल्प‑चयन प्रक्रिया बताता है: समय‑सीमा, विकल्प का परिणाम और उसका वेतन‑गणना पर प्रभाव। छोटे उदाहरणों से विकल्पों के परिणाम समझाये गये हैं। (संदर्भ: 20250604_14480.pdf — विकल्प/नियम)'
+  },
+
+  '20250614_14491.pdf': {
+    summary:
+      'MACP संबंधी प्रक्रियात्मक स्पष्टताएँ, वित्तीय उन्नयन‑टाइमलाइन और विभिन्न सेवा‑श्रेणियों के लिए पात्रता नियम।',
+    excerpt:
+      'दस्तावेज़ प्रक्रियात्मक स्पष्टीकरण और तकनीकी संशोधनों का संकलन है: किन स्थितियों में कौन‑सा प्रमाण चाहिए, रिकॉर्ड‑प्रक्रिया कैसे रखनी है और लागू timelines के संक्षिप्त उदाहरण दिये गये हैं। (संदर्भ: 20250614_14491.pdf — प्रक्रियात्मक नोट्स)'
+  },
+
+  '20250701_14510.pdf': {
+    summary:
+      'Class IV (चतुर्थ श्रेणी) पदों के कुछ pay‑level संशोधनों का पुनरावलोकन — केवल सूचीबद्ध पदों (उदा. Peon, Chowkidar) पर सीमित परिवर्तन वैध माने गए; अन्य स्वत: किए गए बदलाव अवैध/निरस्त किये जाने चाहिए तथा overpayment वसूलने के निर्देश दिए गए।',
+    excerpt:
+      'यह आदेश Class IV पदों (उदाहरण: Peon, Chowkidar) पर लागू pay‑level संशोधनों का ऑडिट और पुनरावलोकन प्रस्तुत करता है: केवल सूचीबद्ध पदों पर सीमित Level‑change वैध है; अन्य स्वत: परिवर्तनों को निरस्त कर overpayments वसूलने के निर्देश दिये गये हैं। (संदर्भ: 20250701_14510.pdf — ऑडिट/निर्देश)'
+  },
+
+  '20260325_14885.pdf': {
+    summary:
+      'MACP पर विस्तृत स्पष्टिकरण — सेवा‑गणना, वेतन‑नियोजन (pay fixation) का तरीका और पहले से मिले ACP/selection‑grade लाभों का समायोजन।',
+    excerpt:
+      'विस्तृत स्पष्टीकरण APAR‑availability और आगामी वर्षो के APAR को शामिल कर देयता‑तिथि बढ़ाने के नियम देता है; अनेक उदाहरण (जैसे 7/9 वर्ष पूरा होने पर देयता‑तिथि समायोजित करना) विवादों को सुलझाने में उपयोगी हैं। यह दस्तावेज़ APAR‑सम्बन्धी मामलों का प्राथमिक संदर्भ है। (संदर्भ: 20260325_14885.pdf — स्पष्टीकरण/उदाहरण)'
+  },
+
+  '20260505_14970.pdf': {
+    summary:
+      'शेष अस्पष्टताओं का अंतिम समाधान — वेतन संशोधन प्रक्रियाएँ पुष्टि की गईं और सभी पात्र कर्मचारियों के लिए वित्तीय उन्नयन के दिशा‑निर्देश दिए गए (effective 05.05.2026)।',
+    excerpt:
+      'नोटिफिकेशन मध्य‑वर्ष नियुक्तियों, training अवधि और APAR‑availability जैसे विशेष मामलों पर विस्तार से स्पष्टता देता है: किस स्थिति में कौन‑सा APAR स्वीकार्य होगा और MACP‑गणना पर उसका क्या प्रभाव होगा, उदाहरण सहित नियम बताए गये हैं। (संदर्भ: 20260505_14970.pdf — विशेष‑मामले/निर्देश)'
+  },
 };

@@ -1,7 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { extractCachedPdfPagesText, getFileMtimeSignature } from "@/lib/pdf-text-cache";
-import { macpSummaries } from "@/lib/macp-summaries";
+import { macpData } from "@/lib/macp-summaries";
 
 type MacpCircular = {
   fileName: string;
@@ -13,8 +13,8 @@ type MacpCircular = {
   year: number;
 };
 
-const ruleFilesCache = new Map<string, { signature: string; fileNames: string[] }>();
 const circularCache = new Map<string, MacpCircular>();
+const ruleFilesCache = new Map<string, { signature: string; fileNames: string[] }>();
 
 const yearThemes = [
   {
@@ -144,7 +144,7 @@ function buildCircularData(fileName: string): MacpCircular {
   }
 
   // Use curated summary if available, fallback to OCR extraction
-  const curatedSummary = macpSummaries[fileName];
+  const curatedSummary = macpData[fileName]?.summary;
   const summary = curatedSummary || cleanExtractedText(summaryText).slice(0, 350);
 
   const title = isReadableText(lines[subjectIndex] || "") ? (lines[subjectIndex] || fallbackTitle) : fallbackTitle;
@@ -193,6 +193,10 @@ function getCirculars(): MacpCircular[] {
     });
 }
 
+// static human‑written excerpt paragraphs are in src/lib/macp-excerpts.ts
+
+// summaries are stored without leading 'मुख्य बिंदु' token; render directly
+
 function groupByYear(circulars: MacpCircular[]): Record<string, MacpCircular[]> {
   return circulars.reduce<Record<string, MacpCircular[]>>((acc, item) => {
     const key = item.year > 0 ? String(item.year) : "Undated";
@@ -228,8 +232,7 @@ export default function MacpRulesPage() {
         Modified Assured Career Progression
       </h2>
       <p className="mb-6 text-base sm:text-lg max-[1024px]:landscape:text-base leading-6">
-        इस पेज पर MACP से संबंधित उपलब्ध PDF आदेश और संशोधन एक ही जगह दिए गए हैं।
-        ऊपर की तारीख-prefixed filenames और नीचे के year-wise cards दोनों से किसी भी आदेश को जल्दी खोला जा सकता है।
+        इस पेज पर MACP से संबंधित उपलब्ध PDF आदेश और संशोधन एक ही जगह दिए गए हैं। प्रमुख तथ्य पृष्ठ के प्रासंगिक हिस्सों में inline संदर्भों के साथ रखे गए हैं — उदाहरण के लिए Fifth Amendment प्रभावी तिथि <strong>01.04.2023</strong> है (देखें <a href="/files/rules/macp-rules/20231006_12930.pdf" className="underline">20231006_12930.pdf</a>), और तीन वित्तीय उन्नयन 9/18/27‑वर्ष का विनिर्देश उसी आदेश में है।
       </p>
 
       <section className="mb-6 rounded-xl border border-cyan-200 dark:border-cyan-900 bg-gradient-to-br from-cyan-50 to-teal-50 dark:from-cyan-950/40 dark:to-slate-900 p-4 sm:p-6">
@@ -272,7 +275,7 @@ export default function MacpRulesPage() {
           <div>
             <h3 className="text-lg font-bold text-cyan-800 dark:text-cyan-300 mb-3">तीन स्तरीय वित्तीय उन्नयन की प्रणाली</h3>
             <p className="mb-3 text-sm">
-              MACP के तहत कर्मचारी को <strong>तीन बार वेतन स्तर में वृद्धि</strong> मिलती है: <span className="text-sm text-slate-600 dark:text-slate-400">(<a href="/files/rules/macp-rules/20231006_12930.pdf" className="underline text-blue-600 dark:text-blue-400">Fifth Amendment</a>)</span>
+              विवरण और संदर्भ ऊपर "सार — प्रमुख तथ्य" में दिए गए हैं; नीचे तालिका में संरचना और समय‑सीमाएँ संक्षेप में हैं।
             </p>
             <div className="bg-white/70 dark:bg-slate-800/50 rounded-lg p-3 mb-3 border border-cyan-200 dark:border-cyan-800">
               <table className="w-full text-sm">
@@ -611,7 +614,7 @@ export default function MacpRulesPage() {
                 </li>
                 <li>
                   <strong>7️⃣ 04.04.2023 से पहले सेवानिवृत्ति:</strong>
-                  <p className="ml-2 mt-1 text-slate-700 dark:text-slate-300">MACP का कोई लाभ नहीं मिलेगा</p>
+                  <p className="ml-2 mt-1 text-slate-700 dark:text-slate-300">MACP का कोई लाभ नहीं मिलेगा। <span className="text-sm text-slate-600 dark:text-slate-400">(संदर्भ: <a href="/files/rules/macp-rules/20231205_12985.pdf" className="underline text-blue-600 dark:text-blue-400">FAQ Q.4</a>, <a href="/files/rules/macp-rules/20231006_12930.pdf" className="underline text-blue-600 dark:text-blue-400">Fifth Amendment</a>)</span></p>
                 </li>
                 <li>
                   <strong>8️⃣ APAR (Performance Rating) उपलब्ध न हो:</strong>
@@ -671,8 +674,8 @@ export default function MacpRulesPage() {
               <li>• यदि पदोन्नति का Pay Level वर्तमान से 3 से अधिक Level ऊपर हो, तो अगले 3rd Level पर MACP दिया जाएगा</li>
               <li>• MACP L-20 तक सीमित है</li>
             </ul>
-            <p className="mt-3 text-sm">
-              <strong>एक सेवा से दूसरे में पदोन्नत होने पर (Inter-cadre Promotion):</strong> <span className="text-sm text-slate-600 dark:text-slate-400">(<a href="/files/rules/macp-rules/20250310_14342.pdf" className="underline text-blue-600 dark:text-blue-400">10.03.2025 संशोधन</a>)</span>
+            <p className="mb-3 text-sm">
+              सेवा‑गणना और संबंधित नियमों का संक्षेप ऊपर 'सार — प्रमुख तथ्य' में है; मूल आदेश पढ़कर केस‑वाइज विवरण सुनिश्चित करें।
             </p>
             <ul className="space-y-2 ml-4 text-sm sm:text-base">
               <li>• <strong>सेवा गणना:</strong> पहली नियुक्ति (अधीनस्थ सेवा) से शुरू होगी, राज्य सेवा में आने के बाद से नहीं</li>
@@ -741,8 +744,29 @@ export default function MacpRulesPage() {
             </ul>
           </div>
 
+          <div className="bg-yellow-50 dark:bg-yellow-950/20 rounded-lg p-3 mb-4 border border-yellow-200 dark:border-yellow-800">
+            <h4 className="font-bold text-yellow-900 dark:text-yellow-200 mb-2 text-sm">नवीन आदेश और स्पष्टीकरण (Recent Orders & Clarifications)</h4>
+            <ul className="ml-3 space-y-2 text-sm">
+              <li>
+                <strong>01.07.2025 स्पष्टीकरण (20250701_14510):</strong>
+                <p className="ml-2 mt-1 text-slate-700 dark:text-slate-300">केंद्र और विभागों द्वारा चतुर्थ श्रेणी पदों (Peon, Laboratory Servant, Chowkidar, Sweeper आदि) के कुछ पे-लेवलों का अनुचित तरीके से संशोधन पाया गया। आदेश स्पष्ट करते हैं कि केवल निर्दिष्ट पदों (जैसे Peon आदि) के पे-लेवल को L-4 → L-2 तक संशोधित किया गया है; अन्य समकक्ष पदों पर किए गए स्वतः संशोधन अनुचित हैं और ऐसे आदेशों को निरस्त कर वसूली हेतु कहा गया है। (<a href="/files/rules/macp-rules/20250701_14510.pdf" className="underline text-blue-600 dark:text-blue-400">Order 01.07.2025</a>)</p>
+              </li>
+              {/* 14.06.2025 correction removed per request */}
+              <li>
+                <strong>05.05.2026 स्पष्टीकरण (20260505_14970):</strong>
+                <p className="ml-2 mt-1 text-slate-700 dark:text-slate-300">APAR उपलब्धता के संबंध में mid‑year नियुक्तियों और training अवधि के प्रमाणपत्रों को किस प्रकार गिना जाए — यह स्पष्ट किया गया है ताकि 9/18/27‑वर्षीय MACP की देयता का सही निर्धारण हो सके। (<a href="/files/rules/macp-rules/20260505_14970.pdf" className="underline text-blue-600 dark:text-blue-400">Clarification 05.05.2026</a>)</p>
+              </li>
+              <li>
+                <strong>अन्य संशोधन:</strong>
+                <p className="ml-2 mt-1 text-slate-700 dark:text-slate-300">पिछले संशोधनों और FAQ में दी गई अन्य महत्वपूर्ण स्पष्टताएँ एवं प्रक्रियाएँ "All MACP Orders by Year" सेक्शन में उपलब्ध हैं — कृपया संबंधित आदेश खोलकर संदर्भ देखें।</p>
+              </li>
+            </ul>
+          </div>
+
         </div>
       </section>
+
+      
 
       
       <section className="mb-6 rounded-xl border border-violet-200 dark:border-violet-900 bg-gradient-to-br from-violet-50 to-fuchsia-50 dark:from-violet-950/40 dark:to-slate-900 p-3 sm:p-4">
@@ -767,44 +791,60 @@ export default function MacpRulesPage() {
                 <ul className="space-y-2">
                   {circularsByYear[year].map((item) => (
                     <li key={item.fileName} className={`flex flex-col gap-1.5 border rounded-lg px-3 sm:px-4 py-2 ${theme.card}`}>
-                      <p className="text-sm sm:text-base max-[1024px]:landscape:text-sm font-semibold text-slate-900 dark:text-slate-100 break-words">
-                        {item.title}
-                      </p>
-                      <div className={`rounded-md border px-2.5 py-1.5 text-xs sm:text-sm max-[1024px]:landscape:text-xs ${theme.info}`}>
-                        <strong>मुख्य बिंदु:</strong> {item.summary}
-                      </div>
-                      <div className="text-sm sm:text-base max-[1024px]:landscape:text-sm text-slate-600 dark:text-slate-300 space-y-1 mt-1">
-                        <div className="flex flex-row items-end justify-between gap-2">
-                          <div className="space-y-0.5">
-                            <p>
-                              <strong>Order:</strong> {item.order || "-"}
+                      {(() => {
+                        const curated = macpData[item.fileName]?.summary || item.summary;
+                        const excerptParagraph = macpData[item.fileName]?.excerpt || "";
+
+                        return (
+                          <>
+                            <p className="text-sm sm:text-base max-[1024px]:landscape:text-sm font-semibold text-slate-900 dark:text-slate-100 break-words">
+                              {item.title}
                             </p>
-                            <p>
-                              <strong>Date:</strong> {item.date || "-"}
-                            </p>
-                          </div>
-                          <div className="flex flex-shrink-0 gap-2 sm:gap-3">
-                            <a
-                              href={item.href}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className={`px-3 py-1 text-white rounded-md text-xs sm:text-sm max-[1024px]:landscape:text-xs whitespace-nowrap ${theme.view}`}
-                            >
-                              View
-                            </a>
-                            <a
-                              href={item.href}
-                              download
-                              className={`px-3 py-1 border rounded-md text-xs sm:text-sm max-[1024px]:landscape:text-xs whitespace-nowrap ${theme.download}`}
-                            >
-                              Download
-                            </a>
-                          </div>
-                        </div>
-                        <p className="break-all">
-                          <strong>File:</strong> {item.fileName}
-                        </p>
-                      </div>
+                            <div className={`rounded-md border px-2.5 py-1.5 text-xs sm:text-sm max-[1024px]:landscape:text-xs ${theme.info}`}>
+                              <strong>मुख्य बिंदु:</strong> {curated}
+                            </div>
+
+                            {excerptParagraph ? (
+                              <div className="mt-2 text-sm text-slate-700 dark:text-slate-300">
+                                <p><strong>उद्धरण और उदाहरण:</strong> {excerptParagraph}</p>
+                              </div>
+                            ) : null}
+
+                            <div className="text-sm sm:text-base max-[1024px]:landscape:text-sm text-slate-600 dark:text-slate-300 space-y-1 mt-2">
+                              <div className="flex flex-row items-end justify-between gap-2">
+                                <div className="space-y-0.5">
+                                  <p>
+                                    <strong>Order:</strong> {item.order || "-"}
+                                  </p>
+                                  <p>
+                                    <strong>Date:</strong> {item.date || "-"}
+                                  </p>
+                                </div>
+                                <div className="flex flex-shrink-0 gap-2 sm:gap-3">
+                                  <a
+                                    href={item.href}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className={`px-3 py-1 text-white rounded-md text-xs sm:text-sm max-[1024px]:landscape:text-xs whitespace-nowrap ${theme.view}`}
+                                  >
+                                    View
+                                  </a>
+                                  <a
+                                    href={item.href}
+                                    download
+                                    className={`px-3 py-1 border rounded-md text-xs sm:text-sm max-[1024px]:landscape:text-xs whitespace-nowrap ${theme.download}`}
+                                  >
+                                    Download
+                                  </a>
+                                </div>
+                              </div>
+                              <p className="break-all">
+                                <strong>File:</strong> {item.fileName}
+                              </p>
+                            </div>
+                          </>
+                        );
+                      })()}
                     </li>
                   ))}
                 </ul>
