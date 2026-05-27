@@ -53,6 +53,15 @@ const ARTICLES_MANIFEST = [
     type: 'page',
   },
   {
+    slug: 'macp-rules',
+    title: 'MACP Rules',
+    titleHindi: 'एमएसीपी नियम',
+    order: 4.5,
+    hidden: false,
+    showOnHomepage: true,
+    type: 'page',
+  },
+  {
     slug: 'service-length-calculator',
     title: 'Service Length Calculator',
     titleHindi: 'सेवा अवधि कैलकुलेटर',
@@ -184,6 +193,7 @@ const RULES_SLUGS = new Set([
   'rajasthan-joining-time-rules',
   'pension-rules',
   'rajasthan-service-rules',
+  'macp-rules',
 ]);
 const TOOLS_SLUGS = new Set(['gratuity-calculator', 'service-length-calculator']);
 const PAY_FIXATION_SLUGS = new Set([

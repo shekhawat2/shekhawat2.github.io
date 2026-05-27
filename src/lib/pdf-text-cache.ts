@@ -23,6 +23,19 @@ export function extractCachedPdfPagesText(absoluteFilePath: string, from: number
   if (cached && cached.signature === signature) {
     return cached.text;
   }
+  // Prefer a sidecar .txt created by offline OCR helpers (scripts/redo-macp-ocr.mjs)
+  try {
+    const sidecar = `${absoluteFilePath}.txt`;
+    if (fs.existsSync(sidecar)) {
+      const sidecarSig = String(fs.statSync(sidecar).mtimeMs);
+      const text = fs.readFileSync(sidecar, 'utf8');
+      const combinedSignature = `${getFileMtimeSignature(absoluteFilePath)}:${sidecarSig}:${from}:${to}`;
+      pdfTextCache.set(cacheKey, { signature: combinedSignature, text });
+      return text;
+    }
+  } catch {
+    // ignore sidecar failures and fall back to pdftotext
+  }
 
   try {
     const text = execFileSync(

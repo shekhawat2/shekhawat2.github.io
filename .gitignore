@@ -36,6 +36,20 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
+# local temp files and tool outputs
+.tmp/
+tmp/
+
+# PDF text cache sidecars (OCR helper outputs)
+*.pdf.txt
+
+# Other temporary files
+*.tmp
+*.temp
+*.log
+.cache/
+*.bak
+
 # env files (can opt-in for committing if needed)
 .env*
 
