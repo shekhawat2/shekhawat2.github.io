@@ -400,6 +400,15 @@ export default function MacpRulesPage() {
             <p className="text-sm mb-2 text-slate-700 dark:text-slate-300">
               MACP स्वीकृत होने पर वेतन निर्धारण <strong>निर्णय क्रम</strong> के अनुसार किया जाता है। यह अनिवार्य रूप से संतोषजनक सेवा के साथ लागू होता है:
             </p>
+
+            <div className="bg-purple-50 dark:bg-purple-950/30 rounded-lg p-3 mb-3 border border-purple-200 dark:border-purple-800">
+              <p className="text-sm font-bold text-purple-900 dark:text-purple-200 mb-2">🔄 त्वरित निर्णय प्रवाह (Quick Reference):</p>
+              <div className="text-sm text-purple-800 dark:text-purple-300 space-y-1 ml-3">
+                <p>1️⃣ क्या <strong>वर्तमान वेतन {'<'} MACP Level का minimum</strong>? → <strong>हाँ = Minimum पर निर्धारित करें</strong> ✅</p>
+                <p>2️⃣ क्या <strong>MACP Level में current salary के बराबर कोई Cell</strong>? → <strong>हाँ = उसी Cell पर निर्धारित करें</strong> ✅</p>
+                <p>3️⃣ अगर नहीं मिला → <strong>अगला उच्च Cell खोजें और वहाँ निर्धारित करें</strong> ✅</p>
+              </div>
+            </div>
             <div className="bg-white/70 dark:bg-slate-800/50 rounded-lg p-3 mb-3 border border-cyan-200 dark:border-cyan-800">
               <div className="space-y-3">
                 <div className="border-l-4 border-cyan-500 pl-3">
@@ -463,8 +472,73 @@ export default function MacpRulesPage() {
               <strong>📌 महत्वपूर्ण नियम:</strong> <strong>कोई भी कर्मचारी MACP के कारण वेतन में कमी नहीं ला सकता।</strong> नया वेतन हमेशा वर्तमान वेतन के बराबर या अधिक होगा। ऊपर दिए गए तीनों चरणों में से जो भी लागू हो, उसमें वेतन बढ़ेगा ही (या समान रहेगा)।
             </p>
 
+            <div className="bg-amber-50 dark:bg-amber-950/30 rounded-lg p-3 mb-3 border border-amber-200 dark:border-amber-800">
+              <p className="text-sm font-bold text-amber-900 dark:text-amber-200 mb-2">💡 महत्वपूर्ण स्पष्टता:</p>
+              <ul className="text-sm text-amber-800 dark:text-amber-300 space-y-1 ml-3">
+                <li><strong>• Pay Matrix lookup:</strong> Pay Level L-4 में जाने के लिए, L-4 की Pay Matrix तालिका से सभी Cells (salary के सभी स्तर) देखे जाएंगे</li>
+                <li><strong>• समान Cell की तलाश:</strong> यदि MACP Level में वर्तमान salary के बराबर Cell नहीं है, तो फिर अगला ऊंचा Cell खोजा जाता है</li>
+                <li><strong>• Arrears (पिछली जमा):</strong> यदि MACP की स्वीकृति में देरी हुई है, तो निर्धारित नई salary से arrears की गणना पूर्वव्यापी होती है</li>
+                <li><strong>• DA/HRA अलग से:</strong> Pay Fixation के बाद DA, HRA, और अन्य allowances अलग से लागू किए जाते हैं</li>
+              </ul>
+            </div>
+
+            <div className="bg-white/70 dark:bg-slate-800/50 rounded-lg p-3 mb-3 border border-cyan-200 dark:border-cyan-800">
+              <p className="text-sm font-bold text-slate-800 dark:text-slate-200 mb-3">📊 विभिन्न स्थितियों के परिणाम (Scenario Outcomes):</p>
+              <div className="overflow-x-auto">
+                <table className="w-full text-sm border border-cyan-200 dark:border-cyan-700">
+                  <thead className="bg-cyan-100 dark:bg-cyan-900 font-bold">
+                    <tr>
+                      <th className="p-2 border">#</th>
+                      <th className="p-2 border">वर्तमान Salary</th>
+                      <th className="p-2 border">MACP Level का Min-Max</th>
+                      <th className="p-2 border">परिणाम</th>
+                      <th className="p-2 border">कारण</th>
+                    </tr>
+                  </thead>
+                  <tbody className="text-slate-700 dark:text-slate-300">
+                    <tr className="border-t">
+                      <td className="p-2 border font-semibold">1</td>
+                      <td className="p-2 border">₹50,000</td>
+                      <td className="p-2 border">L-4: ₹56,000-₹72,000</td>
+                      <td className="p-2 border text-green-700 dark:text-green-300">₹56,000</td>
+                      <td className="p-2 border text-xs">Current {'<'} Min → Min पर फिक्स</td>
+                    </tr>
+                    <tr className="border-t">
+                      <td className="p-2 border font-semibold">2</td>
+                      <td className="p-2 border">₹58,000</td>
+                      <td className="p-2 border">L-4: ₹56,000-₹72,000 (Cells: 56k, 58k, 60k, 62k...)</td>
+                      <td className="p-2 border text-green-700 dark:text-green-300">₹58,000</td>
+                      <td className="p-2 border text-xs">Exact match in L-4</td>
+                    </tr>
+                    <tr className="border-t">
+                      <td className="p-2 border font-semibold">3</td>
+                      <td className="p-2 border">₹59,000</td>
+                      <td className="p-2 border">L-4: ₹56,000-₹72,000 (Cells: 56k, 58k, 60k, 62k...)</td>
+                      <td className="p-2 border text-green-700 dark:text-green-300">₹60,000</td>
+                      <td className="p-2 border text-xs">59k न हो, अगला 60k</td>
+                    </tr>
+                    <tr className="border-t">
+                      <td className="p-2 border font-semibold">4</td>
+                      <td className="p-2 border">₹72,000</td>
+                      <td className="p-2 border">L-4: ₹56,000-₹72,000</td>
+                      <td className="p-2 border text-green-700 dark:text-green-300">₹72,000</td>
+                      <td className="p-2 border text-xs">Max level पर है</td>
+                    </tr>
+                    <tr className="border-t">
+                      <td className="p-2 border font-semibold">5</td>
+                      <td className="p-2 border">₹73,000</td>
+                      <td className="p-2 border">L-4: ₹56,000-₹72,000</td>
+                      <td className="p-2 border text-orange-700 dark:text-orange-300">₹73,000 (बनाए रखा)</td>
+                      <td className="p-2 border text-xs">Rule 24: No salary cut</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+              <p className="text-xs text-slate-600 dark:text-slate-400 mt-2"><strong>नोट:</strong> Pay Matrix में actual cells देश के pay commission के आधार पर तय होते हैं। ऊपर के उदाहरण सिर्फ illustration के लिए हैं।</p>
+            </div>
+
             <div className="ml-4 text-sm space-y-2 bg-white/50 dark:bg-slate-900/50 p-3 rounded border border-cyan-200 dark:border-cyan-800 mb-3">
-              <p><strong>📋 वास्तविक उदाहरण (Fifth Amendment से):</strong></p>
+              <p><strong>📋 वास्तविक उदाहरण:</strong></p>
               <div className="ml-3 space-y-3">
                 <div className="border-l-4 border-teal-500 pl-3">
                   <p className="font-semibold text-slate-800 dark:text-slate-200">आधार डेटा:</p>
@@ -517,6 +591,28 @@ export default function MacpRulesPage() {
                 </li>
                 <li>
                   <strong>पदोन्नति पद का Pay Level बदलना:</strong> MACP Pay Level को Rule 44(5) तालिका के अनुसार पुनः निर्धारित किया जाएगा
+                </li>
+              </ul>
+            </div>
+
+            <h4 className="font-semibold text-slate-800 dark:text-slate-200 mb-2 mt-3 text-sm">जटिल परिस्थितियां (Pay Fixation Edge Cases):</h4>
+            <div className="bg-white/70 dark:bg-slate-800/50 rounded-lg p-3 border border-red-200 dark:border-red-800 mb-3">
+              <ul className="space-y-2 ml-4 text-sm">
+                <li>
+                  <strong>❓ यदि MACP Level के maximum से अधिक वर्तमान salary है?</strong>
+                  <p className="ml-2 mt-1 text-slate-700 dark:text-slate-300">MACP बेकार हो जाता है। मौजूदा salary बनी रहती है। <strong>Rule 24 के अंतर्गत कभी वेतन में कमी नहीं होगी।</strong> ऐसे में MACP का कोई लाभ नहीं मिलता। <span className="text-xs text-slate-600 dark:text-slate-400">(<a href="/files/rules/macp-rules/20231205_12985.pdf" className="underline text-blue-600 dark:text-blue-400">FAQ Q. 4</a>)</span></p>
+                </li>
+                <li>
+                  <strong>❓ यदि MACP के बाद पदोन्नति मिल जाए?</strong>
+                  <p className="ml-2 mt-1 text-slate-700 dark:text-slate-300">पदोन्नति के Pay Level में वेतन <strong>फिर से तय करना होता है।</strong> MACP से प्राप्त salary, पदोन्नति के लिए निर्धारण का आधार बन जाती है। <span className="text-xs text-slate-600 dark:text-slate-400">(<a href="/files/rules/macp-rules/20231205_12985.pdf" className="underline text-blue-600 dark:text-blue-400">FAQ Q. 7</a>)</span></p>
+                </li>
+                <li>
+                  <strong>❓ अगर बहुत सारी बिना-पदोन्नति (प्रोरेशन) salary का long gap हो?</strong>
+                  <p className="ml-2 mt-1 text-slate-700 dark:text-slate-300">यदि कर्मचारी की salary बहुत पीछे है (पदोन्नति न मिलने के कारण), तो MACP में जाने पर एक ऊंचा Cell मिल सकता है, जो gap को कम करता है। <strong>यह MACP का प्रमुख लाभ है।</strong></p>
+                </li>
+                <li>
+                  <strong>❓ क्या Mid-year (साल के बीच) में MACP मिल सकता है?</strong>
+                  <p className="ml-2 mt-1 text-slate-700 dark:text-slate-300">हाँ, MACP किसी भी समय दिया जा सकता है, but 9/18/27 वर्ष की शर्त पूरी होनी चाहिए। <strong>Arrears पूर्वव्यापी (retrospectively) गणित होंगे।</strong> <span className="text-xs text-slate-600 dark:text-slate-400">(<a href="/files/rules/macp-rules/20260325_14885.pdf" className="underline text-blue-600 dark:text-blue-400">26.03.2025 Clarification Q.3</a>)</span></p>
                 </li>
               </ul>
             </div>
