@@ -372,8 +372,8 @@ export default function MacpRulesPage() {
             <div className="bg-white/70 dark:bg-slate-800/50 rounded-lg p-3 mb-3 border border-cyan-200 dark:border-cyan-800">
               <h4 className="font-semibold text-slate-800 dark:text-slate-200 mb-2 text-sm">उदाहरण - विभिन्न परिदृश्य:</h4>
               <ul className="space-y-2 text-sm">
-                <li><strong>परिदृश्य 1:</strong> एक इंजीनियर को कोई पदोन्नति नहीं मिली। उसे दिनांक 04.04.2023 को प्रथम MACP मिलेगा L-12 में (नियम 44(5) अनुसार)। 18 वर्ष पर दूसरा और 27 वर्ष पर तीसरा MACP मिलेगा। <span className="text-xs text-slate-600 dark:text-slate-400">(<a href="/files/rules/macp-rules/20231205_12985.pdf" className="underline text-blue-600 dark:text-blue-400">FAQ Q. 12-14</a>)</span></li>
-                <li><strong>परिदृश्य 2:</strong> एक जूनियर इंजीनियर को 9 वर्ष पर ACP मिला (L-12 में)। उसे 18 वर्ष पर दूसरा MACP मिलेगा। यदि दूसरी पदोन्नति के लिए L-14 है, तो 18 वर्ष पर L-14 में जाएगा (यदि नियम 44(4) के तहत योग्य है)। <span className="text-xs text-slate-600 dark:text-slate-400">(<a href="/files/rules/macp-rules/20231205_12985.pdf" className="underline text-blue-600 dark:text-blue-400">FAQ Q. 10</a>)</span></li>
+                <li><strong>परिदृश्य 1:</strong> एक इंजीनियर को कोई पदोन्नति नहीं मिली। उसे दिनांक 04.04.2023 को प्रथम MACP मिलेगा L-12 में (नियम 44(5) अनुसार)। 18 वर्ष पर दूसरा और 27 वर्ष पर तीसरा MACP मिलेगा। <span className="text-sm text-slate-600 dark:text-slate-400">(<a href="/files/rules/macp-rules/20231205_12985.pdf" className="underline text-blue-600 dark:text-blue-400">FAQ Q. 12-14</a>)</span></li>
+                <li><strong>परिदृश्य 2:</strong> एक जूनियर इंजीनियर को 9 वर्ष पर ACP मिला (L-12 में)। उसे 18 वर्ष पर दूसरा MACP मिलेगा। यदि दूसरी पदोन्नति के लिए L-14 है, तो 18 वर्ष पर L-14 में जाएगा (यदि नियम 44(4) के तहत योग्य है)। <span className="text-sm text-slate-600 dark:text-slate-400">(<a href="/files/rules/macp-rules/20231205_12985.pdf" className="underline text-blue-600 dark:text-blue-400">FAQ Q. 10</a>)</span></li>
                 <li><strong>परिदृश्य 3:</strong> अगर कोई 2023 तक पहले ही 3 ACP ले चुका है, तो उसे MACP का नया लाभ नहीं, किंतु वेतन पुनर्निर्धारण हो सकता है।</li>
               </ul>
             </div>
@@ -386,14 +386,14 @@ export default function MacpRulesPage() {
             </p>
             
             <div className="bg-blue-50 dark:bg-blue-950/30 rounded-lg p-3 mb-3 border border-blue-200 dark:border-blue-800">
-              <h4 className="font-bold text-blue-900 dark:text-blue-200 mb-2 text-xs sm:text-sm">संतोषजनक सेवा की आवश्यकता:</h4>
-              <ul className="space-y-1 ml-4 text-xs sm:text-sm text-blue-900 dark:text-blue-200">
+              <h4 className="font-bold text-blue-900 dark:text-blue-200 mb-2 text-sm sm:text-base">संतोषजनक सेवा की आवश्यकता:</h4>
+              <ul className="space-y-1 ml-4 text-sm sm:text-base text-blue-900 dark:text-blue-200">
                 <li>• <strong>MACP के लिए:</strong> पिछले <strong>9 वर्षों</strong> के वार्षिक कार्य मूल्यांकन (APAR) देखे जाएंगे</li>
                 <li>• <strong>ACP के लिए:</strong> पिछले <strong>7 वर्षों</strong> के APAR देखे जाएंगे</li>
                 <li>• यदि वांछित अवधि के APAR उपलब्ध नहीं हैं, तो <strong>आगामी वर्षों के APAR</strong> देखे जा सकते हैं</li>
                 <li>• जितने आगामी वर्षों के APAR पर संतोषजनक सेवा मानी जाए, <strong>उतने ही वर्षों के लिए देयता अवधि बढ़ाई जाएगी</strong></li>
               </ul>
-              <p className="text-xs text-blue-900 dark:text-blue-200 mt-2"><strong>उदाहरण:</strong> यदि कोई कर्मचारी 9 वर्ष की सेवा पूर्ण करे किंतु 8 वर्ष का ही APAR उपलब्ध हो, तो अगले वर्ष का APAR मिलने तक MACP स्थगित रहेगी। जब 9 वर्ष का APAR पूर्ण हो जाएगा, तो MACP दी जाएगी (भले ही 10 वर्ष सेवा हो गई हो)। <span className="text-xs text-slate-600 dark:text-slate-400">(<a href="/files/rules/macp-rules/20260325_14885.pdf" className="underline text-blue-600 dark:text-blue-400">विस्तृत स्पष्टता</a>)</span></p>
+              <p className="text-sm text-blue-900 dark:text-blue-200 mt-2"><strong>उदाहरण:</strong> यदि कोई कर्मचारी 9 वर्ष की सेवा पूर्ण करे किंतु 8 वर्ष का ही APAR उपलब्ध हो, तो अगले वर्ष का APAR मिलने तक MACP स्थगित रहेगी। जब 9 वर्ष का APAR पूर्ण हो जाएगा, तो MACP दी जाएगी (भले ही 10 वर्ष सेवा हो गई हो)। <span className="text-sm text-slate-600 dark:text-slate-400">(<a href="/files/rules/macp-rules/20260325_14885.pdf" className="underline text-blue-600 dark:text-blue-400">विस्तृत स्पष्टता</a>)</span></p>
             </div>
 
             <h4 className="font-semibold text-slate-800 dark:text-slate-200 mb-2 text-sm">वेतन निर्धारण की मूल प्रक्रिया (Pay Fixation Methodology - Rule 44(2)(iii)):</h4>
@@ -459,15 +459,15 @@ export default function MacpRulesPage() {
               </div>
             </div>
 
-            <p className="text-sm bg-blue-50 dark:bg-blue-950/30 p-3 rounded border border-blue-200 dark:border-blue-800 mb-3">
-              <strong>📌 महत्वपूर्ण नियम और स्पष्टता:</strong> 
+            <div className="text-sm bg-blue-50 dark:bg-blue-950/30 p-3 rounded border border-blue-200 dark:border-blue-800 mb-3">
+              <p className="font-bold"><strong>📌 महत्वपूर्ण नियम और स्पष्टता:</strong></p>
               <ul className="ml-3 mt-2 space-y-1 text-sm">
                 <li>• <strong>वेतन में कमी नहीं:</strong> MACP के कारण कोई भी कर्मचारी वेतन में कमी नहीं ला सकता। नया वेतन हमेशा वर्तमान के बराबर या अधिक होगा। (Rule 24)</li>
                 <li>• <strong>Pay Matrix Lookup:</strong> Pay Level L-4 में जाने के लिए L-4 की पूरी Pay Matrix से cells देखे जाएंगे, न कि केवल minimum/maximum</li>
                 <li>• <strong>DA/HRA अलग से:</strong> Pay Fixation के बाद DA, HRA, और अन्य allowances अलग से लागू किए जाते हैं</li>
                 <li>• <strong>Arrears (पिछली जमा):</strong> MACP स्वीकृति में देरी हुई हो तो arrears पूर्वव्यापी गणित होंगे</li>
               </ul>
-            </p>
+            </div>
 
             <div className="bg-white/70 dark:bg-slate-800/50 rounded-lg p-3 mb-3 border border-cyan-200 dark:border-cyan-800">
               <p className="text-sm font-bold text-slate-800 dark:text-slate-200 mb-3">📊 विभिन्न स्थितियों के परिणाम (Scenario Outcomes):</p>
@@ -488,40 +488,40 @@ export default function MacpRulesPage() {
                       <td className="p-2 border">₹50,000</td>
                       <td className="p-2 border">L-4: ₹56,000-₹72,000</td>
                       <td className="p-2 border text-green-700 dark:text-green-300">₹56,000</td>
-                      <td className="p-2 border text-xs">Current {'<'} Min → Min पर फिक्स</td>
+                      <td className="p-2 border text-sm">Current {'<'} Min → Min पर फिक्स</td>
                     </tr>
                     <tr className="border-t">
                       <td className="p-2 border font-semibold">2</td>
                       <td className="p-2 border">₹58,000</td>
                       <td className="p-2 border">L-4: ₹56,000-₹72,000 (Cells: 56k, 58k, 60k, 62k...)</td>
                       <td className="p-2 border text-green-700 dark:text-green-300">₹58,000</td>
-                      <td className="p-2 border text-xs">Exact match in L-4</td>
+                      <td className="p-2 border text-sm">Exact match in L-4</td>
                     </tr>
                     <tr className="border-t">
                       <td className="p-2 border font-semibold">3</td>
                       <td className="p-2 border">₹59,000</td>
                       <td className="p-2 border">L-4: ₹56,000-₹72,000 (Cells: 56k, 58k, 60k, 62k...)</td>
                       <td className="p-2 border text-green-700 dark:text-green-300">₹60,000</td>
-                      <td className="p-2 border text-xs">59k न हो, अगला 60k</td>
+                      <td className="p-2 border text-sm">59k न हो, अगला 60k</td>
                     </tr>
                     <tr className="border-t">
                       <td className="p-2 border font-semibold">4</td>
                       <td className="p-2 border">₹72,000</td>
                       <td className="p-2 border">L-4: ₹56,000-₹72,000</td>
                       <td className="p-2 border text-green-700 dark:text-green-300">₹72,000</td>
-                      <td className="p-2 border text-xs">Max level पर है</td>
+                      <td className="p-2 border text-sm">Max level पर है</td>
                     </tr>
                     <tr className="border-t">
                       <td className="p-2 border font-semibold">5</td>
                       <td className="p-2 border">₹73,000</td>
                       <td className="p-2 border">L-4: ₹56,000-₹72,000</td>
                       <td className="p-2 border text-orange-700 dark:text-orange-300">₹73,000 (बनाए रखा)</td>
-                      <td className="p-2 border text-xs">Rule 24: No salary cut</td>
+                      <td className="p-2 border text-sm">Rule 24: No salary cut</td>
                     </tr>
                   </tbody>
                 </table>
               </div>
-              <p className="text-xs text-slate-600 dark:text-slate-400 mt-2"><strong>नोट:</strong> Pay Matrix में actual cells देश के pay commission के आधार पर तय होते हैं। ऊपर के उदाहरण सिर्फ illustration के लिए हैं।</p>
+              <p className="text-sm text-slate-600 dark:text-slate-400 mt-2"><strong>नोट:</strong> Pay Matrix में actual cells देश के pay commission के आधार पर तय होते हैं। ऊपर के उदाहरण सिर्फ illustration के लिए हैं।</p>
             </div>
 
             <div className="ml-4 text-sm space-y-2 bg-white/50 dark:bg-slate-900/50 p-3 rounded border border-cyan-200 dark:border-cyan-800 mb-3">
@@ -568,7 +568,7 @@ export default function MacpRulesPage() {
               यदि MACP देने के <strong>बाद</strong> किसी पद का Pay Level बदल दिया जाए, तो:
             </p>
             <div className="bg-white/70 dark:bg-slate-800/50 rounded-lg p-3 mb-3 border border-green-200 dark:border-green-800">
-              <ul className="space-y-2 ml-4 text-xs sm:text-sm">
+              <ul className="space-y-2 ml-4 text-sm sm:text-base">
                 <li>
                   <strong>एकाकी पद (Isolated Posts):</strong> MACP Pay Level को <strong>नए पद के Pay Level</strong> के अनुसार समायोजित किया जाएगा, किंतु <strong>पिछला वेतन बनाए रखा जाएगा</strong> (Rule 24 के अनुसार)
                 </li>
@@ -587,19 +587,19 @@ export default function MacpRulesPage() {
               <ul className="space-y-3 ml-4 text-sm">
                 <li>
                   <strong>1️⃣ समान समय पर पदोन्नति और MACP दोनों:</strong> 
-                  <p className="ml-2 mt-1 text-slate-700 dark:text-slate-300">पहले <strong>पदोन्नति Pay Level</strong> में वेतन निर्धारित होगा, फिर <strong>MACP Pay Level</strong> में तीन चरण प्रक्रिया लागू करें। <span className="text-xs text-slate-600 dark:text-slate-400">(<a href="/files/rules/macp-rules/20231205_12985.pdf" className="underline text-blue-600 dark:text-blue-400">FAQ Q. 6</a>)</span></p>
+                  <p className="ml-2 mt-1 text-slate-700 dark:text-slate-300">पहले <strong>पदोन्नति Pay Level</strong> में वेतन निर्धारित होगा, फिर <strong>MACP Pay Level</strong> में तीन चरण प्रक्रिया लागू करें। <span className="text-sm text-slate-600 dark:text-slate-400">(<a href="/files/rules/macp-rules/20231205_12985.pdf" className="underline text-blue-600 dark:text-blue-400">FAQ Q. 6</a>)</span></p>
                 </li>
                 <li>
                   <strong>2️⃣ MACP के बाद पदोन्नति मिलना:</strong>
-                  <p className="ml-2 mt-1 text-slate-700 dark:text-slate-300">पदोन्नति के Pay Level में वेतन <strong>फिर से तीन चरण प्रक्रिया से</strong> निर्धारित होगा। MACP से प्राप्त salary, पदोन्नति निर्धारण का आधार बन जाती है। <span className="text-xs text-slate-600 dark:text-slate-400">(<a href="/files/rules/macp-rules/20231205_12985.pdf" className="underline text-blue-600 dark:text-blue-400">FAQ Q. 7</a>)</span></p>
+                  <p className="ml-2 mt-1 text-slate-700 dark:text-slate-300">पदोन्नति के Pay Level में वेतन <strong>फिर से तीन चरण प्रक्रिया से</strong> निर्धारित होगा। MACP से प्राप्त salary, पदोन्नति निर्धारण का आधार बन जाती है। <span className="text-sm text-slate-600 dark:text-slate-400">(<a href="/files/rules/macp-rules/20231205_12985.pdf" className="underline text-blue-600 dark:text-blue-400">FAQ Q. 7</a>)</span></p>
                 </li>
                 <li>
                   <strong>3️⃣ वर्तमान वेतन MACP Level के अधिकतम से अधिक है:</strong>
-                  <p className="ml-2 mt-1 text-slate-700 dark:text-slate-300">MACP का प्रभाव नहीं होगा। मौजूदा salary बनी रहती है (Rule 24)। <span className="text-xs text-slate-600 dark:text-slate-400">(<a href="/files/rules/macp-rules/20231205_12985.pdf" className="underline text-blue-600 dark:text-blue-400">FAQ Q. 4</a>)</span></p>
+                  <p className="ml-2 mt-1 text-slate-700 dark:text-slate-300">MACP का प्रभाव नहीं होगा। मौजूदा salary बनी रहती है (Rule 24)। <span className="text-sm text-slate-600 dark:text-slate-400">(<a href="/files/rules/macp-rules/20231205_12985.pdf" className="underline text-blue-600 dark:text-blue-400">FAQ Q. 4</a>)</span></p>
                 </li>
                 <li>
                   <strong>4️⃣ Mid-year में MACP की स्वीकृति:</strong>
-                  <p className="ml-2 mt-1 text-slate-700 dark:text-slate-300">MACP किसी भी समय दिया जा सकता है (9/18/27 वर्ष की शर्त पूरी हो)। Arrears पूर्वव्यापी गणित होंगे। <span className="text-xs text-slate-600 dark:text-slate-400">(<a href="/files/rules/macp-rules/20260325_14885.pdf" className="underline text-blue-600 dark:text-blue-400">Clarification Q.3</a>)</span></p>
+                  <p className="ml-2 mt-1 text-slate-700 dark:text-slate-300">MACP किसी भी समय दिया जा सकता है (9/18/27 वर्ष की शर्त पूरी हो)। Arrears पूर्वव्यापी गणित होंगे। <span className="text-sm text-slate-600 dark:text-slate-400">(<a href="/files/rules/macp-rules/20260325_14885.pdf" className="underline text-blue-600 dark:text-blue-400">Clarification Q.3</a>)</span></p>
                 </li>
                 <li>
                   <strong>5️⃣ ACP लेने वाले को MACP में स्थानांतरण:</strong>
@@ -607,7 +607,7 @@ export default function MacpRulesPage() {
                 </li>
                 <li>
                   <strong>6️⃣ पहले ही 3 उन्नयन ले चुके कर्मचारी:</strong>
-                  <p className="ml-2 mt-1 text-slate-700 dark:text-slate-300">MACP का <strong>नया Pay Level नहीं</strong> देंगे, पर <strong>वेतन पुनर्निर्धारण</strong> हो सकता है यदि MACP का नया Pay Level अधिक हो। यह केवल Pay re-fixation है, नया स्तर नहीं। <span className="text-xs text-slate-600 dark:text-slate-400">(<a href="/files/rules/macp-rules/20250603_14479.pdf" className="underline text-blue-600 dark:text-blue-400">Amendment 14479</a>)</span></p>
+                  <p className="ml-2 mt-1 text-slate-700 dark:text-slate-300">MACP का <strong>नया Pay Level नहीं</strong> देंगे, पर <strong>वेतन पुनर्निर्धारण</strong> हो सकता है यदि MACP का नया Pay Level अधिक हो। यह केवल Pay re-fixation है, नया स्तर नहीं। <span className="text-sm text-slate-600 dark:text-slate-400">(<a href="/files/rules/macp-rules/20250603_14479.pdf" className="underline text-blue-600 dark:text-blue-400">Amendment 14479</a>)</span></p>
                 </li>
                 <li>
                   <strong>7️⃣ 04.04.2023 से पहले सेवानिवृत्ति:</strong>
@@ -615,12 +615,12 @@ export default function MacpRulesPage() {
                 </li>
                 <li>
                   <strong>8️⃣ APAR (Performance Rating) उपलब्ध न हो:</strong>
-                  <p className="ml-2 mt-1 text-slate-700 dark:text-slate-300">यदि पिछले 9 वर्ष का पूरा APAR उपलब्ध नहीं है, तो आगामी वर्षों के APAR के आधार पर MACP की देयता समायोजित की जाएगी। <span className="text-xs text-slate-600 dark:text-slate-400">(<a href="/files/rules/macp-rules/20260325_14885.pdf" className="underline text-blue-600 dark:text-blue-400">Clarification 25.03.2026</a>)</span></p>
+                  <p className="ml-2 mt-1 text-slate-700 dark:text-slate-300">यदि पिछले 9 वर्ष का पूरा APAR उपलब्ध नहीं है, तो आगामी वर्षों के APAR के आधार पर MACP की देयता समायोजित की जाएगी। <span className="text-sm text-slate-600 dark:text-slate-400">(<a href="/files/rules/macp-rules/20260325_14885.pdf" className="underline text-blue-600 dark:text-blue-400">Clarification 25.03.2026</a>)</span></p>
                 </li>
               </ul>
             </div>
 
-            <p className="text-xs text-slate-600 dark:text-slate-400 mt-3 p-2 bg-slate-50 dark:bg-slate-900/50 rounded border border-slate-200 dark:border-slate-700">
+            <p className="text-sm text-slate-600 dark:text-slate-400 mt-3 p-2 bg-slate-50 dark:bg-slate-900/50 rounded border border-slate-200 dark:border-slate-700">
               <strong>नोट:</strong> सभी वेतन निर्धारण <strong>Pay Matrix</strong> के अनुसार किया जाता है। Cell मान Pay Matrix में निर्दिष्ट होते हैं। वेतन निर्धारण के बाद <strong>भत्ते</strong> (DA, HRA, आदि) अलग से प्रभावी किए जाते हैं।
             </p>
           </div>
@@ -674,11 +674,11 @@ export default function MacpRulesPage() {
             <p className="mt-3 text-sm">
               <strong>एक सेवा से दूसरे में पदोन्नत होने पर (Inter-cadre Promotion):</strong> <span className="text-sm text-slate-600 dark:text-slate-400">(<a href="/files/rules/macp-rules/20250310_14342.pdf" className="underline text-blue-600 dark:text-blue-400">10.03.2025 संशोधन</a>)</span>
             </p>
-            <ul className="space-y-2 ml-4 text-xs sm:text-sm">
+            <ul className="space-y-2 ml-4 text-sm sm:text-base">
               <li>• <strong>सेवा गणना:</strong> पहली नियुक्ति (अधीनस्थ सेवा) से शुरू होगी, राज्य सेवा में आने के बाद से नहीं</li>
               <li>• <strong>कुल तीन उन्नयन:</strong> इसमें अधीनस्थ सेवा में मिली पदोन्नति + राज्य सेवा में मिली पदोन्नति दोनों शामिल होंगी</li>
               <li>• <strong>MACP की तारीख:</strong> पहली नियुक्ति से 9 वर्ष, 18 वर्ष, और 27 वर्ष पूरे होने पर, चाहे कर्मचारी किस भी सेवा में हों</li>
-              <li>• <strong>MACP का Pay Level:</strong> प्रत्येक स्तर पर, उस समय कर्मचारी जिस सेवा में है उसी की पदोन्नति पद का Pay Level दिया जाएगा <span className="text-xs text-slate-600 dark:text-slate-400">(<a href="/files/rules/macp-rules/20250310_14342.pdf" className="underline text-blue-600 dark:text-blue-400">Rule 44(3)(iv)-(v)</a>)</span></li>
+              <li>• <strong>MACP का Pay Level:</strong> प्रत्येक स्तर पर, उस समय कर्मचारी जिस सेवा में है उसी की पदोन्नति पद का Pay Level दिया जाएगा <span className="text-sm text-slate-600 dark:text-slate-400">(<a href="/files/rules/macp-rules/20250310_14342.pdf" className="underline text-blue-600 dark:text-blue-400">Rule 44(3)(iv)-(v)</a>)</span></li>
               <li>• <strong>Pay Level तीन स्तर का नियम:</strong> यदि पदोन्नति के Post का Pay Level वर्तमान से 3 से अधिक ऊंचा हो तो MACP अगले 3rd Pay Level पर दिया जाएगा</li>
             </ul>
           </div>
@@ -686,7 +686,7 @@ export default function MacpRulesPage() {
           <div>
             <h3 className="text-lg font-bold text-cyan-800 dark:text-cyan-300 mb-3">महत्वपूर्ण तिथियां और कार्यप्रवाह</h3>
             <div className="bg-white/70 dark:bg-slate-800/50 rounded-lg p-3 border border-cyan-200 dark:border-cyan-800 mb-3">
-              <ul className="space-y-2 text-xs sm:text-sm">
+              <ul className="space-y-2 text-sm sm:text-base">
                 <li><strong>लागू होने की तारीख:</strong> 01 अप्रैल 2023</li>
                 <li><strong>सर्वप्रथम MACP की गणना:</strong> 01 अप्रैल 2023 को पहले वर्ष की सेवा गिनी जाएगी</li>
                 <li><strong>विकल्प देने की अवधि:</strong> 06 अक्टूबर 2023 से 05 जनवरी 2024 (3 महीने)</li>
@@ -696,8 +696,8 @@ export default function MacpRulesPage() {
             </div>
 
             <div className="bg-purple-50 dark:bg-purple-950/30 rounded-lg p-3 border border-purple-200 dark:border-purple-800">
-              <p className="text-xs sm:text-sm text-purple-900 dark:text-purple-200"><strong>📌 APAR (Annual Performance Appraisal Rating) की आवश्यकता (25.03.2026 स्पष्टता):</strong></p>
-              <ul className="text-xs text-purple-800 dark:text-purple-300 mt-2 space-y-1 ml-3">
+              <p className="text-sm sm:text-base text-purple-900 dark:text-purple-200"><strong>📌 APAR (Annual Performance Appraisal Rating) की आवश्यकता (25.03.2026 स्पष्टता):</strong></p>
+              <ul className="text-sm text-purple-800 dark:text-purple-300 mt-2 space-y-1 ml-3">
                 <li>• <strong>MACP के लिए:</strong> पिछले <strong>9 वर्ष</strong> का APAR उपलब्ध होना आवश्यक है</li>
                 <li>• <strong>ACP के लिए:</strong> पिछले <strong>7 वर्ष</strong> का APAR उपलब्ध होना आवश्यक है</li>
                 <li>• <strong>अंतराल/अधूरा रिकॉर्ड:</strong> यदि पिछले 9 वर्ष का पूरा APAR उपलब्ध नहीं है (विशेषकर Mid-year Appointment के मामलों में), तो <strong>आगामी वर्षों के APAR के आधार पर</strong> MACP की देयता समायोजित की जाएगी</li>
@@ -750,7 +750,7 @@ export default function MacpRulesPage() {
           <h3 className="text-lg sm:text-xl max-[1024px]:landscape:text-lg font-bold text-violet-900 dark:text-violet-200">
             All MACP Orders by Year
           </h3>
-          <span className="text-xs sm:text-sm max-[1024px]:landscape:text-xs font-medium px-2 py-1 rounded-md border border-violet-300 dark:border-violet-700 text-violet-800 dark:text-violet-300 w-fit">
+          <span className="text-sm sm:text-base max-[1024px]:landscape:text-sm font-medium px-2 py-1 rounded-md border border-violet-300 dark:border-violet-700 text-violet-800 dark:text-violet-300 w-fit">
             Parsed circulars: {circulars.length}
           </span>
         </div>
@@ -773,7 +773,7 @@ export default function MacpRulesPage() {
                       <div className={`rounded-md border px-2.5 py-1.5 text-xs sm:text-sm max-[1024px]:landscape:text-xs ${theme.info}`}>
                         <strong>मुख्य बिंदु:</strong> {item.summary}
                       </div>
-                      <div className="text-xs sm:text-sm max-[1024px]:landscape:text-xs text-slate-600 dark:text-slate-300 space-y-1 mt-1">
+                      <div className="text-sm sm:text-base max-[1024px]:landscape:text-sm text-slate-600 dark:text-slate-300 space-y-1 mt-1">
                         <div className="flex flex-row items-end justify-between gap-2">
                           <div className="space-y-0.5">
                             <p>
