@@ -398,17 +398,8 @@ export default function MacpRulesPage() {
 
             <h4 className="font-semibold text-slate-800 dark:text-slate-200 mb-2 text-sm">वेतन निर्धारण की मूल प्रक्रिया (Pay Fixation Methodology - Rule 44(2)(iii)):</h4>
             <p className="text-sm mb-2 text-slate-700 dark:text-slate-300">
-              MACP स्वीकृत होने पर वेतन निर्धारण <strong>निर्णय क्रम</strong> के अनुसार किया जाता है। यह अनिवार्य रूप से संतोषजनक सेवा के साथ लागू होता है:
+              MACP स्वीकृत होने पर वेतन <strong>तीन चरणों</strong> के निर्णय क्रम में निर्धारित होता है। यह प्रक्रिया संतोषजनक सेवा के साथ अनिवार्य है:
             </p>
-
-            <div className="bg-purple-50 dark:bg-purple-950/30 rounded-lg p-3 mb-3 border border-purple-200 dark:border-purple-800">
-              <p className="text-sm font-bold text-purple-900 dark:text-purple-200 mb-2">🔄 त्वरित निर्णय प्रवाह (Quick Reference):</p>
-              <div className="text-sm text-purple-800 dark:text-purple-300 space-y-1 ml-3">
-                <p>1️⃣ क्या <strong>वर्तमान वेतन {'<'} MACP Level का minimum</strong>? → <strong>हाँ = Minimum पर निर्धारित करें</strong> ✅</p>
-                <p>2️⃣ क्या <strong>MACP Level में current salary के बराबर कोई Cell</strong>? → <strong>हाँ = उसी Cell पर निर्धारित करें</strong> ✅</p>
-                <p>3️⃣ अगर नहीं मिला → <strong>अगला उच्च Cell खोजें और वहाँ निर्धारित करें</strong> ✅</p>
-              </div>
-            </div>
             <div className="bg-white/70 dark:bg-slate-800/50 rounded-lg p-3 mb-3 border border-cyan-200 dark:border-cyan-800">
               <div className="space-y-3">
                 <div className="border-l-4 border-cyan-500 pl-3">
@@ -469,18 +460,14 @@ export default function MacpRulesPage() {
             </div>
 
             <p className="text-sm bg-blue-50 dark:bg-blue-950/30 p-3 rounded border border-blue-200 dark:border-blue-800 mb-3">
-              <strong>📌 महत्वपूर्ण नियम:</strong> <strong>कोई भी कर्मचारी MACP के कारण वेतन में कमी नहीं ला सकता।</strong> नया वेतन हमेशा वर्तमान वेतन के बराबर या अधिक होगा। ऊपर दिए गए तीनों चरणों में से जो भी लागू हो, उसमें वेतन बढ़ेगा ही (या समान रहेगा)।
-            </p>
-
-            <div className="bg-amber-50 dark:bg-amber-950/30 rounded-lg p-3 mb-3 border border-amber-200 dark:border-amber-800">
-              <p className="text-sm font-bold text-amber-900 dark:text-amber-200 mb-2">💡 महत्वपूर्ण स्पष्टता:</p>
-              <ul className="text-sm text-amber-800 dark:text-amber-300 space-y-1 ml-3">
-                <li><strong>• Pay Matrix lookup:</strong> Pay Level L-4 में जाने के लिए, L-4 की Pay Matrix तालिका से सभी Cells (salary के सभी स्तर) देखे जाएंगे</li>
-                <li><strong>• समान Cell की तलाश:</strong> यदि MACP Level में वर्तमान salary के बराबर Cell नहीं है, तो फिर अगला ऊंचा Cell खोजा जाता है</li>
-                <li><strong>• Arrears (पिछली जमा):</strong> यदि MACP की स्वीकृति में देरी हुई है, तो निर्धारित नई salary से arrears की गणना पूर्वव्यापी होती है</li>
-                <li><strong>• DA/HRA अलग से:</strong> Pay Fixation के बाद DA, HRA, और अन्य allowances अलग से लागू किए जाते हैं</li>
+              <strong>📌 महत्वपूर्ण नियम और स्पष्टता:</strong> 
+              <ul className="ml-3 mt-2 space-y-1 text-sm">
+                <li>• <strong>वेतन में कमी नहीं:</strong> MACP के कारण कोई भी कर्मचारी वेतन में कमी नहीं ला सकता। नया वेतन हमेशा वर्तमान के बराबर या अधिक होगा। (Rule 24)</li>
+                <li>• <strong>Pay Matrix Lookup:</strong> Pay Level L-4 में जाने के लिए L-4 की पूरी Pay Matrix से cells देखे जाएंगे, न कि केवल minimum/maximum</li>
+                <li>• <strong>DA/HRA अलग से:</strong> Pay Fixation के बाद DA, HRA, और अन्य allowances अलग से लागू किए जाते हैं</li>
+                <li>• <strong>Arrears (पिछली जमा):</strong> MACP स्वीकृति में देरी हुई हो तो arrears पूर्वव्यापी गणित होंगे</li>
               </ul>
-            </div>
+            </p>
 
             <div className="bg-white/70 dark:bg-slate-800/50 rounded-lg p-3 mb-3 border border-cyan-200 dark:border-cyan-800">
               <p className="text-sm font-bold text-slate-800 dark:text-slate-200 mb-3">📊 विभिन्न स्थितियों के परिणाम (Scenario Outcomes):</p>
@@ -595,53 +582,40 @@ export default function MacpRulesPage() {
               </ul>
             </div>
 
-            <h4 className="font-semibold text-slate-800 dark:text-slate-200 mb-2 mt-3 text-sm">जटिल परिस्थितियां (Pay Fixation Edge Cases):</h4>
-            <div className="bg-white/70 dark:bg-slate-800/50 rounded-lg p-3 border border-red-200 dark:border-red-800 mb-3">
-              <ul className="space-y-2 ml-4 text-sm">
-                <li>
-                  <strong>❓ यदि MACP Level के maximum से अधिक वर्तमान salary है?</strong>
-                  <p className="ml-2 mt-1 text-slate-700 dark:text-slate-300">MACP बेकार हो जाता है। मौजूदा salary बनी रहती है। <strong>Rule 24 के अंतर्गत कभी वेतन में कमी नहीं होगी।</strong> ऐसे में MACP का कोई लाभ नहीं मिलता। <span className="text-xs text-slate-600 dark:text-slate-400">(<a href="/files/rules/macp-rules/20231205_12985.pdf" className="underline text-blue-600 dark:text-blue-400">FAQ Q. 4</a>)</span></p>
-                </li>
-                <li>
-                  <strong>❓ यदि MACP के बाद पदोन्नति मिल जाए?</strong>
-                  <p className="ml-2 mt-1 text-slate-700 dark:text-slate-300">पदोन्नति के Pay Level में वेतन <strong>फिर से तय करना होता है।</strong> MACP से प्राप्त salary, पदोन्नति के लिए निर्धारण का आधार बन जाती है। <span className="text-xs text-slate-600 dark:text-slate-400">(<a href="/files/rules/macp-rules/20231205_12985.pdf" className="underline text-blue-600 dark:text-blue-400">FAQ Q. 7</a>)</span></p>
-                </li>
-                <li>
-                  <strong>❓ अगर बहुत सारी बिना-पदोन्नति (प्रोरेशन) salary का long gap हो?</strong>
-                  <p className="ml-2 mt-1 text-slate-700 dark:text-slate-300">यदि कर्मचारी की salary बहुत पीछे है (पदोन्नति न मिलने के कारण), तो MACP में जाने पर एक ऊंचा Cell मिल सकता है, जो gap को कम करता है। <strong>यह MACP का प्रमुख लाभ है।</strong></p>
-                </li>
-                <li>
-                  <strong>❓ क्या Mid-year (साल के बीच) में MACP मिल सकता है?</strong>
-                  <p className="ml-2 mt-1 text-slate-700 dark:text-slate-300">हाँ, MACP किसी भी समय दिया जा सकता है, but 9/18/27 वर्ष की शर्त पूरी होनी चाहिए। <strong>Arrears पूर्वव्यापी (retrospectively) गणित होंगे।</strong> <span className="text-xs text-slate-600 dark:text-slate-400">(<a href="/files/rules/macp-rules/20260325_14885.pdf" className="underline text-blue-600 dark:text-blue-400">26.03.2025 Clarification Q.3</a>)</span></p>
-                </li>
-              </ul>
-            </div>
-
-            <h4 className="font-semibold text-slate-800 dark:text-slate-200 mb-2 mt-3 text-sm">विशेष स्थितियां और परिदृश्य (Special Cases):</h4>
+            <h4 className="font-semibold text-slate-800 dark:text-slate-200 mb-2 mt-3 text-sm">सामान्य परिस्थितियां और परिदृश्य (Common Scenarios):</h4>
             <div className="bg-white/70 dark:bg-slate-800/50 rounded-lg p-3 border border-cyan-200 dark:border-cyan-800">
               <ul className="space-y-3 ml-4 text-sm">
                 <li>
                   <strong>1️⃣ समान समय पर पदोन्नति और MACP दोनों:</strong> 
-                  <p className="ml-2 mt-1">पहले <strong>पदोन्नति Pay Level</strong> में वेतन निर्धारित होगा, फिर <strong>MACP Pay Level</strong> में। <span className="text-xs text-slate-600 dark:text-slate-400">(<a href="/files/rules/macp-rules/20231205_12985.pdf" className="underline text-blue-600 dark:text-blue-400">FAQ Q. 6</a>)</span></p>
-                  <p className="ml-2 mt-1 italic text-slate-600 dark:text-slate-400">उदाहरण: 04.04.2023 को पदोन्नति (L-4 में) और MACP (L-5 में) दोनों देय हों, तो पहले L-4 में, फिर L-5 में वेतन निर्धारित होगा</p>
+                  <p className="ml-2 mt-1 text-slate-700 dark:text-slate-300">पहले <strong>पदोन्नति Pay Level</strong> में वेतन निर्धारित होगा, फिर <strong>MACP Pay Level</strong> में तीन चरण प्रक्रिया लागू करें। <span className="text-xs text-slate-600 dark:text-slate-400">(<a href="/files/rules/macp-rules/20231205_12985.pdf" className="underline text-blue-600 dark:text-blue-400">FAQ Q. 6</a>)</span></p>
                 </li>
                 <li>
-                  <strong>2️⃣ ACP लेने वाले को MACP में स्थानांतरण:</strong>
-                  <p className="ml-2 mt-1"><strong>ACP के Pay Level</strong> से <strong>MACP के Pay Level</strong> में वेतन संचलन नियम 44(2)(iii) के अनुसार किया जाएगा</p>
-                  <p className="ml-2 mt-1 italic text-slate-600 dark:text-slate-400">उदाहरण: ACP-1 में L-12 पर ₹78,000 पर थे, MACP-1 L-13 में है, तो L-13 में समान या ऊंचा Cell खोजा जाएगा</p>
+                  <strong>2️⃣ MACP के बाद पदोन्नति मिलना:</strong>
+                  <p className="ml-2 mt-1 text-slate-700 dark:text-slate-300">पदोन्नति के Pay Level में वेतन <strong>फिर से तीन चरण प्रक्रिया से</strong> निर्धारित होगा। MACP से प्राप्त salary, पदोन्नति निर्धारण का आधार बन जाती है। <span className="text-xs text-slate-600 dark:text-slate-400">(<a href="/files/rules/macp-rules/20231205_12985.pdf" className="underline text-blue-600 dark:text-blue-400">FAQ Q. 7</a>)</span></p>
                 </li>
                 <li>
-                  <strong>3️⃣ पहले ही 3 उन्नयन ले चुके कर्मचारी:</strong>
-                  <p className="ml-2 mt-1">MACP का <strong>नया Pay Level नहीं</strong> देंगे, पर <strong>वेतन पुनर्निर्धारण</strong> हो सकता है यदि MACP का नया Pay Level अधिक हो</p>
-                  <p className="ml-2 mt-1 italic text-slate-600 dark:text-slate-400">उदाहरण: ACP-3 में L-18 पर हैं, MACP-3 L-19 होता, तो L-19 में नहीं जाएंगे पर L-18 का वेतन बदल सकता है</p>
+                  <strong>3️⃣ वर्तमान वेतन MACP Level के अधिकतम से अधिक है:</strong>
+                  <p className="ml-2 mt-1 text-slate-700 dark:text-slate-300">MACP का प्रभाव नहीं होगा। मौजूदा salary बनी रहती है (Rule 24)। <span className="text-xs text-slate-600 dark:text-slate-400">(<a href="/files/rules/macp-rules/20231205_12985.pdf" className="underline text-blue-600 dark:text-blue-400">FAQ Q. 4</a>)</span></p>
                 </li>
                 <li>
-                  <strong>4️⃣ 04.04.2023 से पहले की सेवानिवृत्ति:</strong>
-                  <p className="ml-2 mt-1">यदि कोई अधिकारी 04.04.2023 से <strong>पहले</strong> सेवानिवृत्त हो गया, तो <strong>MACP का कोई लाभ नहीं</strong> मिलेगा (न तो नई पेंशन, न ही कोई पिछली गणना)</p>
+                  <strong>4️⃣ Mid-year में MACP की स्वीकृति:</strong>
+                  <p className="ml-2 mt-1 text-slate-700 dark:text-slate-300">MACP किसी भी समय दिया जा सकता है (9/18/27 वर्ष की शर्त पूरी हो)। Arrears पूर्वव्यापी गणित होंगे। <span className="text-xs text-slate-600 dark:text-slate-400">(<a href="/files/rules/macp-rules/20260325_14885.pdf" className="underline text-blue-600 dark:text-blue-400">Clarification Q.3</a>)</span></p>
                 </li>
                 <li>
-                  <strong>5️⃣ APAR उपलब्ध नहीं होने की स्थिति:</strong>
-                  <p className="ml-2 mt-1">यदि वांछित 9 वर्ष का APAR नहीं है, तो <strong>आगामी वर्षों के APAR</strong> के आधार पर देयता तारीख आगे बढ़ाई जाएगी <span className="text-xs text-slate-600 dark:text-slate-400">(<a href="/files/rules/macp-rules/20260325_14885.pdf" className="underline text-blue-600 dark:text-blue-400">विस्तृत स्पष्टता</a>)</span></p>
+                  <strong>5️⃣ ACP लेने वाले को MACP में स्थानांतरण:</strong>
+                  <p className="ml-2 mt-1 text-slate-700 dark:text-slate-300">ACP के Pay Level से MACP के Pay Level में वेतन तीन चरण प्रक्रिया से निर्धारित होगा</p>
+                </li>
+                <li>
+                  <strong>6️⃣ पहले ही 3 उन्नयन ले चुके कर्मचारी:</strong>
+                  <p className="ml-2 mt-1 text-slate-700 dark:text-slate-300">MACP का <strong>नया Pay Level नहीं</strong> देंगे, पर <strong>वेतन पुनर्निर्धारण</strong> हो सकता है यदि MACP का नया Pay Level अधिक हो। यह केवल Pay re-fixation है, नया स्तर नहीं। <span className="text-xs text-slate-600 dark:text-slate-400">(<a href="/files/rules/macp-rules/20250603_14479.pdf" className="underline text-blue-600 dark:text-blue-400">Amendment 14479</a>)</span></p>
+                </li>
+                <li>
+                  <strong>7️⃣ 04.04.2023 से पहले सेवानिवृत्ति:</strong>
+                  <p className="ml-2 mt-1 text-slate-700 dark:text-slate-300">MACP का कोई लाभ नहीं मिलेगा</p>
+                </li>
+                <li>
+                  <strong>8️⃣ APAR (Performance Rating) उपलब्ध न हो:</strong>
+                  <p className="ml-2 mt-1 text-slate-700 dark:text-slate-300">यदि पिछले 9 वर्ष का पूरा APAR उपलब्ध नहीं है, तो आगामी वर्षों के APAR के आधार पर MACP की देयता समायोजित की जाएगी। <span className="text-xs text-slate-600 dark:text-slate-400">(<a href="/files/rules/macp-rules/20260325_14885.pdf" className="underline text-blue-600 dark:text-blue-400">Clarification 25.03.2026</a>)</span></p>
                 </li>
               </ul>
             </div>
@@ -758,40 +732,12 @@ export default function MacpRulesPage() {
             </div>
           </div>
 
-          <div className="bg-blue-50 dark:bg-blue-950/30 rounded-lg p-3 border border-blue-200 dark:border-blue-800">
-            <h4 className="font-bold text-blue-900 dark:text-blue-200 mb-2 text-sm">⚠️ Re-fixation के समय महत्वपूर्ण नियम</h4>
-            <ul className="space-y-2 text-sm text-blue-900 dark:text-blue-200">
-              <li>
-                <strong>1. वेतन में कमी PROHIBITED:</strong> MACP के कारण कर्मचारी का वेतन कभी कम नहीं हो सकता। यदि नया Pay Level का न्यूनतम वेतन वर्तमान से कम हो, तो <strong>पिछला वेतन ही बनाए रखा जाएगा</strong> <span className="text-sm text-blue-800 dark:text-blue-300">(Rule 24)</span>
-              </li>
-              <li>
-                <strong>2. सेवा गणना की तारीख:</strong> MACP के लिए सेवा की गणना <strong>नियमित नियुक्ति की तारीख से</strong> शुरू होती है, संभाव्य अवधि (probation) के बाद से नहीं <span className="text-xs text-blue-800 dark:text-blue-300">(Rule 44(4))</span>
-              </li>
-              <li>
-                <strong>3. समय समय की जांच:</strong> छुट्टियों की अवधि (Extraordinary Leave) सहित सभी अवधियां गिनी जाती हैं, <strong>केवल विस्तारित Probation को छोड़कर</strong> <span className="text-xs text-blue-800 dark:text-blue-300">(Rule 44(4))</span>
-              </li>
-              <li>
-                <strong>4. Pay Level 3-स्तर का नियम:</strong> यदि पदोन्नति पद का Pay Level वर्तमान से 3 से अधिक ऊंचा हो, तो MACP <strong>अगले 3rd Pay Level पर दिया जाएगा</strong>, न कि पदोन्नति के Pay Level पर <span className="text-xs text-blue-800 dark:text-blue-300">(Rule 44(3)(iii)-(iv))</span>
-              </li>
-              <li>
-                <strong>5. Simultaneous Promotion + MACP:</strong> यदि एक ही तारीख को पदोन्नति और MACP दोनों मिलें, तो पहले <strong>पदोन्नति का Pay Level</strong> स्वीकार करें, फिर उस पर MACP के लिए 3-step decision लागू करें <span className="text-xs text-blue-800 dark:text-blue-300">(FAQ Q.6-7)</span>
-              </li>
-              <li>
-                <strong>6. पूर्व लाभ धारकों के लिए Re-fixation:</strong> यदि कर्मचारी पहले ही 04.04.2023 से पहले ACP/Selection लाभ प्राप्त कर चुका है, तो <strong>केवल Pay Level पुनः निर्धारित होगा</strong>, नया MACP अतिरिक्त लाभ नहीं दिया जाएगा - यह केवल Pay re-fixation है <span className="text-xs text-blue-800 dark:text-blue-300">(Amendment 14479)</span>
-              </li>
-              <li>
-                <strong>7. Service Counting में Deputation को छोड़ें:</strong> Deputation की अवधि सेवा में <strong>गिनी नहीं जाती</strong>, भले ही वेतन खर्च मूल विभाग से आता हो <span className="text-xs text-blue-800 dark:text-blue-300">(Rule 44(4))</span>
-              </li>
-            </ul>
-          </div>
-
           <div className="bg-blue-50 dark:bg-blue-950/30 rounded-lg p-3 border border-blue-200 dark:border-blue-800 mt-4">
-            <h4 className="font-bold text-blue-900 dark:text-blue-200 mb-2 text-sm">महत्वपूर्ण सूचनाएं</h4>
+            <h4 className="font-bold text-blue-900 dark:text-blue-200 mb-2 text-sm">अंतिम सुझाव</h4>
             <ul className="space-y-1 text-sm text-blue-900 dark:text-blue-200">
-              <li>• सभी निर्णय और वेतन संशोधन <strong>संबंधित विभाग के मास्टर रोल</strong> में दर्ज किए जाएंगे</li>
-              <li>• MACP का लाभ <strong>निरंतर होगा</strong> - कर्मचारी को सेवानिवृत्ति तक मिलता रहेगा</li>
-              <li>• यदि किसी की <strong>एक ही तारीख को पदोन्नति और MACP दोनों</strong> देय हों, तो पहले पदोन्नति फिर MACP का Pay Level निर्धारित होगा</li>
-              <li>• सभी संदेह के लिए <strong>मूल PDF आदेश</strong> देखें और अपने विभाग के HR से परामर्श लें</li>
+              <li>• सभी निर्णय <strong>मूल PDF आदेशों</strong> (<a href="/files/rules/macp-rules/20231006_12930.pdf" className="underline text-blue-600 dark:text-blue-400">Fifth Amendment</a>, <a href="/files/rules/macp-rules/20260325_14885.pdf" className="underline text-blue-600 dark:text-blue-400">25.03.2026 Clarification</a>) के आधार पर लें</li>
+              <li>• किसी भी संदेह के लिए अपने <strong>विभाग के HR/Establishment Officer</strong> से परामर्श लें</li>
+              <li>• सभी संशोधन और स्पष्टताओं के लिए <strong>"All MACP Orders by Year"</strong> सेक्शन देखें</li>
             </ul>
           </div>
 
