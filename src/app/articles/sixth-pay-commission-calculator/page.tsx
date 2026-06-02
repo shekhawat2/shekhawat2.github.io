@@ -17,6 +17,7 @@ type AnnualIncrementRow = {
   openingTotalPay: number;
   increment: number;
   revisedTotalPay: number;
+  iso?: string;
 };
 
 type PayAsOnDate = "2006-09-01" | "2006-01-01";
@@ -44,6 +45,22 @@ type SixthPayTableData = {
 
 // Sixth Pay table data
 let fixationTables: SixthPayTableData = {};
+
+// Grade pay mapping effective from 01.07.2013 (pre-2013 -> post-01.07.2013)
+const GRADE_PAY_MAP: Record<number, number> = {
+  1300: 1700,
+  1400: 1700,
+  1650: 1750,
+  1800: 1900,
+  1850: 2000,
+  1900: 2000,
+  2000: 2400,
+  2100: 2400,
+  2400: 2800,
+  2800: 3600,
+  3200: 4200,
+  4200: 4800,
+};
 
 async function loadFixationTables() {
   if (Object.keys(fixationTables).length > 0) {
@@ -119,7 +136,7 @@ function getFirstAnnualIncrementDate(baseDate: Date): Date {
 
 function buildSixthPayIncrementProjection(totalPay: number, baseDate: Date): AnnualIncrementRow[] {
   const rows: AnnualIncrementRow[] = [];
-  const cutoffDate = new Date(2013, 5, 30);
+  const cutoffDate = new Date(2016, 0, 1);
   let incrementDate = getFirstAnnualIncrementDate(baseDate);
   let currentTotalPay = totalPay;
 
@@ -129,6 +146,7 @@ function buildSixthPayIncrementProjection(totalPay: number, baseDate: Date): Ann
 
     rows.push({
       date: formatIncrementDate(incrementDate),
+      iso: incrementDate.toISOString(),
       openingTotalPay: currentTotalPay,
       increment,
       revisedTotalPay,
@@ -422,6 +440,7 @@ export default function SixthPayCommissionCalculator() {
                         <th className="border border-gray-200 dark:border-gray-700 px-3 py-0.5 text-right font-semibold">Total Pay Before</th>
                         <th className="border border-gray-200 dark:border-gray-700 px-3 py-0.5 text-right font-semibold">Increment</th>
                         <th className="border border-gray-200 dark:border-gray-700 px-3 py-0.5 text-right font-semibold">Total Pay After</th>
+                        <th className="border border-gray-200 dark:border-gray-700 px-3 py-0.5 text-right font-semibold">Grade Pay (effective)</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -431,6 +450,17 @@ export default function SixthPayCommissionCalculator() {
                           <td className="border border-gray-200 dark:border-gray-700 px-3 py-0.5 text-right font-mono text-gray-800 dark:text-gray-200 whitespace-nowrap">{formatCurrency(row.openingTotalPay)}</td>
                           <td className="border border-gray-200 dark:border-gray-700 px-3 py-0.5 text-right font-mono text-gray-800 dark:text-gray-200 whitespace-nowrap">{formatCurrency(row.increment)}</td>
                           <td className="border border-gray-200 dark:border-gray-700 px-3 py-0.5 text-right font-mono font-bold text-green-700 dark:text-green-300 whitespace-nowrap">{formatCurrency(row.revisedTotalPay)}</td>
+                          <td className="border border-gray-200 dark:border-gray-700 px-3 py-0.5 text-right font-mono text-gray-800 dark:text-gray-200 whitespace-nowrap">
+                            {(() => {
+                              const dt = new Date(row.iso!);
+                              const from = new Date(2013, 6, 1); // 01.07.2013
+                              const to = new Date(2016, 0, 1); // 01.01.2016
+                              const originalGp = Number(calculation.result.gradePay);
+                              const mapped = GRADE_PAY_MAP[originalGp];
+                              const effective = dt >= from && dt < to && mapped ? mapped : originalGp;
+                              return formatCurrency(effective);
+                            })()}
+                          </td>
                         </tr>
                       ))}
                     </tbody>
