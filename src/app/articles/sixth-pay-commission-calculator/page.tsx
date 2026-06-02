@@ -150,6 +150,7 @@ export default function SixthPayCommissionCalculator() {
   const [tablesSectionVisible, setTablesSectionVisible] = useState(false);
   const [expandedTables, setExpandedTables] = useState<Set<string>>(new Set());
   const tablesSectionRef = useRef<HTMLDivElement>(null);
+  const [showFitment, setShowFitment] = useState(false);
 
   useEffect(() => {
     loadFixationTables().then(() => {
@@ -239,11 +240,30 @@ export default function SixthPayCommissionCalculator() {
     return buildSixthPayIncrementProjection(calculation.result.totalPay, parsePayAsOnDate(payAsOnDate));
   }, [calculation.result, payAsOnDate]);
 
+  // Fitment calculation (1.86 × basic → round up to next ₹10 → + grade pay)
+  const fitmentCalc = useMemo(() => {
+    if (!calculation.result) return null;
+    const fitmentFactor = 1.86;
+    const basic = Number(calculation.result.basicPay ?? 0);
+    const gp = Number(calculation.result.gradePay ?? 0);
+    const multiplied = basic * fitmentFactor;
+    const roundedFitment = Math.ceil(multiplied / 10) * 10;
+    const revisedWithGp = roundedFitment + gp;
+    return {
+      fitmentFactor,
+      multiplied,
+      roundedFitment,
+      revisedWithGp,
+      gp,
+      basic,
+    };
+  }, [calculation.result]);
+
   const payAsOnDateLabel = PAY_AS_ON_DATE_OPTIONS.find((option) => option.value === payAsOnDate)?.label ?? "01.09.2006";
 
   return (
     <article className="prose prose-sm sm:prose-base prose-slate dark:prose-invert max-w-4xl mx-auto">
-      <div className="space-y-3">
+      <div className="space-y-2">
         <div>
           <h1>Sixth Pay Commission Pay Fixation Calculator</h1>
           <p className="text-gray-600 dark:text-gray-400">
@@ -261,9 +281,9 @@ export default function SixthPayCommissionCalculator() {
           </p>
         </div>
 
-        <div className="not-prose space-y-2">
+        <div className="not-prose space-y-1">
           <h3 className="text-xl font-bold mb-2 text-gray-900 dark:text-gray-50">Pay Details as on {payAsOnDateLabel}</h3>
-          <div className="flex flex-col gap-3 xl:flex-row xl:flex-wrap xl:items-start">
+          <div className="flex flex-col gap-2 xl:flex-row xl:flex-wrap xl:items-start">
             <div className="min-w-0 w-full xl:flex-[1_1_18rem] xl:min-w-[18rem]">
               <label htmlFor="pay-as-on-date" className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-2 block">
                 Pay As On Date <span className="text-red-500">*</span>
@@ -272,7 +292,7 @@ export default function SixthPayCommissionCalculator() {
                 id="pay-as-on-date"
                 value={payAsOnDate}
                 onChange={(e) => setPayAsOnDate(e.target.value as PayAsOnDate)}
-                className="w-full px-3 py-2 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-sm focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 transition-colors"
+                className="w-full px-3 py-1.5 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-sm focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 transition-colors"
               >
                 {PAY_AS_ON_DATE_OPTIONS.map((option) => (
                   <option key={option.value} value={option.value}>
@@ -293,7 +313,7 @@ export default function SixthPayCommissionCalculator() {
                 id="scale-no"
                 value={scaleNo}
                 onChange={(e) => setScaleNo(e.target.value)}
-                className="w-full px-3 py-2 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-sm focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 transition-colors"
+                className="w-full px-3 py-1.5 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-sm focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 transition-colors"
               >
                 <option value="">-- Select Scale --</option>
                 {scalesLoaded ? (
@@ -343,7 +363,7 @@ export default function SixthPayCommissionCalculator() {
                 placeholder="Enter basic pay amount"
                 list="basic-pay-options"
                 required
-                className="w-full px-3 py-2 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-sm focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 transition-colors"
+                className="w-full px-3 py-1.5 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-sm focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 transition-colors"
               />
               </div>
               <datalist id="basic-pay-options">
@@ -369,14 +389,14 @@ export default function SixthPayCommissionCalculator() {
           </div>
         ) : (
           calculation.result && (
-            <section className="not-prose space-y-3">
+            <section className="not-prose space-y-2">
               {/* Main Result Card */}
-              <div className="rounded-xl bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-950 dark:to-emerald-950 border-2 border-green-500 p-4 sm:p-5 shadow-lg">
+              <div className="rounded-xl bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-950 dark:to-emerald-950 border-2 border-green-500 p-3 sm:p-4 shadow-lg">
                 <p className="text-gray-600 dark:text-gray-300 font-medium mb-0">TOTAL PAY (Running Pay Band + Grade Pay)</p>
                 <h2 className="text-4xl sm:text-5xl font-bold text-green-700 dark:text-green-300 leading-tight">
                   {formatCurrency(calculation.result.totalPay)}
                 </h2>
-                <p className="text-gray-600 dark:text-gray-300 mt-2">
+                <p className="text-gray-600 dark:text-gray-300 mt-1">
                   Table {calculation.result.revisedScaleNo} | Revised Pay: <span className="font-bold text-gray-900 dark:text-gray-50">{formatCurrency(calculation.result.revisedPay)}</span>
                   {fixationTables[calculation.result.revisedScaleNo]?.revisedRange ? (
                     <span className="text-xs text-gray-600 dark:text-gray-400 ml-2">({fixationTables[calculation.result.revisedScaleNo].revisedRange})</span>
@@ -385,32 +405,32 @@ export default function SixthPayCommissionCalculator() {
                 </p>
               </div>
 
-              <div className="rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 p-3 shadow-md">
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between mb-2">
+              <div className="rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 p-2 shadow-md">
+                <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between mb-1">
                   <div>
                     <h3 className="text-lg font-bold text-gray-900 dark:text-gray-50">Next increments till 30.06.2013</h3>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">Annual increment is calculated at 3% of the total pay, rounded up to the next ₹10, on 01 July each year.</p>
+                    <p className="text-sm text-gray-600 dark:text-gray-400">Annual increment is 3% of total pay, rounded up to next ₹10 on 01 July each year.</p>
                   </div>
-                  <p className="text-sm font-semibold text-gray-700 dark:text-gray-300">{incrementProjection.length} annual increments shown</p>
+                  <p className="text-sm font-semibold text-gray-700 dark:text-gray-300">{incrementProjection.length} shown</p>
                 </div>
 
                 <div className="overflow-x-auto">
                   <table className="w-full border-collapse text-sm">
                     <thead>
                       <tr className="bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300">
-                        <th className="border border-gray-200 dark:border-gray-700 px-3 py-1 text-left font-semibold">Increment Date</th>
-                        <th className="border border-gray-200 dark:border-gray-700 px-3 py-1 text-right font-semibold">Total Pay Before</th>
-                        <th className="border border-gray-200 dark:border-gray-700 px-3 py-1 text-right font-semibold">Increment</th>
-                        <th className="border border-gray-200 dark:border-gray-700 px-3 py-1 text-right font-semibold">Total Pay After</th>
+                        <th className="border border-gray-200 dark:border-gray-700 px-3 py-0.5 text-left font-semibold">Increment Date</th>
+                        <th className="border border-gray-200 dark:border-gray-700 px-3 py-0.5 text-right font-semibold">Total Pay Before</th>
+                        <th className="border border-gray-200 dark:border-gray-700 px-3 py-0.5 text-right font-semibold">Increment</th>
+                        <th className="border border-gray-200 dark:border-gray-700 px-3 py-0.5 text-right font-semibold">Total Pay After</th>
                       </tr>
                     </thead>
                     <tbody>
                       {incrementProjection.map((row, index) => (
                         <tr key={row.date} className={index % 2 === 0 ? "bg-white dark:bg-gray-900" : "bg-gray-50 dark:bg-gray-800"}>
-                          <td className="border border-gray-200 dark:border-gray-700 px-3 py-1 font-medium text-gray-900 dark:text-gray-100 whitespace-nowrap">{row.date}</td>
-                          <td className="border border-gray-200 dark:border-gray-700 px-3 py-1 text-right font-mono text-gray-800 dark:text-gray-200 whitespace-nowrap">{formatCurrency(row.openingTotalPay)}</td>
-                          <td className="border border-gray-200 dark:border-gray-700 px-3 py-1 text-right font-mono text-gray-800 dark:text-gray-200 whitespace-nowrap">{formatCurrency(row.increment)}</td>
-                          <td className="border border-gray-200 dark:border-gray-700 px-3 py-1 text-right font-mono font-bold text-green-700 dark:text-green-300 whitespace-nowrap">{formatCurrency(row.revisedTotalPay)}</td>
+                          <td className="border border-gray-200 dark:border-gray-700 px-3 py-0.5 font-medium text-gray-900 dark:text-gray-100 whitespace-nowrap">{row.date}</td>
+                          <td className="border border-gray-200 dark:border-gray-700 px-3 py-0.5 text-right font-mono text-gray-800 dark:text-gray-200 whitespace-nowrap">{formatCurrency(row.openingTotalPay)}</td>
+                          <td className="border border-gray-200 dark:border-gray-700 px-3 py-0.5 text-right font-mono text-gray-800 dark:text-gray-200 whitespace-nowrap">{formatCurrency(row.increment)}</td>
+                          <td className="border border-gray-200 dark:border-gray-700 px-3 py-0.5 text-right font-mono font-bold text-green-700 dark:text-green-300 whitespace-nowrap">{formatCurrency(row.revisedTotalPay)}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -419,14 +439,14 @@ export default function SixthPayCommissionCalculator() {
               </div>
 
               {/* Details Grid */}
-              <div className="grid grid-cols-2 lg:grid-cols-3 gap-2">
-                <div className="rounded-lg bg-white dark:bg-gray-900 p-3 border border-gray-200 dark:border-gray-700">
+              <div className="grid grid-cols-2 lg:grid-cols-3 gap-1">
+                <div className="rounded-lg bg-white dark:bg-gray-900 p-2 border border-gray-200 dark:border-gray-700">
                   <p className="text-sm text-gray-600 dark:text-gray-400 font-semibold uppercase mb-0.5">Basic Pay (01.09.06)</p>
                   <p className="text-2xl font-bold text-gray-900 dark:text-gray-50">{formatCurrency(calculation.result.basicPay)}</p>
                   <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">From Table {scaleNo}</p>
                 </div>
 
-                <div className="rounded-lg bg-white dark:bg-gray-900 p-3 border border-gray-200 dark:border-gray-700">
+                <div className="rounded-lg bg-white dark:bg-gray-900 p-2 border border-gray-200 dark:border-gray-700">
                   <p className="text-sm text-gray-600 dark:text-gray-400 font-semibold uppercase mb-0.5">Revised Pay</p>
                   <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">{formatCurrency(calculation.result.revisedPay)}</p>
                   {fixationTables[calculation.result.revisedScaleNo]?.revisedRange ? (
@@ -436,18 +456,63 @@ export default function SixthPayCommissionCalculator() {
                   )}
                 </div>
 
-                <div className="rounded-lg bg-white dark:bg-gray-900 p-3 border border-gray-200 dark:border-gray-700">
+                <div className="rounded-lg bg-white dark:bg-gray-900 p-2 border border-gray-200 dark:border-gray-700">
                   <p className="text-sm text-gray-600 dark:text-gray-400 font-semibold uppercase mb-0.5">Grade Pay</p>
                   <p className="text-2xl font-bold text-purple-600 dark:text-purple-400">{formatCurrency(calculation.result.gradePay)}</p>
                   <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Fixed based on scale</p>
                 </div>
 
-                <div className="rounded-lg bg-white dark:bg-gray-900 p-3 border border-gray-200 dark:border-gray-700 col-span-1 sm:col-span-2 lg:col-span-3 text-center">
+                <div className="rounded-lg bg-white dark:bg-gray-900 p-2 border border-gray-200 dark:border-gray-700 col-span-1 sm:col-span-2 lg:col-span-3 text-center">
                   <p className="text-sm text-gray-600 dark:text-gray-400 font-semibold uppercase mb-0.5">Total Pay</p>
                   <p className="text-2xl font-bold text-green-600 dark:text-green-400">{formatCurrency(calculation.result.totalPay)}</p>
                   <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Running Pay Band + Grade Pay</p>
                 </div>
               </div>
+
+              {fitmentCalc && (
+                <div className="not-prose">
+                  <button
+                    onClick={() => setShowFitment(!showFitment)}
+                    className="flex items-center gap-2 text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 font-medium"
+                  >
+                    <span className="text-xl">{showFitment ? "−" : "+"}</span>
+                    View calculation formula
+                  </button>
+
+                  {showFitment && (
+                    <div className="mt-2 p-3 bg-amber-50 dark:bg-amber-950 rounded-lg border border-amber-200 dark:border-amber-700">
+                      <p className="font-semibold text-gray-800 dark:text-gray-100 mb-1">Calculation formula</p>
+                      <div className="bg-white dark:bg-gray-800 p-2 rounded font-mono text-sm space-y-1">
+                        <div className="flex justify-between">
+                          <span>Existing Basic Pay</span>
+                          <span className="font-semibold">{formatCurrency(fitmentCalc.basic)}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>× Fitment Factor</span>
+                          <span className="font-semibold">{fitmentCalc.fitmentFactor}</span>
+                        </div>
+                        <div className="flex justify-between border-t border-gray-200 dark:border-gray-700 pt-1">
+                          <span>Multiplied amount</span>
+                          <span className="font-semibold">{formatCurrency(fitmentCalc.multiplied)}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>Rounded to next ₹10 (Revised Pay)</span>
+                          <span className="font-semibold">{formatCurrency(fitmentCalc.roundedFitment)}</span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span>+ Grade Pay</span>
+                          <span className="font-semibold">{formatCurrency(fitmentCalc.gp)}</span>
+                        </div>
+                        <div className="flex justify-between font-bold border-t border-gray-200 dark:border-gray-700 pt-1">
+                          <span>Final fixation (Revised Pay + Grade Pay)</span>
+                          <span className="font-semibold text-green-700 dark:text-green-300">{formatCurrency(fitmentCalc.revisedWithGp)}</span>
+                        </div>
+                      </div>
+                      <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">Note: Fitment factor 1.86 — multiply basic, round up to next ₹10, then add Grade Pay.</p>
+                    </div>
+                  )}
+                </div>
+              )}
             </section>
           )
         )}
