@@ -12,6 +12,20 @@ type PayFixationResult = {
   revisedScaleNo: string;
 };
 
+type AnnualIncrementRow = {
+  date: string;
+  openingTotalPay: number;
+  increment: number;
+  revisedTotalPay: number;
+};
+
+type PayAsOnDate = "2006-09-01" | "2006-01-01";
+
+const PAY_AS_ON_DATE_OPTIONS: Array<{ value: PayAsOnDate; label: string }> = [
+  { value: "2006-09-01", label: "01.09.2006" },
+  { value: "2006-01-01", label: "01.01.2006" },
+];
+
 type SixthPayTableData = {
   [scaleNo: string]: {
     existingScale?: string;
@@ -84,9 +98,53 @@ function calculateFixation(tableNo: string, basicPay: number): PayFixationResult
   };
 }
 
+function formatIncrementDate(date: Date): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    timeZone: "Asia/Kolkata",
+  }).format(date);
+}
+
+function parsePayAsOnDate(value: PayAsOnDate): Date {
+  const [year, month, day] = value.split("-").map(Number);
+  return new Date(year, month - 1, day);
+}
+
+function getFirstAnnualIncrementDate(baseDate: Date): Date {
+  const firstJuly = new Date(baseDate.getFullYear(), 6, 1);
+  return firstJuly < baseDate ? new Date(baseDate.getFullYear() + 1, 6, 1) : firstJuly;
+}
+
+function buildSixthPayIncrementProjection(totalPay: number, baseDate: Date): AnnualIncrementRow[] {
+  const rows: AnnualIncrementRow[] = [];
+  const cutoffDate = new Date(2013, 5, 30);
+  let incrementDate = getFirstAnnualIncrementDate(baseDate);
+  let currentTotalPay = totalPay;
+
+  while (incrementDate <= cutoffDate) {
+    const increment = Math.ceil((currentTotalPay * 0.03) / 10) * 10;
+    const revisedTotalPay = currentTotalPay + increment;
+
+    rows.push({
+      date: formatIncrementDate(incrementDate),
+      openingTotalPay: currentTotalPay,
+      increment,
+      revisedTotalPay,
+    });
+
+    currentTotalPay = revisedTotalPay;
+    incrementDate = new Date(incrementDate.getFullYear() + 1, 6, 1);
+  }
+
+  return rows;
+}
+
 export default function SixthPayCommissionCalculator() {
   const [scaleNo, setScaleNo] = useState("1");
   const [basicPay, setBasicPay] = useState("");
+  const [payAsOnDate, setPayAsOnDate] = useState<PayAsOnDate>("2006-09-01");
   const [scalesLoaded, setScalesLoaded] = useState(false);
   const [availableScales, setAvailableScales] = useState<string[]>([]);
   const [tablesSectionVisible, setTablesSectionVisible] = useState(false);
@@ -173,17 +231,27 @@ export default function SixthPayCommissionCalculator() {
     return { error: null, result };
   }, [scaleNo, basicPay, validBasicPayAmounts]);
 
+  const incrementProjection = useMemo(() => {
+    if (!calculation.result) {
+      return [];
+    }
+
+    return buildSixthPayIncrementProjection(calculation.result.totalPay, parsePayAsOnDate(payAsOnDate));
+  }, [calculation.result, payAsOnDate]);
+
+  const payAsOnDateLabel = PAY_AS_ON_DATE_OPTIONS.find((option) => option.value === payAsOnDate)?.label ?? "01.09.2006";
+
   return (
     <article className="prose prose-sm sm:prose-base prose-slate dark:prose-invert max-w-4xl mx-auto">
-      <div className="space-y-6">
+      <div className="space-y-3">
         <div>
           <h1>Sixth Pay Commission Pay Fixation Calculator</h1>
           <p className="text-gray-600 dark:text-gray-400">
-            Calculate your pay fixation under the Sixth Pay Commission for Rajasthan government employees. Enter the pay scale/table number and basic pay as on 01.09.2006 to get your Running Pay Band and Grade Pay.
+            Calculate your pay fixation under the Sixth Pay Commission for Rajasthan government employees. Choose the pay-as-on date, then enter the pay scale/table number and basic pay to get your Running Pay Band and Grade Pay.
           </p>
         </div>
 
-        <div className="not-prose rounded-xl bg-blue-50 dark:bg-blue-950 border-l-4 border-blue-500 p-5 shadow-md">
+        <div className="not-prose rounded-xl bg-blue-50 dark:bg-blue-950 border-l-4 border-blue-500 p-3 shadow-md">
           <p className="text-blue-900 dark:text-blue-100 font-medium text-base">
             ℹ️ This calculator is based on the {" "}
             <a href="/files/rules/pay-scale-rules/sixth/RCS_RevisedPayRules2008.pdf" className="font-bold underline">
@@ -193,10 +261,31 @@ export default function SixthPayCommissionCalculator() {
           </p>
         </div>
 
-        <div className="not-prose space-y-4">
-          <h3 className="text-xl font-bold mb-4 text-gray-900 dark:text-gray-50">Pay Details as on 01.09.2006</h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-            <div>
+        <div className="not-prose space-y-2">
+          <h3 className="text-xl font-bold mb-2 text-gray-900 dark:text-gray-50">Pay Details as on {payAsOnDateLabel}</h3>
+          <div className="flex flex-col gap-3 xl:flex-row xl:flex-wrap xl:items-start">
+            <div className="min-w-0 w-full xl:flex-[1_1_18rem] xl:min-w-[18rem]">
+              <label htmlFor="pay-as-on-date" className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-2 block">
+                Pay As On Date <span className="text-red-500">*</span>
+              </label>
+              <select
+                id="pay-as-on-date"
+                value={payAsOnDate}
+                onChange={(e) => setPayAsOnDate(e.target.value as PayAsOnDate)}
+                className="w-full px-3 py-2 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-sm focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 transition-colors"
+              >
+                {PAY_AS_ON_DATE_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                01.01.2006 is the revised basis applied later from 01.07.2013.
+              </p>
+            </div>
+
+            <div className="min-w-0 w-full xl:flex-[2_1_28rem] xl:min-w-[28rem]">
               <label htmlFor="scale-no" className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-2 block">
                 Existing Pay Scale No. <span className="text-red-500">*</span>
               </label>
@@ -204,7 +293,7 @@ export default function SixthPayCommissionCalculator() {
                 id="scale-no"
                 value={scaleNo}
                 onChange={(e) => setScaleNo(e.target.value)}
-                className="w-full px-4 py-3 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-lg focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 transition-colors"
+                className="w-full px-3 py-2 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-sm focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 transition-colors"
               >
                 <option value="">-- Select Scale --</option>
                 {scalesLoaded ? (
@@ -221,14 +310,14 @@ export default function SixthPayCommissionCalculator() {
                   <option>Loading tables...</option>
                 )}
               </select>
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
                 Select the Sixth Pay table number
               </p>
             </div>
 
-            <div className="relative">
+            <div className="relative min-w-0 w-full xl:flex-[1_1_22rem] xl:min-w-[22rem] xl:self-end">
               <label htmlFor="basic-pay" className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-2 block">
-                Basic Pay (01.09.2006) <span className="text-red-500">*</span>
+                Basic Pay ({payAsOnDateLabel}) <span className="text-red-500">*</span>
               </label>
               <div className="relative">
                 <span className="absolute left-1 top-1/2 -translate-y-1/2 text-gray-500 dark:text-gray-400 font-medium">₹</span>
@@ -254,7 +343,7 @@ export default function SixthPayCommissionCalculator() {
                 placeholder="Enter basic pay amount"
                 list="basic-pay-options"
                 required
-                className="w-full px-4 py-3 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-lg focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 transition-colors"
+                className="w-full px-3 py-2 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-sm focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 transition-colors"
               />
               </div>
               <datalist id="basic-pay-options">
@@ -263,7 +352,7 @@ export default function SixthPayCommissionCalculator() {
                 ))}
               </datalist>
               {validBasicPayAmounts && validBasicPayAmounts.length > 0 && (
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
                   Valid amounts: {validBasicPayAmounts.map(a => a.toLocaleString('en-IN')).join(", ")}
                 </p>
               )}
@@ -272,7 +361,7 @@ export default function SixthPayCommissionCalculator() {
         </div>
 
         {calculation.error ? (
-          <div className="not-prose rounded-xl bg-red-50 dark:bg-red-950 border-l-4 border-red-500 p-5 shadow-md">
+          <div className="not-prose rounded-xl bg-red-50 dark:bg-red-950 border-l-4 border-red-500 p-3 shadow-md">
             <p className="text-red-900 dark:text-red-100 font-medium text-base flex items-center gap-3">
               <span className="text-xl">⚠️</span>
               {calculation.error}
@@ -280,42 +369,75 @@ export default function SixthPayCommissionCalculator() {
           </div>
         ) : (
           calculation.result && (
-            <section className="not-prose space-y-6">
+            <section className="not-prose space-y-3">
               {/* Main Result Card */}
-              <div className="rounded-xl bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-950 dark:to-emerald-950 border-2 border-green-500 p-6 sm:p-8 shadow-lg">
-                <p className="text-gray-600 dark:text-gray-300 font-medium mb-2">TOTAL PAY (Running Pay Band + Grade Pay)</p>
-                <h2 className="text-4xl sm:text-5xl font-bold text-green-700 dark:text-green-300">
+              <div className="rounded-xl bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-950 dark:to-emerald-950 border-2 border-green-500 p-4 sm:p-5 shadow-lg">
+                <p className="text-gray-600 dark:text-gray-300 font-medium mb-0">TOTAL PAY (Running Pay Band + Grade Pay)</p>
+                <h2 className="text-4xl sm:text-5xl font-bold text-green-700 dark:text-green-300 leading-tight">
                   {formatCurrency(calculation.result.totalPay)}
                 </h2>
-                <p className="text-gray-600 dark:text-gray-300 mt-3">
+                <p className="text-gray-600 dark:text-gray-300 mt-1">
                   Table {calculation.result.revisedScaleNo} | Running Pay Band: <span className="font-bold text-gray-900 dark:text-gray-50">{formatCurrency(calculation.result.revisedPay)}</span> + Grade Pay: <span className="font-bold text-gray-900 dark:text-gray-50">{formatCurrency(calculation.result.gradePay)}</span>
                 </p>
               </div>
 
+              <div className="rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 p-3 shadow-md">
+                <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between mb-2">
+                  <div>
+                    <h3 className="text-lg font-bold text-gray-900 dark:text-gray-50">Next increments till 30.06.2013</h3>
+                    <p className="text-sm text-gray-600 dark:text-gray-400">Annual increment is calculated at 3% of the total pay, rounded up to the next ₹10, on 01 July each year.</p>
+                  </div>
+                  <p className="text-sm font-semibold text-gray-700 dark:text-gray-300">{incrementProjection.length} annual increments shown</p>
+                </div>
+
+                <div className="overflow-x-auto">
+                  <table className="w-full border-collapse text-sm">
+                    <thead>
+                      <tr className="bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300">
+                        <th className="border border-gray-200 dark:border-gray-700 px-3 py-1 text-left font-semibold">Increment Date</th>
+                        <th className="border border-gray-200 dark:border-gray-700 px-3 py-1 text-right font-semibold">Total Pay Before</th>
+                        <th className="border border-gray-200 dark:border-gray-700 px-3 py-1 text-right font-semibold">Increment</th>
+                        <th className="border border-gray-200 dark:border-gray-700 px-3 py-1 text-right font-semibold">Total Pay After</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {incrementProjection.map((row, index) => (
+                        <tr key={row.date} className={index % 2 === 0 ? "bg-white dark:bg-gray-900" : "bg-gray-50 dark:bg-gray-800"}>
+                          <td className="border border-gray-200 dark:border-gray-700 px-3 py-1 font-medium text-gray-900 dark:text-gray-100 whitespace-nowrap">{row.date}</td>
+                          <td className="border border-gray-200 dark:border-gray-700 px-3 py-1 text-right font-mono text-gray-800 dark:text-gray-200 whitespace-nowrap">{formatCurrency(row.openingTotalPay)}</td>
+                          <td className="border border-gray-200 dark:border-gray-700 px-3 py-1 text-right font-mono text-gray-800 dark:text-gray-200 whitespace-nowrap">{formatCurrency(row.increment)}</td>
+                          <td className="border border-gray-200 dark:border-gray-700 px-3 py-1 text-right font-mono font-bold text-green-700 dark:text-green-300 whitespace-nowrap">{formatCurrency(row.revisedTotalPay)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
               {/* Details Grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="rounded-lg bg-white dark:bg-gray-900 p-4 border border-gray-200 dark:border-gray-700">
-                  <p className="text-sm text-gray-600 dark:text-gray-400 font-semibold uppercase mb-1">Basic Pay (01.09.06)</p>
+              <div className="grid grid-cols-2 lg:grid-cols-3 gap-2">
+                <div className="rounded-lg bg-white dark:bg-gray-900 p-3 border border-gray-200 dark:border-gray-700">
+                  <p className="text-sm text-gray-600 dark:text-gray-400 font-semibold uppercase mb-0.5">Basic Pay (01.09.06)</p>
                   <p className="text-2xl font-bold text-gray-900 dark:text-gray-50">{formatCurrency(calculation.result.basicPay)}</p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">From Table {scaleNo}</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">From Table {scaleNo}</p>
                 </div>
 
-                <div className="rounded-lg bg-white dark:bg-gray-900 p-4 border border-gray-200 dark:border-gray-700">
-                  <p className="text-sm text-gray-600 dark:text-gray-400 font-semibold uppercase mb-1">Running Pay Band</p>
+                <div className="rounded-lg bg-white dark:bg-gray-900 p-3 border border-gray-200 dark:border-gray-700">
+                  <p className="text-sm text-gray-600 dark:text-gray-400 font-semibold uppercase mb-0.5">Running Pay Band</p>
                   <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">{formatCurrency(calculation.result.revisedPay)}</p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">Revised pay in pay band</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Revised pay in pay band</p>
                 </div>
 
-                <div className="rounded-lg bg-white dark:bg-gray-900 p-4 border border-gray-200 dark:border-gray-700">
-                  <p className="text-sm text-gray-600 dark:text-gray-400 font-semibold uppercase mb-1">Grade Pay</p>
+                <div className="rounded-lg bg-white dark:bg-gray-900 p-3 border border-gray-200 dark:border-gray-700">
+                  <p className="text-sm text-gray-600 dark:text-gray-400 font-semibold uppercase mb-0.5">Grade Pay</p>
                   <p className="text-2xl font-bold text-purple-600 dark:text-purple-400">{formatCurrency(calculation.result.gradePay)}</p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">Fixed based on scale</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Fixed based on scale</p>
                 </div>
 
-                <div className="rounded-lg bg-white dark:bg-gray-900 p-4 border border-gray-200 dark:border-gray-700">
-                  <p className="text-sm text-gray-600 dark:text-gray-400 font-semibold uppercase mb-1">Total Pay</p>
+                <div className="rounded-lg bg-white dark:bg-gray-900 p-3 border border-gray-200 dark:border-gray-700 col-span-1 sm:col-span-2 lg:col-span-3 text-center">
+                  <p className="text-sm text-gray-600 dark:text-gray-400 font-semibold uppercase mb-0.5">Total Pay</p>
                   <p className="text-2xl font-bold text-green-600 dark:text-green-400">{formatCurrency(calculation.result.totalPay)}</p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">Running Pay Band + Grade Pay</p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Running Pay Band + Grade Pay</p>
                 </div>
               </div>
             </section>
@@ -323,16 +445,16 @@ export default function SixthPayCommissionCalculator() {
         )}
 
         {/* Information Cards */}
-        <div className="not-prose grid grid-cols-1 md:grid-cols-2 gap-6 mt-8">
-          <div className="rounded-xl bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-950 dark:to-orange-950 p-6 border-2 border-amber-300 dark:border-amber-700">
-            <h3 className="text-lg font-bold text-gray-900 dark:text-gray-50 mb-3">📋 About Sixth Pay Commission</h3>
+        <div className="not-prose grid grid-cols-1 md:grid-cols-2 gap-3 mt-5">
+          <div className="rounded-xl bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-950 dark:to-orange-950 p-4 border-2 border-amber-300 dark:border-amber-700">
+            <h3 className="text-lg font-bold text-gray-900 dark:text-gray-50 mb-1">📋 About Sixth Pay Commission</h3>
             <p className="text-sm text-gray-700 dark:text-gray-300">
               The Sixth Pay Commission introduced the Running Pay Band + Grade Pay system for Rajasthan state government employees with effect from 01.09.2006. This replaced the traditional pay scale system.
             </p>
           </div>
 
-          <div className="rounded-xl bg-gradient-to-br from-purple-50 to-pink-50 dark:from-purple-950 dark:to-pink-950 p-6 border-2 border-purple-300 dark:border-purple-700">
-            <h3 className="text-lg font-bold text-gray-900 dark:text-gray-50 mb-3">💡 How to Use</h3>
+          <div className="rounded-xl bg-gradient-to-br from-purple-50 to-pink-50 dark:from-purple-950 dark:to-pink-950 p-4 border-2 border-purple-300 dark:border-purple-700">
+            <h3 className="text-lg font-bold text-gray-900 dark:text-gray-50 mb-1">💡 How to Use</h3>
             <p className="text-sm text-gray-700 dark:text-gray-300">
               Select the appropriate pay scale/table number from the Sixth Pay Commission pay rules and enter the basic pay as on 01.09.2006. The calculator will show your revised pay in the running pay band, grade pay, and total pay.
             </p>
@@ -341,13 +463,13 @@ export default function SixthPayCommissionCalculator() {
 
         {/* Sixth Pay Fixation Tables */}
         {scalesLoaded && Object.keys(fixationTables).length > 0 && (
-          <div className="not-prose mt-8" ref={tablesSectionRef}>
-            <h2 className="text-xl font-bold mb-2 text-gray-900 dark:text-gray-50">Sixth Pay Commission Fixation Tables (Schedule III)</h2>
-            <p className="text-xs text-gray-600 dark:text-gray-400 mb-3">
+          <div className="not-prose mt-4" ref={tablesSectionRef}>
+            <h2 className="text-xl font-bold mb-0 text-gray-900 dark:text-gray-50">Sixth Pay Commission Fixation Tables (Schedule III)</h2>
+            <p className="text-xs text-gray-600 dark:text-gray-400 mb-1">
               Amounts in ₹ (Indian Rupees)
             </p>
             {tablesSectionVisible ? (
-              <div className="space-y-3">
+              <div className="space-y-1">
                 {Object.entries(fixationTables)
                   .sort(([a], [b]) => parseInt(a) - parseInt(b))
                   .map(([tableNo, tableData]) => {
