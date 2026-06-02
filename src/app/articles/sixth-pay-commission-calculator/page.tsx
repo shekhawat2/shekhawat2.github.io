@@ -12,6 +12,13 @@ type PayFixationResult = {
   revisedScaleNo: string;
 };
 
+type InitialFixationMatch = {
+  tableNo: string;
+  basicPay: number;
+  gradePay: number;
+  totalPay: number;
+};
+
 type AnnualIncrementRow = {
   date: string;
   openingTotalPay: number;
@@ -20,11 +27,12 @@ type AnnualIncrementRow = {
   iso?: string;
 };
 
-type PayAsOnDate = "2006-09-01" | "2006-01-01";
+type PayAsOnDate = "2006-09-01" | "2006-01-01" | "initial";
 
 const PAY_AS_ON_DATE_OPTIONS: Array<{ value: PayAsOnDate; label: string }> = [
   { value: "2006-09-01", label: "01.09.2006" },
   { value: "2006-01-01", label: "01.01.2006" },
+  { value: "initial", label: "Initial Fixation" },
 ];
 
 type SixthPayTableData = {
@@ -115,6 +123,29 @@ function calculateFixation(tableNo: string, basicPay: number): PayFixationResult
   };
 }
 
+function findInitialFixationMatches(totalPay: number): InitialFixationMatch[] {
+  const matches: InitialFixationMatch[] = [];
+
+  for (const [tableNo, sixthPayTable] of Object.entries(fixationTables)) {
+    for (const row of sixthPayTable.entries ?? []) {
+      if (row.totalPay === totalPay) {
+        matches.push({
+          tableNo,
+          basicPay: row.basicPay,
+          gradePay: row.gradePay,
+          totalPay: row.totalPay,
+        });
+      }
+    }
+  }
+
+  return matches.sort((left, right) => {
+    const tableDiff = Number(left.tableNo) - Number(right.tableNo);
+    if (tableDiff !== 0) return tableDiff;
+    return left.basicPay - right.basicPay;
+  });
+}
+
 function formatIncrementDate(date: Date): string {
   return new Intl.DateTimeFormat("en-GB", {
     day: "2-digit",
@@ -129,15 +160,35 @@ function parsePayAsOnDate(value: PayAsOnDate): Date {
   return new Date(year, month - 1, day);
 }
 
+function parseDateInput(value: string): Date {
+  const [year, month, day] = value.split("-").map(Number);
+  return new Date(year, month - 1, day);
+}
+
+function addMonths(date: Date, months: number): Date {
+  const next = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  next.setMonth(next.getMonth() + months);
+  return next;
+}
+
 function getFirstAnnualIncrementDate(baseDate: Date): Date {
   const firstJuly = new Date(baseDate.getFullYear(), 6, 1);
   return firstJuly < baseDate ? new Date(baseDate.getFullYear() + 1, 6, 1) : firstJuly;
 }
 
-function buildSixthPayIncrementProjection(totalPay: number, baseDate: Date): AnnualIncrementRow[] {
+function getInitialFixationFirstAnnualIncrementDate(initialFixationDate: Date): Date {
+  const sameYearJuly = new Date(initialFixationDate.getFullYear(), 6, 1);
+  const candidate = sameYearJuly < initialFixationDate ? new Date(initialFixationDate.getFullYear() + 1, 6, 1) : sameYearJuly;
+  const sixMonthsLater = addMonths(initialFixationDate, 6);
+  return candidate < sixMonthsLater ? new Date(candidate.getFullYear() + 1, 6, 1) : candidate;
+}
+
+function buildSixthPayIncrementProjection(totalPay: number, baseDate: Date, isInitialFixation = false): AnnualIncrementRow[] {
   const rows: AnnualIncrementRow[] = [];
   const cutoffDate = new Date(2016, 0, 1);
-  let incrementDate = getFirstAnnualIncrementDate(baseDate);
+  let incrementDate = isInitialFixation
+    ? getInitialFixationFirstAnnualIncrementDate(baseDate)
+    : getFirstAnnualIncrementDate(baseDate);
   let currentTotalPay = totalPay;
 
   while (incrementDate <= cutoffDate) {
@@ -169,6 +220,8 @@ export default function SixthPayCommissionCalculator() {
   const [expandedTables, setExpandedTables] = useState<Set<string>>(new Set());
   const tablesSectionRef = useRef<HTMLDivElement>(null);
   const [showFitment, setShowFitment] = useState(false);
+  const [initialFixationDate, setInitialFixationDate] = useState<string>(new Date().toISOString().slice(0,10));
+  const [initialTotalPay, setInitialTotalPay] = useState("");
 
   useEffect(() => {
     loadFixationTables().then(() => {
@@ -177,6 +230,20 @@ export default function SixthPayCommissionCalculator() {
       setScalesLoaded(true);
     });
   }, []);
+
+  // When user selects Initial Fixation, make sure tables section is visible for reference
+  useEffect(() => {
+    if (payAsOnDate === 'initial') {
+      setTablesSectionVisible(true);
+
+      // clear normal mode values
+      setBasicPay("");
+      setScaleNo("");
+    } else {
+      // clear initial fixation values
+      setInitialTotalPay("");
+    }
+  }, [payAsOnDate]);
 
   // Intersection Observer for lazy loading tables section
   useEffect(() => {
@@ -225,7 +292,12 @@ export default function SixthPayCommissionCalculator() {
     }, [scaleNo, scalesLoaded]);
 
     const calculation = useMemo(() => {
-      const basicPayNum = parseFloat(basicPay);
+    // Normal flow only; initial fixation is handled separately.
+    if (payAsOnDate === 'initial') {
+      return { error: null, result: null };
+    }
+
+    const basicPayNum = parseFloat(basicPay);
 
     if (!scaleNo) {
       return { error: "Please select a pay scale number.", result: null };
@@ -250,13 +322,35 @@ export default function SixthPayCommissionCalculator() {
     return { error: null, result };
   }, [scaleNo, basicPay, validBasicPayAmounts]);
 
-  const incrementProjection = useMemo(() => {
-    if (!calculation.result) {
-      return [];
+  const initialFixationLookup = useMemo(() => {
+    if (payAsOnDate !== 'initial') return null;
+    const total = Number(initialTotalPay);
+    if (!initialTotalPay || Number.isNaN(total) || total <= 0) {
+      return { error: 'Please enter a valid total pay amount.', match: null, matches: [] as InitialFixationMatch[] };
     }
 
+    const matches = findInitialFixationMatches(total);
+    if (!matches.length) {
+      return { error: `Total pay ₹${total.toLocaleString('en-IN')} not found in fixation tables.`, match: null, matches };
+    }
+
+    return { error: null, match: matches[0], matches };
+  }, [payAsOnDate, initialTotalPay]);
+
+  const initialFixationMatch = initialFixationLookup?.match ?? null;
+  const initialFixationError = payAsOnDate === 'initial' ? (initialFixationLookup?.error ?? null) : null;
+  const initialFixationMatches = payAsOnDate === 'initial' ? (initialFixationLookup?.matches ?? []) : [];
+
+  const incrementProjection = useMemo(() => {
+    if (payAsOnDate === 'initial') {
+      const total = Number(initialTotalPay || 0);
+      if (!total || !initialFixationDate || initialFixationLookup?.error) return [];
+      return buildSixthPayIncrementProjection(total, parseDateInput(initialFixationDate), true);
+    }
+
+    if (!calculation.result) return [];
     return buildSixthPayIncrementProjection(calculation.result.totalPay, parsePayAsOnDate(payAsOnDate));
-  }, [calculation.result, payAsOnDate]);
+  }, [calculation.result, payAsOnDate, initialTotalPay, initialFixationDate, initialFixationLookup?.error]);
 
   // Fitment calculation (1.86 × basic → round up to next ₹10 → + grade pay)
   const fitmentCalc = useMemo(() => {
@@ -278,6 +372,7 @@ export default function SixthPayCommissionCalculator() {
   }, [calculation.result]);
 
   const payAsOnDateLabel = PAY_AS_ON_DATE_OPTIONS.find((option) => option.value === payAsOnDate)?.label ?? "01.09.2006";
+  const showInitialFixationError = payAsOnDate === 'initial' && Boolean(initialFixationError);
 
   return (
     <article className="prose prose-sm sm:prose-base prose-slate dark:prose-invert max-w-4xl mx-auto">
@@ -323,82 +418,124 @@ export default function SixthPayCommissionCalculator() {
               </p>
             </div>
 
-            <div className="min-w-0 w-full xl:flex-[2_1_28rem] xl:min-w-[28rem]">
-              <label htmlFor="scale-no" className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-2 block">
-                Existing Pay Scale No. <span className="text-red-500">*</span>
-              </label>
-              <select
-                id="scale-no"
-                value={scaleNo}
-                onChange={(e) => setScaleNo(e.target.value)}
-                className="w-full px-3 py-1.5 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-sm focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 transition-colors"
-              >
-                <option value="">-- Select Scale --</option>
-                {scalesLoaded ? (
-                  availableScales.map((key) => {
-                    const tableData = fixationTables[key];
-                    const existingScale = tableData.existingScale || key;
-                    return (
-                      <option key={key} value={key}>
-                        Existing Scale {existingScale} (Table {key}: {tableData.range})
-                      </option>
-                    );
-                  })
-                ) : (
-                  <option>Loading tables...</option>
-                )}
-              </select>
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                Select the Sixth Pay table number
-              </p>
-            </div>
+            {payAsOnDate === 'initial' ? (
+              <>
+                <div className="min-w-0 w-full xl:flex-[1_1_22rem] xl:min-w-[22rem]">
+                  <label htmlFor="initial-fixation-date" className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-2 block">
+                    Initial Fixation Date <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    id="initial-fixation-date"
+                    type="date"
+                    value={initialFixationDate}
+                    onChange={(e) => setInitialFixationDate(e.target.value)}
+                    className="w-full px-3 py-1.5 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-sm focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 transition-colors"
+                  />
+                </div>
 
-            <div className="relative min-w-0 w-full xl:flex-[1_1_22rem] xl:min-w-[22rem] xl:self-end">
-              <label htmlFor="basic-pay" className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-2 block">
-                Basic Pay ({payAsOnDateLabel}) <span className="text-red-500">*</span>
-              </label>
-              <div className="relative">
-                <span className="absolute left-1 top-1/2 -translate-y-1/2 text-gray-500 dark:text-gray-400 font-medium">₹</span>
-              <input
-                id="basic-pay"
-                type="text"
-                inputMode="numeric"
-                value={basicPay}
-                onChange={(e) => {
-                  const value = e.target.value;
-                  // allow empty
-                  if (value === "") {
-                    setBasicPay("");
-                    return;
-                  }
-
-                  // allow only numbers
-                  if (!/^\d+$/.test(value)) return;
-
-                  // allow any numeric input - validation happens in calculation
-                  setBasicPay(value);
-                }}
-                placeholder="Enter basic pay amount"
-                list="basic-pay-options"
-                required
-                className="w-full px-3 py-1.5 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-sm focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 transition-colors"
-              />
-              </div>
-              <datalist id="basic-pay-options">
-                {validBasicPayAmounts?.map((amount) => (
-                  <option key={amount} value={amount} />
-                ))}
-              </datalist>
-              {validBasicPayAmounts && validBasicPayAmounts.length > 0 && (
+                <div className="min-w-0 w-full xl:flex-[2_1_28rem] xl:min-w-[28rem]">
+                  <label htmlFor="initial-total-pay" className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-2 block">
+                    Total Pay (Basic Pay + Grade Pay) <span className="text-red-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <span className="absolute left-1 top-1/2 -translate-y-1/2 text-gray-500 dark:text-gray-400 font-medium">₹</span>
+                    <input
+                      id="initial-total-pay"
+                      type="text"
+                      inputMode="numeric"
+                      value={initialTotalPay}
+                      onChange={(e) => {
+                        const value = e.target.value;
+                        if (value === "") { setInitialTotalPay(""); return; }
+                        if (!/^\d+$/.test(value)) return;
+                        setInitialTotalPay(value);
+                      }}
+                      placeholder="Enter total pay amount"
+                      className="w-full px-3 py-1.5 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-sm focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 transition-colors"
+                    />
+                  </div>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">The table will derive Basic Pay and Grade Pay from this total pay.</p>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="min-w-0 w-full xl:flex-[2_1_28rem] xl:min-w-[28rem]">
+                  <label htmlFor="scale-no" className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-2 block">
+                    Existing Pay Scale No. <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    id="scale-no"
+                    value={scaleNo}
+                    onChange={(e) => setScaleNo(e.target.value)}
+                    className="w-full px-3 py-1.5 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-sm focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 transition-colors"
+                  >
+                    <option value="">-- Select Scale --</option>
+                    {scalesLoaded ? (
+                      availableScales.map((key) => {
+                        const tableData = fixationTables[key];
+                        const existingScale = tableData.existingScale || key;
+                        return (
+                          <option key={key} value={key}>
+                            Existing Scale {existingScale} (Table {key}: {tableData.range})
+                          </option>
+                        );
+                      })
+                    ) : (
+                      <option>Loading tables...</option>
+                    )}
+                  </select>
                   <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                  Valid amounts: {validBasicPayAmounts.map(a => a.toLocaleString('en-IN')).join(", ")}
-                </p>
-              )}
-            </div>
+                    Select the Sixth Pay table number
+                  </p>
+                </div>
+
+                <div className="relative min-w-0 w-full xl:flex-[1_1_22rem] xl:min-w-[22rem] xl:self-end">
+                  <label htmlFor="basic-pay" className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-2 block">
+                    Basic Pay ({payAsOnDateLabel}) <span className="text-red-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <span className="absolute left-1 top-1/2 -translate-y-1/2 text-gray-500 dark:text-gray-400 font-medium">₹</span>
+                    <input
+                      id="basic-pay"
+                      type="text"
+                      inputMode="numeric"
+                      value={basicPay}
+                      onChange={(e) => {
+                        const value = e.target.value;
+                        if (value === "") { setBasicPay(""); return; }
+                        if (!/^\d+$/.test(value)) return;
+                        setBasicPay(value);
+                      }}
+                      placeholder="Enter basic pay amount"
+                      list="basic-pay-options"
+                      required
+                      className="w-full px-3 py-1.5 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-sm focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 transition-colors"
+                    />
+                  </div>
+                  <datalist id="basic-pay-options">
+                    {validBasicPayAmounts?.map((amount) => (
+                      <option key={amount} value={amount} />
+                    ))}
+                  </datalist>
+                  {validBasicPayAmounts && validBasicPayAmounts.length > 0 && (
+                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                      Valid amounts: {validBasicPayAmounts.map(a => a.toLocaleString('en-IN')).join(", ")}
+                    </p>
+                  )}
+                </div>
+              </>
+            )}
           </div>
         </div>
 
-        {calculation.error ? (
+        {showInitialFixationError ? (
+          <div className="not-prose rounded-xl bg-red-50 dark:bg-red-950 border-l-4 border-red-500 p-3 shadow-md">
+            <p className="text-red-900 dark:text-red-100 font-medium text-base flex items-center gap-3">
+              <span className="text-xl">⚠️</span>
+              {initialFixationError}
+            </p>
+          </div>
+        ) : calculation.error ? (
           <div className="not-prose rounded-xl bg-red-50 dark:bg-red-950 border-l-4 border-red-500 p-3 shadow-md">
             <p className="text-red-900 dark:text-red-100 font-medium text-base flex items-center gap-3">
               <span className="text-xl">⚠️</span>
@@ -406,22 +543,41 @@ export default function SixthPayCommissionCalculator() {
             </p>
           </div>
         ) : (
-          calculation.result && (
+          (calculation.result || initialFixationMatch) && (
             <section className="not-prose space-y-2">
               {/* Main Result Card */}
-              <div className="rounded-xl bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-950 dark:to-emerald-950 border-2 border-green-500 p-3 sm:p-4 shadow-lg">
-                <p className="text-gray-600 dark:text-gray-300 font-medium mb-0">TOTAL PAY (Running Pay Band + Grade Pay)</p>
-                <h2 className="text-4xl sm:text-5xl font-bold text-green-700 dark:text-green-300 leading-tight">
-                  {formatCurrency(calculation.result.totalPay)}
-                </h2>
-                <p className="text-gray-600 dark:text-gray-300 mt-1">
-                  Table {calculation.result.revisedScaleNo} | Revised Pay: <span className="font-bold text-gray-900 dark:text-gray-50">{formatCurrency(calculation.result.revisedPay)}</span>
-                  {fixationTables[calculation.result.revisedScaleNo]?.revisedRange ? (
-                    <span className="text-xs text-gray-600 dark:text-gray-400 ml-2">({fixationTables[calculation.result.revisedScaleNo].revisedRange})</span>
-                  ) : null}
-                  {' '}+ Grade Pay: <span className="font-bold text-gray-900 dark:text-gray-50">{formatCurrency(calculation.result.gradePay)}</span>
-                </p>
-              </div>
+              {calculation.result && (
+                <div className="rounded-xl bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-950 dark:to-emerald-950 border-2 border-green-500 p-3 sm:p-4 shadow-lg">
+                  <p className="text-gray-600 dark:text-gray-300 font-medium mb-0">TOTAL PAY (Running Pay Band + Grade Pay)</p>
+                  <h2 className="text-4xl sm:text-5xl font-bold text-green-700 dark:text-green-300 leading-tight">
+                    {formatCurrency(calculation.result.totalPay)}
+                  </h2>
+                  <p className="text-gray-600 dark:text-gray-300 mt-1">
+                    Table {calculation.result.revisedScaleNo} | Revised Pay: <span className="font-bold text-gray-900 dark:text-gray-50">{formatCurrency(calculation.result.revisedPay)}</span>
+                    {fixationTables[calculation.result.revisedScaleNo]?.revisedRange ? (
+                      <span className="text-xs text-gray-600 dark:text-gray-400 ml-2">({fixationTables[calculation.result.revisedScaleNo].revisedRange})</span>
+                    ) : null}
+                    {' '}+ Grade Pay: <span className="font-bold text-gray-900 dark:text-gray-50">{formatCurrency(calculation.result.gradePay)}</span>
+                  </p>
+                </div>
+              )}
+
+              {payAsOnDate === 'initial' && initialFixationMatch && (
+                <div className="rounded-xl bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-950 dark:to-emerald-950 border-2 border-green-500 p-3 sm:p-4 shadow-lg">
+                  <p className="text-gray-600 dark:text-gray-300 font-medium mb-0">TOTAL PAY (Basic Pay + Grade Pay)</p>
+                  <h2 className="text-4xl sm:text-5xl font-bold text-green-700 dark:text-green-300 leading-tight">
+                    {formatCurrency(initialFixationMatch.totalPay)}
+                  </h2>
+                  <p className="text-gray-600 dark:text-gray-300 mt-1">
+                    Table {initialFixationMatch.tableNo} | Basic Pay: <span className="font-bold text-gray-900 dark:text-gray-50">{formatCurrency(initialFixationMatch.basicPay)}</span> + Grade Pay: <span className="font-bold text-gray-900 dark:text-gray-50">{formatCurrency(initialFixationMatch.gradePay)}</span>
+                  </p>
+                  {initialFixationMatches.length > 1 && (
+                    <p className="text-xs text-amber-700 dark:text-amber-300 mt-1">
+                      Multiple exact matches found; using Table {initialFixationMatch.tableNo} as the first match.
+                    </p>
+                  )}
+                </div>
+              )}
 
               <div className="rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 p-2 shadow-md">
                 <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between mb-1">
@@ -455,10 +611,12 @@ export default function SixthPayCommissionCalculator() {
                               const dt = new Date(row.iso!);
                               const from = new Date(2013, 6, 1); // 01.07.2013
                               const to = new Date(2016, 0, 1); // 01.01.2016
-                              const originalGp = Number(calculation.result.gradePay);
-                              const mapped = GRADE_PAY_MAP[originalGp];
-                              const effective = dt >= from && dt < to && mapped ? mapped : originalGp;
-                              return formatCurrency(effective);
+                              const originalGp = payAsOnDate === 'initial'
+                                ? (initialFixationMatch ? Number(initialFixationMatch.gradePay) : undefined)
+                                : (calculation.result ? Number(calculation.result.gradePay) : undefined);
+                              const mapped = originalGp ? GRADE_PAY_MAP[originalGp] : undefined;
+                              const effective = originalGp == null ? undefined : (dt >= from && dt < to && mapped ? mapped : originalGp);
+                              return effective != null ? formatCurrency(effective) : '-';
                             })()}
                           </td>
                         </tr>
@@ -467,37 +625,58 @@ export default function SixthPayCommissionCalculator() {
                   </table>
                 </div>
               </div>
-
               {/* Details Grid */}
-              <div className="grid grid-cols-2 lg:grid-cols-3 gap-1">
-                <div className="rounded-lg bg-white dark:bg-gray-900 p-2 border border-gray-200 dark:border-gray-700">
-                  <p className="text-sm text-gray-600 dark:text-gray-400 font-semibold uppercase mb-0.5">Basic Pay (01.09.06)</p>
-                  <p className="text-2xl font-bold text-gray-900 dark:text-gray-50">{formatCurrency(calculation.result.basicPay)}</p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">From Table {scaleNo}</p>
-                </div>
+              {calculation.result ? (
+                <div className="grid grid-cols-2 lg:grid-cols-3 gap-1">
+                  <div className="rounded-lg bg-white dark:bg-gray-900 p-2 border border-gray-200 dark:border-gray-700">
+                    <p className="text-sm text-gray-600 dark:text-gray-400 font-semibold uppercase mb-0.5">Basic Pay (01.09.06)</p>
+                    <p className="text-2xl font-bold text-gray-900 dark:text-gray-50">{formatCurrency(calculation.result.basicPay)}</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">From Table {scaleNo}</p>
+                  </div>
 
-                <div className="rounded-lg bg-white dark:bg-gray-900 p-2 border border-gray-200 dark:border-gray-700">
-                  <p className="text-sm text-gray-600 dark:text-gray-400 font-semibold uppercase mb-0.5">Revised Pay</p>
-                  <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">{formatCurrency(calculation.result.revisedPay)}</p>
-                  {fixationTables[calculation.result.revisedScaleNo]?.revisedRange ? (
-                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Pay band: {fixationTables[calculation.result.revisedScaleNo].revisedRange}</p>
-                  ) : (
-                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Revised pay in pay band</p>
-                  )}
-                </div>
+                  <div className="rounded-lg bg-white dark:bg-gray-900 p-2 border border-gray-200 dark:border-gray-700">
+                    <p className="text-sm text-gray-600 dark:text-gray-400 font-semibold uppercase mb-0.5">Revised Pay</p>
+                    <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">{formatCurrency(calculation.result.revisedPay)}</p>
+                    {fixationTables[calculation.result.revisedScaleNo]?.revisedRange ? (
+                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Pay band: {fixationTables[calculation.result.revisedScaleNo].revisedRange}</p>
+                    ) : (
+                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Revised pay in pay band</p>
+                    )}
+                  </div>
 
-                <div className="rounded-lg bg-white dark:bg-gray-900 p-2 border border-gray-200 dark:border-gray-700">
-                  <p className="text-sm text-gray-600 dark:text-gray-400 font-semibold uppercase mb-0.5">Grade Pay</p>
-                  <p className="text-2xl font-bold text-purple-600 dark:text-purple-400">{formatCurrency(calculation.result.gradePay)}</p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Fixed based on scale</p>
-                </div>
+                  <div className="rounded-lg bg-white dark:bg-gray-900 p-2 border border-gray-200 dark:border-gray-700">
+                    <p className="text-sm text-gray-600 dark:text-gray-400 font-semibold uppercase mb-0.5">Grade Pay</p>
+                    <p className="text-2xl font-bold text-purple-600 dark:text-purple-400">{formatCurrency(calculation.result.gradePay)}</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Fixed based on scale</p>
+                  </div>
 
-                <div className="rounded-lg bg-white dark:bg-gray-900 p-2 border border-gray-200 dark:border-gray-700 col-span-1 sm:col-span-2 lg:col-span-3 text-center">
-                  <p className="text-sm text-gray-600 dark:text-gray-400 font-semibold uppercase mb-0.5">Total Pay</p>
-                  <p className="text-2xl font-bold text-green-600 dark:text-green-400">{formatCurrency(calculation.result.totalPay)}</p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Running Pay Band + Grade Pay</p>
+                  <div className="rounded-lg bg-white dark:bg-gray-900 p-2 border border-gray-200 dark:border-gray-700 col-span-1 sm:col-span-2 lg:col-span-3 text-center">
+                    <p className="text-sm text-gray-600 dark:text-gray-400 font-semibold uppercase mb-0.5">Total Pay</p>
+                    <p className="text-2xl font-bold text-green-600 dark:text-green-400">{formatCurrency(calculation.result.totalPay)}</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Running Pay Band + Grade Pay</p>
+                  </div>
                 </div>
-              </div>
+              ) : initialFixationMatch ? (
+                <div className="grid grid-cols-2 lg:grid-cols-3 gap-1">
+                  <div className="rounded-lg bg-white dark:bg-gray-900 p-2 border border-gray-200 dark:border-gray-700">
+                    <p className="text-sm text-gray-600 dark:text-gray-400 font-semibold uppercase mb-0.5">Basic Pay</p>
+                    <p className="text-2xl font-bold text-gray-900 dark:text-gray-50">{formatCurrency(initialFixationMatch.basicPay)}</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">From Table {initialFixationMatch.tableNo}</p>
+                  </div>
+
+                  <div className="rounded-lg bg-white dark:bg-gray-900 p-2 border border-gray-200 dark:border-gray-700">
+                    <p className="text-sm text-gray-600 dark:text-gray-400 font-semibold uppercase mb-0.5">Grade Pay</p>
+                    <p className="text-2xl font-bold text-purple-600 dark:text-purple-400">{formatCurrency(initialFixationMatch.gradePay)}</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Matched from table row</p>
+                  </div>
+
+                  <div className="rounded-lg bg-white dark:bg-gray-900 p-2 border border-gray-200 dark:border-gray-700 text-center col-span-2 lg:col-span-1">
+                    <p className="text-sm text-gray-600 dark:text-gray-400 font-semibold uppercase mb-0.5">Total Pay</p>
+                    <p className="text-2xl font-bold text-green-600 dark:text-green-400">{formatCurrency(initialFixationMatch.totalPay)}</p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Basic Pay + Grade Pay</p>
+                  </div>
+                </div>
+              ) : null}
 
               {fitmentCalc && (
                 <div className="not-prose">
