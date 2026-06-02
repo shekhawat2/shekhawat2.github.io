@@ -247,7 +247,7 @@ export default function SixthPayCommissionCalculator() {
         <div>
           <h1>Sixth Pay Commission Pay Fixation Calculator</h1>
           <p className="text-gray-600 dark:text-gray-400">
-            Calculate your pay fixation under the Sixth Pay Commission for Rajasthan government employees. Choose the pay-as-on date, then enter the pay scale/table number and basic pay to get your Running Pay Band and Grade Pay.
+            Calculate your pay fixation under the Sixth Pay Commission for Rajasthan government employees. Choose the pay-as-on date, then enter the pay scale/table number and basic pay to get your Revised Pay and Grade Pay.
           </p>
         </div>
 
@@ -376,8 +376,12 @@ export default function SixthPayCommissionCalculator() {
                 <h2 className="text-4xl sm:text-5xl font-bold text-green-700 dark:text-green-300 leading-tight">
                   {formatCurrency(calculation.result.totalPay)}
                 </h2>
-                <p className="text-gray-600 dark:text-gray-300 mt-1">
-                  Table {calculation.result.revisedScaleNo} | Running Pay Band: <span className="font-bold text-gray-900 dark:text-gray-50">{formatCurrency(calculation.result.revisedPay)}</span> + Grade Pay: <span className="font-bold text-gray-900 dark:text-gray-50">{formatCurrency(calculation.result.gradePay)}</span>
+                <p className="text-gray-600 dark:text-gray-300 mt-2">
+                  Table {calculation.result.revisedScaleNo} | Revised Pay: <span className="font-bold text-gray-900 dark:text-gray-50">{formatCurrency(calculation.result.revisedPay)}</span>
+                  {fixationTables[calculation.result.revisedScaleNo]?.revisedRange ? (
+                    <span className="text-xs text-gray-600 dark:text-gray-400 ml-2">({fixationTables[calculation.result.revisedScaleNo].revisedRange})</span>
+                  ) : null}
+                  {' '}+ Grade Pay: <span className="font-bold text-gray-900 dark:text-gray-50">{formatCurrency(calculation.result.gradePay)}</span>
                 </p>
               </div>
 
@@ -423,9 +427,13 @@ export default function SixthPayCommissionCalculator() {
                 </div>
 
                 <div className="rounded-lg bg-white dark:bg-gray-900 p-3 border border-gray-200 dark:border-gray-700">
-                  <p className="text-sm text-gray-600 dark:text-gray-400 font-semibold uppercase mb-0.5">Running Pay Band</p>
+                  <p className="text-sm text-gray-600 dark:text-gray-400 font-semibold uppercase mb-0.5">Revised Pay</p>
                   <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">{formatCurrency(calculation.result.revisedPay)}</p>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Revised pay in pay band</p>
+                  {fixationTables[calculation.result.revisedScaleNo]?.revisedRange ? (
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Pay band: {fixationTables[calculation.result.revisedScaleNo].revisedRange}</p>
+                  ) : (
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">Revised pay in pay band</p>
+                  )}
                 </div>
 
                 <div className="rounded-lg bg-white dark:bg-gray-900 p-3 border border-gray-200 dark:border-gray-700">
