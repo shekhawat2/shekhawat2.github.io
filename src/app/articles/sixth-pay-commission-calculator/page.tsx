@@ -320,7 +320,7 @@ export default function SixthPayCommissionCalculator() {
     }
 
     return { error: null, result };
-  }, [scaleNo, basicPay, validBasicPayAmounts]);
+  }, [payAsOnDate, scaleNo, basicPay, validBasicPayAmounts]);
 
   const initialFixationLookup = useMemo(() => {
     if (payAsOnDate !== 'initial') return null;

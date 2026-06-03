@@ -214,15 +214,6 @@ export default function MacpRulesPage() {
     if (b === "Undated") return -1;
     return Number(b) - Number(a);
   });
-  const newestYear = circulars.find((item) => item.year > 0)?.year ?? "-";
-  const oldestYear = [...circulars].reverse().find((item) => item.year > 0)?.year ?? "-";
-
-  const keyPoints = [
-    "MACP से जुड़ी प्रत्येक प्रविष्टि में आदेश की तारीख, PDF लिंक और OCR से निकला संक्षिप्त विवरण एक साथ दिया गया है।",
-    "जिन मामलों में आदेश स्पष्ट रूप से नियम संशोधित करता है, वहां मूल PDF खोलकर प्रभावी तारीख और लागू श्रेणी को जरूर मिलान करें।",
-    "यदि किसी दस्तावेज में OCR थोड़ा धुंधला हो, तो तारीख-आधारित filename और पहली पंक्तियों के extracted text से cross-check करें।",
-  ];
-
   return (
     <article className="max-w-none w-full">
       <h1 className="text-3xl sm:text-4xl max-[1024px]:landscape:text-3xl font-extrabold mb-1 text-teal-800 dark:text-teal-300">
@@ -275,7 +266,7 @@ export default function MacpRulesPage() {
           <div>
             <h3 className="text-lg font-bold text-cyan-800 dark:text-cyan-300 mb-3">तीन स्तरीय वित्तीय उन्नयन की प्रणाली</h3>
             <p className="mb-3 text-sm">
-              विवरण और संदर्भ ऊपर "सार — प्रमुख तथ्य" में दिए गए हैं; नीचे तालिका में संरचना और समय‑सीमाएँ संक्षेप में हैं।
+              विवरण और संदर्भ ऊपर &ldquo;सार &mdash; प्रमुख तथ्य&rdquo; में दिए गए हैं; नीचे तालिका में संरचना और समय‑सीमाएँ संक्षेप में हैं।
             </p>
             <div className="bg-white/70 dark:bg-slate-800/50 rounded-lg p-3 mb-3 border border-cyan-200 dark:border-cyan-800">
               <table className="w-full text-sm">
@@ -675,7 +666,7 @@ export default function MacpRulesPage() {
               <li>• MACP L-20 तक सीमित है</li>
             </ul>
             <p className="mb-3 text-sm">
-              सेवा‑गणना और संबंधित नियमों का संक्षेप ऊपर 'सार — प्रमुख तथ्य' में है; मूल आदेश पढ़कर केस‑वाइज विवरण सुनिश्चित करें।
+              सेवा‑गणना और संबंधित नियमों का संक्षेप ऊपर &lsquo;सार &mdash; प्रमुख तथ्य&rsquo; में है; मूल आदेश पढ़कर केस‑वाइज विवरण सुनिश्चित करें।
             </p>
             <ul className="space-y-2 ml-4 text-sm sm:text-base">
               <li>• <strong>सेवा गणना:</strong> पहली नियुक्ति (अधीनस्थ सेवा) से शुरू होगी, राज्य सेवा में आने के बाद से नहीं</li>
@@ -740,7 +731,7 @@ export default function MacpRulesPage() {
             <ul className="space-y-1 text-sm text-blue-900 dark:text-blue-200">
               <li>• सभी निर्णय <strong>मूल PDF आदेशों</strong> (<a href="/files/rules/macp-rules/20231006_12930.pdf" className="underline text-blue-600 dark:text-blue-400">Fifth Amendment</a>, <a href="/files/rules/macp-rules/20260325_14885.pdf" className="underline text-blue-600 dark:text-blue-400">25.03.2026 Clarification</a>) के आधार पर लें</li>
               <li>• किसी भी संदेह के लिए अपने <strong>विभाग के HR/Establishment Officer</strong> से परामर्श लें</li>
-              <li>• सभी संशोधन और स्पष्टताओं के लिए <strong>"All MACP Orders by Year"</strong> सेक्शन देखें</li>
+              <li>• सभी संशोधन और स्पष्टताओं के लिए <strong>&ldquo;All MACP Orders by Year&rdquo;</strong> सेक्शन देखें</li>
             </ul>
           </div>
 
@@ -758,7 +749,7 @@ export default function MacpRulesPage() {
               </li>
               <li>
                 <strong>अन्य संशोधन:</strong>
-                <p className="ml-2 mt-1 text-slate-700 dark:text-slate-300">पिछले संशोधनों और FAQ में दी गई अन्य महत्वपूर्ण स्पष्टताएँ एवं प्रक्रियाएँ "All MACP Orders by Year" सेक्शन में उपलब्ध हैं — कृपया संबंधित आदेश खोलकर संदर्भ देखें।</p>
+                <p className="ml-2 mt-1 text-slate-700 dark:text-slate-300">पिछले संशोधनों और FAQ में दी गई अन्य महत्वपूर्ण स्पष्टताएँ एवं प्रक्रियाएँ &ldquo;All MACP Orders by Year&rdquo; सेक्शन में उपलब्ध हैं — कृपया संबंधित आदेश खोलकर संदर्भ देखें।</p>
               </li>
             </ul>
           </div>
