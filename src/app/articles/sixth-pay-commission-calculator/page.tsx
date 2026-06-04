@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, useEffect, useRef, useCallback } from "react";
+import { dateToIso, formatDateInput, getTodayInInputFormat, isoToDisplayDate, parseLocalDate, validateDateInput } from "@/lib/date-utils";
 import { getBasicsFromTables } from "@/lib/pay-utils";
 import { formatCurrency } from "@/lib/format";
 
@@ -211,6 +212,7 @@ function buildSixthPayIncrementProjection(totalPay: number, baseDate: Date, isIn
 }
 
 export default function SixthPayCommissionCalculator() {
+  const todayDisplayDate = getTodayInInputFormat();
   const [scaleNo, setScaleNo] = useState("1");
   const [basicPay, setBasicPay] = useState("");
   const [payAsOnDate, setPayAsOnDate] = useState<PayAsOnDate>("2006-09-01");
@@ -220,8 +222,15 @@ export default function SixthPayCommissionCalculator() {
   const [expandedTables, setExpandedTables] = useState<Set<string>>(new Set());
   const tablesSectionRef = useRef<HTMLDivElement>(null);
   const [showFitment, setShowFitment] = useState(false);
-  const [initialFixationDate, setInitialFixationDate] = useState<string>(new Date().toISOString().slice(0,10));
+  const [initialFixationDate, setInitialFixationDate] = useState<string>(() => {
+    const parsedToday = parseLocalDate(todayDisplayDate);
+    return parsedToday ? dateToIso(parsedToday) : "";
+  });
+  const [initialFixationDateInput, setInitialFixationDateInput] = useState(todayDisplayDate);
+  const [initialFixationDateError, setInitialFixationDateError] = useState("");
   const [initialTotalPay, setInitialTotalPay] = useState("");
+  const initialFixationDatePickerRef = useRef<HTMLInputElement>(null);
+  const initialFixationDateInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     loadFixationTables().then(() => {
@@ -285,6 +294,28 @@ export default function SixthPayCommissionCalculator() {
       return newSet;
     });
   }, []);
+
+  const handleInitialFixationDateInputChange = (value: string) => {
+    const cursorPosition = initialFixationDateInputRef.current?.selectionStart || 0;
+    const formatted = formatDateInput(value, initialFixationDateInput);
+    const parsedDate = formatted.length === 10 ? parseLocalDate(formatted) : null;
+
+    setInitialFixationDateInput(formatted);
+    setInitialFixationDate(parsedDate ? dateToIso(parsedDate) : "");
+
+    setTimeout(() => {
+      if (initialFixationDateInputRef.current) {
+        const diff = formatted.length - value.length;
+        const newPosition = Math.min(cursorPosition + diff, formatted.length);
+        initialFixationDateInputRef.current.setSelectionRange(newPosition, newPosition);
+      }
+    }, 0);
+  };
+
+  const handleInitialFixationDateBlur = () => {
+    const error = validateDateInput(initialFixationDateInput);
+    setInitialFixationDateError(error.replace("Joining date", "Initial fixation date"));
+  };
 
     const validBasicPayAmounts = useMemo(() => {
       if (!scaleNo || !scalesLoaded) return null;
@@ -424,13 +455,50 @@ export default function SixthPayCommissionCalculator() {
                   <label htmlFor="initial-fixation-date" className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-2 block">
                     Initial Fixation Date <span className="text-red-500">*</span>
                   </label>
-                  <input
-                    id="initial-fixation-date"
-                    type="date"
-                    value={initialFixationDate}
-                    onChange={(e) => setInitialFixationDate(e.target.value)}
-                    className="w-full px-3 py-1.5 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-sm focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 transition-colors"
-                  />
+                  <div className="relative group">
+                    <input
+                      ref={initialFixationDateInputRef}
+                      id="initial-fixation-date"
+                      type="text"
+                      value={initialFixationDateInput}
+                      onChange={(e) => handleInitialFixationDateInputChange(e.target.value)}
+                      onBlur={handleInitialFixationDateBlur}
+                      onFocus={() => setInitialFixationDateError("")}
+                      placeholder="DD/MM/YYYY"
+                      maxLength={10}
+                      className="w-full px-0 py-1.5 pr-10 bg-transparent border-b-2 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 font-medium text-sm focus:outline-none transition-[border-color,border-width] duration-300 focus:border-blue-600 dark:focus:border-blue-400 focus:border-b-4 appearance-none [&:-webkit-autofill]:[-webkit-text-fill-color:rgb(17_24_39)] dark:[&:-webkit-autofill]:[-webkit-text-fill-color:rgb(243_244_246)] [&:-webkit-autofill]:shadow-[0_0_0_1000px_white_inset] dark:[&:-webkit-autofill]:shadow-[0_0_0_1000px_rgb(31_41_55)_inset] [&:-webkit-autofill]:bg-transparent"
+                    />
+                    <input
+                      ref={initialFixationDatePickerRef}
+                      type="date"
+                      value={initialFixationDate}
+                      className="absolute opacity-0 w-0 h-0 pointer-events-none"
+                      onChange={(event) => {
+                        if (event.target.value) {
+                          setInitialFixationDate(event.target.value);
+                          setInitialFixationDateInput(isoToDisplayDate(event.target.value));
+                          setInitialFixationDateError("");
+                        }
+                      }}
+                      style={{ colorScheme: 'light dark' }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => initialFixationDatePickerRef.current?.showPicker?.()}
+                      className="absolute right-0 bottom-1.5 text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer"
+                      aria-label="Open calendar"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                      </svg>
+                    </button>
+                    <div className="absolute bottom-0 left-0 h-0.5 bg-gradient-to-r from-blue-600 to-blue-400 dark:from-blue-400 dark:to-blue-300 w-0 group-focus-within:w-full transition-[width] duration-300"></div>
+                  </div>
+                  {initialFixationDateError ? (
+                    <p className="text-xs text-red-600 dark:text-red-400 mt-1 font-medium">⚠️ {initialFixationDateError}</p>
+                  ) : (
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Use DD/MM/YYYY or pick from the calendar.</p>
+                  )}
                 </div>
 
                 <div className="min-w-0 w-full xl:flex-[2_1_28rem] xl:min-w-[28rem]">
