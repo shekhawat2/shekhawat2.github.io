@@ -116,6 +116,15 @@ const ARTICLES_MANIFEST = [
     type: 'page',
   },
   {
+    slug: 'probation-fixed-pay-calculator',
+    title: 'Probation Fixed Pay Calculator',
+    titleHindi: 'परिवीक्षा नियत वेतन कैलकुलेटर',
+    order: 10.5,
+    hidden: false,
+    showOnHomepage: true,
+    type: 'page',
+  },
+  {
     slug: 'seventh-pay-commission-calculator',
     title: 'Seventh Pay Commission Calculator',
     titleHindi: 'सातवाँ वेतन आयोग कैलकुलेटर',
@@ -200,6 +209,7 @@ const PAY_FIXATION_SLUGS = new Set([
   'fifth-pay-commission-calculator',
   'pay-commission-1989-calculator',
   'sixth-pay-commission-calculator',
+  'probation-fixed-pay-calculator',
   'seventh-pay-commission-calculator',
   'pay-fixation-increment-calculator',
 ]);

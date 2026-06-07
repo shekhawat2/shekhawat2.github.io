@@ -1,0 +1,394 @@
+"use client";
+
+import { useMemo, useRef, useState } from "react";
+import { dateToIso, formatDateInput, isoToDisplayDate, parseLocalDate, validateDateInput } from "@/lib/date-utils";
+import { formatCurrency } from "@/lib/format";
+
+type ProbationFixedPayRow = {
+  tableNo: string;
+  payScale: string;
+  oldFixedPay?: number;
+  pre2013GradePay?: number;
+  post2013GradePay: number;
+  fixed2006?: number;
+  fixed2008?: number;
+  fixed2013: number;
+  fixed2014: number;
+  fixed2015: number;
+};
+
+type FixedPayPeriod = {
+  from: Date;
+  to: Date;
+  fixedPay: number;
+  effectiveLabel: string;
+  gradePayUsed: number;
+  tableNo: string;
+};
+
+const SOURCE_PDF = "/files/rules/pay-scale-rules/sixth/sixthprobation.pdf";
+const SIXTH_PAY_TABLE_START = new Date(2006, 0, 1);
+const SIXTH_PAY_TABLE_END = new Date(2015, 11, 31);
+const DEFAULT_DATE_INPUT = "01/01/2015";
+const DEFAULT_DATE_ISO = "2015-01-01";
+
+const EFFECTIVE_DATES = [
+  new Date(2008, 8, 1),
+  new Date(2013, 6, 1),
+  new Date(2014, 8, 1),
+  new Date(2015, 6, 1),
+];
+
+const PROBATION_FIXED_PAY_ROWS: ProbationFixedPayRow[] = [
+  { tableNo: "1", payScale: "2550-55-2660-60-3200", oldFixedPay: 2500, pre2013GradePay: 1300, post2013GradePay: 1700, fixed2006: 3500, fixed2008: 4850, fixed2013: 5400, fixed2014: 6060, fixed2015: 6670 },
+  { tableNo: "2", payScale: "2610-60-3150-65-3540", oldFixedPay: 2550, pre2013GradePay: 1400, post2013GradePay: 1700, fixed2006: 3600, fixed2008: 5050, fixed2013: 5400, fixed2014: 6060, fixed2015: 6670 },
+  { tableNo: "3", payScale: "2650-65-3300-70-4000", oldFixedPay: 2600, pre2013GradePay: 1650, post2013GradePay: 1750, fixed2006: 3650, fixed2008: 5300, fixed2013: 5500, fixed2014: 6360, fixed2015: 7000 },
+  { tableNo: "4", payScale: "2750-70-3800-75-4400", oldFixedPay: 2700, pre2013GradePay: 1800, post2013GradePay: 1900, fixed2006: 3800, fixed2008: 5600, fixed2013: 6100, fixed2014: 6720, fixed2015: 7400 },
+  { tableNo: "5", payScale: "2950-75-4075-80-4475", oldFixedPay: 2900, pre2013GradePay: 1850, post2013GradePay: 2000, fixed2006: 4100, fixed2008: 5900, fixed2013: 6400, fixed2014: 7080, fixed2015: 7790 },
+  { tableNo: "6", payScale: "3050-75-3950-80-4590", oldFixedPay: 3000, pre2013GradePay: 1900, post2013GradePay: 2400, fixed2006: 4200, fixed2008: 6100, fixed2013: 7900, fixed2014: 8100, fixed2015: 8910 },
+  { tableNo: "7", payScale: "3200-85-4900", oldFixedPay: 3150, pre2013GradePay: 2000, post2013GradePay: 2400, fixed2006: 4450, fixed2008: 6400, fixed2013: 7900, fixed2014: 8100, fixed2015: 8910 },
+  { tableNo: "8", payScale: "3400-90-5200", oldFixedPay: 3350, pre2013GradePay: 2100, post2013GradePay: 2800, fixed2006: 4700, fixed2008: 6750, fixed2013: 8950, fixed2014: 10740, fixed2015: 11820 },
+  { tableNo: "9", payScale: "4000-100-6000", oldFixedPay: 3950, pre2013GradePay: 2400, post2013GradePay: 2800, fixed2006: 5550, fixed2008: 7900, fixed2013: 8950, fixed2014: 10740, fixed2015: 11820 },
+  { tableNo: "9A", payScale: "4500-125-7000", oldFixedPay: 4450, pre2013GradePay: 2800, post2013GradePay: 2800, fixed2006: 6250, fixed2008: 8950, fixed2013: 8950, fixed2014: 10740, fixed2015: 11820 },
+  { tableNo: "10", payScale: "5000-150-8000", oldFixedPay: 4950, pre2013GradePay: 3200, post2013GradePay: 3600, fixed2006: 6950, fixed2008: 10000, fixed2013: 10000, fixed2014: 12000, fixed2015: 13200 },
+  { tableNo: "11", payScale: "5500-175-9000", oldFixedPay: 5450, pre2013GradePay: 3600, post2013GradePay: 4200, fixed2006: 7650, fixed2008: 11100, fixed2013: 11100, fixed2014: 13320, fixed2015: 14660 },
+  { tableNo: "12", payScale: "6500-200-10500", oldFixedPay: 6450, pre2013GradePay: 4200, post2013GradePay: 4800, fixed2006: 9050, fixed2008: 13050, fixed2013: 15000, fixed2014: 15660, fixed2015: 17230 },
+  { tableNo: "12A", payScale: "7500-250-12000", oldFixedPay: 7450, pre2013GradePay: 4800, post2013GradePay: 5400, fixed2006: 10450, fixed2008: 15000, fixed2013: 16800, fixed2014: 20160, fixed2015: 22180 },
+  { tableNo: "13", payScale: "8000-275-13500", oldFixedPay: 7950, pre2013GradePay: 5400, post2013GradePay: 5400, fixed2006: 11150, fixed2008: 16800, fixed2013: 16800, fixed2014: 20160, fixed2015: 22180 },
+  { tableNo: "14", payScale: "9000-300-14400", oldFixedPay: 8950, pre2013GradePay: 6000, post2013GradePay: 6000, fixed2006: 12550, fixed2008: 18200, fixed2013: 18200, fixed2014: 21840, fixed2015: 24030 },
+  { tableNo: "15", payScale: "10000-325-15200", oldFixedPay: 9950, pre2013GradePay: 6600, post2013GradePay: 6600, fixed2006: 13950, fixed2008: 20200, fixed2013: 20200, fixed2014: 24240, fixed2015: 26670 },
+  { tableNo: "16", payScale: "10650-325-15850", oldFixedPay: 10600, pre2013GradePay: 6800, post2013GradePay: 6800, fixed2006: 14850, fixed2008: 21300, fixed2013: 21300, fixed2014: 25560, fixed2015: 28120 },
+  { tableNo: "17", payScale: "11300-350-16200", oldFixedPay: 11250, pre2013GradePay: 7200, post2013GradePay: 7200, fixed2006: 15750, fixed2008: 22600, fixed2013: 22600, fixed2014: 27120, fixed2015: 29840 },
+  { tableNo: "18", payScale: "12000-375-16500", oldFixedPay: 11950, pre2013GradePay: 7600, post2013GradePay: 7600, fixed2006: 16750, fixed2008: 23950, fixed2013: 23950, fixed2014: 28740, fixed2015: 31620 },
+  { tableNo: "19", payScale: "13500-400-17500", oldFixedPay: 13450, pre2013GradePay: 8200, post2013GradePay: 8200, fixed2006: 18850, fixed2008: 26650, fixed2013: 26650, fixed2014: 31980, fixed2015: 35180 },
+  { tableNo: "20", payScale: "14300-400-18300", oldFixedPay: 14250, pre2013GradePay: 8700, post2013GradePay: 8700, fixed2006: 19950, fixed2008: 36900, fixed2013: 36900, fixed2014: 44280, fixed2015: 48710 },
+  { tableNo: "21", payScale: "16400-450-20000", oldFixedPay: 16350, pre2013GradePay: 8900, post2013GradePay: 8900, fixed2006: 22900, fixed2008: 38900, fixed2013: 38900, fixed2014: 46680, fixed2015: 51350 },
+  { tableNo: "23A", payScale: "---", pre2013GradePay: 9500, post2013GradePay: 9500, fixed2013: 41000, fixed2014: 49200, fixed2015: 54120 },
+  { tableNo: "22", payScale: "18400-500-22400", oldFixedPay: 18350, pre2013GradePay: 10000, post2013GradePay: 10000, fixed2006: 25700, fixed2008: 43800, fixed2013: 43800, fixed2014: 52560, fixed2015: 57820 },
+];
+
+function addYears(date: Date, years: number): Date {
+  const next = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  next.setFullYear(next.getFullYear() + years);
+  return next;
+}
+
+function addDays(date: Date, days: number): Date {
+  const next = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  next.setDate(next.getDate() + days);
+  return next;
+}
+
+function formatDate(date: Date): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  }).format(date);
+}
+
+function getFixedPayForDate(row: ProbationFixedPayRow, date: Date): { fixedPay: number; effectiveLabel: string } | null {
+  if (date >= new Date(2015, 6, 1)) return { fixedPay: row.fixed2015, effectiveLabel: "w.e.f. 01.07.2015" };
+  if (date >= new Date(2014, 8, 1)) return { fixedPay: row.fixed2014, effectiveLabel: "w.e.f. 01.09.2014" };
+  if (date >= new Date(2013, 6, 1)) return { fixedPay: row.fixed2013, effectiveLabel: "w.e.f. 01.07.2013" };
+  if (date >= new Date(2008, 8, 1)) return row.fixed2008 ? { fixedPay: row.fixed2008, effectiveLabel: "01.09.2008 to 30.06.2013" } : null;
+  return row.fixed2006 ? { fixedPay: row.fixed2006, effectiveLabel: "01.01.2006 to 31.08.2008" } : null;
+}
+
+function sortRowsForDate(rows: ProbationFixedPayRow[], date: Date): ProbationFixedPayRow[] {
+  return [...rows].sort((left, right) => {
+    const leftPay = getFixedPayForDate(left, date)?.fixedPay ?? Number.MAX_SAFE_INTEGER;
+    const rightPay = getFixedPayForDate(right, date)?.fixedPay ?? Number.MAX_SAFE_INTEGER;
+    if (leftPay !== rightPay) return leftPay - rightPay;
+    return Number.parseFloat(left.tableNo) - Number.parseFloat(right.tableNo);
+  });
+}
+
+function resolveRow(gradePay: number, startDate: Date): ProbationFixedPayRow | null {
+  const post2013 = startDate >= new Date(2013, 6, 1);
+  const matches = PROBATION_FIXED_PAY_ROWS.filter((row) =>
+    post2013 ? row.post2013GradePay === gradePay : row.pre2013GradePay === gradePay
+  );
+
+  if (!matches.length) return null;
+
+  return sortRowsForDate(matches, startDate)[0];
+}
+
+function resolvePeriodRow(baseRow: ProbationFixedPayRow, periodStart: Date): { row: ProbationFixedPayRow; gradePayUsed: number } | null {
+  if (periodStart < new Date(2013, 6, 1)) {
+    const gradePayUsed = baseRow.pre2013GradePay;
+    return gradePayUsed ? { row: baseRow, gradePayUsed } : null;
+  }
+
+  const pre2013GradePay = baseRow.pre2013GradePay;
+  const gradePayUsed = baseRow.post2013GradePay;
+  const matches = PROBATION_FIXED_PAY_ROWS.filter((row) => row.post2013GradePay === gradePayUsed);
+  const row = sortRowsForDate(matches, periodStart)[0];
+
+  return row ? { row, gradePayUsed } : null;
+}
+
+function buildFixedPayTimeline(row: ProbationFixedPayRow, startDate: Date): FixedPayPeriod[] {
+  const probationEndDate = addDays(addYears(startDate, 2), -1);
+  const endDate = probationEndDate < SIXTH_PAY_TABLE_END ? probationEndDate : SIXTH_PAY_TABLE_END;
+  const breakpoints = EFFECTIVE_DATES.filter((date) => date > startDate && date <= endDate);
+  const periodStarts = [startDate, ...breakpoints];
+
+  return periodStarts.flatMap((periodStart, index) => {
+    const nextStart = periodStarts[index + 1];
+    const periodEnd = nextStart ? addDays(nextStart, -1) : endDate;
+    const periodRow = resolvePeriodRow(row, periodStart);
+    if (!periodRow) return [];
+
+    const fixedPay = getFixedPayForDate(periodRow.row, periodStart);
+    if (!fixedPay) return [];
+
+    return [{
+      from: periodStart,
+      to: periodEnd,
+      fixedPay: fixedPay.fixedPay,
+      effectiveLabel: fixedPay.effectiveLabel,
+      gradePayUsed: periodRow.gradePayUsed,
+      tableNo: periodRow.row.tableNo,
+    }];
+  });
+}
+
+const gradePayOptions = Array.from(
+  new Set(PROBATION_FIXED_PAY_ROWS.flatMap((row) => [row.pre2013GradePay, row.post2013GradePay]).filter((value): value is number => Boolean(value)))
+).sort((left, right) => left - right);
+
+export default function ProbationFixedPayCalculatorPage() {
+  const [joiningDateInput, setJoiningDateInput] = useState(DEFAULT_DATE_INPUT);
+  const [joiningDate, setJoiningDate] = useState(DEFAULT_DATE_ISO);
+  const [joiningDateError, setJoiningDateError] = useState("");
+  const [gradePay, setGradePay] = useState("2000");
+  const datePickerRef = useRef<HTMLInputElement>(null);
+  const dateInputRef = useRef<HTMLInputElement>(null);
+
+  const handleDateChange = (value: string) => {
+    const cursorPosition = dateInputRef.current?.selectionStart || 0;
+    const formatted = formatDateInput(value, joiningDateInput);
+    const parsedDate = formatted.length === 10 ? parseLocalDate(formatted) : null;
+
+    setJoiningDateInput(formatted);
+    setJoiningDate(parsedDate ? dateToIso(parsedDate) : "");
+
+    setTimeout(() => {
+      if (!dateInputRef.current) return;
+      const diff = formatted.length - value.length;
+      const nextPosition = Math.min(cursorPosition + diff, formatted.length);
+      dateInputRef.current.setSelectionRange(nextPosition, nextPosition);
+    }, 0);
+  };
+
+  const calculation = useMemo(() => {
+    const parsedDate = parseLocalDate(joiningDateInput);
+    const gradePayNumber = Number(gradePay);
+
+    if (!parsedDate) {
+      return { error: "Please enter appointment date in DD/MM/YYYY format.", row: null, timeline: [] as FixedPayPeriod[] };
+    }
+
+    if (parsedDate < SIXTH_PAY_TABLE_START) {
+      return { error: "This PDF table applies from 01.01.2006 onwards only.", row: null, timeline: [] as FixedPayPeriod[] };
+    }
+
+    if (parsedDate > SIXTH_PAY_TABLE_END) {
+      return { error: "This PDF table applies only up to 31.12.2015. Later dates need separate fixed pay values based on Seventh Pay levels.", row: null, timeline: [] as FixedPayPeriod[] };
+    }
+
+    if (!gradePayNumber) {
+      return { error: "Please select a grade pay.", row: null, timeline: [] as FixedPayPeriod[] };
+    }
+
+    const row = resolveRow(gradePayNumber, parsedDate);
+    if (!row) {
+      return { error: `Grade pay ${formatCurrency(gradePayNumber)} is not available for this date in the probation fixed pay table.`, row: null, timeline: [] as FixedPayPeriod[] };
+    }
+
+    const timeline = buildFixedPayTimeline(row, parsedDate);
+    if (!timeline.length) {
+      return { error: "Fixed pay is not available for this date/grade pay combination.", row, timeline };
+    }
+
+    return { error: null, row, timeline };
+  }, [gradePay, joiningDateInput]);
+
+  const currentFixedPay = calculation.timeline[0]?.fixedPay ?? null;
+  const selectedDate = parseLocalDate(joiningDateInput);
+  const completionDate = selectedDate ? addDays(addYears(selectedDate, 2), -1) : null;
+  const pendingSeventhPayFrom = completionDate && completionDate > SIXTH_PAY_TABLE_END ? addDays(SIXTH_PAY_TABLE_END, 1) : null;
+
+  return (
+    <article className="prose prose-sm sm:prose-base prose-slate dark:prose-invert max-w-4xl mx-auto">
+      <div className="space-y-2">
+        <div>
+          <h1>Probation Fixed Pay Calculator</h1>
+          <p className="text-gray-600 dark:text-gray-400">
+            Calculate probation fixed remuneration for appointments covered by the Sixth Pay Commission table.
+          </p>
+        </div>
+
+        <div className="not-prose rounded-xl bg-blue-50 dark:bg-blue-950 border-l-4 border-blue-500 p-3 shadow-md">
+          <p className="text-blue-900 dark:text-blue-100 font-medium text-base">
+            Based on the{" "}
+            <a href={SOURCE_PDF} className="font-bold underline">
+              Sixth Pay Commission Probation Fixed Pay table
+            </a>
+            {" "}for 01.01.2006 to 31.12.2015. Dates after 31.12.2015 will need separate Seventh Pay level based values.
+          </p>
+        </div>
+
+        <div className="not-prose space-y-3">
+          <h3 className="text-xl font-bold mb-2 text-gray-900 dark:text-gray-50">Probation Details</h3>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="min-w-0">
+              <label htmlFor="probation-date" className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-2 block">
+                Appointment / Probation Start Date <span className="text-red-500">*</span>
+              </label>
+              <div className="relative group">
+                <input
+                  ref={dateInputRef}
+                  id="probation-date"
+                  type="text"
+                  value={joiningDateInput}
+                  onChange={(event) => handleDateChange(event.target.value)}
+                  onBlur={() => setJoiningDateError(validateDateInput(joiningDateInput).replace("Joining date", "Appointment date"))}
+                  onFocus={() => setJoiningDateError("")}
+                  placeholder="DD/MM/YYYY"
+                  maxLength={10}
+                  className="w-full px-0 py-2 pr-10 bg-transparent border-b-2 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 font-medium text-base focus:outline-none transition-[border-color,border-width] duration-300 focus:border-blue-600 dark:focus:border-blue-400 focus:border-b-4 appearance-none"
+                />
+                <input
+                  ref={datePickerRef}
+                  type="date"
+                  value={joiningDate}
+                  min={dateToIso(SIXTH_PAY_TABLE_START)}
+                  max={dateToIso(SIXTH_PAY_TABLE_END)}
+                  className="absolute opacity-0 w-0 h-0 pointer-events-none"
+                  onChange={(event) => {
+                    if (!event.target.value) return;
+                    setJoiningDate(event.target.value);
+                    setJoiningDateInput(isoToDisplayDate(event.target.value));
+                    setJoiningDateError("");
+                  }}
+                  style={{ colorScheme: "light dark" }}
+                />
+                <button
+                  type="button"
+                  onClick={() => datePickerRef.current?.showPicker?.()}
+                  className="absolute right-0 bottom-2 text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer"
+                  aria-label="Open calendar"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  </svg>
+                </button>
+                <div className="absolute bottom-0 left-0 h-0.5 bg-gradient-to-r from-blue-600 to-blue-400 dark:from-blue-400 dark:to-blue-300 w-0 group-focus-within:w-full transition-[width] duration-300"></div>
+              </div>
+              {joiningDateError ? (
+                <p className="text-xs text-red-600 dark:text-red-400 mt-1 font-medium">⚠️ {joiningDateError}</p>
+              ) : (
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Sixth Pay table dates only: 01.01.2006 to 31.12.2015.</p>
+              )}
+            </div>
+
+            <div className="min-w-0">
+              <label htmlFor="grade-pay" className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-2 block">
+                Grade Pay <span className="text-red-500">*</span>
+              </label>
+              <select
+                id="grade-pay"
+                value={gradePay}
+                onChange={(event) => setGradePay(event.target.value)}
+                className="w-full px-3 py-2 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-base focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 transition-colors"
+                style={{ colorScheme: "light dark" }}
+              >
+                {gradePayOptions.map((option) => (
+                  <option key={option} value={option}>
+                    {formatCurrency(option)}
+                  </option>
+                ))}
+              </select>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                Before 01.07.2013 old grade pay is used; from 01.07.2013 onwards revised grade pay is used.
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {calculation.error ? (
+          <div className="not-prose rounded-xl bg-red-50 dark:bg-red-950 border-l-4 border-red-500 p-3 shadow-md">
+            <p className="text-red-900 dark:text-red-100 font-medium text-base flex items-center gap-3">
+              <span className="text-xl">⚠️</span>
+              {calculation.error}
+            </p>
+          </div>
+        ) : calculation.row && currentFixedPay ? (
+          <section className="not-prose space-y-3">
+            <div className="rounded-xl bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-950 dark:to-emerald-950 border-2 border-green-500 p-3 sm:p-4 shadow-lg">
+              <p className="text-gray-600 dark:text-gray-300 font-medium mb-0">FIXED PAY FROM APPOINTMENT DATE</p>
+              <h2 className="text-4xl sm:text-5xl font-bold text-green-700 dark:text-green-300 leading-tight">
+                {formatCurrency(currentFixedPay)}
+              </h2>
+              <p className="text-gray-600 dark:text-gray-300 mt-1">
+                Table {calculation.row.tableNo} | Pay Scale: <span className="font-bold text-gray-900 dark:text-gray-50">{calculation.row.payScale}</span>
+                {completionDate ? <> | Up to: <span className="font-bold text-gray-900 dark:text-gray-50">{formatDate(completionDate)}</span></> : null}
+              </p>
+              {pendingSeventhPayFrom ? (
+                <p className="text-sm font-semibold text-amber-700 dark:text-amber-300 mt-2">
+                  Sixth Pay table covers this probation only up to {formatDate(SIXTH_PAY_TABLE_END)}. Values from {formatDate(pendingSeventhPayFrom)} to {completionDate ? formatDate(completionDate) : "completion"} are pending Seventh Pay level mapping.
+                </p>
+              ) : null}
+            </div>
+
+            <div className="rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 p-3 shadow-md">
+              <h3 className="text-lg font-bold text-gray-900 dark:text-gray-50 mb-2">Fixed Pay During Probation</h3>
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-sm">
+                  <thead>
+                    <tr className="bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300">
+                      <th className="border border-gray-200 dark:border-gray-700 px-3 py-2 text-left font-semibold">From</th>
+                      <th className="border border-gray-200 dark:border-gray-700 px-3 py-2 text-left font-semibold">To</th>
+                      <th className="border border-gray-200 dark:border-gray-700 px-3 py-2 text-right font-semibold">Grade Pay Used</th>
+                      <th className="border border-gray-200 dark:border-gray-700 px-3 py-2 text-right font-semibold">Fixed Pay</th>
+                      <th className="border border-gray-200 dark:border-gray-700 px-3 py-2 text-left font-semibold">PDF Row / Column</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {calculation.timeline.map((period, index) => (
+                      <tr key={`${period.from.toISOString()}-${period.fixedPay}`} className={index % 2 === 0 ? "bg-white dark:bg-gray-900" : "bg-gray-50 dark:bg-gray-800"}>
+                        <td className="border border-gray-200 dark:border-gray-700 px-3 py-2 font-medium text-gray-900 dark:text-gray-100 whitespace-nowrap">{formatDate(period.from)}</td>
+                        <td className="border border-gray-200 dark:border-gray-700 px-3 py-2 text-gray-800 dark:text-gray-200 whitespace-nowrap">{formatDate(period.to)}</td>
+                        <td className="border border-gray-200 dark:border-gray-700 px-3 py-2 text-right font-mono text-gray-800 dark:text-gray-200 whitespace-nowrap">{formatCurrency(period.gradePayUsed)}</td>
+                        <td className="border border-gray-200 dark:border-gray-700 px-3 py-2 text-right font-mono font-bold text-green-700 dark:text-green-300 whitespace-nowrap">{formatCurrency(period.fixedPay)}</td>
+                        <td className="border border-gray-200 dark:border-gray-700 px-3 py-2 text-gray-800 dark:text-gray-200 whitespace-nowrap">Table {period.tableNo} | {period.effectiveLabel}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+              <div className="rounded-lg bg-white dark:bg-gray-900 p-3 border border-gray-200 dark:border-gray-700">
+                <p className="text-xs text-gray-600 dark:text-gray-400 font-semibold uppercase mb-1">Old Grade Pay</p>
+                <p className="text-xl font-bold text-gray-900 dark:text-gray-50">{calculation.row.pre2013GradePay ? formatCurrency(calculation.row.pre2013GradePay) : "-"}</p>
+              </div>
+              <div className="rounded-lg bg-white dark:bg-gray-900 p-3 border border-gray-200 dark:border-gray-700">
+                <p className="text-xs text-gray-600 dark:text-gray-400 font-semibold uppercase mb-1">Revised Grade Pay</p>
+                <p className="text-xl font-bold text-blue-700 dark:text-blue-300">{formatCurrency(calculation.row.post2013GradePay)}</p>
+              </div>
+              <div className="rounded-lg bg-white dark:bg-gray-900 p-3 border border-gray-200 dark:border-gray-700">
+                <p className="text-xs text-gray-600 dark:text-gray-400 font-semibold uppercase mb-1">Old Fixed Pay</p>
+                <p className="text-xl font-bold text-gray-900 dark:text-gray-50">{calculation.row.oldFixedPay ? formatCurrency(calculation.row.oldFixedPay) : "-"}</p>
+              </div>
+            </div>
+          </section>
+        ) : null}
+      </div>
+    </article>
+  );
+}

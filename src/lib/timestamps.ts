@@ -126,6 +126,7 @@ export const getAllPageTimestamps = cache((): Record<string, string> => {
     "fifth-pay-commission-calculator",
     "pay-commission-1989-calculator",
     "sixth-pay-commission-calculator",
+    "probation-fixed-pay-calculator",
     "seventh-pay-commission-calculator",
     "pay-fixation-increment-calculator",
     "gratuity-calculator",
