@@ -17,20 +17,35 @@ type ProbationFixedPayRow = {
   fixed2015: number;
 };
 
+type LevelFixedPayRow = {
+  level: string;
+  fixedPay: number;
+};
+
 type FixedPayPeriod = {
   from: Date;
   to: Date;
   fixedPay: number;
   effectiveLabel: string;
-  gradePayUsed: number;
+  gradePayUsed?: number;
+  level?: string;
   tableNo: string;
 };
 
+type Regime = "sixth" | "seventh";
+
+type CalculationResult =
+  | { error: string; row: null; timeline: []; regime: null }
+  | { error: string; row: ProbationFixedPayRow | LevelFixedPayRow | null; timeline: FixedPayPeriod[]; regime: Regime }
+  | { error: null; row: ProbationFixedPayRow; timeline: FixedPayPeriod[]; regime: "sixth" }
+  | { error: null; row: LevelFixedPayRow; timeline: FixedPayPeriod[]; regime: "seventh" };
+
 const SOURCE_PDF = "/files/rules/pay-scale-rules/sixth/sixthprobation.pdf";
-const SIXTH_PAY_TABLE_START = new Date(2006, 0, 1);
 const SIXTH_PAY_TABLE_END = new Date(2015, 11, 31);
-const DEFAULT_DATE_INPUT = "01/01/2015";
-const DEFAULT_DATE_ISO = "2015-01-01";
+const SEVENTH_PAY_TABLE_START = new Date(2016, 0, 1);
+const DEFAULT_DATE_INPUT = "01/01/2020";
+const DEFAULT_DATE_ISO = "2020-01-01";
+const MIN_DATE = new Date(2006, 0, 1);
 
 const EFFECTIVE_DATES = [
   new Date(2008, 8, 1),
@@ -66,6 +81,37 @@ const PROBATION_FIXED_PAY_ROWS: ProbationFixedPayRow[] = [
   { tableNo: "23A", payScale: "---", pre2013GradePay: 9500, post2013GradePay: 9500, fixed2013: 41000, fixed2014: 49200, fixed2015: 54120 },
   { tableNo: "22", payScale: "18400-500-22400", oldFixedPay: 18350, pre2013GradePay: 10000, post2013GradePay: 10000, fixed2006: 25700, fixed2008: 43800, fixed2013: 43800, fixed2014: 52560, fixed2015: 57820 },
 ];
+
+// Level-based fixed pay values w.e.f. 01.01.2016 (Seventh Pay Commission)
+// L1 to L24 as provided: 12400, 12600, 12800, 13500, 14600, 15100, 15700, 18500, 20100, 23700, 26500, 31100, 37200, 39300, 42500, 47200, 49700, 52800, 56000, 62300, 86200, 90800, 102100, 104200
+const LEVEL_FIXED_PAY_ROWS: LevelFixedPayRow[] = [
+  { level: "L-1", fixedPay: 12400 },
+  { level: "L-2", fixedPay: 12600 },
+  { level: "L-3", fixedPay: 12800 },
+  { level: "L-4", fixedPay: 13500 },
+  { level: "L-5", fixedPay: 14600 },
+  { level: "L-6", fixedPay: 15100 },
+  { level: "L-7", fixedPay: 15700 },
+  { level: "L-8", fixedPay: 18500 },
+  { level: "L-9", fixedPay: 20100 },
+  { level: "L-10", fixedPay: 23700 },
+  { level: "L-11", fixedPay: 26500 },
+  { level: "L-12", fixedPay: 31100 },
+  { level: "L-13", fixedPay: 37200 },
+  { level: "L-14", fixedPay: 39300 },
+  { level: "L-15", fixedPay: 42500 },
+  { level: "L-16", fixedPay: 47200 },
+  { level: "L-17", fixedPay: 49700 },
+  { level: "L-18", fixedPay: 52800 },
+  { level: "L-19", fixedPay: 56000 },
+  { level: "L-20", fixedPay: 62300 },
+  { level: "L-21", fixedPay: 86200 },
+  { level: "L-22", fixedPay: 90800 },
+  { level: "L-23", fixedPay: 102100 },
+  { level: "L-24", fixedPay: 104200 },
+];
+
+const LEVEL_OPTIONS = LEVEL_FIXED_PAY_ROWS.map((row) => row.level);
 
 function addYears(date: Date, years: number): Date {
   const next = new Date(date.getFullYear(), date.getMonth(), date.getDate());
@@ -121,7 +167,6 @@ function resolvePeriodRow(baseRow: ProbationFixedPayRow, periodStart: Date): { r
     return gradePayUsed ? { row: baseRow, gradePayUsed } : null;
   }
 
-  const pre2013GradePay = baseRow.pre2013GradePay;
   const gradePayUsed = baseRow.post2013GradePay;
   const matches = PROBATION_FIXED_PAY_ROWS.filter((row) => row.post2013GradePay === gradePayUsed);
   const row = sortRowsForDate(matches, periodStart)[0];
@@ -129,7 +174,7 @@ function resolvePeriodRow(baseRow: ProbationFixedPayRow, periodStart: Date): { r
   return row ? { row, gradePayUsed } : null;
 }
 
-function buildFixedPayTimeline(row: ProbationFixedPayRow, startDate: Date): FixedPayPeriod[] {
+function buildSixthPayTimeline(row: ProbationFixedPayRow, startDate: Date): FixedPayPeriod[] {
   const probationEndDate = addDays(addYears(startDate, 2), -1);
   const endDate = probationEndDate < SIXTH_PAY_TABLE_END ? probationEndDate : SIXTH_PAY_TABLE_END;
   const breakpoints = EFFECTIVE_DATES.filter((date) => date > startDate && date <= endDate);
@@ -155,6 +200,18 @@ function buildFixedPayTimeline(row: ProbationFixedPayRow, startDate: Date): Fixe
   });
 }
 
+function buildLevelTimeline(levelRow: LevelFixedPayRow, startDate: Date): FixedPayPeriod[] {
+  const probationEndDate = addDays(addYears(startDate, 2), -1);
+  return [{
+    from: startDate,
+    to: probationEndDate,
+    fixedPay: levelRow.fixedPay,
+    effectiveLabel: "w.e.f. 01.01.2016 (Seventh Pay)",
+    level: levelRow.level,
+    tableNo: levelRow.level,
+  }];
+}
+
 const gradePayOptions = Array.from(
   new Set(PROBATION_FIXED_PAY_ROWS.flatMap((row) => [row.pre2013GradePay, row.post2013GradePay]).filter((value): value is number => Boolean(value)))
 ).sort((left, right) => left - right);
@@ -164,8 +221,10 @@ export default function ProbationFixedPayCalculatorPage() {
   const [joiningDate, setJoiningDate] = useState(DEFAULT_DATE_ISO);
   const [joiningDateError, setJoiningDateError] = useState("");
   const [gradePay, setGradePay] = useState("2000");
+  const [level, setLevel] = useState("L-1");
   const datePickerRef = useRef<HTMLInputElement>(null);
   const dateInputRef = useRef<HTMLInputElement>(null);
+  const [useLevelSelector, setUseLevelSelector] = useState(true);
 
   const handleDateChange = (value: string) => {
     const cursorPosition = dateInputRef.current?.selectionStart || 0;
@@ -175,6 +234,10 @@ export default function ProbationFixedPayCalculatorPage() {
     setJoiningDateInput(formatted);
     setJoiningDate(parsedDate ? dateToIso(parsedDate) : "");
 
+    if (parsedDate) {
+      setUseLevelSelector(parsedDate >= SEVENTH_PAY_TABLE_START);
+    }
+
     setTimeout(() => {
       if (!dateInputRef.current) return;
       const diff = formatted.length - value.length;
@@ -183,43 +246,53 @@ export default function ProbationFixedPayCalculatorPage() {
     }, 0);
   };
 
-  const calculation = useMemo(() => {
+  const calculation = useMemo((): CalculationResult => {
     const parsedDate = parseLocalDate(joiningDateInput);
     const gradePayNumber = Number(gradePay);
 
     if (!parsedDate) {
-      return { error: "Please enter appointment date in DD/MM/YYYY format.", row: null, timeline: [] as FixedPayPeriod[] };
+      return { error: "Please enter appointment date in DD/MM/YYYY format.", row: null, timeline: [], regime: null };
     }
 
-    if (parsedDate < SIXTH_PAY_TABLE_START) {
-      return { error: "This PDF table applies from 01.01.2006 onwards only.", row: null, timeline: [] as FixedPayPeriod[] };
+    if (parsedDate < MIN_DATE) {
+      return { error: "This calculator applies from 01.01.2006 onwards only.", row: null, timeline: [], regime: null };
     }
 
-    if (parsedDate > SIXTH_PAY_TABLE_END) {
-      return { error: "This PDF table applies only up to 31.12.2015. Later dates need separate fixed pay values based on Seventh Pay levels.", row: null, timeline: [] as FixedPayPeriod[] };
+    if (parsedDate >= SEVENTH_PAY_TABLE_START) {
+      // Seventh Pay regime: Level-based
+      const levelRow = LEVEL_FIXED_PAY_ROWS.find((r) => r.level === level);
+      if (!levelRow) {
+        return { error: `Level ${level} not found in fixed pay data.`, row: null, timeline: [], regime: "seventh" };
+      }
+      const timeline = buildLevelTimeline(levelRow, parsedDate);
+      return { error: null, row: levelRow, timeline, regime: "seventh" };
     }
 
+    // Sixth Pay regime: Grade pay based
     if (!gradePayNumber) {
-      return { error: "Please select a grade pay.", row: null, timeline: [] as FixedPayPeriod[] };
+      return { error: "Please select a grade pay.", row: null, timeline: [], regime: "sixth" };
     }
 
     const row = resolveRow(gradePayNumber, parsedDate);
     if (!row) {
-      return { error: `Grade pay ${formatCurrency(gradePayNumber)} is not available for this date in the probation fixed pay table.`, row: null, timeline: [] as FixedPayPeriod[] };
+      return { error: `Grade pay ${formatCurrency(gradePayNumber)} is not available for this date in the probation fixed pay table.`, row: null, timeline: [], regime: "sixth" };
     }
 
-    const timeline = buildFixedPayTimeline(row, parsedDate);
+    const timeline = buildSixthPayTimeline(row, parsedDate);
     if (!timeline.length) {
-      return { error: "Fixed pay is not available for this date/grade pay combination.", row, timeline };
+      return { error: "Fixed pay is not available for this date/grade pay combination.", row, timeline: [], regime: "sixth" };
     }
 
-    return { error: null, row, timeline };
-  }, [gradePay, joiningDateInput]);
+    return { error: null, row, timeline, regime: "sixth" };
+  }, [gradePay, level, joiningDateInput]);
 
   const currentFixedPay = calculation.timeline[0]?.fixedPay ?? null;
   const selectedDate = parseLocalDate(joiningDateInput);
   const completionDate = selectedDate ? addDays(addYears(selectedDate, 2), -1) : null;
-  const pendingSeventhPayFrom = completionDate && completionDate > SIXTH_PAY_TABLE_END ? addDays(SIXTH_PAY_TABLE_END, 1) : null;
+
+  // Determine the max date for date picker (present day)
+  const today = new Date();
+  const maxDate = dateToIso(today);
 
   return (
     <article className="prose prose-sm sm:prose-base prose-slate dark:prose-invert max-w-4xl mx-auto">
@@ -227,17 +300,17 @@ export default function ProbationFixedPayCalculatorPage() {
         <div>
           <h1>Probation Fixed Pay Calculator</h1>
           <p className="text-gray-600 dark:text-gray-400">
-            Calculate probation fixed remuneration for appointments covered by the Sixth Pay Commission table.
+            Calculate probation fixed remuneration for appointments from 01.01.2006 onwards.
           </p>
         </div>
 
         <div className="not-prose rounded-xl bg-blue-50 dark:bg-blue-950 border-l-4 border-blue-500 p-3 shadow-md">
           <p className="text-blue-900 dark:text-blue-100 font-medium text-base">
-            Based on the{" "}
+            Uses the{" "}
             <a href={SOURCE_PDF} className="font-bold underline">
               Sixth Pay Commission Probation Fixed Pay table
             </a>
-            {" "}for 01.01.2006 to 31.12.2015. Dates after 31.12.2015 will need separate Seventh Pay level based values.
+            {" "}for 01.01.2006 to 31.12.2015 (grade pay based), and level-based fixed pay values for 01.01.2016 onwards.
           </p>
         </div>
 
@@ -265,11 +338,15 @@ export default function ProbationFixedPayCalculatorPage() {
                   ref={datePickerRef}
                   type="date"
                   value={joiningDate}
-                  min={dateToIso(SIXTH_PAY_TABLE_START)}
-                  max={dateToIso(SIXTH_PAY_TABLE_END)}
+                  min={dateToIso(MIN_DATE)}
+                  max={maxDate}
                   className="absolute opacity-0 w-0 h-0 pointer-events-none"
                   onChange={(event) => {
                     if (!event.target.value) return;
+                    const parsed = parseLocalDate(event.target.value);
+                    if (parsed) {
+                      setUseLevelSelector(parsed >= SEVENTH_PAY_TABLE_START);
+                    }
                     setJoiningDate(event.target.value);
                     setJoiningDateInput(isoToDisplayDate(event.target.value));
                     setJoiningDateError("");
@@ -291,103 +368,165 @@ export default function ProbationFixedPayCalculatorPage() {
               {joiningDateError ? (
                 <p className="text-xs text-red-600 dark:text-red-400 mt-1 font-medium">⚠️ {joiningDateError}</p>
               ) : (
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Sixth Pay table dates only: 01.01.2006 to 31.12.2015.</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Valid dates: 01.01.2006 to present.</p>
               )}
             </div>
 
             <div className="min-w-0">
-              <label htmlFor="grade-pay" className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-2 block">
-                Grade Pay <span className="text-red-500">*</span>
-              </label>
-              <select
-                id="grade-pay"
-                value={gradePay}
-                onChange={(event) => setGradePay(event.target.value)}
-                className="w-full px-3 py-2 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-base focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 transition-colors"
-                style={{ colorScheme: "light dark" }}
-              >
-                {gradePayOptions.map((option) => (
-                  <option key={option} value={option}>
-                    {formatCurrency(option)}
-                  </option>
-                ))}
-              </select>
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                Before 01.07.2013 old grade pay is used; from 01.07.2013 onwards revised grade pay is used.
-              </p>
+              {useLevelSelector ? (
+                <>
+                  <label htmlFor="pay-level" className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-2 block">
+                    Pay Level <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    id="pay-level"
+                    value={level}
+                    onChange={(event) => setLevel(event.target.value)}
+                    className="w-full px-3 py-2 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-base focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 transition-colors"
+                    style={{ colorScheme: "light dark" }}
+                  >
+                    {LEVEL_OPTIONS.map((option) => (
+                      <option key={option} value={option}>
+                        {option} — {formatCurrency(LEVEL_FIXED_PAY_ROWS.find((r) => r.level === option)?.fixedPay ?? 0)}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                    Select the pay level as per Seventh Pay Commission applicable from 01.01.2016.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <label htmlFor="grade-pay" className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-2 block">
+                    Grade Pay <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    id="grade-pay"
+                    value={gradePay}
+                    onChange={(event) => setGradePay(event.target.value)}
+                    className="w-full px-3 py-2 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-base focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 transition-colors"
+                    style={{ colorScheme: "light dark" }}
+                  >
+                    {gradePayOptions.map((option) => (
+                      <option key={option} value={option}>
+                        {formatCurrency(option)}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                    Before 01.07.2013 old grade pay is used; from 01.07.2013 onwards revised grade pay is used.
+                  </p>
+                </>
+              )}
             </div>
           </div>
         </div>
 
-        {calculation.error ? (
-          <div className="not-prose rounded-xl bg-red-50 dark:bg-red-950 border-l-4 border-red-500 p-3 shadow-md">
-            <p className="text-red-900 dark:text-red-100 font-medium text-base flex items-center gap-3">
-              <span className="text-xl">⚠️</span>
-              {calculation.error}
-            </p>
-          </div>
-        ) : calculation.row && currentFixedPay ? (
-          <section className="not-prose space-y-3">
-            <div className="rounded-xl bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-950 dark:to-emerald-950 border-2 border-green-500 p-3 sm:p-4 shadow-lg">
-              <p className="text-gray-600 dark:text-gray-300 font-medium mb-0">FIXED PAY FROM APPOINTMENT DATE</p>
-              <h2 className="text-4xl sm:text-5xl font-bold text-green-700 dark:text-green-300 leading-tight">
-                {formatCurrency(currentFixedPay)}
-              </h2>
-              <p className="text-gray-600 dark:text-gray-300 mt-1">
-                Table {calculation.row.tableNo} | Pay Scale: <span className="font-bold text-gray-900 dark:text-gray-50">{calculation.row.payScale}</span>
-                {completionDate ? <> | Up to: <span className="font-bold text-gray-900 dark:text-gray-50">{formatDate(completionDate)}</span></> : null}
-              </p>
-              {pendingSeventhPayFrom ? (
-                <p className="text-sm font-semibold text-amber-700 dark:text-amber-300 mt-2">
-                  Sixth Pay table covers this probation only up to {formatDate(SIXTH_PAY_TABLE_END)}. Values from {formatDate(pendingSeventhPayFrom)} to {completionDate ? formatDate(completionDate) : "completion"} are pending Seventh Pay level mapping.
+        {(() => {
+          if (calculation.error) {
+            return (
+              <div className="not-prose rounded-xl bg-red-50 dark:bg-red-950 border-l-4 border-red-500 p-3 shadow-md">
+                <p className="text-red-900 dark:text-red-100 font-medium text-base flex items-center gap-3">
+                  <span className="text-xl">⚠️</span>
+                  {calculation.error}
                 </p>
-              ) : null}
-            </div>
+              </div>
+            );
+          }
 
-            <div className="rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 p-3 shadow-md">
-              <h3 className="text-lg font-bold text-gray-900 dark:text-gray-50 mb-2">Fixed Pay During Probation</h3>
-              <div className="overflow-x-auto">
-                <table className="w-full border-collapse text-sm">
-                  <thead>
-                    <tr className="bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300">
-                      <th className="border border-gray-200 dark:border-gray-700 px-3 py-2 text-left font-semibold">From</th>
-                      <th className="border border-gray-200 dark:border-gray-700 px-3 py-2 text-left font-semibold">To</th>
-                      <th className="border border-gray-200 dark:border-gray-700 px-3 py-2 text-right font-semibold">Grade Pay Used</th>
-                      <th className="border border-gray-200 dark:border-gray-700 px-3 py-2 text-right font-semibold">Fixed Pay</th>
-                      <th className="border border-gray-200 dark:border-gray-700 px-3 py-2 text-left font-semibold">PDF Row / Column</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {calculation.timeline.map((period, index) => (
-                      <tr key={`${period.from.toISOString()}-${period.fixedPay}`} className={index % 2 === 0 ? "bg-white dark:bg-gray-900" : "bg-gray-50 dark:bg-gray-800"}>
-                        <td className="border border-gray-200 dark:border-gray-700 px-3 py-2 font-medium text-gray-900 dark:text-gray-100 whitespace-nowrap">{formatDate(period.from)}</td>
-                        <td className="border border-gray-200 dark:border-gray-700 px-3 py-2 text-gray-800 dark:text-gray-200 whitespace-nowrap">{formatDate(period.to)}</td>
-                        <td className="border border-gray-200 dark:border-gray-700 px-3 py-2 text-right font-mono text-gray-800 dark:text-gray-200 whitespace-nowrap">{formatCurrency(period.gradePayUsed)}</td>
-                        <td className="border border-gray-200 dark:border-gray-700 px-3 py-2 text-right font-mono font-bold text-green-700 dark:text-green-300 whitespace-nowrap">{formatCurrency(period.fixedPay)}</td>
-                        <td className="border border-gray-200 dark:border-gray-700 px-3 py-2 text-gray-800 dark:text-gray-200 whitespace-nowrap">Table {period.tableNo} | {period.effectiveLabel}</td>
+          if (!calculation.timeline.length || !currentFixedPay || calculation.regime === null) {
+            return null;
+          }
+
+          const { regime, row, timeline } = calculation;
+
+          return (
+            <section className="not-prose space-y-3">
+              <div className="rounded-xl bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-950 dark:to-emerald-950 border-2 border-green-500 p-3 sm:p-4 shadow-lg">
+                <p className="text-gray-600 dark:text-gray-300 font-medium mb-0">FIXED PAY FROM APPOINTMENT DATE</p>
+                <h2 className="text-4xl sm:text-5xl font-bold text-green-700 dark:text-green-300 leading-tight">
+                  {formatCurrency(currentFixedPay)}
+                </h2>
+                <p className="text-gray-600 dark:text-gray-300 mt-1">
+                  {regime === "seventh" ? (
+                    <>
+                      Level {(row as LevelFixedPayRow).level} | Fixed Pay: <span className="font-bold text-gray-900 dark:text-gray-50">{formatCurrency(currentFixedPay)}</span>
+                      {completionDate ? <> | Up to: <span className="font-bold text-gray-900 dark:text-gray-50">{formatDate(completionDate)}</span></> : null}
+                    </>
+                  ) : (
+                    <>
+                      Table {(row as ProbationFixedPayRow).tableNo} | Pay Scale: <span className="font-bold text-gray-900 dark:text-gray-50">{(row as ProbationFixedPayRow).payScale}</span>
+                      {completionDate ? <> | Up to: <span className="font-bold text-gray-900 dark:text-gray-50">{formatDate(completionDate)}</span></> : null}
+                    </>
+                  )}
+                </p>
+              </div>
+
+              <div className="rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 p-3 shadow-md">
+                <h3 className="text-lg font-bold text-gray-900 dark:text-gray-50 mb-2">Fixed Pay During Probation</h3>
+                <div className="overflow-x-auto">
+                  <table className="w-full border-collapse text-sm">
+                    <thead>
+                      <tr className="bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300">
+                        <th className="border border-gray-200 dark:border-gray-700 px-3 py-2 text-left font-semibold">From</th>
+                        <th className="border border-gray-200 dark:border-gray-700 px-3 py-2 text-left font-semibold">To</th>
+                        {regime === "sixth" && (
+                          <th className="border border-gray-200 dark:border-gray-700 px-3 py-2 text-right font-semibold">Grade Pay Used</th>
+                        )}
+                        {regime === "seventh" && (
+                          <th className="border border-gray-200 dark:border-gray-700 px-3 py-2 text-left font-semibold">Level</th>
+                        )}
+                        <th className="border border-gray-200 dark:border-gray-700 px-3 py-2 text-right font-semibold">Fixed Pay</th>
+                        <th className="border border-gray-200 dark:border-gray-700 px-3 py-2 text-left font-semibold">Reference</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody>
+                      {timeline.map((period, index) => (
+                        <tr key={`${period.from.toISOString()}-${period.fixedPay}`} className={index % 2 === 0 ? "bg-white dark:bg-gray-900" : "bg-gray-50 dark:bg-gray-800"}>
+                          <td className="border border-gray-200 dark:border-gray-700 px-3 py-2 font-medium text-gray-900 dark:text-gray-100 whitespace-nowrap">{formatDate(period.from)}</td>
+                          <td className="border border-gray-200 dark:border-gray-700 px-3 py-2 text-gray-800 dark:text-gray-200 whitespace-nowrap">{formatDate(period.to)}</td>
+                          {regime === "sixth" ? (
+                            <td className="border border-gray-200 dark:border-gray-700 px-3 py-2 text-right font-mono text-gray-800 dark:text-gray-200 whitespace-nowrap">{formatCurrency(period.gradePayUsed ?? 0)}</td>
+                          ) : (
+                            <td className="border border-gray-200 dark:border-gray-700 px-3 py-2 font-mono text-gray-800 dark:text-gray-200 whitespace-nowrap">{period.level}</td>
+                          )}
+                          <td className="border border-gray-200 dark:border-gray-700 px-3 py-2 text-right font-mono font-bold text-green-700 dark:text-green-300 whitespace-nowrap">{formatCurrency(period.fixedPay)}</td>
+                          <td className="border border-gray-200 dark:border-gray-700 px-3 py-2 text-gray-800 dark:text-gray-200 whitespace-nowrap">Table {period.tableNo} | {period.effectiveLabel}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
-            </div>
 
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-              <div className="rounded-lg bg-white dark:bg-gray-900 p-3 border border-gray-200 dark:border-gray-700">
-                <p className="text-xs text-gray-600 dark:text-gray-400 font-semibold uppercase mb-1">Old Grade Pay</p>
-                <p className="text-xl font-bold text-gray-900 dark:text-gray-50">{calculation.row.pre2013GradePay ? formatCurrency(calculation.row.pre2013GradePay) : "-"}</p>
-              </div>
-              <div className="rounded-lg bg-white dark:bg-gray-900 p-3 border border-gray-200 dark:border-gray-700">
-                <p className="text-xs text-gray-600 dark:text-gray-400 font-semibold uppercase mb-1">Revised Grade Pay</p>
-                <p className="text-xl font-bold text-blue-700 dark:text-blue-300">{formatCurrency(calculation.row.post2013GradePay)}</p>
-              </div>
-              <div className="rounded-lg bg-white dark:bg-gray-900 p-3 border border-gray-200 dark:border-gray-700">
-                <p className="text-xs text-gray-600 dark:text-gray-400 font-semibold uppercase mb-1">Old Fixed Pay</p>
-                <p className="text-xl font-bold text-gray-900 dark:text-gray-50">{calculation.row.oldFixedPay ? formatCurrency(calculation.row.oldFixedPay) : "-"}</p>
-              </div>
-            </div>
-          </section>
-        ) : null}
+              {regime === "sixth" && (
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  <div className="rounded-lg bg-white dark:bg-gray-900 p-3 border border-gray-200 dark:border-gray-700">
+                    <p className="text-xs text-gray-600 dark:text-gray-400 font-semibold uppercase mb-1">Old Grade Pay</p>
+                    <p className="text-xl font-bold text-gray-900 dark:text-gray-50">{(row as ProbationFixedPayRow).pre2013GradePay ? formatCurrency((row as ProbationFixedPayRow).pre2013GradePay!) : "-"}</p>
+                  </div>
+                  <div className="rounded-lg bg-white dark:bg-gray-900 p-3 border border-gray-200 dark:border-gray-700">
+                    <p className="text-xs text-gray-600 dark:text-gray-400 font-semibold uppercase mb-1">Revised Grade Pay</p>
+                    <p className="text-xl font-bold text-blue-700 dark:text-blue-300">{formatCurrency((row as ProbationFixedPayRow).post2013GradePay)}</p>
+                  </div>
+                  <div className="rounded-lg bg-white dark:bg-gray-900 p-3 border border-gray-200 dark:border-gray-700">
+                    <p className="text-xs text-gray-600 dark:text-gray-400 font-semibold uppercase mb-1">Old Fixed Pay</p>
+                    <p className="text-xl font-bold text-gray-900 dark:text-gray-50">{(row as ProbationFixedPayRow).oldFixedPay ? formatCurrency((row as ProbationFixedPayRow).oldFixedPay!) : "-"}</p>
+                  </div>
+                </div>
+              )}
+
+              {regime === "seventh" && (
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-1">
+                  <div className="rounded-lg bg-white dark:bg-gray-900 p-3 border border-gray-200 dark:border-gray-700">
+                    <p className="text-xs text-gray-600 dark:text-gray-400 font-semibold uppercase mb-1">Pay Level</p>
+                    <p className="text-xl font-bold text-gray-900 dark:text-gray-50">{(row as LevelFixedPayRow).level}</p>
+                  </div>
+                </div>
+              )}
+            </section>
+          );
+        })()}
       </div>
     </article>
   );
