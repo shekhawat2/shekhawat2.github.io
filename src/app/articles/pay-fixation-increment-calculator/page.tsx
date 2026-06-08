@@ -3177,13 +3177,340 @@ export default function PayFixationIncrementCalculatorPage() {
           total: fixed.total,
         });
 
+        // Continue with Sixth progression and GP revision, then Seventh fixation.
+        let fifthRunningDate = new Date(SIXTH_START.getFullYear(), SIXTH_START.getMonth(), SIXTH_START.getDate());
+        const fifthSixthFirstEligible = getJulyIncrementEligibilityDate(SIXTH_START);
+        let fifthSixthFirstDone = false;
+        let fifthSixthGpRevisionApplied = fifthRunningDate >= MAIN_TABLE_ACP_REVISED_EFFECTIVE_DATE;
+
+        while (fifthRunningDate < SEVENTH_START && fifthRunningDate < asOf) {
+          const annualIncDate = fifthSixthFirstDone
+            ? nextIncrementDate(JULY_1_ANCHOR, fifthRunningDate)
+            : fifthSixthFirstEligible > fifthRunningDate
+              ? fifthSixthFirstEligible
+              : nextIncrementDate(JULY_1_ANCHOR, fifthRunningDate);
+
+          const nextAcp = acpMilestones
+            .filter((m) => !usedAcpYears.has(m.years) && m.date > fifthRunningDate)
+            .sort((a, b) => a.date.getTime() - b.date.getTime())[0];
+
+          const nextPromotion = promotionDates
+            .filter((d) => d > fifthRunningDate)
+            .sort((a, b) => a.getTime() - b.getTime())[0];
+
+          let incDate = nextAcp && nextAcp.date <= annualIncDate ? nextAcp.date : annualIncDate;
+          if (nextPromotion && nextPromotion < incDate) incDate = nextPromotion;
+
+          const gpRevisionDate =
+            !fifthSixthGpRevisionApplied &&
+            fifthRunningDate < MAIN_TABLE_ACP_REVISED_EFFECTIVE_DATE &&
+            MAIN_TABLE_ACP_REVISED_EFFECTIVE_DATE < SEVENTH_START &&
+            MAIN_TABLE_ACP_REVISED_EFFECTIVE_DATE <= asOf
+              ? MAIN_TABLE_ACP_REVISED_EFFECTIVE_DATE
+              : null;
+
+          if (gpRevisionDate && gpRevisionDate <= incDate) {
+            fifthRunningDate = new Date(
+              gpRevisionDate.getFullYear(),
+              gpRevisionDate.getMonth(),
+              gpRevisionDate.getDate()
+            );
+
+            const isSameAsInc = gpRevisionDate.getTime() === incDate.getTime();
+            const isAnnualIncEvent = isSameAsInc && isSameDay(incDate, annualIncDate) && !(nextAcp && isSameDay(nextAcp.date, incDate));
+
+            if (isAnnualIncEvent) {
+              const incrementedBasic = applySixthIncrement(state.basic, state.gradePay ?? 0);
+              timeline.push({
+                date: formatDate(fifthRunningDate),
+                event: "Annual increment (3%)",
+                commission: "SIXTH",
+                basic: incrementedBasic,
+                gradePay: state.gradePay,
+                total: incrementedBasic + (state.gradePay ?? 0),
+              });
+              state = {
+                ...state,
+                basic: incrementedBasic,
+                total: incrementedBasic + (state.gradePay ?? 0),
+              };
+            }
+
+            const currentGp = state.gradePay ?? 0;
+            const gpRevised = getMainTableRevisedCurrentGp(fifthRunningDate, currentGp, selectedPost?.acpSpecialRule ?? null);
+
+            if (gpRevised !== currentGp) {
+              state = {
+                commission: "sixth",
+                basic: state.basic,
+                gradePay: gpRevised,
+                total: state.basic + gpRevised,
+              };
+              timeline.push({
+                date: formatDate(fifthRunningDate),
+                event: `Grade Pay revised as per ACP amendment order (effective ${formatDate(MAIN_TABLE_ACP_REVISED_EFFECTIVE_DATE)})`,
+                commission: "SIXTH",
+                basic: state.basic,
+                gradePay: state.gradePay,
+                total: state.total,
+              });
+            }
+            fifthSixthGpRevisionApplied = true;
+
+            const acpAtRevision = findAcpMilestone(fifthRunningDate, acpMilestones, usedAcpYears);
+            const revisedGpNow = state.gradePay ?? 0;
+            const mapping = ACP_AMENDMENT_2013_TRANSITION_MAP[revisedGpNow];
+
+            if (!acpAtRevision && mapping !== undefined) {
+              if (isAnnualIncEvent) {
+                state = {
+                  ...state,
+                  gradePay: mapping,
+                  total: state.basic + mapping,
+                };
+              } else {
+                const acpResult = applyAcpTransition(state, fifthRunningDate, {
+                  currentGradePay: revisedGpNow,
+                  sixthGradePaySteps,
+                  forceLegacyMapping: false,
+                  acpSpecialRule: selectedPost?.acpSpecialRule ?? null,
+                });
+                state = acpResult.state;
+              }
+
+              timeline.push({
+                date: formatDate(fifthRunningDate),
+                event: `ACP derived from revised GP as per ACP amendment order (effective ${formatDate(MAIN_TABLE_ACP_REVISED_EFFECTIVE_DATE)})`,
+                commission: "SIXTH",
+                basic: state.basic,
+                gradePay: state.gradePay,
+                total: state.total,
+              });
+
+              continue;
+            }
+
+            if (gpRevisionDate < incDate) {
+              continue;
+            }
+          }
+
+          if (incDate >= SEVENTH_START || incDate > asOf) break;
+
+          fifthRunningDate = incDate;
+          const annualFirst = isSameDay(fifthRunningDate, annualIncDate);
+          if (annualFirst) {
+            const incrementedBasic = applySixthIncrement(state.basic, state.gradePay ?? 0);
+            timeline.push({
+              date: formatDate(fifthRunningDate),
+              event: "Annual increment (3%)",
+              commission: "SIXTH",
+              basic: incrementedBasic,
+              gradePay: state.gradePay,
+              total: incrementedBasic + (state.gradePay ?? 0),
+            });
+            state = {
+              ...state,
+              basic: incrementedBasic,
+              total: incrementedBasic + (state.gradePay ?? 0),
+            };
+          }
+          const gp = state.gradePay ?? 0;
+
+          const isPromotion = nextPromotion && isSameDay(fifthRunningDate, nextPromotion);
+          if (isPromotion) {
+            const promoResult = applySixthPromotion(
+              state,
+              fifthRunningDate,
+              gp,
+              sixthGradePaySteps,
+              acpMilestones,
+              usedAcpYears,
+              timeline,
+              annualIncDate,
+              fifthSixthFirstDone,
+              annualFirst
+            );
+            state = promoResult.state;
+            fifthSixthFirstDone = promoResult.firstDone;
+            continue;
+          }
+
+          const acpYear = findAcpMilestone(fifthRunningDate, acpMilestones, usedAcpYears);
+
+          if (acpYear) {
+            const noAcpFirst = applySixthIncrement(state.basic, gp);
+            const acpResult = applyAcpTransition(state, fifthRunningDate, {
+              currentGradePay: gp,
+              sixthGradePaySteps,
+              forceLegacyMapping: false,
+              acpSpecialRule: selectedPost?.acpSpecialRule ?? null,
+            });
+            state = acpResult.state;
+            usedAcpYears.add(acpYear);
+
+            timeline.push({
+              date: formatDate(fifthRunningDate),
+              event: `${getAcpOrdinal(acpYear)} ACP after ${acpYear} years ${getAcpPolicyNote(acpYear)} (Rule 26A increment, then next grade pay to ${state.gradePay ?? gp})`,
+              commission: "SIXTH",
+              basic: state.basic,
+              gradePay: state.gradePay,
+              total: state.total,
+              noAcpProjection: buildNoAcpProjection(
+                "sixth",
+                fifthRunningDate,
+                noAcpFirst,
+                (b) => applySixthIncrement(b, gp),
+                (d) => nextIncrementDate(JULY_1_ANCHOR, d),
+                { gradePay: gp }
+              ),
+            });
+          } else if (!annualFirst) {
+            const nextBasic = applySixthIncrement(state.basic, gp);
+            state = {
+              ...state,
+              basic: nextBasic,
+              gradePay: gp,
+              total: nextBasic + gp,
+            };
+
+            timeline.push({
+              date: formatDate(fifthRunningDate),
+              event: "Annual increment (3%)",
+              commission: "SIXTH",
+              basic: state.basic,
+              gradePay: state.gradePay,
+              total: state.total,
+            });
+          }
+
+          if (isSameDay(fifthRunningDate, annualIncDate) || fifthRunningDate > annualIncDate) {
+            fifthSixthFirstDone = true;
+          }
+        }
+
+        if (asOf < SEVENTH_START) {
+          return {
+            error: null,
+            result: {
+              finalState: state,
+              timeline,
+              transitionDate: asOf,
+              transitionText:
+                "For Fifth-origin cases, pay is calculated across Sixth and Seventh progression automatically.",
+              orderContexts: buildOrderContextsFromMainTimeline(timeline),
+            },
+          };
+        }
+
+        const fixedToSeventh = applySixthToSeventhFixation(state.basic, state.gradePay ?? 0, seventhData);
+        if (!fixedToSeventh) {
+          return {
+            error: "Automatic Sixth to Seventh fixation failed.",
+            result: null as CalculationOutput | null,
+          };
+        }
+
+        state = {
+          commission: "seventh",
+          basic: fixedToSeventh.basic,
+          level: fixedToSeventh.level,
+          total: fixedToSeventh.total,
+        };
+
+        timeline.push({
+          date: formatDate(SEVENTH_START),
+          event: `Automatic fixation to Seventh CPC (${fixedToSeventh.level}, revised pay ${extractRangeLabel((seventhData?.payMatrix?.[fixedToSeventh.level]?.steps ?? []).join("-"))})`,
+          commission: "SEVENTH",
+          basic: state.basic,
+          total: state.total,
+          level: state.level,
+        });
+
+        {
+          let seventhDate = new Date(SEVENTH_START.getFullYear(), SEVENTH_START.getMonth(), SEVENTH_START.getDate());
+          const seventhFirstEligible = getJulyIncrementEligibilityDate(SEVENTH_START);
+          let seventhFirstDone = false;
+
+          while (seventhDate < asOf) {
+            const annualIncDate = seventhFirstDone
+              ? nextIncrementDate(JULY_1_ANCHOR, seventhDate)
+              : seventhFirstEligible > seventhDate
+                ? seventhFirstEligible
+                : nextIncrementDate(JULY_1_ANCHOR, seventhDate);
+
+            const nextAcp = acpMilestones
+              .filter((m) => !usedAcpYears.has(m.years) && m.date > seventhDate)
+              .sort((a, b) => a.date.getTime() - b.date.getTime())[0];
+
+            const eventDate = nextAcp && nextAcp.date <= annualIncDate ? nextAcp.date : annualIncDate;
+
+            if (eventDate > asOf) break;
+
+            if (!macpApplied && eventDate >= macpEffectiveDate) {
+              applyMacpIfNeeded(macpEffectiveDate);
+              macpApplied = true;
+            }
+
+            seventhDate = eventDate;
+            const level = state.level;
+            if (!level) break;
+
+            const acpYear = findAcpMilestone(seventhDate, acpMilestones, usedAcpYears);
+            if (acpYear) {
+              const noAcpFirst = applySeventhIncrement(state.basic, level, seventhData);
+              state = applySeventhAcpTransition(state, level, seventhData);
+              usedAcpYears.add(acpYear);
+
+              timeline.push({
+                date: formatDate(seventhDate),
+                event: `${getAcpOrdinal(acpYear)} ACP after ${acpYear} years ${getAcpPolicyNote(acpYear)} (promoted to ${state.level})`,
+                commission: "SEVENTH",
+                basic: state.basic,
+                total: state.total,
+                level: state.level,
+                noAcpProjection: buildNoAcpProjection(
+                  "seventh",
+                  seventhDate,
+                  noAcpFirst,
+                  (b) => applySeventhIncrement(b, level, seventhData),
+                  (d) => nextIncrementDate(JULY_1_ANCHOR, d),
+                  { level }
+                ),
+              });
+            } else {
+              const nextBasic = applySeventhIncrement(state.basic, level, seventhData);
+              state = {
+                commission: "seventh",
+                basic: nextBasic,
+                level,
+                total: nextBasic,
+              };
+
+              timeline.push({
+                date: formatDate(seventhDate),
+                event: "Annual increment (next cell in level)",
+                commission: "SEVENTH",
+                basic: state.basic,
+                total: state.total,
+                level: state.level,
+              });
+            }
+
+            if (isSameDay(seventhDate, annualIncDate) || seventhDate > annualIncDate) {
+              seventhFirstDone = true;
+            }
+          }
+        }
+
         return {
           error: null,
           result: {
             finalState: state,
             timeline,
-            transitionDate,
-            transitionText: "Calculated from joining date up to Sixth CPC transition with automatic fixation.",
+            transitionDate: SEVENTH_START,
+            transitionText:
+              "For Fifth-origin cases, pay is calculated across Sixth and Seventh progression automatically.",
             orderContexts: buildOrderContextsFromMainTimeline(timeline),
           },
         };
