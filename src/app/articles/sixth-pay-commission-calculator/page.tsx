@@ -193,7 +193,8 @@ function buildSixthPayIncrementProjection(totalPay: number, baseDate: Date, isIn
   let currentTotalPay = totalPay;
 
   while (incrementDate <= cutoffDate) {
-    const increment = Math.ceil((currentTotalPay * 0.03) / 10) * 10;
+    const value = currentTotalPay * 0.03;
+    const increment = Math.floor(value / 10) * 10 + (value % 10 >= 0.5 ? 10 : 0);
     const revisedTotalPay = currentTotalPay + increment;
 
     rows.push({
