@@ -380,50 +380,6 @@ function buildNoAcpProjection(
   ];
 }
 
-function getPromotionOrdinal(promotionDate: Date | undefined, promotionDates: Date[]): number | undefined {
-  if (!promotionDate) return undefined;
-  const promotionIndex = promotionDates.findIndex((date) => isSameDay(date, promotionDate));
-  return promotionIndex >= 0 ? promotionIndex + 1 : undefined;
-}
-
-function selectNextEventDate(params: {
-  annualIncrementDate: Date;
-  nextAcpDate?: Date;
-  nextPromotionDate?: Date;
-  cutoffDate: Date;
-}): Date | null {
-  const { annualIncrementDate, nextAcpDate, nextPromotionDate, cutoffDate } = params;
-  let nextEventDate = annualIncrementDate;
-
-  if (nextAcpDate && nextAcpDate <= nextEventDate) {
-    nextEventDate = nextAcpDate;
-  }
-
-  if (nextPromotionDate && nextPromotionDate < nextEventDate) {
-    nextEventDate = nextPromotionDate;
-  }
-
-  return nextEventDate > cutoffDate ? null : nextEventDate;
-}
-
-function shouldSkipSixthPromotion26A(params: {
-  promotionOrdinal?: number;
-  eventDate: Date;
-  acpMilestones: Array<{ years: number; date: Date }>;
-  usedAcpYears: Set<number>;
-}): boolean {
-  const { promotionOrdinal, eventDate, acpMilestones, usedAcpYears } = params;
-
-  if (!promotionOrdinal || promotionOrdinal < 1 || promotionOrdinal > 3) {
-    return false;
-  }
-
-  const correspondingAcp = acpMilestones[promotionOrdinal - 1];
-  return Boolean(
-    correspondingAcp && usedAcpYears.has(correspondingAcp.years) && eventDate > correspondingAcp.date
-  );
-}
-
 function applySixthPromotion(
   state: PayState,
   eventDate: Date,
@@ -434,26 +390,10 @@ function applySixthPromotion(
   timeline: TimelineEntry[],
   annualIncDate: Date,
   firstDone: boolean,
-  annualIncrementApplied = false,
-  promotionOrdinal?: number
+  annualIncrementApplied = false
 ): { state: PayState; firstDone: boolean } {
-  const skip26A = shouldSkipSixthPromotion26A({
-    promotionOrdinal,
-    eventDate,
-    acpMilestones,
-    usedAcpYears,
-  });
-
-  // Promotions normally move to the next grade pay step.
-  // If ACP already granted that step, keep the same grade pay and skip Rule 26A.
-  const nextGp = skip26A ? gp : sixthGradePaySteps.find((step) => step > gp) ?? gp;
-
-  const promotionBasic = annualIncrementApplied
-    ? state.basic
-    : skip26A
-      ? state.basic
-      : applySixthIncrement(state.basic, gp);
-
+  const nextGp = sixthGradePaySteps.find((step) => step > gp) ?? gp;
+  const promotionBasic = annualIncrementApplied ? state.basic : applySixthIncrement(state.basic, gp);
   const newState: PayState = {
     ...state,
     basic: promotionBasic,
@@ -463,14 +403,7 @@ function applySixthPromotion(
 
   timeline.push({
     date: formatDate(eventDate),
-    event:
-      nextGp === gp
-        ? skip26A
-          ? `Promotion: no 26A increment and grade pay unchanged (benefit already given in ACP)`
-          : `Promotion: 26A increment (grade pay unchanged)`
-        : skip26A
-          ? `Promotion: grade pay increased to ${nextGp} (26A increment not given due to prior ACP)`
-          : `Promotion: 26A increment and grade pay increased to ${nextGp}`,
+    event: `Promotion: 26A increment and grade pay increased to ${nextGp}`,
     commission: "SIXTH",
     basic: newState.basic,
     gradePay: newState.gradePay,
@@ -2404,14 +2337,10 @@ export default function PayFixationIncrementCalculatorPage() {
               .filter((d) => d > sixthHiddenDate)
               .sort((a, b) => a.getTime() - b.getTime())[0];
 
-            const eventDate = selectNextEventDate({
-              annualIncrementDate: annualIncDate,
-              nextAcpDate: nextAcp?.date,
-              nextPromotionDate: nextPromotion,
-              cutoffDate: sixthRetroEnd,
-            });
+            let eventDate = nextAcp && nextAcp.date <= annualIncDate ? nextAcp.date : annualIncDate;
+            if (nextPromotion && nextPromotion < eventDate) eventDate = nextPromotion;
 
-            if (!eventDate) break;
+            if (eventDate > sixthRetroEnd) break;
 
             sixthHiddenDate = eventDate;
             const gp = sixthHiddenState.gradePay ?? 0;
@@ -2419,20 +2348,17 @@ export default function PayFixationIncrementCalculatorPage() {
             // Promotion handling: on promotion date, grant next grade-pay and skip the next ACP
             const isPromotion = nextPromotion && isSameDay(sixthHiddenDate, nextPromotion);
             if (isPromotion) {
-                const promoOrdinal = getPromotionOrdinal(nextPromotion, promotionDates);
-                const promoResult = applySixthPromotion(
-                  sixthHiddenState,
-                  sixthHiddenDate,
-                  gp,
-                  sixthGradePaySteps,
-                  acpMilestones,
-                  sixthHiddenUsedAcpYears,
-                  sixthHiddenTimeline,
-                  annualIncDate,
-                  sixthHiddenFirstDone,
-                  false,
-                  promoOrdinal
-                );
+              const promoResult = applySixthPromotion(
+                sixthHiddenState,
+                sixthHiddenDate,
+                gp,
+                sixthGradePaySteps,
+                acpMilestones,
+                sixthHiddenUsedAcpYears,
+                sixthHiddenTimeline,
+                annualIncDate,
+                sixthHiddenFirstDone
+              );
               sixthHiddenState = promoResult.state;
               sixthHiddenFirstDone = promoResult.firstDone;
               continue;
@@ -2535,21 +2461,16 @@ export default function PayFixationIncrementCalculatorPage() {
             .filter((d) => d > legacySixthDate)
             .sort((a, b) => a.getTime() - b.getTime())[0];
 
-          const eventDate = selectNextEventDate({
-            annualIncrementDate: annualIncDate,
-            nextAcpDate: nextLegacyAcp?.date,
-            nextPromotionDate: nextPromotion,
-            cutoffDate: MAIN_TABLE_ACP_REVISED_EFFECTIVE_DATE,
-          });
+          let eventDate = nextLegacyAcp && nextLegacyAcp.date <= annualIncDate ? nextLegacyAcp.date : annualIncDate;
+          if (nextPromotion && nextPromotion < eventDate) eventDate = nextPromotion;
 
-          if (!eventDate) break;
+          if (eventDate > MAIN_TABLE_ACP_REVISED_EFFECTIVE_DATE) break;
 
           legacySixthDate = eventDate;
           const gp = legacySixthState.gradePay ?? 0;
 
           const isPromotion = nextPromotion && isSameDay(legacySixthDate, nextPromotion);
           if (isPromotion) {
-            const promoOrdinal = getPromotionOrdinal(nextPromotion, promotionDates);
             const promoResult = applySixthPromotion(
               legacySixthState,
               legacySixthDate,
@@ -2559,9 +2480,7 @@ export default function PayFixationIncrementCalculatorPage() {
               legacyUsedAcpYears,
               legacySixthTimeline,
               annualIncDate,
-              legacyFirstDone,
-              false,
-              promoOrdinal
+              legacyFirstDone
             );
             legacySixthState = promoResult.state;
             legacyFirstDone = promoResult.firstDone;
@@ -2657,14 +2576,8 @@ export default function PayFixationIncrementCalculatorPage() {
 
           // Prefer ACP when it coincides with the annual increment date so that
           // ACP is processed instead of giving the annual increment first.
-          const incDate = selectNextEventDate({
-            annualIncrementDate: annualIncDate,
-            nextAcpDate: nextAcp?.date,
-            nextPromotionDate: nextPromotion,
-            cutoffDate: transitionDate,
-          });
-
-          if (!incDate) break;
+          let incDate = nextAcp && nextAcp.date <= annualIncDate ? nextAcp.date : annualIncDate;
+          if (nextPromotion && nextPromotion < incDate) incDate = nextPromotion;
 
           const gpRevisionDate =
             !sixthGpRevisionApplied &&
@@ -2798,7 +2711,6 @@ export default function PayFixationIncrementCalculatorPage() {
           // Promotion handling: if this event is a promotion, apply next GP and skip next ACP
           const isPromotion = nextPromotion && isSameDay(runningDate, nextPromotion);
           if (isPromotion) {
-            const promoOrdinal = getPromotionOrdinal(nextPromotion, promotionDates);
             const promoResult = applySixthPromotion(
               state,
               runningDate,
@@ -2809,8 +2721,7 @@ export default function PayFixationIncrementCalculatorPage() {
               timeline,
               annualIncDate,
               sixthFirstDone,
-              annualFirst,
-              promoOrdinal
+              annualFirst
             );
             state = promoResult.state;
             sixthFirstDone = promoResult.firstDone;
@@ -3010,13 +2921,10 @@ export default function PayFixationIncrementCalculatorPage() {
               .filter((m) => !usedAcpYears.has(m.years) && m.date > seventhDate)
               .sort((a, b) => a.date.getTime() - b.date.getTime())[0];
 
-            const eventDate = selectNextEventDate({
-              annualIncrementDate: annualIncDate,
-              nextAcpDate: nextAcp?.date,
-              cutoffDate: asOf,
-            });
+            const eventDate =
+              nextAcp && nextAcp.date <= annualIncDate ? nextAcp.date : annualIncDate;
 
-            if (!eventDate) break;
+            if (eventDate > asOf) break;
 
             if (!macpApplied && eventDate >= macpEffectiveDate) {
               applyMacpIfNeeded(macpEffectiveDate);
@@ -3303,14 +3211,8 @@ export default function PayFixationIncrementCalculatorPage() {
           .sort((a, b) => a.getTime() - b.getTime())[0];
 
         // Prefer ACP when it coincides with the annual increment date.
-        const incDate = selectNextEventDate({
-          annualIncrementDate: annualIncDate,
-          nextAcpDate: nextAcp?.date,
-          nextPromotionDate: nextPromotion,
-          cutoffDate: transitionDate,
-        });
-
-        if (!incDate) break;
+        let incDate = nextAcp && nextAcp.date <= annualIncDate ? nextAcp.date : annualIncDate;
+        if (nextPromotion && nextPromotion < incDate) incDate = nextPromotion;
 
         const gpRevisionDate =
           !sixthGpRevisionApplied &&
@@ -3418,7 +3320,6 @@ export default function PayFixationIncrementCalculatorPage() {
 
         const isPromotion = nextPromotion && isSameDay(cursor, nextPromotion);
         if (isPromotion) {
-          const promoOrdinal = getPromotionOrdinal(nextPromotion, promotionDates);
           const promoResult = applySixthPromotion(
             state,
             cursor,
@@ -3428,9 +3329,7 @@ export default function PayFixationIncrementCalculatorPage() {
             usedAcpYears,
             timeline,
             annualIncDate,
-            firstDone,
-            false,
-            promoOrdinal
+            firstDone
           );
           state = promoResult.state;
           firstDone = promoResult.firstDone;
@@ -3531,13 +3430,10 @@ export default function PayFixationIncrementCalculatorPage() {
               .filter((m) => !usedAcpYears.has(m.years) && m.date > seventhDate)
               .sort((a, b) => a.date.getTime() - b.date.getTime())[0];
 
-            const eventDate = selectNextEventDate({
-              annualIncrementDate: annualIncDate,
-              nextAcpDate: nextAcp?.date,
-              cutoffDate: asOf,
-            });
+            const eventDate =
+              nextAcp && nextAcp.date <= annualIncDate ? nextAcp.date : annualIncDate;
 
-            if (!eventDate) break;
+            if (eventDate > asOf) break;
 
             seventhDate = eventDate;
             const level = state.level;
