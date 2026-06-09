@@ -534,15 +534,8 @@ function sortScaleIds(scaleIds: string[]): string[] {
 
 function getFifthRevisedScaleNo(
   selectedPost: PostPayFixation | null,
-  currentFifthScaleNo: string,
-  fifthTables: Record<string, FifthScale>
 ): string | undefined {
-  return (
-    selectedPost?.["fifth-1"]?.scaleNo ??
-    ((currentFifthScaleNo === "9" || selectedPost?.fifth?.scaleNo === "9") && fifthTables["9A"]
-      ? "9A"
-      : undefined)
-  );
+  return selectedPost?.["fifth-1"]?.scaleNo;
 }
 
 function applyFifthRevisedOrderIfEligible(params: {
@@ -1309,11 +1302,12 @@ export default function PayFixationIncrementCalculatorPage() {
     }
 
     if (startCommission === "fifth") {
-      const joinDate = parseInputDate(joiningDate);
-      const mappedScale =
-        joinDate && joinDate >= FIFTH_REVISED_ORDER_EFFECTIVE_DATE && selectedPost["fifth-1"]?.scaleNo
-          ? selectedPost["fifth-1"]?.scaleNo
-          : selectedPost.fifth?.scaleNo;
+      // Always prefer the fifth-1 (post-revised-order) scale since by the time
+      // of old Sixth fixation (01-09-2006) the Fifth Revised Order (effective
+      // 01.07.1998) would already be in effect. This shows the correct scale
+      // range (e.g. 9A / 4500-125-7000) and ensures the Sixth fixation tables
+      // map correctly (avoiding spurious "multiple valid tables" warnings).
+      const mappedScale = selectedPost["fifth-1"]?.scaleNo ?? selectedPost.fifth?.scaleNo;
       if (mappedScale && fifthTables[mappedScale]) {
         setFifthScaleNo(mappedScale);
       }
@@ -1571,11 +1565,13 @@ export default function PayFixationIncrementCalculatorPage() {
     const sixthGradePaySteps = getSixthGradePaySteps(sixthTables);
     let fifthRevisedOrderApplied = false;
 
+    const effectiveFifthScaleNo = currentFifthScaleNo;
+
     const startingEvent =
       commission === "pay1989" && selectedRevised
         ? `Starting pay (Scale ${selectedRevised.revisedScale}, revised pay ${extractRangeLabel(selectedRevised.revisedRange)})`
         : commission === "fifth"
-          ? `Starting pay (Scale ${currentFifthScaleNo}, revised pay ${extractRangeLabel(fifthTables[currentFifthScaleNo]?.revisedRange)})`
+          ? `Starting pay (Scale ${effectiveFifthScaleNo}, revised pay ${extractRangeLabel(fifthTables[effectiveFifthScaleNo]?.revisedRange)})`
           : commission === "sixth"
             ? `Starting pay (Grade Pay ${state.gradePay ?? 0})`
             : "Starting pay";
@@ -1899,7 +1895,7 @@ export default function PayFixationIncrementCalculatorPage() {
         const noRevisedUsedAcpYears = new Set<number>(usedAcpYears);
 
         {
-          const fifthRevisedScaleNo = getFifthRevisedScaleNo(selectedPost, currentFifthScaleNo, fifthTables);
+          const fifthRevisedScaleNo = getFifthRevisedScaleNo(selectedPost);
           const revisedOrderResult = applyFifthRevisedOrderIfEligible({
             currentDate: runningDate,
             cutoffDate: SIXTH_START,
@@ -2046,7 +2042,7 @@ export default function PayFixationIncrementCalculatorPage() {
 
           // Keep this retro box continuous but policy-correct: apply the revised
           // scale state transition at 01-07-1998 without showing the order row.
-          const silentRevisedScaleNo = getFifthRevisedScaleNo(selectedPost, retroScaleNo, fifthTables);
+          const silentRevisedScaleNo = getFifthRevisedScaleNo(selectedPost);
           if (silentRevisedScaleNo && fifthTables[silentRevisedScaleNo]) {
               const revisedBasics = getBasicsFromTables(fifthTables, (_table, key) => key === silentRevisedScaleNo);
               retroState = {
@@ -3074,7 +3070,7 @@ export default function PayFixationIncrementCalculatorPage() {
 
     if (commission === "fifth") {
       {
-        const fifthRevisedScaleNo = getFifthRevisedScaleNo(selectedPost, currentFifthScaleNo, fifthTables);
+        const fifthRevisedScaleNo = getFifthRevisedScaleNo(selectedPost);
         const revisedOrderResult = applyFifthRevisedOrderIfEligible({
           currentDate: cursor,
           cutoffDate: transitionDate,
