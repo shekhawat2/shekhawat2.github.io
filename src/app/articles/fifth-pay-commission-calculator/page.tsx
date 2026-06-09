@@ -40,7 +40,7 @@ type FixationTableData = {
 const SCALE_INFO: Record<string, {scaleNo: string; existingScale: string; range: string; revisedScale: string}> = {};
 
 let fixationTables: FixationTableData = {};
-const HIDDEN_SCALE_KEYS = new Set(["9A"]);
+const HIDDEN_SCALE_KEYS = new Set([""]);
 
 async function loadFixationTables() {
   if (Object.keys(fixationTables).length > 0) {
