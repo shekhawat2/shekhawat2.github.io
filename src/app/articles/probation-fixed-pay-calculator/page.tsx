@@ -185,11 +185,29 @@ function sortRowsForDate(rows: ProbationFixedPayRow[], date: Date): ProbationFix
   });
 }
 
-function resolveRow(gradePay: number, startDate: Date): ProbationFixedPayRow | null {
-  const post2013 = startDate >= new Date(2013, 6, 1);
-  const matches = PROBATION_FIXED_PAY_ROWS.filter((row) =>
-    post2013 ? row.post2013GradePay === gradePay : row.pre2013GradePay === gradePay
-  );
+// When multiple levels share the same post-2013 grade pay, each has a different pre-2013 grade pay
+// e.g. GP 2400 → L-5 (pre-2013 GP 1850), L-6 (pre-2013 GP 1900), L-7 (pre-2013 GP 2000)
+const LEVEL_PRE2013_GP: Record<string, number> = {
+  "L-5": 1850, "L-6": 1900, "L-7": 2000,
+  "L-8": 2100, "L-9": 2400,
+  "L-13": 5400, "L-14": 5400, // same pre-2013 GP, different table
+};
+
+function resolveRow(gradePay: number, startDate: Date, selectedLevel?: string): ProbationFixedPayRow | null {
+  let matches: ProbationFixedPayRow[];
+  
+  if (selectedLevel && LEVEL_PRE2013_GP[selectedLevel]) {
+    // Use the level-specific pre-2013 grade pay to select the correct table row
+    // This handles cases like GP 2400 → L-5 (pre-2013 GP 1850), L-6 (pre-2013 GP 1900), L-7 (pre-2013 GP 2000)
+    const preGp = LEVEL_PRE2013_GP[selectedLevel];
+    matches = PROBATION_FIXED_PAY_ROWS.filter((row) => row.pre2013GradePay === preGp);
+  } else {
+    const post2013 = startDate >= new Date(2013, 6, 1);
+    matches = PROBATION_FIXED_PAY_ROWS.filter((row) =>
+      post2013 ? row.post2013GradePay === gradePay : row.pre2013GradePay === gradePay
+    );
+  }
+  
   if (!matches.length) return null;
   return sortRowsForDate(matches, startDate)[0];
 }
@@ -358,7 +376,7 @@ export default function ProbationFixedPayCalculatorPage() {
       return { error: "Please select a grade pay.", row: null, timeline: [], regime: "sixth" };
     }
 
-    const row = resolveRow(gradePayNumber, parsedDate);
+    const row = resolveRow(gradePayNumber, parsedDate, level);
     if (!row) {
       return { error: `Grade pay ${formatCurrency(gradePayNumber)} is not available for this date in the probation fixed pay table.`, row: null, timeline: [], regime: "sixth" };
     }
@@ -381,10 +399,8 @@ export default function ProbationFixedPayCalculatorPage() {
       return { error: "Fixed pay is not available for this date/grade pay combination.", row, timeline: [], regime: "sixth" };
     }
 
-    // Determine regime for row display
-    const resultRegime: Regime = levelRow ? "seventh" : "sixth";
-
-    return { error: null, row, timeline, regime: resultRegime };
+    // Regime reflects the appointment date, not whether probation extends into 7th CPC
+    return { error: null, row, timeline, regime: "sixth" };
   }, [gradePay, level, seventhGradePay, joiningDateInput]);
 
   const currentFixedPay = calculation.timeline[0]?.fixedPay ?? null;
@@ -654,32 +670,49 @@ export default function ProbationFixedPayCalculatorPage() {
                 </div>
               </div>
 
-              {(regime === "sixth" && (row as ProbationFixedPayRow).pre2013GradePay) && (
+              {/* Show grade pay details expandable section when the row is a ProbationFixedPayRow */}
+              {"pre2013GradePay" in (row as any) && (row as ProbationFixedPayRow).pre2013GradePay && (
                 <details className="not-prose rounded-lg bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 overflow-hidden">
                   <summary className="px-4 py-3 text-sm font-semibold text-gray-700 dark:text-gray-300 cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors select-none">
-                    ℹ️ Grade Pay & Fixed Pay Details (with effective dates)
+                    ℹ️ Grade Pay Details (6th CPC — for reference)
                   </summary>
                   <div className="px-4 py-3 border-t border-gray-200 dark:border-gray-700">
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <div className="rounded-lg bg-white dark:bg-gray-800 p-3 border border-gray-200 dark:border-gray-700">
-                        <p className="text-xs text-gray-500 dark:text-gray-400 font-medium mb-0.5">Old Grade Pay</p>
+                        <p className="text-xs text-gray-500 dark:text-gray-400 font-medium mb-0.5">Old Grade Pay (before 01.07.2013)</p>
                         <p className="text-lg font-bold text-gray-900 dark:text-gray-50">{formatCurrency((row as ProbationFixedPayRow).pre2013GradePay!)}</p>
-                        <p className="text-[10px] text-gray-400 dark:text-gray-500 mt-0.5">Before 01.07.2013</p>
                       </div>
                       <div className="rounded-lg bg-white dark:bg-gray-800 p-3 border border-gray-200 dark:border-gray-700">
-                        <p className="text-xs text-gray-500 dark:text-gray-400 font-medium mb-0.5">Revised Grade Pay</p>
+                        <p className="text-xs text-gray-500 dark:text-gray-400 font-medium mb-0.5">Revised Grade Pay (w.e.f. 01.07.2013)</p>
                         <p className="text-lg font-bold text-blue-700 dark:text-blue-300">{formatCurrency((row as ProbationFixedPayRow).post2013GradePay)}</p>
-                        <p className="text-[10px] text-gray-400 dark:text-gray-500 mt-0.5">w.e.f. 01.07.2013</p>
-                      </div>
-                      <div className="rounded-lg bg-white dark:bg-gray-800 p-3 border border-gray-200 dark:border-gray-700">
-                        <p className="text-xs text-gray-500 dark:text-gray-400 font-medium mb-0.5">Old Fixed Pay</p>
-                        <p className="text-lg font-bold text-gray-900 dark:text-gray-50">{formatCurrency((row as ProbationFixedPayRow).oldFixedPay!)}</p>
-                        <p className="text-[10px] text-gray-400 dark:text-gray-500 mt-0.5">Before 01.01.2006</p>
                       </div>
                     </div>
                   </div>
                 </details>
               )}
+
+              {/* Explanation */}
+              <div className="not-prose rounded-xl bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-950 dark:to-indigo-950 border border-blue-200 dark:border-blue-800 p-4">
+                <h4 className="text-sm font-bold text-gray-900 dark:text-gray-50 mb-2">📘 How Probation Fixed Pay Works</h4>
+                <p className="text-xs text-gray-700 dark:text-gray-300 leading-relaxed">
+                  During the 2-year probation period, a government employee receives a <strong>fixed monthly remuneration</strong> instead of a regular pay scale. 
+                  This fixed pay changes over time based on the applicable pay commission revisions:
+                </p>
+                <ul className="text-xs text-gray-700 dark:text-gray-300 space-y-1.5 mt-2 list-disc pl-4">
+                  <li>
+                    <strong>Before 01.01.2016 (6th CPC):</strong> Fixed pay is determined by the <strong>grade pay</strong> and the appointment date, 
+                    with revisions effective from 01.09.2008, 01.07.2013, 01.09.2014, and 01.07.2015.
+                  </li>
+                  <li>
+                    <strong>From 01.01.2016 onwards (7th CPC):</strong> The concept of grade pay was replaced by the <strong>Pay Matrix Level</strong> system. 
+                    Fixed pay is determined by the Level (L-1 to L-24) corresponding to the pre-revised grade pay.
+                  </li>
+                  <li>
+                    <strong>Appointments spanning the cutover:</strong> If your probation period started before 01.01.2016 but continues past it, 
+                    the table above shows both regimes — 6th CPC fixed pay up to 31.12.2015, followed by 7th CPC level-based fixed pay from 01.01.2016 onwards.
+                  </li>
+                </ul>
+              </div>
 
             </section>
           );
