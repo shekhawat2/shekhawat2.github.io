@@ -24,6 +24,7 @@ type AnnualIncrementRow = {
   date: string;
   openingTotalPay: number;
   increment: number;
+  gpDiff: number;
   revisedTotalPay: number;
   iso?: string;
 };
@@ -184,24 +185,37 @@ function getInitialFixationFirstAnnualIncrementDate(initialFixationDate: Date): 
   return candidate < sixMonthsLater ? new Date(candidate.getFullYear() + 1, 6, 1) : candidate;
 }
 
-function buildSixthPayIncrementProjection(totalPay: number, baseDate: Date, isInitialFixation = false): AnnualIncrementRow[] {
+function buildSixthPayIncrementProjection(totalPay: number, baseDate: Date, isInitialFixation = false, originalGradePay?: number): AnnualIncrementRow[] {
   const rows: AnnualIncrementRow[] = [];
   const cutoffDate = new Date(2016, 0, 1);
+  const gradePayChangeDate = new Date(2013, 6, 1);
   let incrementDate = isInitialFixation
     ? getInitialFixationFirstAnnualIncrementDate(baseDate)
     : getFirstAnnualIncrementDate(baseDate);
   let currentTotalPay = totalPay;
+  let gpApplied = false;
 
   while (incrementDate <= cutoffDate) {
+    // Calculate grade pay difference if change applies on this date (01.07.2013)
+    let gpDiff = 0;
+    if (originalGradePay != null && !gpApplied && incrementDate >= gradePayChangeDate) {
+      const mappedGp = GRADE_PAY_MAP[originalGradePay];
+      if (mappedGp && mappedGp !== originalGradePay) {
+        gpDiff = mappedGp - originalGradePay;
+      }
+      gpApplied = true;
+    }
+
     const value = currentTotalPay * 0.03;
     const increment = Math.floor(value / 10) * 10 + (value % 10 >= 0.5 ? 10 : 0);
-    const revisedTotalPay = currentTotalPay + increment;
+    const revisedTotalPay = currentTotalPay + increment + gpDiff;
 
     rows.push({
       date: formatIncrementDate(incrementDate),
       iso: incrementDate.toISOString(),
       openingTotalPay: currentTotalPay,
       increment,
+      gpDiff,
       revisedTotalPay,
     });
 
@@ -377,12 +391,12 @@ export default function SixthPayCommissionCalculator() {
     if (payAsOnDate === 'initial') {
       const total = Number(initialTotalPay || 0);
       if (!total || !initialFixationDate || initialFixationLookup?.error) return [];
-      return buildSixthPayIncrementProjection(total, parseDateInput(initialFixationDate), true);
+      return buildSixthPayIncrementProjection(total, parseDateInput(initialFixationDate), true, initialFixationMatch?.gradePay);
     }
 
     if (!calculation.result) return [];
-    return buildSixthPayIncrementProjection(calculation.result.totalPay, parsePayAsOnDate(payAsOnDate));
-  }, [calculation.result, payAsOnDate, initialTotalPay, initialFixationDate, initialFixationLookup?.error]);
+    return buildSixthPayIncrementProjection(calculation.result.totalPay, parsePayAsOnDate(payAsOnDate), false, calculation.result.gradePay);
+  }, [calculation.result, payAsOnDate, initialTotalPay, initialFixationDate, initialFixationLookup?.error, initialFixationMatch?.gradePay]);
 
   // Fitment calculation (1.86 × basic → round up to next ₹10 → + grade pay)
   const fitmentCalc = useMemo(() => {
@@ -651,8 +665,8 @@ export default function SixthPayCommissionCalculator() {
               <div className="rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 p-2 shadow-md">
                 <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between mb-1">
                   <div>
-                    <h3 className="text-lg font-bold text-gray-900 dark:text-gray-50">Next increments till 30.06.2013</h3>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">Annual increment is 3% of total pay, rounded up to next ₹10 on 01 July each year.</p>
+                    <h3 className="text-lg font-bold text-gray-900 dark:text-gray-50">Next increments with grade pay change from 01.07.2013</h3>
+                    <p className="text-sm text-gray-600 dark:text-gray-400">Annual increment is 3% of total pay, rounded up to next ₹10 on 01 July each year. Grade pay difference is added to total pay from 01.07.2013 onwards.</p>
                   </div>
                   <p className="text-sm font-semibold text-gray-700 dark:text-gray-300">{incrementProjection.length} shown</p>
                 </div>
@@ -664,32 +678,34 @@ export default function SixthPayCommissionCalculator() {
                         <th className="border border-gray-200 dark:border-gray-700 px-3 py-0.5 text-left font-semibold">Increment Date</th>
                         <th className="border border-gray-200 dark:border-gray-700 px-3 py-0.5 text-right font-semibold">Total Pay Before</th>
                         <th className="border border-gray-200 dark:border-gray-700 px-3 py-0.5 text-right font-semibold">Increment</th>
+                        <th className="border border-gray-200 dark:border-gray-700 px-3 py-0.5 text-right font-semibold">GP Diff</th>
                         <th className="border border-gray-200 dark:border-gray-700 px-3 py-0.5 text-right font-semibold">Total Pay After</th>
                         <th className="border border-gray-200 dark:border-gray-700 px-3 py-0.5 text-right font-semibold">Grade Pay (effective)</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {incrementProjection.map((row, index) => (
+                      {incrementProjection.map((row, index) => {
+                        const dt = new Date(row.iso!);
+                        const from = new Date(2013, 6, 1); // 01.07.2013
+                        const to = new Date(2016, 0, 1); // 01.01.2016
+                        const originalGp = payAsOnDate === 'initial'
+                          ? (initialFixationMatch ? Number(initialFixationMatch.gradePay) : undefined)
+                          : (calculation.result ? Number(calculation.result.gradePay) : undefined);
+                        const mapped = originalGp ? GRADE_PAY_MAP[originalGp] : undefined;
+                        const effective = originalGp == null ? undefined : (dt >= from && dt < to && mapped ? mapped : originalGp);
+                        return (
                         <tr key={row.date} className={index % 2 === 0 ? "bg-white dark:bg-gray-900" : "bg-gray-50 dark:bg-gray-800"}>
                           <td className="border border-gray-200 dark:border-gray-700 px-3 py-0.5 font-medium text-gray-900 dark:text-gray-100 whitespace-nowrap">{row.date}</td>
                           <td className="border border-gray-200 dark:border-gray-700 px-3 py-0.5 text-right font-mono text-gray-800 dark:text-gray-200 whitespace-nowrap">{formatCurrency(row.openingTotalPay)}</td>
                           <td className="border border-gray-200 dark:border-gray-700 px-3 py-0.5 text-right font-mono text-gray-800 dark:text-gray-200 whitespace-nowrap">{formatCurrency(row.increment)}</td>
+                          <td className="border border-gray-200 dark:border-gray-700 px-3 py-0.5 text-right font-mono text-gray-800 dark:text-gray-200 whitespace-nowrap">{row.gpDiff > 0 ? `+${formatCurrency(row.gpDiff)}` : '-'}</td>
                           <td className="border border-gray-200 dark:border-gray-700 px-3 py-0.5 text-right font-mono font-bold text-green-700 dark:text-green-300 whitespace-nowrap">{formatCurrency(row.revisedTotalPay)}</td>
                           <td className="border border-gray-200 dark:border-gray-700 px-3 py-0.5 text-right font-mono text-gray-800 dark:text-gray-200 whitespace-nowrap">
-                            {(() => {
-                              const dt = new Date(row.iso!);
-                              const from = new Date(2013, 6, 1); // 01.07.2013
-                              const to = new Date(2016, 0, 1); // 01.01.2016
-                              const originalGp = payAsOnDate === 'initial'
-                                ? (initialFixationMatch ? Number(initialFixationMatch.gradePay) : undefined)
-                                : (calculation.result ? Number(calculation.result.gradePay) : undefined);
-                              const mapped = originalGp ? GRADE_PAY_MAP[originalGp] : undefined;
-                              const effective = originalGp == null ? undefined : (dt >= from && dt < to && mapped ? mapped : originalGp);
-                              return effective != null ? formatCurrency(effective) : '-';
-                            })()}
+                            {effective != null ? formatCurrency(effective) : '-'}
                           </td>
                         </tr>
-                      ))}
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
