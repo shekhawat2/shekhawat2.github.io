@@ -654,31 +654,33 @@ export default function ProbationFixedPayCalculatorPage() {
                 </div>
               </div>
 
-              {regime === "sixth" && (
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                  <div className="rounded-lg bg-white dark:bg-gray-900 p-3 border border-gray-200 dark:border-gray-700">
-                    <p className="text-xs text-gray-600 dark:text-gray-400 font-semibold uppercase mb-1">Old Grade Pay</p>
-                    <p className="text-xl font-bold text-gray-900 dark:text-gray-50">{(row as ProbationFixedPayRow).pre2013GradePay ? formatCurrency((row as ProbationFixedPayRow).pre2013GradePay!) : "-"}</p>
+              {(regime === "sixth" && (row as ProbationFixedPayRow).pre2013GradePay) && (
+                <details className="not-prose rounded-lg bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 overflow-hidden">
+                  <summary className="px-4 py-3 text-sm font-semibold text-gray-700 dark:text-gray-300 cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors select-none">
+                    ℹ️ Grade Pay & Fixed Pay Details (with effective dates)
+                  </summary>
+                  <div className="px-4 py-3 border-t border-gray-200 dark:border-gray-700">
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                      <div className="rounded-lg bg-white dark:bg-gray-800 p-3 border border-gray-200 dark:border-gray-700">
+                        <p className="text-xs text-gray-500 dark:text-gray-400 font-medium mb-0.5">Old Grade Pay</p>
+                        <p className="text-lg font-bold text-gray-900 dark:text-gray-50">{formatCurrency((row as ProbationFixedPayRow).pre2013GradePay!)}</p>
+                        <p className="text-[10px] text-gray-400 dark:text-gray-500 mt-0.5">Before 01.07.2013</p>
+                      </div>
+                      <div className="rounded-lg bg-white dark:bg-gray-800 p-3 border border-gray-200 dark:border-gray-700">
+                        <p className="text-xs text-gray-500 dark:text-gray-400 font-medium mb-0.5">Revised Grade Pay</p>
+                        <p className="text-lg font-bold text-blue-700 dark:text-blue-300">{formatCurrency((row as ProbationFixedPayRow).post2013GradePay)}</p>
+                        <p className="text-[10px] text-gray-400 dark:text-gray-500 mt-0.5">w.e.f. 01.07.2013</p>
+                      </div>
+                      <div className="rounded-lg bg-white dark:bg-gray-800 p-3 border border-gray-200 dark:border-gray-700">
+                        <p className="text-xs text-gray-500 dark:text-gray-400 font-medium mb-0.5">Old Fixed Pay</p>
+                        <p className="text-lg font-bold text-gray-900 dark:text-gray-50">{formatCurrency((row as ProbationFixedPayRow).oldFixedPay!)}</p>
+                        <p className="text-[10px] text-gray-400 dark:text-gray-500 mt-0.5">Before 01.01.2006</p>
+                      </div>
+                    </div>
                   </div>
-                  <div className="rounded-lg bg-white dark:bg-gray-900 p-3 border border-gray-200 dark:border-gray-700">
-                    <p className="text-xs text-gray-600 dark:text-gray-400 font-semibold uppercase mb-1">Revised Grade Pay</p>
-                    <p className="text-xl font-bold text-blue-700 dark:text-blue-300">{formatCurrency((row as ProbationFixedPayRow).post2013GradePay)}</p>
-                  </div>
-                  <div className="rounded-lg bg-white dark:bg-gray-900 p-3 border border-gray-200 dark:border-gray-700">
-                    <p className="text-xs text-gray-600 dark:text-gray-400 font-semibold uppercase mb-1">Old Fixed Pay</p>
-                    <p className="text-xl font-bold text-gray-900 dark:text-gray-50">{(row as ProbationFixedPayRow).oldFixedPay ? formatCurrency((row as ProbationFixedPayRow).oldFixedPay!) : "-"}</p>
-                  </div>
-                </div>
+                </details>
               )}
 
-              {regime === "seventh" && (
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-1">
-                  <div className="rounded-lg bg-white dark:bg-gray-900 p-3 border border-gray-200 dark:border-gray-700">
-                    <p className="text-xs text-gray-600 dark:text-gray-400 font-semibold uppercase mb-1">Pay Level</p>
-                    <p className="text-xl font-bold text-gray-900 dark:text-gray-50">{(row as LevelFixedPayRow).level}</p>
-                  </div>
-                </div>
-              )}
             </section>
           );
         })()}
