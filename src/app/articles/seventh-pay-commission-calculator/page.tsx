@@ -157,7 +157,7 @@ export default function SeventhPayCommissionCalculator() {
         options.push({
           scale: scaleConfig.scale,
           gradePay: mapping.gradePay,
-          label: `${scaleConfig.scale} (GP: ₹${mapping.gradePay})`
+          label: `${scaleConfig.scale} (GP: ₹${mapping.gradePay}) ⇒ ${mapping.level}`
         });
       }
     }
