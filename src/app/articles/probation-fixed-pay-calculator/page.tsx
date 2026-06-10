@@ -179,8 +179,8 @@ function sortRowsForDate(rows: ProbationFixedPayRow[], date: Date): ProbationFix
 // When multiple levels share the same post-2013 grade pay, each has a different pre-2013 grade pay
 // e.g. GP 2400 → L-5 (pre-2013 GP 1850), L-6 (pre-2013 GP 1900), L-7 (pre-2013 GP 2000)
 const LEVEL_PRE2013_GP: Record<string, number> = {
-  "L-5": 1850, "L-6": 1900, "L-7": 2000,
-  "L-8": 2100, "L-9": 2400,
+  "L-5": 1900, "L-6": 2000, "L-7": 2100,
+  "L-8": 2400, "L-9": 2800,
   "L-13": 5400, "L-14": 5400, // same pre-2013 GP, different table
 };
 
