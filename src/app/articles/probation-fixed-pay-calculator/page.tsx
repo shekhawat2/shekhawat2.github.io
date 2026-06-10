@@ -137,15 +137,6 @@ const GRADE_PAY_LEVEL_MAPPINGS: { gradePay: number; level: string; scale: string
   { gradePay: 10000, level: "L-24", scale: "37400-67000" },
 ];
 
-// Unique grade pay values (7th CPC)
-const SEVENTH_GP_OPTIONS = Array.from(
-  new Set(GRADE_PAY_LEVEL_MAPPINGS.map((m) => m.gradePay))
-).sort((a, b) => a - b);
-
-function getLevelsForGradePay(gp: number): { gradePay: number; level: string; scale: string }[] {
-  return GRADE_PAY_LEVEL_MAPPINGS.filter((m) => m.gradePay === gp);
-}
-
 const LEVEL_OPTIONS = LEVEL_FIXED_PAY_ROWS.map((row) => row.level);
 
 function addYears(date: Date, years: number): Date {
@@ -305,7 +296,6 @@ export default function ProbationFixedPayCalculatorPage() {
   const [joiningDateError, setJoiningDateError] = useState("");
   const [gradePay, setGradePay] = useState("2000");
   const [level, setLevel] = useState("L-1");
-  const [seventhGradePay] = useState("2000");
   const [clientMaxDate, setClientMaxDate] = useState("");
   const datePickerRef = useRef<HTMLInputElement>(null);
   const dateInputRef = useRef<HTMLInputElement>(null);
@@ -401,7 +391,7 @@ export default function ProbationFixedPayCalculatorPage() {
 
     // Regime reflects the appointment date, not whether probation extends into 7th CPC
     return { error: null, row, timeline, regime: "sixth" };
-  }, [gradePay, level, seventhGradePay, joiningDateInput]);
+  }, [gradePay, level, joiningDateInput]);
 
   const currentFixedPay = calculation.timeline[0]?.fixedPay ?? null;
   const selectedDate = parseLocalDate(joiningDateInput);
@@ -671,7 +661,7 @@ export default function ProbationFixedPayCalculatorPage() {
               </div>
 
               {/* Show grade pay details expandable section when the row is a ProbationFixedPayRow */}
-              {"pre2013GradePay" in (row as any) && (row as ProbationFixedPayRow).pre2013GradePay && (
+              {row && "pre2013GradePay" in row && (row as ProbationFixedPayRow).pre2013GradePay && (
                 <details className="not-prose rounded-lg bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 overflow-hidden">
                   <summary className="px-4 py-3 text-sm font-semibold text-gray-700 dark:text-gray-300 cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors select-none">
                     ℹ️ Grade Pay Details (6th CPC — for reference)
