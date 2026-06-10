@@ -306,8 +306,11 @@ export default function ProbationFixedPayCalculatorPage() {
     setClientMaxDate(dateToIso(new Date()));
   }, []);
 
-  // Auto-select matching level when grade pay changes
+  // Auto-select matching level when grade pay changes (but not when only level changes)
+  const prevGradePayRef = useRef(gradePay);
   useEffect(() => {
+    if (prevGradePayRef.current === gradePay) return;
+    prevGradePayRef.current = gradePay;
     const gpNum = Number(gradePay);
     if (!gpNum) return;
     const mappings = GRADE_PAY_LEVEL_MAPPINGS.filter((m) => m.gradePay === gpNum);
