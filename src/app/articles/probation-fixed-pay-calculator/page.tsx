@@ -61,7 +61,7 @@ const PROBATION_FIXED_PAY_ROWS: ProbationFixedPayRow[] = [
 { tableNo: "5", payScale: "2950-75-4075-80-4475", oldFixedPay: 2900, pre2013GradePay: 1850, post2013GradePay: 2000, fixed2006: 4100, fixed2008: 5900, fixed2013: 6400, fixed2014: 7080, fixed2015: 7790 },
 { tableNo: "6", payScale: "3050-75-3950-80-4590", oldFixedPay: 3000, pre2013GradePay: 1900, post2013GradePay: 2400, fixed2006: 4200, fixed2008: 6100, fixed2013: 7900, fixed2014: 8100, fixed2015: 8910 },
 { tableNo: "7", payScale: "3200-85-4900", oldFixedPay: 3150, pre2013GradePay: 2000, post2013GradePay: 2400, fixed2006: 4450, fixed2008: 6400, fixed2013: 7900, fixed2014: 8100, fixed2015: 8910 },
-{ tableNo: "8", payScale: "3400-90-5200", oldFixedPay: 3350, pre2013GradePay: 2100, post2013GradePay: 2800, fixed2006: 4700, fixed2008: 6750, fixed2013: 8950, fixed2014: 10740, fixed2015: 11820 },
+{ tableNo: "8", payScale: "3400-90-5200", oldFixedPay: 3350, pre2013GradePay: 2100, post2013GradePay: 2400, fixed2006: 4700, fixed2008: 6750, fixed2013: 7900, fixed2014: 8100, fixed2015: 8910 },
 { tableNo: "9", payScale: "4000-100-6000", oldFixedPay: 3950, pre2013GradePay: 2400, post2013GradePay: 2800, fixed2006: 5550, fixed2008: 7900, fixed2013: 8950, fixed2014: 10740, fixed2015: 11820 },
 { tableNo: "9A", payScale: "4500-125-7000", oldFixedPay: 4450, pre2013GradePay: 2800, post2013GradePay: 2800, fixed2006: 6250, fixed2008: 8950, fixed2013: 8950, fixed2014: 10740, fixed2015: 11820 },
 { tableNo: "10", payScale: "5000-150-8000", oldFixedPay: 4950, pre2013GradePay: 3200, post2013GradePay: 3600, fixed2006: 6950, fixed2008: 10000, fixed2013: 10000, fixed2014: 12000, fixed2015: 13200 },
