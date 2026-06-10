@@ -559,7 +559,7 @@ export default function SixthPayCommissionCalculator() {
                         const existingScale = tableData.existingScale || key;
                         return (
                           <option key={key} value={key}>
-                            Existing Scale {existingScale} (Table {key}: {tableData.range})
+                            Existing Scale {existingScale} (Table {key}): {tableData.range} ⇒ ₹{tableData.gradePay}
                           </option>
                         );
                       })
