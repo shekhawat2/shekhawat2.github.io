@@ -405,7 +405,7 @@ export default function SixthPayCommissionCalculator() {
     const basic = Number(calculation.result.basicPay ?? 0);
     const gp = Number(calculation.result.gradePay ?? 0);
     const multiplied = basic * fitmentFactor;
-    const roundedFitment = Math.ceil(multiplied / 10) * 10;
+    const roundedFitment = Math.floor(multiplied / 10) * 10 + (multiplied % 10 >= 0.5 ? 10 : 0);
     const revisedWithGp = roundedFitment + gp;
     return {
       fitmentFactor,
@@ -787,7 +787,7 @@ export default function SixthPayCommissionCalculator() {
                         </div>
                         <div className="flex justify-between border-t border-gray-200 dark:border-gray-700 pt-1">
                           <span>Multiplied amount</span>
-                          <span className="font-semibold">{formatCurrency(fitmentCalc.multiplied)}</span>
+                          <span className="font-semibold">₹{fitmentCalc.multiplied.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                         </div>
                         <div className="flex justify-between">
                           <span>Rounded to next ₹10 (Revised Pay)</span>
