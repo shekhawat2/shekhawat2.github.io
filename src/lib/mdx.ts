@@ -126,7 +126,7 @@ const ARTICLES_MANIFEST = [
   },
   {
     slug: 'sixth-pay-increment-projector',
-    title: 'Sixth Pay 3% Increment Calculator',
+    title: 'Sixth Pay Commission 3% Increment Calculator',
     titleHindi: 'छठा वेतन आयोग 3% वेतनवृद्धि कैलकुलेटर',
     order: 10.6,
     hidden: false,
