@@ -125,6 +125,15 @@ const ARTICLES_MANIFEST = [
     type: 'page',
   },
   {
+    slug: 'sixth-pay-increment-projector',
+    title: 'Sixth Pay Commission — 10 Year Increment Projector',
+    titleHindi: 'छठा वेतन आयोग — 10 वर्ष वेतनवृद्धि प्रोजेक्टर',
+    order: 10.6,
+    hidden: false,
+    showOnHomepage: true,
+    type: 'page',
+  },
+  {
     slug: 'seventh-pay-commission-calculator',
     title: 'Seventh Pay Commission Calculator',
     titleHindi: 'सातवाँ वेतन आयोग कैलकुलेटर',
@@ -204,7 +213,7 @@ const RULES_SLUGS = new Set([
   'rajasthan-service-rules',
   'macp-rules',
 ]);
-const TOOLS_SLUGS = new Set(['gratuity-calculator', 'service-length-calculator']);
+const TOOLS_SLUGS = new Set(['gratuity-calculator', 'service-length-calculator', 'sixth-pay-increment-projector']);
 const PAY_FIXATION_SLUGS = new Set([
   'fifth-pay-commission-calculator',
   'pay-commission-1989-calculator',
