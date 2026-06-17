@@ -52,9 +52,9 @@ export default function SixthPayIncrementProjector() {
     <article className="prose prose-sm sm:prose-base prose-slate dark:prose-invert max-w-4xl mx-auto">
       <div className="space-y-2">
         <div>
-          <h1>Sixth Pay Commission — 10 Year Increment Projector</h1>
+          <h1>Sixth Pay Commission 3% Increment Calculator</h1>
           <p className="text-gray-600 dark:text-gray-400">
-            Enter your current <strong>Total Pay (Basic Pay + Grade Pay)</strong> to see the next 10 annual increments at 3% each, as per the Sixth Pay Commission formula. Each row shows both the raw 3% value and the rounded-off value.
+            Enter your current <strong>Total Pay (Basic Pay + Grade Pay)</strong> to see the next 10 annual increments at 3% each. Each row shows both the raw 3% value and the rounded-off value.
           </p>
         </div>
 
