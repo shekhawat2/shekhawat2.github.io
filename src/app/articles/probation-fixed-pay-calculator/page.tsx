@@ -39,7 +39,7 @@ type CalculationResult =
   | { error: string; row: ProbationFixedPayRow | LevelFixedPayRow | null; timeline: FixedPayPeriod[]; regime: Regime }
   | { error: null; row: ProbationFixedPayRow | LevelFixedPayRow; timeline: FixedPayPeriod[]; regime: Regime };
 
-const SOURCE_PDF = "/files/rules/pay-scale-rules/sixth/sixthprobation.pdf";
+const SOURCE_PDF = "/files/rules/pay-scale-rules/probationpay.pdf";
 const SIXTH_PAY_TABLE_END = new Date(2015, 11, 31);
 const SEVENTH_PAY_TABLE_START = new Date(2016, 0, 1);
 const DEFAULT_DATE_INPUT = "01/01/2020";
@@ -64,7 +64,7 @@ const PROBATION_FIXED_PAY_ROWS: ProbationFixedPayRow[] = [
 { tableNo: "8", payScale: "3400-90-5200", oldFixedPay: 3350, pre2013GradePay: 2100, post2013GradePay: 2400, fixed2006: 4700, fixed2008: 6750, fixed2013: 7900, fixed2014: 8100, fixed2015: 8910 },
 { tableNo: "9", payScale: "4000-100-6000", oldFixedPay: 3950, pre2013GradePay: 2400, post2013GradePay: 2800, fixed2006: 5550, fixed2008: 7900, fixed2013: 8950, fixed2014: 10740, fixed2015: 11820 },
 { tableNo: "9A", payScale: "4500-125-7000", oldFixedPay: 4450, pre2013GradePay: 2800, post2013GradePay: 2800, fixed2006: 6250, fixed2008: 8950, fixed2013: 8950, fixed2014: 10740, fixed2015: 11820 },
-{ tableNo: "10", payScale: "5000-150-8000", oldFixedPay: 4950, pre2013GradePay: 3200, post2013GradePay: 3600, fixed2006: 6950, fixed2008: 10000, fixed2013: 10000, fixed2014: 12000, fixed2015: 13200 },
+{ tableNo: "10", payScale: "5000-150-8000", oldFixedPay: 4950, pre2013GradePay: 3200, post2013GradePay: 3600, fixed2006: 6950, fixed2008: 10000, fixed2013: 11100, fixed2014: 12000, fixed2015: 13200 },
 { tableNo: "11", payScale: "5500-175-9000", oldFixedPay: 5450, pre2013GradePay: 3600, post2013GradePay: 4200, fixed2006: 7650, fixed2008: 11100, fixed2013: 13050, fixed2014: 13320, fixed2015: 14660 },
 { tableNo: "12", payScale: "6500-200-10500", oldFixedPay: 6450, pre2013GradePay: 4200, post2013GradePay: 4800, fixed2006: 9050, fixed2008: 13050, fixed2013: 15000, fixed2014: 15660, fixed2015: 17230 },
 { tableNo: "12A", payScale: "7500-250-12000", oldFixedPay: 7450, pre2013GradePay: 4800, post2013GradePay: 5400, fixed2006: 10450, fixed2008: 15000, fixed2013: 16800, fixed2014: 20160, fixed2015: 22180 },
@@ -286,15 +286,24 @@ function buildLevelTimeline(levelRow: LevelFixedPayRow, startDate: Date): FixedP
   }];
 }
 
-const gradePayOptions = Array.from(
-  new Set(PROBATION_FIXED_PAY_ROWS.flatMap((row) => [row.pre2013GradePay, row.post2013GradePay]).filter((value): value is number => Boolean(value)))
-).sort((left, right) => left - right);
+function getGradePayOptionsForDate(date: Date | null): number[] {
+  if (!date) {
+    // Default: show post-2013 values (default date is 01.01.2020)
+    return Array.from(new Set(PROBATION_FIXED_PAY_ROWS.map((row) => row.post2013GradePay).filter(Boolean))).sort((a, b) => a - b);
+  }
+  if (date < new Date(2013, 6, 1)) {
+    // Before 01.07.2013: show only pre-2013 (old) grade pays
+    return Array.from(new Set(PROBATION_FIXED_PAY_ROWS.map((row) => row.pre2013GradePay).filter((v): v is number => Boolean(v)))).sort((a, b) => a - b);
+  }
+  // From 01.07.2013 to 31.12.2015: show only post-2013 (revised) grade pays
+  return Array.from(new Set(PROBATION_FIXED_PAY_ROWS.map((row) => row.post2013GradePay).filter(Boolean))).sort((a, b) => a - b);
+}
 
 export default function ProbationFixedPayCalculatorPage() {
   const [joiningDateInput, setJoiningDateInput] = useState(DEFAULT_DATE_INPUT);
   const [joiningDate, setJoiningDate] = useState(DEFAULT_DATE_ISO);
   const [joiningDateError, setJoiningDateError] = useState("");
-  const [gradePay, setGradePay] = useState("2000");
+  const [gradePay, setGradePay] = useState("1700");
   const [level, setLevel] = useState("L-1");
   const [clientMaxDate, setClientMaxDate] = useState("");
   const datePickerRef = useRef<HTMLInputElement>(null);
@@ -399,6 +408,13 @@ export default function ProbationFixedPayCalculatorPage() {
   const currentFixedPay = calculation.timeline[0]?.fixedPay ?? null;
   const selectedDate = parseLocalDate(joiningDateInput);
   const completionDate = selectedDate ? addDays(addYears(selectedDate, 2), -1) : null;
+  const currentGradePayOptions = useMemo(() => getGradePayOptionsForDate(selectedDate ?? null), [selectedDate]);
+  // Reset grade pay when options change due to date crossing 01.07.2013 boundary
+  useEffect(() => {
+    if (currentGradePayOptions.length > 0 && !currentGradePayOptions.includes(Number(gradePay))) {
+      setGradePay(String(currentGradePayOptions[0]));
+    }
+  }, [currentGradePayOptions, gradePay]);
 
   const maxDate = clientMaxDate;
 
@@ -519,14 +535,16 @@ export default function ProbationFixedPayCalculatorPage() {
                       className="w-full px-3 py-2 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-base focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 transition-colors"
                       style={{ colorScheme: "light dark" }}
                     >
-                      {gradePayOptions.map((option) => (
+                      {currentGradePayOptions.map((option) => (
                         <option key={option} value={option}>
                           {formatCurrency(option)}
                         </option>
                       ))}
                     </select>
                     <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                      Before 01.07.2013 old grade pay is used; from 01.07.2013 onwards revised grade pay is used.
+                      {selectedDate && selectedDate < new Date(2013, 6, 1)
+                        ? "Before 01.07.2013: based on pre-revised (old) grade pay."
+                        : "From 01.07.2013 onwards: based on revised grade pay (post 6th CPC)."}
                     </p>
                   </div>
                 </>

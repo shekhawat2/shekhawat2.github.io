@@ -245,6 +245,11 @@
     "content": "post pay fixations files rules pay-scale-rules post-pay-fixations.json"
   },
   {
+    "title": "probationpay",
+    "href": "/files/rules/pay-scale-rules/probationpay.pdf",
+    "content": "probationpay files rules pay-scale-rules probationpay.pdf"
+  },
+  {
     "title": "F RULES 7063 30102017",
     "href": "/files/rules/pay-scale-rules/seventh/F-RULES-7063-30102017.pdf",
     "content": "F RULES 7063 30102017 files rules pay-scale-rules seventh F-RULES-7063-30102017.pdf"
@@ -278,11 +283,6 @@
     "title": "RCS RevisedPayRules2008",
     "href": "/files/rules/pay-scale-rules/sixth/RCS_RevisedPayRules2008.pdf",
     "content": "RCS RevisedPayRules2008 files rules pay-scale-rules sixth RCS_RevisedPayRules2008.pdf"
-  },
-  {
-    "title": "sixthprobation",
-    "href": "/files/rules/pay-scale-rules/sixth/sixthprobation.pdf",
-    "content": "sixthprobation files rules pay-scale-rules sixth sixthprobation.pdf"
   },
   {
     "title": "19960101 pensionrules",
