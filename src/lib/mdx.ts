@@ -119,7 +119,7 @@ const ARTICLES_MANIFEST = [
     slug: 'probation-fixed-pay-calculator',
     title: 'Probation Fixed Pay Calculator',
     titleHindi: 'परिवीक्षा नियत वेतन कैलकुलेटर',
-    order: 10.5,
+    order: 7.5,
     hidden: false,
     showOnHomepage: true,
     type: 'page',
@@ -215,10 +215,10 @@ const RULES_SLUGS = new Set([
 ]);
 const TOOLS_SLUGS = new Set(['gratuity-calculator', 'service-length-calculator', 'sixth-pay-increment-projector']);
 const PAY_FIXATION_SLUGS = new Set([
+  'probation-fixed-pay-calculator',
   'fifth-pay-commission-calculator',
   'pay-commission-1989-calculator',
   'sixth-pay-commission-calculator',
-  'probation-fixed-pay-calculator',
   'seventh-pay-commission-calculator',
   'pay-fixation-increment-calculator',
 ]);
