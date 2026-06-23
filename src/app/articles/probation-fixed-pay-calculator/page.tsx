@@ -187,15 +187,17 @@ const LEVEL_PRE2013_GP: Record<string, number> = {
 function resolveRow(gradePay: number, startDate: Date, selectedLevel?: string): ProbationFixedPayRow | null {
   let matches: ProbationFixedPayRow[];
   
-  if (selectedLevel && LEVEL_PRE2013_GP[selectedLevel]) {
-    // Use the level-specific pre-2013 grade pay to select the correct table row
-    // This handles cases like GP 2400 → L-5 (pre-2013 GP 1850), L-6 (pre-2013 GP 1900), L-7 (pre-2013 GP 2000)
+  const isPost2013 = startDate >= new Date(2013, 6, 1);
+  
+  // Level-based pre-2013 GP mapping is only used when we're in post-2013 regime
+  // (multiple levels can share the same post-2013 GP, e.g. GP 2400 → L-5/L-6/L-7).
+  // For dates before 01.07.2013, match directly by pre-2013 grade pay (the selected gp IS the pre-2013 gp).
+  if (isPost2013 && selectedLevel && LEVEL_PRE2013_GP[selectedLevel]) {
     const preGp = LEVEL_PRE2013_GP[selectedLevel];
     matches = PROBATION_FIXED_PAY_ROWS.filter((row) => row.pre2013GradePay === preGp);
   } else {
-    const post2013 = startDate >= new Date(2013, 6, 1);
     matches = PROBATION_FIXED_PAY_ROWS.filter((row) =>
-      post2013 ? row.post2013GradePay === gradePay : row.pre2013GradePay === gradePay
+      isPost2013 ? row.post2013GradePay === gradePay : row.pre2013GradePay === gradePay
     );
   }
   
