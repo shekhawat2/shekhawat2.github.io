@@ -140,21 +140,10 @@ const GRADE_PAY_LEVEL_MAPPINGS: { gradePay: number; level: string; scale: string
 const LEVEL_OPTIONS = LEVEL_FIXED_PAY_ROWS.map((row) => row.level);
 
 // Grade pay mapping effective from 01.07.2013 (pre-2013 -> post-01.07.2013)
-// Source: Sixth Pay Commission revised pay structure
 const GRADE_PAY_MAP: Record<number, number> = {
-  1300: 1700,
-  1400: 1700,
-  1650: 1750,
-  1800: 1900,
-  1850: 2000,
-  1900: 2000,
-  2000: 2400,
-  2100: 2400,
-  2400: 2800,
-  2800: 3600,
-  3200: 4200,
-  3600: 4200, // pre-2013 GP 3600 (table 11) maps to post-2013 GP 4200 (table 11)
-  4200: 4800,
+  1300: 1700, 1400: 1700, 1650: 1750, 1800: 1900, 1850: 2000,
+  1900: 2000, 2000: 2400, 2100: 2400, 2400: 2800, 2800: 3600,
+  3200: 4200, 3600: 4200, 4200: 4800,
 };
 
 function addYears(date: Date, years: number): Date {
@@ -194,12 +183,10 @@ function sortRowsForDate(rows: ProbationFixedPayRow[], date: Date): ProbationFix
   });
 }
 
-// When multiple levels share the same post-2013 grade pay, each has a different pre-2013 grade pay
-// e.g. GP 2400 → L-5 (pre-2013 GP 1850), L-6 (pre-2013 GP 1900), L-7 (pre-2013 GP 2000)
 const LEVEL_PRE2013_GP: Record<string, number> = {
   "L-5": 1900, "L-6": 2000, "L-7": 2100,
   "L-8": 2400, "L-9": 2800,
-  "L-13": 5400, "L-14": 5400, // same pre-2013 GP, different table
+  "L-13": 5400, "L-14": 5400,
 };
 
 function resolveRow(gradePay: number, startDate: Date): ProbationFixedPayRow | null {
@@ -211,99 +198,77 @@ function resolveRow(gradePay: number, startDate: Date): ProbationFixedPayRow | n
   return sortRowsForDate(matches, startDate)[0];
 }
 
+function getEffectivePost2013GradePay(row: ProbationFixedPayRow): number {
+  const rawPost2013 = row.post2013GradePay;
+  const inheritPre2013 = row.pre2013GradePay !== undefined && row.pre2013GradePay === rawPost2013;
+  return inheritPre2013 ? (GRADE_PAY_MAP[rawPost2013] ?? rawPost2013) : rawPost2013;
+}
+
 function resolvePeriodRow(baseRow: ProbationFixedPayRow, periodStart: Date): { row: ProbationFixedPayRow; gradePayUsed: number } | null {
   if (periodStart < new Date(2013, 6, 1)) {
     const gradePayUsed = baseRow.pre2013GradePay;
     return gradePayUsed ? { row: baseRow, gradePayUsed } : null;
   }
-  const gradePayUsed = baseRow.post2013GradePay;
-  const matches = PROBATION_FIXED_PAY_ROWS.filter((row) => row.post2013GradePay === gradePayUsed);
+  const mappedGradePay = getEffectivePost2013GradePay(baseRow);
+  const gradePayUsed = mappedGradePay;
+  const matches = PROBATION_FIXED_PAY_ROWS.filter((row) => row.post2013GradePay === mappedGradePay);
   const row = sortRowsForDate(matches, periodStart)[0];
   return row ? { row, gradePayUsed } : null;
 }
 
 function buildSixthPayTimeline(row: ProbationFixedPayRow, startDate: Date, levelRow?: LevelFixedPayRow): FixedPayPeriod[] {
   const probationEndDate = addDays(addYears(startDate, 2), -1);
-
-  // If probation extends past 01.01.2016, build sixth pay periods only up to 31.12.2015
   const endDate = SIXTH_PAY_TABLE_END;
   const breakpoints = EFFECTIVE_DATES.filter((date) => date > startDate && date <= endDate);
   const periodStarts = [startDate, ...breakpoints];
-
   const periods: FixedPayPeriod[] = [];
 
   for (let index = 0; index < periodStarts.length; index++) {
     const periodStart = periodStarts[index];
     const nextStart = periodStarts[index + 1];
     const periodEnd = nextStart ? addDays(nextStart, -1) : endDate;
-
-    // Skip if period starts after probation ends
     if (periodStart > probationEndDate) break;
-
     const actualEnd = periodEnd > probationEndDate ? probationEndDate : periodEnd;
     if (periodStart > actualEnd) continue;
-
     const periodRow = resolvePeriodRow(row, periodStart);
     if (!periodRow) continue;
-
     const fixedPay = getFixedPayForDate(periodRow.row, periodStart);
     if (!fixedPay) continue;
-
     periods.push({
-      from: periodStart,
-      to: actualEnd,
-      fixedPay: fixedPay.fixedPay,
-      effectiveLabel: fixedPay.effectiveLabel,
-      gradePayUsed: periodRow.gradePayUsed,
-      tableNo: periodRow.row.tableNo,
+      from: periodStart, to: actualEnd, fixedPay: fixedPay.fixedPay,
+      effectiveLabel: fixedPay.effectiveLabel, gradePayUsed: periodRow.gradePayUsed, tableNo: periodRow.row.tableNo,
     });
   }
 
-  // If probation extends past 01.01.2016, add level-based period(s)
   if (probationEndDate >= SEVENTH_PAY_TABLE_START && levelRow) {
     const seventhStart = startDate >= SEVENTH_PAY_TABLE_START ? startDate : SEVENTH_PAY_TABLE_START;
-    
-    // Find the last period's end to know where to start
     const lastPeriodEnd = periods.length > 0 ? periods[periods.length - 1].to : addDays(startDate, -1);
     const actualSeventhStart = lastPeriodEnd >= seventhStart ? addDays(lastPeriodEnd, 1) : seventhStart;
-
     if (actualSeventhStart <= probationEndDate) {
       periods.push({
-        from: actualSeventhStart,
-        to: probationEndDate,
-        fixedPay: levelRow.fixedPay,
-        effectiveLabel: "w.e.f. 01.01.2016 (Seventh Pay)",
-        level: levelRow.level,
-        tableNo: levelRow.level,
+        from: actualSeventhStart, to: probationEndDate, fixedPay: levelRow.fixedPay,
+        effectiveLabel: "w.e.f. 01.01.2016 (Seventh Pay)", level: levelRow.level, tableNo: levelRow.level,
       });
     }
   }
-
   return periods;
 }
 
 function buildLevelTimeline(levelRow: LevelFixedPayRow, startDate: Date): FixedPayPeriod[] {
   const probationEndDate = addDays(addYears(startDate, 2), -1);
   return [{
-    from: startDate,
-    to: probationEndDate,
-    fixedPay: levelRow.fixedPay,
-    effectiveLabel: "w.e.f. 01.01.2016 (Seventh Pay)",
-    level: levelRow.level,
-    tableNo: levelRow.level,
+    from: startDate, to: probationEndDate, fixedPay: levelRow.fixedPay,
+    effectiveLabel: "w.e.f. 01.01.2016 (Seventh Pay)", level: levelRow.level, tableNo: levelRow.level,
   }];
 }
 
 function getGradePayOptionsForDate(date: Date | null): number[] {
   if (!date) {
-    // Default: show post-2013 values (default date is 01.01.2020)
     return Array.from(new Set(PROBATION_FIXED_PAY_ROWS.map((row) => row.post2013GradePay).filter(Boolean))).sort((a, b) => a - b);
   }
   if (date < new Date(2013, 6, 1)) {
-    // Before 01.07.2013: show only pre-2013 (old) grade pays
     return Array.from(new Set(PROBATION_FIXED_PAY_ROWS.map((row) => row.pre2013GradePay).filter((v): v is number => Boolean(v)))).sort((a, b) => a - b);
   }
-  // From 01.07.2013 to 31.12.2015: show only post-2013 (revised) grade pays
   return Array.from(new Set(PROBATION_FIXED_PAY_ROWS.map((row) => row.post2013GradePay).filter(Boolean))).sort((a, b) => a - b);
 }
 
@@ -318,12 +283,16 @@ export default function ProbationFixedPayCalculatorPage() {
   const dateInputRef = useRef<HTMLInputElement>(null);
   const [useLevelSelector, setUseLevelSelector] = useState(true);
 
-  // Set max date on client to avoid hydration mismatch
   useEffect(() => {
     setClientMaxDate(dateToIso(new Date()));
   }, []);
 
-  // Auto-select matching level when grade pay changes (but not when only level changes)
+  // Store the pre-2013 GP when in pre-2013 regime.
+  // When date changes to post-2013, schedule a grade pay mapping via setTimeout
+  // to avoid React batching overriding our change.
+  const pre2013GpTrackerRef = useRef<number | null>(null);
+  const prevJoiningDateRef = useRef(joiningDate);
+  // Auto-select matching level when grade pay changes
   const prevGradePayRef = useRef(gradePay);
   useEffect(() => {
     if (prevGradePayRef.current === gradePay) return;
@@ -343,9 +312,27 @@ export default function ProbationFixedPayCalculatorPage() {
     const cursorPosition = dateInputRef.current?.selectionStart || 0;
     const formatted = formatDateInput(value, joiningDateInput);
     const parsedDate = formatted.length === 10 ? parseLocalDate(formatted) : null;
+    const newJoiningDate = parsedDate ? dateToIso(parsedDate) : "";
+
+    // Detect pre→post-2013 transition and schedule grade pay mapping
+    const prevIso = prevJoiningDateRef.current;
+    prevJoiningDateRef.current = newJoiningDate;
+    if (prevIso && newJoiningDate) {
+      const prevDate = parseLocalDate(prevIso);
+      const newDate = parseLocalDate(newJoiningDate);
+      if (prevDate && newDate && prevDate < new Date(2013, 6, 1) && newDate >= new Date(2013, 6, 1) && pre2013GpTrackerRef.current !== null) {
+        const mappedGp = GRADE_PAY_MAP[pre2013GpTrackerRef.current];
+        if (mappedGp) {
+          // Use setTimeout to escape React's batching and ensure this setState
+          // happens after the date-related setState calls
+          setTimeout(() => setGradePay(String(mappedGp)), 0);
+        }
+        pre2013GpTrackerRef.current = null;
+      }
+    }
 
     setJoiningDateInput(formatted);
-    setJoiningDate(parsedDate ? dateToIso(parsedDate) : "");
+    setJoiningDate(newJoiningDate);
 
     if (parsedDate) {
       setUseLevelSelector(parsedDate >= SEVENTH_PAY_TABLE_START);
@@ -372,7 +359,6 @@ export default function ProbationFixedPayCalculatorPage() {
     }
 
     if (parsedDate >= SEVENTH_PAY_TABLE_START) {
-      // Seventh Pay regime: level-based
       const levelRow = LEVEL_FIXED_PAY_ROWS.find((r) => r.level === level);
       if (!levelRow) {
         return { error: `Level ${level} not found in fixed pay data.`, row: null, timeline: [], regime: "seventh" };
@@ -381,7 +367,6 @@ export default function ProbationFixedPayCalculatorPage() {
       return { error: null, row: levelRow, timeline, regime: "seventh" };
     }
 
-    // Sixth Pay regime: grade pay based with possible extension into 7th CPC
     if (!gradePayNumber) {
       return { error: "Please select a grade pay.", row: null, timeline: [], regime: "sixth" };
     }
@@ -391,12 +376,10 @@ export default function ProbationFixedPayCalculatorPage() {
       return { error: `Grade pay ${formatCurrency(gradePayNumber)} is not available for this date in the probation fixed pay table.`, row: null, timeline: [], regime: "sixth" };
     }
 
-    // Determine the level for 7th CPC period (if probation extends past 01.01.2016)
     const probationEndDate = addDays(addYears(parsedDate, 2), -1);
     let levelRow: LevelFixedPayRow | undefined;
     if (probationEndDate >= SEVENTH_PAY_TABLE_START) {
-      // Find level from post-2013 grade pay
-      const gp = row.post2013GradePay;
+      const gp = getEffectivePost2013GradePay(row);
       const mappings = GRADE_PAY_LEVEL_MAPPINGS.filter((m) => m.gradePay === gp);
       if (mappings.length > 0) {
         const resolvedLevel = mappings.find((m) => m.level === level) ? level : mappings[0].level;
@@ -409,7 +392,6 @@ export default function ProbationFixedPayCalculatorPage() {
       return { error: "Fixed pay is not available for this date/grade pay combination.", row, timeline: [], regime: "sixth" };
     }
 
-    // Regime reflects the appointment date, not whether probation extends into 7th CPC
     return { error: null, row, timeline, regime: "sixth" };
   }, [gradePay, level, joiningDateInput]);
 
@@ -417,28 +399,18 @@ export default function ProbationFixedPayCalculatorPage() {
   const selectedDate = parseLocalDate(joiningDateInput);
   const completionDate = selectedDate ? addDays(addYears(selectedDate, 2), -1) : null;
   const currentGradePayOptions = useMemo(() => getGradePayOptionsForDate(selectedDate ?? null), [selectedDate]);
-  // Track regime transitions (pre-2013 ↔ post-2013) to apply grade pay mapping
-  const prevRegimeRef = useRef<"pre" | "post" | null>(null);
+  // Keep pre2013GpTrackerRef in sync
   useEffect(() => {
-    if (!selectedDate) return;
-    const newRegime = selectedDate >= new Date(2013, 6, 1) ? "post" : "pre";
-    const oldRegime = prevRegimeRef.current;
-    prevRegimeRef.current = newRegime;
-    const gpNum = Number(gradePay);
-
-    // Moving from pre-2013 to post-2013: apply GRADE_PAY_MAP
-    if (oldRegime === "pre" && newRegime === "post" && GRADE_PAY_MAP[gpNum]) {
-      const mapped = GRADE_PAY_MAP[gpNum];
-      if (currentGradePayOptions.includes(mapped)) {
-        setGradePay(String(mapped));
-        return;
-      }
+    if (selectedDate && selectedDate < new Date(2013, 6, 1)) {
+      pre2013GpTrackerRef.current = Number(gradePay);
     }
-    // Current GP not valid in new options: reset to first available
+  }, [selectedDate, gradePay]);
+  useEffect(() => {
+    const gpNum = Number(gradePay);
     if (currentGradePayOptions.length > 0 && !currentGradePayOptions.includes(gpNum)) {
       setGradePay(String(currentGradePayOptions[0]));
     }
-  }, [currentGradePayOptions, gradePay, selectedDate]);
+  }, [currentGradePayOptions, gradePay]);
 
   const maxDate = clientMaxDate;
 
@@ -489,16 +461,29 @@ export default function ProbationFixedPayCalculatorPage() {
                   min={dateToIso(MIN_DATE)}
                   max={maxDate}
                   className="absolute opacity-0 w-0 h-0 pointer-events-none"
-                  onChange={(event) => {
-                    if (!event.target.value) return;
-                    const parsed = parseLocalDate(event.target.value);
-                    if (parsed) {
-                      setUseLevelSelector(parsed >= SEVENTH_PAY_TABLE_START);
-                    }
-                    setJoiningDate(event.target.value);
-                    setJoiningDateInput(isoToDisplayDate(event.target.value));
-                    setJoiningDateError("");
-                  }}
+                    onChange={(event) => {
+                      if (!event.target.value) return;
+                      const parsed = parseLocalDate(event.target.value);
+                      // Detect pre→post-2013 transition and schedule grade pay mapping
+                      const prevIso = prevJoiningDateRef.current;
+                      prevJoiningDateRef.current = event.target.value;
+                      if (prevIso) {
+                        const prevDate = parseLocalDate(prevIso);
+                        if (prevDate && parsed && prevDate < new Date(2013, 6, 1) && parsed >= new Date(2013, 6, 1) && pre2013GpTrackerRef.current !== null) {
+                          const mappedGp = GRADE_PAY_MAP[pre2013GpTrackerRef.current];
+                          if (mappedGp) {
+                            setTimeout(() => setGradePay(String(mappedGp)), 0);
+                          }
+                          pre2013GpTrackerRef.current = null;
+                        }
+                      }
+                      if (parsed) {
+                        setUseLevelSelector(parsed >= SEVENTH_PAY_TABLE_START);
+                      }
+                      setJoiningDate(event.target.value);
+                      setJoiningDateInput(isoToDisplayDate(event.target.value));
+                      setJoiningDateError("");
+                    }}
                   style={{ colorScheme: "light dark" }}
                 />
                 <button
@@ -575,7 +560,6 @@ export default function ProbationFixedPayCalculatorPage() {
               )}
             </div>
           </div>
-          {/* Level radio buttons - full width below both columns */}
           {(() => {
             const gpNum = Number(gradePay);
             if (!gpNum || useLevelSelector) return null;
@@ -588,44 +572,20 @@ export default function ProbationFixedPayCalculatorPage() {
             return (
               <div className="bg-gradient-to-r from-indigo-50 to-blue-50 dark:from-indigo-950 dark:to-blue-950 rounded-xl border border-indigo-200 dark:border-indigo-800 shadow-sm overflow-hidden">
                 <div className="px-4 py-2 bg-indigo-100 dark:bg-indigo-900/60 border-b border-indigo-200 dark:border-indigo-800">
-                  <span className="text-xs font-semibold text-indigo-700 dark:text-indigo-300 uppercase tracking-wide">
-                    📋 7th CPC Level for GP {formatCurrency(gpNum)}
-                  </span>
+                  <span className="text-xs font-semibold text-indigo-700 dark:text-indigo-300 uppercase tracking-wide">📋 7th CPC Level for GP {formatCurrency(gpNum)}</span>
                 </div>
                 <div className="flex flex-wrap gap-2 p-3">
                   {mappings.map((m) => {
                     const levelRow = LEVEL_FIXED_PAY_ROWS.find((r) => r.level === m.level);
                     const isSelected = level === m.level;
                     return (
-                      <label
-                        key={m.level}
-                        className={`flex items-center gap-2 px-4 py-2.5 rounded-lg cursor-pointer transition-all duration-200 border-2 select-none ${
-                          isSelected
-                            ? 'border-indigo-500 dark:border-indigo-400 bg-white dark:bg-indigo-900/60 shadow-md scale-[1.02]'
-                            : 'border-gray-200 dark:border-gray-700 bg-white/80 dark:bg-gray-800/80 hover:border-indigo-300 dark:hover:border-indigo-600 hover:shadow-sm'
-                        }`}
-                      >
-                        <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center transition-colors ${
-                          isSelected
-                            ? 'border-indigo-500 dark:border-indigo-400'
-                            : 'border-gray-400 dark:border-gray-500'
-                        }`}>
+                      <label key={m.level} className={`flex items-center gap-2 px-4 py-2.5 rounded-lg cursor-pointer transition-all duration-200 border-2 select-none ${isSelected ? "border-indigo-500 dark:border-indigo-400 bg-white dark:bg-indigo-900/60 shadow-md scale-[1.02]" : "border-gray-200 dark:border-gray-700 bg-white/80 dark:bg-gray-800/80 hover:border-indigo-300 dark:hover:border-indigo-600 hover:shadow-sm"}`}>
+                        <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center transition-colors ${isSelected ? "border-indigo-500 dark:border-indigo-400" : "border-gray-400 dark:border-gray-500"}`}>
                           {isSelected && <div className="w-2 h-2 rounded-full bg-indigo-500 dark:bg-indigo-400" />}
                         </div>
-                        <input
-                          type="radio"
-                          name="seventh-level-gp"
-                          value={m.level}
-                          checked={isSelected}
-                          onChange={() => setLevel(m.level)}
-                          className="sr-only"
-                        />
-                        <span className="text-sm font-semibold text-gray-800 dark:text-gray-200 whitespace-nowrap">
-                          {m.level}
-                        </span>
-                        <span className="text-sm font-bold text-green-700 dark:text-green-300 whitespace-nowrap">
-                          {formatCurrency(levelRow?.fixedPay ?? 0)}
-                        </span>
+                        <input type="radio" name="seventh-level-gp" value={m.level} checked={isSelected} onChange={() => setLevel(m.level)} className="sr-only" />
+                        <span className="text-sm font-semibold text-gray-800 dark:text-gray-200 whitespace-nowrap">{m.level}</span>
+                        <span className="text-sm font-bold text-green-700 dark:text-green-300 whitespace-nowrap">{formatCurrency(levelRow?.fixedPay ?? 0)}</span>
                       </label>
                     );
                   })}
@@ -639,38 +599,23 @@ export default function ProbationFixedPayCalculatorPage() {
           if (calculation.error) {
             return (
               <div className="not-prose rounded-xl bg-red-50 dark:bg-red-950 border-l-4 border-red-500 p-3 shadow-md">
-                <p className="text-red-900 dark:text-red-100 font-medium text-base flex items-center gap-3">
-                  <span className="text-xl">⚠️</span>
-                  {calculation.error}
-                </p>
+                <p className="text-red-900 dark:text-red-100 font-medium text-base flex items-center gap-3"><span className="text-xl">⚠️</span>{calculation.error}</p>
               </div>
             );
           }
-
-          if (!calculation.timeline.length || !currentFixedPay || calculation.regime === null) {
-            return null;
-          }
-
+          if (!calculation.timeline.length || !currentFixedPay || calculation.regime === null) return null;
           const { regime, row, timeline } = calculation;
 
           return (
             <section className="not-prose space-y-3">
               <div className="rounded-xl bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-950 dark:to-emerald-950 border-2 border-green-500 p-3 sm:p-4 shadow-lg">
                 <p className="text-gray-600 dark:text-gray-300 font-medium mb-0">FIXED PAY FROM APPOINTMENT DATE</p>
-                <h2 className="text-4xl sm:text-5xl font-bold text-green-700 dark:text-green-300 leading-tight">
-                  {formatCurrency(currentFixedPay)}
-                </h2>
+                <h2 className="text-4xl sm:text-5xl font-bold text-green-700 dark:text-green-300 leading-tight">{formatCurrency(currentFixedPay)}</h2>
                 <p className="text-gray-600 dark:text-gray-300 mt-1">
                   {regime === "seventh" ? (
-                    <>
-                      Level {timeline[0]?.level ?? (row as LevelFixedPayRow).level} | Fixed Pay: <span className="font-bold text-gray-900 dark:text-gray-50">{formatCurrency(currentFixedPay)}</span>
-                      {completionDate ? <> | Up to: <span className="font-bold text-gray-900 dark:text-gray-50">{formatDate(completionDate)}</span></> : null}
-                    </>
+                    <>Level {timeline[0]?.level ?? (row as LevelFixedPayRow).level} | Fixed Pay: <span className="font-bold text-gray-900 dark:text-gray-50">{formatCurrency(currentFixedPay)}</span>{completionDate ? <> | Up to: <span className="font-bold text-gray-900 dark:text-gray-50">{formatDate(completionDate)}</span></> : null}</>
                   ) : (
-                    <>
-                      Table {(row as ProbationFixedPayRow).tableNo} | Pay Scale: <span className="font-bold text-gray-900 dark:text-gray-50">{(row as ProbationFixedPayRow).payScale}</span>
-                      {completionDate ? <> | Up to: <span className="font-bold text-gray-900 dark:text-gray-50">{formatDate(completionDate)}</span></> : null}
-                    </>
+                    <>Table {(row as ProbationFixedPayRow).tableNo} | Pay Scale: <span className="font-bold text-gray-900 dark:text-gray-50">{(row as ProbationFixedPayRow).payScale}</span>{completionDate ? <> | Up to: <span className="font-bold text-gray-900 dark:text-gray-50">{formatDate(completionDate)}</span></> : null}</>
                   )}
                 </p>
               </div>
@@ -693,9 +638,7 @@ export default function ProbationFixedPayCalculatorPage() {
                         <tr key={`${period.from.toISOString()}-${period.fixedPay}`} className={index % 2 === 0 ? "bg-white dark:bg-gray-900" : "bg-gray-50 dark:bg-gray-800"}>
                           <td className="border border-gray-200 dark:border-gray-700 px-3 py-2 font-medium text-gray-900 dark:text-gray-100 whitespace-nowrap">{formatDate(period.from)}</td>
                           <td className="border border-gray-200 dark:border-gray-700 px-3 py-2 text-gray-800 dark:text-gray-200 whitespace-nowrap">{formatDate(period.to)}</td>
-                          <td className="border border-gray-200 dark:border-gray-700 px-3 py-2 font-mono text-gray-800 dark:text-gray-200 whitespace-nowrap">
-                            {period.level ? period.level : period.gradePayUsed ? `GP: ${formatCurrency(period.gradePayUsed)}` : "-"}
-                          </td>
+                          <td className="border border-gray-200 dark:border-gray-700 px-3 py-2 font-mono text-gray-800 dark:text-gray-200 whitespace-nowrap">{period.level ? period.level : period.gradePayUsed ? `GP: ${formatCurrency(period.gradePayUsed)}` : "-"}</td>
                           <td className="border border-gray-200 dark:border-gray-700 px-3 py-2 text-right font-mono font-bold text-green-700 dark:text-green-300 whitespace-nowrap">{formatCurrency(period.fixedPay)}</td>
                           <td className="border border-gray-200 dark:border-gray-700 px-3 py-2 text-gray-800 dark:text-gray-200 whitespace-nowrap">Table {period.tableNo} | {period.effectiveLabel}</td>
                         </tr>
@@ -705,30 +648,24 @@ export default function ProbationFixedPayCalculatorPage() {
                 </div>
               </div>
 
-              {/* Show grade pay details expandable section when the row is a ProbationFixedPayRow */}
               {row && "pre2013GradePay" in row && (row as ProbationFixedPayRow).pre2013GradePay && (
                 <details className="not-prose rounded-lg bg-gray-50 dark:bg-gray-900 border border-gray-200 dark:border-gray-700 overflow-hidden">
-                  <summary className="px-4 py-3 text-sm font-semibold text-gray-700 dark:text-gray-300 cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors select-none">
-                    ℹ️ Grade Pay Details (6th CPC — for reference)
-                  </summary>
+                  <summary className="px-4 py-3 text-sm font-semibold text-gray-700 dark:text-gray-300 cursor-pointer hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors select-none">ℹ️ Grade Pay Details (6th CPC — for reference)</summary>
                   <div className="px-4 py-3 border-t border-gray-200 dark:border-gray-700">
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <div className="rounded-lg bg-white dark:bg-gray-800 p-3 border border-gray-200 dark:border-gray-700">
                         <p className="text-xs text-gray-500 dark:text-gray-400 font-medium mb-0.5">Old Grade Pay (before 01.07.2013)</p>
                         <p className="text-lg font-bold text-gray-900 dark:text-gray-50">{formatCurrency((row as ProbationFixedPayRow).pre2013GradePay!)}</p>
                       </div>
-                      <div className="rounded-lg bg-white dark:bg-gray-800 p-3 border border-gray-200 dark:border-gray-700">
-                        <p className="text-xs text-gray-500 dark:text-gray-400 font-medium mb-0.5">Revised Grade Pay (w.e.f. 01.07.2013)</p>
-                        <p className="text-lg font-bold text-blue-700 dark:text-blue-300">
-                          {formatCurrency((row as ProbationFixedPayRow).post2013GradePay)}
-                        </p>
-                      </div>
+                        <div className="rounded-lg bg-white dark:bg-gray-800 p-3 border border-gray-200 dark:border-gray-700">
+                          <p className="text-xs text-gray-500 dark:text-gray-400 font-medium mb-0.5">Revised Grade Pay (w.e.f. 01.07.2013)</p>
+                          <p className="text-lg font-bold text-blue-700 dark:text-blue-300">{formatCurrency(getEffectivePost2013GradePay(row as ProbationFixedPayRow))}</p>
+                        </div>
                     </div>
                   </div>
                 </details>
               )}
 
-              {/* Explanation */}
               <div className="not-prose rounded-xl bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-950 dark:to-indigo-950 border border-blue-200 dark:border-blue-800 p-4">
                 <h4 className="text-sm font-bold text-gray-900 dark:text-gray-50 mb-2">📘 How Probation Fixed Pay Works</h4>
                 <p className="text-xs text-gray-700 dark:text-gray-300 leading-relaxed">
@@ -736,21 +673,11 @@ export default function ProbationFixedPayCalculatorPage() {
                   This fixed pay changes over time based on the applicable pay commission revisions:
                 </p>
                 <ul className="text-xs text-gray-700 dark:text-gray-300 space-y-1.5 mt-2 list-disc pl-4">
-                  <li>
-                    <strong>Before 01.01.2016 (6th CPC):</strong> Fixed pay is determined by the <strong>grade pay</strong> and the appointment date, 
-                    with revisions effective from 01.09.2008, 01.07.2013, 01.09.2014, and 01.07.2015.
-                  </li>
-                  <li>
-                    <strong>From 01.01.2016 onwards (7th CPC):</strong> The concept of grade pay was replaced by the <strong>Pay Matrix Level</strong> system. 
-                    Fixed pay is determined by the Level (L-1 to L-24) corresponding to the pre-revised grade pay.
-                  </li>
-                  <li>
-                    <strong>Appointments spanning the cutover:</strong> If your probation period started before 01.01.2016 but continues past it, 
-                    the table above shows both regimes — 6th CPC fixed pay up to 31.12.2015, followed by 7th CPC level-based fixed pay from 01.01.2016 onwards.
-                  </li>
+                  <li><strong>Before 01.01.2016 (6th CPC):</strong> Fixed pay is determined by the <strong>grade pay</strong> and the appointment date, with revisions effective from 01.09.2008, 01.07.2013, 01.09.2014, and 01.07.2015.</li>
+                  <li><strong>From 01.01.2016 onwards (7th CPC):</strong> The concept of grade pay was replaced by the <strong>Pay Matrix Level</strong> system. Fixed pay is determined by the Level (L-1 to L-24) corresponding to the pre-revised grade pay.</li>
+                  <li><strong>Appointments spanning the cutover:</strong> If your probation period started before 01.01.2016 but continues past it, the table above shows both regimes — 6th CPC fixed pay up to 31.12.2015, followed by 7th CPC level-based fixed pay from 01.01.2016 onwards.</li>
                 </ul>
               </div>
-
             </section>
           );
         })()}
