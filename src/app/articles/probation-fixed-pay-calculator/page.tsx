@@ -202,23 +202,11 @@ const LEVEL_PRE2013_GP: Record<string, number> = {
   "L-13": 5400, "L-14": 5400, // same pre-2013 GP, different table
 };
 
-function resolveRow(gradePay: number, startDate: Date, selectedLevel?: string): ProbationFixedPayRow | null {
-  let matches: ProbationFixedPayRow[];
-  
+function resolveRow(gradePay: number, startDate: Date): ProbationFixedPayRow | null {
   const isPost2013 = startDate >= new Date(2013, 6, 1);
-  
-  // Level-based pre-2013 GP mapping is only used when we're in post-2013 regime
-  // (multiple levels can share the same post-2013 GP, e.g. GP 2400 → L-5/L-6/L-7).
-  // For dates before 01.07.2013, match directly by pre-2013 grade pay (the selected gp IS the pre-2013 gp).
-  if (isPost2013 && selectedLevel && LEVEL_PRE2013_GP[selectedLevel]) {
-    const preGp = LEVEL_PRE2013_GP[selectedLevel];
-    matches = PROBATION_FIXED_PAY_ROWS.filter((row) => row.pre2013GradePay === preGp);
-  } else {
-    matches = PROBATION_FIXED_PAY_ROWS.filter((row) =>
-      isPost2013 ? row.post2013GradePay === gradePay : row.pre2013GradePay === gradePay
-    );
-  }
-  
+  const matches = PROBATION_FIXED_PAY_ROWS.filter((row) =>
+    isPost2013 ? row.post2013GradePay === gradePay : row.pre2013GradePay === gradePay
+  );
   if (!matches.length) return null;
   return sortRowsForDate(matches, startDate)[0];
 }
@@ -228,13 +216,10 @@ function resolvePeriodRow(baseRow: ProbationFixedPayRow, periodStart: Date): { r
     const gradePayUsed = baseRow.pre2013GradePay;
     return gradePayUsed ? { row: baseRow, gradePayUsed } : null;
   }
-  // For post-2013 periods, map the pre-2013 GP to its revised post-2013 GP
-  // (e.g. pre-2013 GP 2800 → post-2013 GP 3600) to find the correct post-2013 table
-  const preGp = baseRow.pre2013GradePay;
-  const revisedGp = (preGp && GRADE_PAY_MAP[preGp]) ? GRADE_PAY_MAP[preGp] : baseRow.post2013GradePay;
-  const matches = PROBATION_FIXED_PAY_ROWS.filter((row) => row.post2013GradePay === revisedGp);
+  const gradePayUsed = baseRow.post2013GradePay;
+  const matches = PROBATION_FIXED_PAY_ROWS.filter((row) => row.post2013GradePay === gradePayUsed);
   const row = sortRowsForDate(matches, periodStart)[0];
-  return row ? { row, gradePayUsed: revisedGp } : null;
+  return row ? { row, gradePayUsed } : null;
 }
 
 function buildSixthPayTimeline(row: ProbationFixedPayRow, startDate: Date, levelRow?: LevelFixedPayRow): FixedPayPeriod[] {
@@ -401,7 +386,7 @@ export default function ProbationFixedPayCalculatorPage() {
       return { error: "Please select a grade pay.", row: null, timeline: [], regime: "sixth" };
     }
 
-    const row = resolveRow(gradePayNumber, parsedDate, level);
+    const row = resolveRow(gradePayNumber, parsedDate);
     if (!row) {
       return { error: `Grade pay ${formatCurrency(gradePayNumber)} is not available for this date in the probation fixed pay table.`, row: null, timeline: [], regime: "sixth" };
     }
@@ -735,7 +720,7 @@ export default function ProbationFixedPayCalculatorPage() {
                       <div className="rounded-lg bg-white dark:bg-gray-800 p-3 border border-gray-200 dark:border-gray-700">
                         <p className="text-xs text-gray-500 dark:text-gray-400 font-medium mb-0.5">Revised Grade Pay (w.e.f. 01.07.2013)</p>
                         <p className="text-lg font-bold text-blue-700 dark:text-blue-300">
-                          {formatCurrency(GRADE_PAY_MAP[(row as ProbationFixedPayRow).pre2013GradePay!] ?? (row as ProbationFixedPayRow).post2013GradePay)}
+                          {formatCurrency((row as ProbationFixedPayRow).post2013GradePay)}
                         </p>
                       </div>
                     </div>
