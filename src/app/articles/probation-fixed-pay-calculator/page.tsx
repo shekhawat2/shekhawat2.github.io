@@ -139,6 +139,24 @@ const GRADE_PAY_LEVEL_MAPPINGS: { gradePay: number; level: string; scale: string
 
 const LEVEL_OPTIONS = LEVEL_FIXED_PAY_ROWS.map((row) => row.level);
 
+// Grade pay mapping effective from 01.07.2013 (pre-2013 -> post-01.07.2013)
+// Source: Sixth Pay Commission revised pay structure
+const GRADE_PAY_MAP: Record<number, number> = {
+  1300: 1700,
+  1400: 1700,
+  1650: 1750,
+  1800: 1900,
+  1850: 2000,
+  1900: 2000,
+  2000: 2400,
+  2100: 2400,
+  2400: 2800,
+  2800: 3600,
+  3200: 4200,
+  3600: 4200, // pre-2013 GP 3600 (table 11) maps to post-2013 GP 4200 (table 11)
+  4200: 4800,
+};
+
 function addYears(date: Date, years: number): Date {
   const next = new Date(date.getFullYear(), date.getMonth(), date.getDate());
   next.setFullYear(next.getFullYear() + years);
@@ -210,10 +228,13 @@ function resolvePeriodRow(baseRow: ProbationFixedPayRow, periodStart: Date): { r
     const gradePayUsed = baseRow.pre2013GradePay;
     return gradePayUsed ? { row: baseRow, gradePayUsed } : null;
   }
-  const gradePayUsed = baseRow.post2013GradePay;
-  const matches = PROBATION_FIXED_PAY_ROWS.filter((row) => row.post2013GradePay === gradePayUsed);
+  // For post-2013 periods, map the pre-2013 GP to its revised post-2013 GP
+  // (e.g. pre-2013 GP 2800 → post-2013 GP 3600) to find the correct post-2013 table
+  const preGp = baseRow.pre2013GradePay;
+  const revisedGp = (preGp && GRADE_PAY_MAP[preGp]) ? GRADE_PAY_MAP[preGp] : baseRow.post2013GradePay;
+  const matches = PROBATION_FIXED_PAY_ROWS.filter((row) => row.post2013GradePay === revisedGp);
   const row = sortRowsForDate(matches, periodStart)[0];
-  return row ? { row, gradePayUsed } : null;
+  return row ? { row, gradePayUsed: revisedGp } : null;
 }
 
 function buildSixthPayTimeline(row: ProbationFixedPayRow, startDate: Date, levelRow?: LevelFixedPayRow): FixedPayPeriod[] {
@@ -411,12 +432,28 @@ export default function ProbationFixedPayCalculatorPage() {
   const selectedDate = parseLocalDate(joiningDateInput);
   const completionDate = selectedDate ? addDays(addYears(selectedDate, 2), -1) : null;
   const currentGradePayOptions = useMemo(() => getGradePayOptionsForDate(selectedDate ?? null), [selectedDate]);
-  // Reset grade pay when options change due to date crossing 01.07.2013 boundary
+  // Track regime transitions (pre-2013 ↔ post-2013) to apply grade pay mapping
+  const prevRegimeRef = useRef<"pre" | "post" | null>(null);
   useEffect(() => {
-    if (currentGradePayOptions.length > 0 && !currentGradePayOptions.includes(Number(gradePay))) {
+    if (!selectedDate) return;
+    const newRegime = selectedDate >= new Date(2013, 6, 1) ? "post" : "pre";
+    const oldRegime = prevRegimeRef.current;
+    prevRegimeRef.current = newRegime;
+    const gpNum = Number(gradePay);
+
+    // Moving from pre-2013 to post-2013: apply GRADE_PAY_MAP
+    if (oldRegime === "pre" && newRegime === "post" && GRADE_PAY_MAP[gpNum]) {
+      const mapped = GRADE_PAY_MAP[gpNum];
+      if (currentGradePayOptions.includes(mapped)) {
+        setGradePay(String(mapped));
+        return;
+      }
+    }
+    // Current GP not valid in new options: reset to first available
+    if (currentGradePayOptions.length > 0 && !currentGradePayOptions.includes(gpNum)) {
       setGradePay(String(currentGradePayOptions[0]));
     }
-  }, [currentGradePayOptions, gradePay]);
+  }, [currentGradePayOptions, gradePay, selectedDate]);
 
   const maxDate = clientMaxDate;
 
@@ -697,7 +734,9 @@ export default function ProbationFixedPayCalculatorPage() {
                       </div>
                       <div className="rounded-lg bg-white dark:bg-gray-800 p-3 border border-gray-200 dark:border-gray-700">
                         <p className="text-xs text-gray-500 dark:text-gray-400 font-medium mb-0.5">Revised Grade Pay (w.e.f. 01.07.2013)</p>
-                        <p className="text-lg font-bold text-blue-700 dark:text-blue-300">{formatCurrency((row as ProbationFixedPayRow).post2013GradePay)}</p>
+                        <p className="text-lg font-bold text-blue-700 dark:text-blue-300">
+                          {formatCurrency(GRADE_PAY_MAP[(row as ProbationFixedPayRow).pre2013GradePay!] ?? (row as ProbationFixedPayRow).post2013GradePay)}
+                        </p>
                       </div>
                     </div>
                   </div>
