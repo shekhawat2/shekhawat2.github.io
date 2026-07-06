@@ -498,11 +498,15 @@ export default function MacpRulesPage() {
             {/* ============================================ */}
             <div className="bg-green-50 dark:bg-green-950/20 rounded-lg p-3 mb-3 border border-green-200 dark:border-green-800">
               <h4 className="font-bold text-green-900 dark:text-green-200 mb-2 text-sm sm:text-base">
-                🔄 परिदृश्य (B) — 01.04.2023 को पुरानी ACP का MACP में वेतन पुनर्निर्धारण
+                🔄 परिदृश्य (B) — पुरानी ACP का MACP में वेतन पुनर्निर्धारण (01.04.2023 / 01.09.2024)
               </h4>
               <p className="text-sm text-green-900 dark:text-green-200 mb-2">
-                यह <strong>एकमुश्त पुनर्निर्धारण</strong> केवल 01.04.2023 को लागू हुआ। जिन कर्मचारियों को पहले ACP/Selection Grade मिल चुका था, उनके वेतन को MACP Pay Level में स्थानांतरित किया गया।
+                यह <strong>एकमुश्त पुनर्निर्धारण</strong> दो तिथियों पर लागू हुआ:
               </p>
+              <ul className="text-sm text-green-800 dark:text-green-300 mb-2 ml-4 space-y-1">
+                <li><strong>01.04.2023</strong> — सभी कर्मचारियों के लिए जिन्हें पहले ACP/Selection Grade मिल चुका था, उनके वेतन को MACP Pay Level में स्थानांतरित किया गया <span className="text-xs text-slate-500 dark:text-slate-400">(<a href="/files/rules/macp-rules/20231205_12985.pdf" className="underline text-blue-600 dark:text-blue-400">FAQ Q.4</a>)</span></li>
+                <li><strong>01.09.2024</strong> — चतुर्थ श्रेणी (Class IV) कर्मचारियों के पद का Pay Level L-4 से L-2 किया गया, अतः उनके अंतिम MACP Pay Level को इसी तिथि से संशोधित किया जाएगा <span className="text-xs text-slate-500 dark:text-slate-400">(<a href="/files/rules/macp-rules/20250603_14479.pdf" className="underline text-blue-600 dark:text-blue-400">03.06.2025 Clarification</a>)</span></li>
+              </ul>
               <p className="text-xs text-green-700 dark:text-green-400 mb-2">
                 स्रोत: <a href="/files/rules/macp-rules/20231205_12985.pdf" className="underline text-blue-600 dark:text-blue-400">FAQ Q.4</a> — &ldquo;समान स्तर पर वेतन निर्धारित&rdquo;; <a href="/files/rules/macp-rules/20231006_12930.pdf" className="underline text-blue-600 dark:text-blue-400">Rule 44(2)(iii) — दृष्टांत</a>
               </p>
