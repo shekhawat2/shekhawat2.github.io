@@ -39,7 +39,7 @@ type CalculationResult =
   | { error: string; row: ProbationFixedPayRow | LevelFixedPayRow | null; timeline: FixedPayPeriod[]; regime: Regime }
   | { error: null; row: ProbationFixedPayRow | LevelFixedPayRow; timeline: FixedPayPeriod[]; regime: Regime };
 
-const SOURCE_PDF = "/files/rules/pay-scale-rules/probationpay.pdf";
+const SOURCE_PDF = "/files/rules/pay-scale-rules/probation/probationpay.pdf";
 const SIXTH_PAY_TABLE_END = new Date(2015, 11, 31);
 const SEVENTH_PAY_TABLE_START = new Date(2016, 0, 1);
 const DEFAULT_DATE_INPUT = "01/01/2020";
