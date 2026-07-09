@@ -26,6 +26,13 @@ function parseIsoDate(value: string): Date | null {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
+function excelSerialToDate(serial: number): Date {
+  // Excel serial date: serial 1 = 1900-01-01, but with the Lotus 1-2-3 leap-year bug
+  // (serial 60 = 1900-02-29, which doesn't exist). For serials >= 61, subtract 1 day.
+  const epoch = new Date(Date.UTC(1899, 11, 30));
+  return new Date(epoch.getTime() + serial * 86_400_000);
+}
+
 function toIsoDate(date: Date): string {
   return date.toISOString().slice(0, 10);
 }
@@ -35,6 +42,18 @@ function subtractOneDay(isoDate: string): string {
   if (!date) return "";
   date.setUTCDate(date.getUTCDate() - 1);
   return toIsoDate(date);
+}
+
+function parseExcelDateValue(value: string | number): string {
+  // If it's already an ISO date string, return as-is
+  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  // If it's an Excel serial number (number or numeric string), convert it
+  const num = typeof value === "number" ? value : Number(value);
+  if (!Number.isNaN(num) && num > 1 && Number.isInteger(num)) {
+    return toIsoDate(excelSerialToDate(num));
+  }
+  // Fallback: treat as a display label
+  return String(value);
 }
 
 function formatSummary(orderDate: string, effectiveFrom: string, rate: number, previousRate: number | null, gpfUpTo: string, cashPayableOn: string): string {
@@ -73,15 +92,16 @@ export function getDaRateOrders(): DaRateOrder[] {
 
   const workbook = XLSX.read(fs.readFileSync(WORKBOOK_PATH), { type: "buffer" });
   const sheet = workbook.Sheets[workbook.SheetNames[0]];
-  const rows = XLSX.utils.sheet_to_json<Record<string, string>>(sheet, { defval: "" });
+  // Read with raw: true to get numeric values unsderneath date-formatted cells
+  const rows = XLSX.utils.sheet_to_json<Record<string, string | number>>(sheet, { defval: "", raw: true });
 
   const orders = rows
     .map((row) => {
       const sourcePdf = String(row["Source PDF"] || "").trim();
       const orderDate = String(row["Order Date"] || "").trim();
       const effectiveFrom = String(row["Effective From"] || "").trim();
-      const gpfUpTo = String(row["GPF UpTo"] || "").trim();
-      const cashPayableOn = String(row["Cash Payable On"] || "").trim();
+      const gpfUpTo = parseExcelDateValue(row["GPF UpTo"] ?? "");
+      const cashPayableOn = parseExcelDateValue(row["Cash Payable On"] ?? "");
       const rate = Number(String(row["DA Rate (%)"] || "").replace(/%/g, ""));
 
       if (!sourcePdf || !orderDate || !effectiveFrom || Number.isNaN(rate)) {
