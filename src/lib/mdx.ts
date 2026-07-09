@@ -9,6 +9,7 @@ export type ArticleSections = {
   rules: ArticleItem[];
   tools: ArticleItem[];
   payFixation: ArticleItem[];
+  rates: ArticleItem[];
   sas: ArticleItem[];
 };
 
@@ -143,6 +144,15 @@ const ARTICLES_MANIFEST = [
     type: 'page',
   },
   {
+    slug: 'da-rates',
+    title: 'DA Rates',
+    titleHindi: 'डीए दरें',
+    order: 11.5,
+    hidden: false,
+    showOnHomepage: true,
+    type: 'page',
+  },
+  {
     slug: 'pay-fixation-increment-calculator',
     title: 'Automatic Pay Fixation and Increment Calculator',
     titleHindi: 'स्वचालित वेतन निर्धारण एवं वेतनवृद्धि कैलकुलेटर',
@@ -222,6 +232,7 @@ const PAY_FIXATION_SLUGS = new Set([
   'seventh-pay-commission-calculator',
   'pay-fixation-increment-calculator',
 ]);
+const RATES_SLUGS = new Set(['da-rates']);
 const SAS_SLUGS = new Set(['sas-list']);
 
 export const getArticleSections = cache((): ArticleSections => {
@@ -229,6 +240,7 @@ export const getArticleSections = cache((): ArticleSections => {
     rules: [],
     tools: [],
     payFixation: [],
+    rates: [],
     sas: [],
   };
 
@@ -238,6 +250,7 @@ export const getArticleSections = cache((): ArticleSections => {
     if (RULES_SLUGS.has(article.slug)) sections.rules.push(article);
     if (TOOLS_SLUGS.has(article.slug)) sections.tools.push(article);
     if (PAY_FIXATION_SLUGS.has(article.slug)) sections.payFixation.push(article);
+    if (RATES_SLUGS.has(article.slug)) sections.rates.push(article);
     if (SAS_SLUGS.has(article.slug)) sections.sas.push(article);
   }
 

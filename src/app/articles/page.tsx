@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { getArticleSections } from '@/lib/mdx';
 
 export default function MdxIndexPage() {
-  const { rules, tools, payFixation, sas } = getArticleSections();
+  const { rules, tools, payFixation, rates, sas } = getArticleSections();
   const hiddenPayFixationSlug = "pay-fixation-increment-calculator";
   const visiblePayFixation = payFixation.filter((article) => article.slug !== hiddenPayFixationSlug);
 
@@ -52,6 +52,24 @@ export default function MdxIndexPage() {
               <Link
                 href={`/articles/${article.slug}`}
                 className="inline-block rounded-sm px-0.5 font-semibold text-emerald-700 dark:text-emerald-200 underline-offset-4 transition hover:underline hover:decoration-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"
+              >
+                {article.title}{'titleHindi' in article && article.titleHindi ? ` (${article.titleHindi})` : ''}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* Rates Section */}
+      <section className="bg-gradient-to-br from-sky-50 to-cyan-100 dark:from-sky-900 dark:to-cyan-900 rounded-lg shadow-lg border border-sky-200 dark:border-sky-700 overflow-hidden">
+        <h2 className="mb-0 bg-sky-200 px-4 py-3 text-xl font-bold text-sky-900 dark:bg-sky-950 dark:text-sky-100 sm:px-6 sm:py-4 sm:text-2xl max-[1024px]:landscape:text-xl">Rates (दरें)</h2>
+        <ul className="grid max-w-none grid-cols-1 gap-x-8 gap-y-0 px-4 py-3 text-left sm:grid-cols-2 sm:px-6 sm:py-4">
+          {rates.map((article, index) => (
+            <li key={article.slug} className="text-lg mb-2 flex gap-2 items-start">
+              <span className="text-sky-400 dark:text-sky-300 w-6 text-right flex-shrink-0">{index + 1}.</span>
+              <Link
+                href={`/articles/${article.slug}`}
+                className="inline-block rounded-sm px-0.5 font-semibold text-sky-700 dark:text-sky-200 underline-offset-4 transition hover:underline hover:decoration-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400/60"
               >
                 {article.title}{'titleHindi' in article && article.titleHindi ? ` (${article.titleHindi})` : ''}
               </Link>

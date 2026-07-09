@@ -1,0 +1,127 @@
+import "server-only";
+
+import fs from "node:fs";
+import path from "node:path";
+import * as XLSX from "xlsx";
+
+export type DaRateOrder = {
+  orderDate: string;
+  effectiveFrom: string;
+  effectiveTo: string;
+  rate: number;
+  increase: number | null;
+  gpfUpToMonth: string;
+  cashPayableOn: string;
+  sourcePdf: string;
+  sourceHref: string;
+  summary: string;
+  year: number;
+};
+
+const WORKBOOK_PATH = path.join(process.cwd(), "public/files/data/da-rates.xlsx");
+
+function parseIsoDate(value: string): Date | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const date = new Date(`${value}T00:00:00Z`);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function toIsoDate(date: Date): string {
+  return date.toISOString().slice(0, 10);
+}
+
+function subtractOneDay(isoDate: string): string {
+  const date = parseIsoDate(isoDate);
+  if (!date) return "";
+  date.setUTCDate(date.getUTCDate() - 1);
+  return toIsoDate(date);
+}
+
+function formatSummary(orderDate: string, effectiveFrom: string, rate: number, previousRate: number | null, gpfUpToMonth: string, cashPayableOn: string): string {
+  let lead = `DA ${rate}%`;
+  if (previousRate === null) {
+    lead = `${lead} introduced`;
+  } else if (rate > previousRate) {
+    lead = `${lead} increased from ${previousRate}%`;
+  } else if (rate < previousRate) {
+    lead = `${lead} revised down from ${previousRate}%`;
+  } else {
+    lead = `${lead} continued at the same rate`;
+  }
+
+  const parts = [
+    lead,
+    `order date ${orderDate}`,
+    `effective from ${effectiveFrom}`,
+  ];
+
+  if (gpfUpToMonth) {
+    parts.push(`GPF up to ${gpfUpToMonth}`);
+  }
+
+  if (cashPayableOn) {
+    parts.push(`cash payable on ${cashPayableOn}`);
+  }
+
+  return parts.join("; ");
+}
+
+export function getDaRateOrders(): DaRateOrder[] {
+  if (!fs.existsSync(WORKBOOK_PATH)) {
+    return [];
+  }
+
+  const workbook = XLSX.read(fs.readFileSync(WORKBOOK_PATH), { type: "buffer" });
+  const sheet = workbook.Sheets[workbook.SheetNames[0]];
+  const rows = XLSX.utils.sheet_to_json<Record<string, string>>(sheet, { defval: "" });
+
+  const orders = rows
+    .map((row) => {
+      const sourcePdf = String(row["Source PDF"] || "").trim();
+      const orderDate = String(row["Order Date"] || "").trim();
+      const effectiveFrom = String(row["Effective From"] || "").trim();
+      const gpfUpToMonth = String(row["GPF UpTo Month"] || "").trim();
+      const cashPayableOn = String(row["Cash Payable On"] || "").trim();
+      const rate = Number(String(row["DA Rate (%)"] || "").replace(/%/g, ""));
+
+      if (!sourcePdf || !orderDate || !effectiveFrom || Number.isNaN(rate)) {
+        return null;
+      }
+
+      return {
+        orderDate,
+        effectiveFrom,
+        rate,
+        gpfUpToMonth,
+        cashPayableOn,
+        sourcePdf,
+        sourceHref: `/files/data/da-rates/${encodeURIComponent(sourcePdf)}`,
+        effectiveSort: parseIsoDate(effectiveFrom)?.getTime() ?? 0,
+      };
+    })
+    .filter((item): item is NonNullable<typeof item> => Boolean(item))
+    .sort((left, right) => {
+      if (left.effectiveSort !== right.effectiveSort) return left.effectiveSort - right.effectiveSort;
+      if (left.orderDate !== right.orderDate) return left.orderDate.localeCompare(right.orderDate);
+      return left.sourcePdf.localeCompare(right.sourcePdf);
+    });
+
+  return orders.map((order, index) => {
+    const previousRate = index > 0 ? orders[index - 1].rate : null;
+    const nextEffectiveFrom = orders[index + 1]?.effectiveFrom ?? "";
+
+    return {
+      orderDate: order.orderDate,
+      effectiveFrom: order.effectiveFrom,
+      effectiveTo: nextEffectiveFrom ? subtractOneDay(nextEffectiveFrom) : "",
+      rate: order.rate,
+      increase: previousRate === null ? null : order.rate - previousRate,
+      gpfUpToMonth: order.gpfUpToMonth,
+      cashPayableOn: order.cashPayableOn,
+      sourcePdf: order.sourcePdf,
+      sourceHref: order.sourceHref,
+      summary: formatSummary(order.orderDate, order.effectiveFrom, order.rate, previousRate, order.gpfUpToMonth, order.cashPayableOn),
+      year: Number(order.effectiveFrom.slice(0, 4)),
+    };
+  });
+}

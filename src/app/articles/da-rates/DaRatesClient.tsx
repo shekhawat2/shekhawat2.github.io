@@ -1,0 +1,515 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import CalendarMonthRoundedIcon from "@mui/icons-material/CalendarMonthRounded";
+import KeyboardArrowLeftRoundedIcon from "@mui/icons-material/KeyboardArrowLeftRounded";
+import KeyboardArrowRightRoundedIcon from "@mui/icons-material/KeyboardArrowRightRounded";
+import {
+  Box,
+  Button,
+  Divider,
+  IconButton,
+  InputAdornment,
+  Popover,
+  Stack,
+  TextField,
+  Typography,
+} from "@mui/material";
+import type { DaRateOrder } from "@/lib/da-rates";
+
+type DaRatesClientProps = {
+  orders: DaRateOrder[];
+  defaultMonth: string;
+};
+
+const MONTH_OPTIONS = [
+  { value: "01", label: "Jan" },
+  { value: "02", label: "Feb" },
+  { value: "03", label: "Mar" },
+  { value: "04", label: "Apr" },
+  { value: "05", label: "May" },
+  { value: "06", label: "Jun" },
+  { value: "07", label: "Jul" },
+  { value: "08", label: "Aug" },
+  { value: "09", label: "Sep" },
+  { value: "10", label: "Oct" },
+  { value: "11", label: "Nov" },
+  { value: "12", label: "Dec" },
+] as const;
+
+const MONTH_TITLE = {
+  "01": "Jan",
+  "02": "Feb",
+  "03": "Mar",
+  "04": "Apr",
+  "05": "May",
+  "06": "Jun",
+  "07": "Jul",
+  "08": "Aug",
+  "09": "Sep",
+  "10": "Oct",
+  "11": "Nov",
+  "12": "Dec",
+} as const;
+
+function parseMonthInput(value: string): Date | null {
+  const match = value.match(/^(\d{4})-(\d{2})$/);
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  if (Number.isNaN(year) || Number.isNaN(month)) return null;
+  return new Date(Date.UTC(year, month - 1, 1));
+}
+
+function splitMonthInput(value: string): { month: string; year: string } {
+  const match = value.match(/^(\d{4})-(\d{2})$/);
+  if (!match) {
+    const now = new Date();
+    return {
+      year: String(now.getUTCFullYear()),
+      month: String(now.getUTCMonth() + 1).padStart(2, "0"),
+    };
+  }
+
+  return {
+    year: match[1],
+    month: match[2],
+  };
+}
+
+function displayDate(value: string): string {
+  return value || "Not mentioned";
+}
+
+function formatIncrease(value: number | null): string {
+  if (value === null) return "Initial entry";
+  if (value === 0) return "No rate change";
+  return value > 0 ? `+${value}%` : `${value}%`;
+}
+
+function groupByYear(orders: DaRateOrder[]): Array<{ year: string; items: DaRateOrder[] }> {
+  const groups = new Map<string, DaRateOrder[]>();
+
+  for (const order of orders) {
+    const year = String(order.year);
+    if (!groups.has(year)) {
+      groups.set(year, []);
+    }
+    groups.get(year)!.push(order);
+  }
+
+  return Array.from(groups.entries())
+    .sort(([left], [right]) => Number(right) - Number(left))
+    .map(([year, items]) => ({ year, items }));
+}
+
+export default function DaRatesClient({ orders, defaultMonth }: DaRatesClientProps) {
+  const [selectedMonth, setSelectedMonth] = useState(defaultMonth);
+  const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
+  const [showYearPicker, setShowYearPicker] = useState(false);
+  const initialParts = useMemo(() => splitMonthInput(defaultMonth), [defaultMonth]);
+
+  const selectedParts = useMemo(() => splitMonthInput(selectedMonth), [selectedMonth]);
+
+  const availableYears = useMemo(() => {
+    const years = new Set<string>();
+    for (const order of orders) {
+      years.add(order.effectiveFrom.slice(0, 4));
+    }
+    return Array.from(years).sort((left, right) => Number(left) - Number(right));
+  }, [orders]);
+
+  const selectedYear = selectedParts.year || initialParts.year;
+  const selectedMonthPart = selectedParts.month || initialParts.month;
+  const minYear = availableYears.length > 0 ? Number(availableYears[0]) : Number(selectedYear);
+  const maxYear = availableYears.length > 0 ? Number(availableYears[availableYears.length - 1]) : Number(selectedYear);
+  const open = Boolean(anchorEl);
+
+  const activeOrder = useMemo(() => {
+    const selectedDate = parseMonthInput(selectedMonth);
+    if (!selectedDate || orders.length === 0) return null;
+
+    let current = orders[0];
+    for (const order of orders) {
+      const effectiveDate = new Date(`${order.effectiveFrom}T00:00:00Z`);
+      if (effectiveDate <= selectedDate) {
+        current = order;
+      } else {
+        break;
+      }
+    }
+
+    return current;
+  }, [orders, selectedMonth]);
+
+  const setMonthAndYear = (nextMonth: string, nextYear: string) => {
+    setSelectedMonth(`${nextYear}-${nextMonth}`);
+  };
+
+  const changeYear = (delta: number) => {
+    const nextYear = Math.min(maxYear, Math.max(minYear, Number(selectedYear) + delta));
+    setSelectedMonth(`${String(nextYear)}-${selectedMonthPart}`);
+  };
+
+  const handleYearSelect = useCallback((year: string) => {
+    setSelectedMonth(`${year}-${selectedMonthPart}`);
+    setShowYearPicker(false);
+  }, [selectedMonthPart]);
+
+  const handlePopoverClose = useCallback(() => {
+    setAnchorEl(null);
+    setShowYearPicker(false);
+  }, []);
+
+  // Close the popover when the user scrolls
+  useEffect(() => {
+    if (!open) return;
+    const onScroll = () => handlePopoverClose();
+    window.addEventListener("scroll", onScroll, true);
+    return () => window.removeEventListener("scroll", onScroll, true);
+  }, [open, handlePopoverClose]);
+
+  const groupedOrders = useMemo(() => groupByYear(orders), [orders]);
+
+  const currentRate = activeOrder ? `${activeOrder.rate}%` : "--";
+  const selectedMonthLabel = `${MONTH_TITLE[selectedMonthPart as keyof typeof MONTH_TITLE]} / ${selectedYear}`;
+
+  return (
+    <div className="space-y-6 sm:space-y-8">
+      <section className="overflow-hidden rounded-3xl border border-sky-200/80 bg-gradient-to-br from-sky-50 via-white to-cyan-50 shadow-xl dark:border-sky-900/80 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950">
+        <div className="grid gap-6 p-5 sm:p-8 xl:grid-cols-[1.4fr_0.9fr] xl:items-end">
+          <div className="space-y-3">
+            <p className="text-xs font-bold uppercase tracking-[0.35em] text-sky-700 dark:text-sky-300">DA Rates</p>
+            <h1 className="text-3xl font-black tracking-tight text-slate-900 dark:text-slate-50 sm:text-4xl">
+              Current DA rate by month
+            </h1>
+            <p className="max-w-3xl text-sm leading-6 text-slate-700 dark:text-slate-300 sm:text-base">
+              Pick any month to see the active DA order, the rate in force, the GPF up-to date for arrears, and the cash payable date. The order list below includes view and download links for every DA notification in the workbook.
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-white/70 bg-white/85 p-4 shadow-lg backdrop-blur dark:border-slate-700 dark:bg-slate-900/80">
+            <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200" htmlFor="da-month-select">
+              Select month
+            </label>
+            <TextField
+              id="da-month-select"
+              value={selectedMonthLabel}
+              onClick={(event) => setAnchorEl(event.currentTarget)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  setAnchorEl(event.currentTarget as HTMLElement);
+                }
+              }}
+              fullWidth
+              variant="outlined"
+              size="small"
+              slotProps={{
+                input: {
+                  readOnly: true,
+                  startAdornment: (
+                    <InputAdornment position="start" sx={{ mr: 0.5 }}>
+                      <CalendarMonthRoundedIcon fontSize="small" />
+                    </InputAdornment>
+                  ),
+                },
+              }}
+              sx={{
+                "& .MuiOutlinedInput-root": {
+                  borderRadius: "14px",
+                  backgroundColor: "#fff",
+                  fontWeight: 700,
+                  fontSize: "1rem",
+                  color: "#0f172a",
+                  paddingLeft: 0.5,
+                },
+                "& .MuiOutlinedInput-notchedOutline": {
+                  borderColor: "#bae6fd",
+                },
+                "& .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline": {
+                  borderColor: "#38bdf8",
+                },
+                "& .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline": {
+                  borderColor: "#0ea5e9",
+                  borderWidth: 2,
+                },
+              }}
+            />
+            <p className="mt-3 text-xs leading-5 text-slate-500 dark:text-slate-400">
+              Default month is the current system month. The active order is selected from the effective date range.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <Popover
+        open={open}
+        anchorEl={anchorEl}
+        onClose={handlePopoverClose}
+        disableScrollLock
+        anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
+        transformOrigin={{ vertical: "top", horizontal: "left" }}
+        slotProps={{
+          paper: {
+            sx: {
+              mt: 1.5,
+              borderRadius: 4,
+              border: "1px solid",
+              borderColor: "rgba(14, 165, 233, 0.18)",
+              boxShadow: "0 24px 80px rgba(15, 23, 42, 0.22)",
+              overflow: "hidden",
+              width: 360,
+              maxWidth: "calc(100vw - 24px)",
+            },
+          },
+        }}
+      >
+        <Box sx={{ p: 2.25, background: "linear-gradient(135deg, rgba(240,249,255,1) 0%, rgba(236,254,255,1) 100%)" }}>
+          <Stack direction="row" spacing={1} sx={{ alignItems: "center", justifyContent: "space-between" }}>
+            <IconButton
+              onClick={() => changeYear(-1)}
+              disabled={Number(selectedYear) <= minYear}
+              size="small"
+              sx={{ border: "1px solid rgba(125, 211, 252, 0.7)", bgcolor: "white" }}
+            >
+              <KeyboardArrowLeftRoundedIcon fontSize="small" />
+            </IconButton>
+
+            <Box
+              sx={{ textAlign: "center", cursor: "pointer" }}
+              onClick={() => setShowYearPicker((prev) => !prev)}
+            >
+              <Typography variant="overline" sx={{ display: "block", lineHeight: 1.1, color: "#0284c7", fontWeight: 800, letterSpacing: "0.28em" }}>
+                {showYearPicker ? "Select Year" : "Month / Year"}
+              </Typography>
+              <Typography
+                variant="h6"
+                sx={{
+                  fontWeight: 900,
+                  color: "#0f172a",
+                  textDecoration: "underline dotted rgba(14, 165, 233, 0.4)",
+                  textUnderlineOffset: 4,
+                }}
+              >
+                {showYearPicker ? selectedYear : selectedMonthLabel}
+              </Typography>
+            </Box>
+
+            <IconButton
+              onClick={() => changeYear(1)}
+              disabled={Number(selectedYear) >= maxYear}
+              size="small"
+              sx={{ border: "1px solid rgba(125, 211, 252, 0.7)", bgcolor: "white" }}
+            >
+              <KeyboardArrowRightRoundedIcon fontSize="small" />
+            </IconButton>
+          </Stack>
+
+          <Divider sx={{ my: 2 }} />
+
+          {showYearPicker ? (
+            <Box
+              sx={{
+                display: "grid",
+                gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
+                gap: 1,
+              }}
+            >
+              {availableYears.map((year) => {
+                const active = year === selectedYear;
+                return (
+                  <Button
+                    key={year}
+                    onClick={() => handleYearSelect(year)}
+                    variant={active ? "contained" : "outlined"}
+                    disableElevation
+                    sx={{
+                      borderRadius: 3,
+                      py: 1.1,
+                      fontWeight: 800,
+                      borderColor: active ? "#0284c7" : "rgba(125, 211, 252, 0.7)",
+                      bgcolor: active ? "#0284c7" : "white",
+                      color: active ? "white" : "#0f172a",
+                      "&:hover": {
+                        bgcolor: active ? "#0369a1" : "rgba(224, 242, 254, 0.8)",
+                        borderColor: "#38bdf8",
+                      },
+                    }}
+                  >
+                    {year}
+                  </Button>
+                );
+              })}
+            </Box>
+          ) : (
+            <Box
+              sx={{
+                display: "grid",
+                gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
+                gap: 1,
+              }}
+            >
+              {MONTH_OPTIONS.map((month) => {
+                const active = month.value === selectedMonthPart;
+                return (
+                  <Button
+                    key={month.value}
+                    onClick={() => {
+                      setMonthAndYear(month.value, selectedYear);
+                      setAnchorEl(null);
+                    }}
+                    variant={active ? "contained" : "outlined"}
+                    disableElevation
+                    sx={{
+                      borderRadius: 3,
+                      py: 1.1,
+                      fontWeight: 800,
+                      borderColor: active ? "#0284c7" : "rgba(125, 211, 252, 0.7)",
+                      bgcolor: active ? "#0284c7" : "white",
+                      color: active ? "white" : "#0f172a",
+                      "&:hover": {
+                        bgcolor: active ? "#0369a1" : "rgba(224, 242, 254, 0.8)",
+                        borderColor: "#38bdf8",
+                      },
+                    }}
+                  >
+                    {month.label}
+                  </Button>
+                );
+              })}
+            </Box>
+          )}
+        </Box>
+      </Popover>
+
+      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+        <div className="rounded-2xl border border-sky-200 bg-sky-50 p-4 shadow-sm dark:border-sky-900 dark:bg-sky-950/40">
+          <p className="text-sm font-semibold text-sky-700 dark:text-sky-300">Current DA Rate</p>
+          <p className="mt-2 text-3xl font-black text-slate-900 dark:text-slate-50">{currentRate}</p>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">For the selected month {selectedMonth}</p>
+        </div>
+        <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 shadow-sm dark:border-emerald-900 dark:bg-emerald-950/40">
+          <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">Effective From</p>
+          <p className="mt-2 text-2xl font-black text-slate-900 dark:text-slate-50">{displayDate(activeOrder?.effectiveFrom || "")}</p>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">After this date the active rate changes</p>
+        </div>
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 shadow-sm dark:border-amber-900 dark:bg-amber-950/40">
+          <p className="text-sm font-semibold text-amber-700 dark:text-amber-300">GPF UpTo Month</p>
+          <p className="mt-2 text-2xl font-black text-slate-900 dark:text-slate-50">{displayDate(activeOrder?.gpfUpToMonth || "")}</p>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Arrear credited up to this date</p>
+        </div>
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 shadow-sm dark:border-rose-900 dark:bg-rose-950/40">
+          <p className="text-sm font-semibold text-rose-700 dark:text-rose-300">Cash Payable On</p>
+          <p className="mt-2 text-2xl font-black text-slate-900 dark:text-slate-50">{displayDate(activeOrder?.cashPayableOn || "")}</p>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Salary becomes cash payable on this date</p>
+        </div>
+        <div className="rounded-2xl border border-violet-200 bg-violet-50 p-4 shadow-sm dark:border-violet-900 dark:bg-violet-950/40 sm:col-span-2 xl:col-span-1">
+          <p className="text-sm font-semibold text-violet-700 dark:text-violet-300">Change from previous</p>
+          <p className="mt-2 text-2xl font-black text-slate-900 dark:text-slate-50">{activeOrder ? formatIncrease(activeOrder.increase) : "--"}</p>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Compared with the previous order in the sheet</p>
+        </div>
+      </section>
+
+      {activeOrder ? (
+        <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-lg dark:border-slate-800 dark:bg-slate-950/70 sm:p-6">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
+            <div className="space-y-2">
+              <p className="text-xs font-bold uppercase tracking-[0.3em] text-slate-500 dark:text-slate-400">Selected month result</p>
+              <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-50">{activeOrder.rate}% DA in force</h2>
+              <p className="max-w-4xl text-sm leading-6 text-slate-600 dark:text-slate-300">{activeOrder.summary}</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <a
+                href={activeOrder.sourceHref}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center justify-center rounded-xl bg-sky-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-sky-700"
+              >
+                View PDF
+              </a>
+              <a
+                href={activeOrder.sourceHref}
+                download
+                className="inline-flex items-center justify-center rounded-xl border border-sky-600 px-4 py-2 text-sm font-semibold text-sky-700 transition hover:bg-sky-50 dark:border-sky-400 dark:text-sky-300 dark:hover:bg-sky-950/50"
+              >
+                Download PDF
+              </a>
+            </div>
+          </div>
+        </section>
+      ) : null}
+
+      <section className="space-y-6">
+        <div className="flex flex-col gap-2">
+          <h2 className="text-2xl font-black text-slate-900 dark:text-slate-50">All DA Orders</h2>
+          <p className="text-sm leading-6 text-slate-600 dark:text-slate-300">
+            Each card below shows the DA increase order summary with view/download links to the original PDF.
+          </p>
+        </div>
+
+        {groupedOrders.map((group) => (
+          <section key={group.year} className="overflow-hidden rounded-3xl border border-slate-200 bg-slate-50/80 shadow-sm dark:border-slate-800 dark:bg-slate-950/50">
+            <div className="border-b border-slate-200 bg-gradient-to-r from-sky-100 to-cyan-100 px-5 py-4 dark:border-slate-800 dark:from-sky-950/80 dark:to-cyan-950/60 sm:px-6">
+              <h3 className="text-xl font-bold text-sky-900 dark:text-sky-200">{group.year}</h3>
+            </div>
+            <div className="grid gap-4 p-5 sm:p-6 lg:grid-cols-2">
+              {group.items.map((order) => (
+                <article key={`${order.sourcePdf}-${order.effectiveFrom}`} className="rounded-2xl border border-white bg-white p-4 shadow-sm ring-1 ring-slate-200/60 dark:border-slate-800 dark:bg-slate-950 dark:ring-slate-700/60">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <p className="text-xs font-bold uppercase tracking-[0.28em] text-slate-500 dark:text-slate-400">{order.orderDate}</p>
+                      <h4 className="mt-1 text-lg font-bold text-slate-900 dark:text-slate-50">{order.rate}% effective from {order.effectiveFrom}</h4>
+                    </div>
+                    <span className="rounded-full bg-sky-100 px-3 py-1 text-xs font-semibold text-sky-800 dark:bg-sky-950 dark:text-sky-200">
+                      {formatIncrease(order.increase)}
+                    </span>
+                  </div>
+
+                  <p className="mt-3 text-sm leading-6 text-slate-600 dark:text-slate-300">{order.summary}</p>
+
+                  <dl className="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+                    <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-900/80">
+                      <dt className="text-xs font-semibold text-slate-500 dark:text-slate-400">Effective To</dt>
+                      <dd className="mt-1 font-semibold text-slate-900 dark:text-slate-100">{displayDate(order.effectiveTo)}</dd>
+                    </div>
+                    <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-900/80">
+                      <dt className="text-xs font-semibold text-slate-500 dark:text-slate-400">GPF UpTo</dt>
+                      <dd className="mt-1 font-semibold text-slate-900 dark:text-slate-100">{displayDate(order.gpfUpToMonth)}</dd>
+                    </div>
+                    <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-900/80">
+                      <dt className="text-xs font-semibold text-slate-500 dark:text-slate-400">Cash Payable</dt>
+                      <dd className="mt-1 font-semibold text-slate-900 dark:text-slate-100">{displayDate(order.cashPayableOn)}</dd>
+                    </div>
+                    <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-900/80">
+                      <dt className="text-xs font-semibold text-slate-500 dark:text-slate-400">Source</dt>
+                      <dd className="mt-1 break-all font-semibold text-slate-900 dark:text-slate-100">{order.sourcePdf}</dd>
+                    </div>
+                  </dl>
+
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    <a
+                      href={order.sourceHref}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center justify-center rounded-xl bg-sky-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-sky-700"
+                    >
+                      View PDF
+                    </a>
+                    <a
+                      href={order.sourceHref}
+                      download
+                      className="inline-flex items-center justify-center rounded-xl border border-sky-600 px-4 py-2 text-sm font-semibold text-sky-700 transition hover:bg-sky-50 dark:border-sky-400 dark:text-sky-300 dark:hover:bg-sky-950/50"
+                    >
+                      Download PDF
+                    </a>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </section>
+        ))}
+      </section>
+    </div>
+  );
+}
