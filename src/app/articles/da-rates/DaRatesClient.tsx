@@ -395,8 +395,8 @@ export default function DaRatesClient({ orders, defaultMonth }: DaRatesClientPro
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">After this date the active rate changes</p>
         </div>
         <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 shadow-sm dark:border-amber-900 dark:bg-amber-950/40">
-          <p className="text-sm font-semibold text-amber-700 dark:text-amber-300">GPF UpTo Month</p>
-          <p className="mt-2 text-2xl font-black text-slate-900 dark:text-slate-50">{displayDate(activeOrder?.gpfUpToMonth || "")}</p>
+          <p className="text-sm font-semibold text-amber-700 dark:text-amber-300">GPF UpTo</p>
+          <p className="mt-2 text-2xl font-black text-slate-900 dark:text-slate-50">{displayDate(activeOrder?.gpfUpTo || "")}</p>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Arrear credited up to this date</p>
         </div>
         <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 shadow-sm dark:border-rose-900 dark:bg-rose-950/40">
@@ -475,7 +475,7 @@ export default function DaRatesClient({ orders, defaultMonth }: DaRatesClientPro
                     </div>
                     <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-900/80">
                       <dt className="text-xs font-semibold text-slate-500 dark:text-slate-400">GPF UpTo</dt>
-                      <dd className="mt-1 font-semibold text-slate-900 dark:text-slate-100">{displayDate(order.gpfUpToMonth)}</dd>
+                      <dd className="mt-1 font-semibold text-slate-900 dark:text-slate-100">{displayDate(order.gpfUpTo)}</dd>
                     </div>
                     <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-900/80">
                       <dt className="text-xs font-semibold text-slate-500 dark:text-slate-400">Cash Payable</dt>

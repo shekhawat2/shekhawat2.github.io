@@ -10,7 +10,7 @@ export type DaRateOrder = {
   effectiveTo: string;
   rate: number;
   increase: number | null;
-  gpfUpToMonth: string;
+  gpfUpTo: string;
   cashPayableOn: string;
   sourcePdf: string;
   sourceHref: string;
@@ -37,7 +37,7 @@ function subtractOneDay(isoDate: string): string {
   return toIsoDate(date);
 }
 
-function formatSummary(orderDate: string, effectiveFrom: string, rate: number, previousRate: number | null, gpfUpToMonth: string, cashPayableOn: string): string {
+function formatSummary(orderDate: string, effectiveFrom: string, rate: number, previousRate: number | null, gpfUpTo: string, cashPayableOn: string): string {
   let lead = `DA ${rate}%`;
   if (previousRate === null) {
     lead = `${lead} introduced`;
@@ -55,8 +55,8 @@ function formatSummary(orderDate: string, effectiveFrom: string, rate: number, p
     `effective from ${effectiveFrom}`,
   ];
 
-  if (gpfUpToMonth) {
-    parts.push(`GPF up to ${gpfUpToMonth}`);
+  if (gpfUpTo) {
+    parts.push(`GPF up to ${gpfUpTo}`);
   }
 
   if (cashPayableOn) {
@@ -80,7 +80,7 @@ export function getDaRateOrders(): DaRateOrder[] {
       const sourcePdf = String(row["Source PDF"] || "").trim();
       const orderDate = String(row["Order Date"] || "").trim();
       const effectiveFrom = String(row["Effective From"] || "").trim();
-      const gpfUpToMonth = String(row["GPF UpTo Month"] || "").trim();
+      const gpfUpTo = String(row["GPF UpTo"] || "").trim();
       const cashPayableOn = String(row["Cash Payable On"] || "").trim();
       const rate = Number(String(row["DA Rate (%)"] || "").replace(/%/g, ""));
 
@@ -92,7 +92,7 @@ export function getDaRateOrders(): DaRateOrder[] {
         orderDate,
         effectiveFrom,
         rate,
-        gpfUpToMonth,
+        gpfUpTo,
         cashPayableOn,
         sourcePdf,
         sourceHref: `/files/data/da-rates/${encodeURIComponent(sourcePdf)}`,
@@ -116,11 +116,11 @@ export function getDaRateOrders(): DaRateOrder[] {
       effectiveTo: nextEffectiveFrom ? subtractOneDay(nextEffectiveFrom) : "",
       rate: order.rate,
       increase: previousRate === null ? null : order.rate - previousRate,
-      gpfUpToMonth: order.gpfUpToMonth,
+      gpfUpTo: order.gpfUpTo,
       cashPayableOn: order.cashPayableOn,
       sourcePdf: order.sourcePdf,
       sourceHref: order.sourceHref,
-      summary: formatSummary(order.orderDate, order.effectiveFrom, order.rate, previousRate, order.gpfUpToMonth, order.cashPayableOn),
+      summary: formatSummary(order.orderDate, order.effectiveFrom, order.rate, previousRate, order.gpfUpTo, order.cashPayableOn),
       year: Number(order.effectiveFrom.slice(0, 4)),
     };
   });
