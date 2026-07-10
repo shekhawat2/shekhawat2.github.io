@@ -4,12 +4,12 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { buildRsacsWorkerApiUrl } from "@/lib/rsacs-client";
 import KeyboardArrowLeftRoundedIcon from "@mui/icons-material/KeyboardArrowLeftRounded";
 import KeyboardArrowRightRoundedIcon from "@mui/icons-material/KeyboardArrowRightRounded";
+import { AnimatePresence, motion } from "framer-motion";
 import {
   Box,
   Button,
   Divider,
   IconButton,
-  Popover,
   Stack,
   Typography,
 } from "@mui/material";
@@ -108,8 +108,10 @@ export default function BirthdayBanner() {
   const singleRef = useRef<HTMLDivElement | null>(null);
 
   // Calendar popup state
-  const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
-  const open = Boolean(anchorEl);
+  const [open, setOpen] = useState(false);
+  const bannerRef = useRef<HTMLDivElement | null>(null);
+  const popoverRef = useRef<HTMLDivElement | null>(null);
+  const [bannerRect, setBannerRect] = useState<DOMRect | null>(null);
   const now = new Date(Date.now() + IST_OFFSET_MS);
   const [calendarYear, setCalendarYear] = useState(now.getUTCFullYear());
   const [calendarMonth, setCalendarMonth] = useState(now.getUTCMonth()); // 0-based
@@ -122,8 +124,8 @@ export default function BirthdayBanner() {
     [birthdays]
   );
 
-  // Small initial pause so the text is readable on load before scrolling
-  const initialDelaySeconds = 1.5;
+  // Pause for a few seconds before scrolling starts
+  const initialDelaySeconds = 4;
 
   useEffect(() => {
     let timeoutId: ReturnType<typeof setTimeout> | null = null;
@@ -181,10 +183,8 @@ export default function BirthdayBanner() {
       return;
     }
 
-    const speed = 35; // px per second (slower)
-    let duration = singleWidth / speed;
-    if (duration < 12) duration = 12;
-    if (duration > 60) duration = 60;
+    // Fixed speed — move at exactly 90 pixels per second regardless of text length
+    const duration = Math.max(3, Math.ceil(singleWidth / 90));
 
     scroller.style.setProperty("--marquee-distance", `${singleWidth}px`);
     scroller.style.animation = `marquee ${duration}s linear ${initialDelaySeconds}s infinite`;
@@ -194,18 +194,24 @@ export default function BirthdayBanner() {
     };
   }, [text]);
 
-  const handleBannerClick = useCallback((event: React.MouseEvent<HTMLElement>) => {
-    setAnchorEl(event.currentTarget);
-    // Reset to today's month/year if not set
+  const handleBannerClick = useCallback(() => {
+    setBannerRect(bannerRef.current?.getBoundingClientRect() ?? null);
+    setOpen(true);
+    // Reset to today's month/year and preload today's birthdays
     const istNow = new Date(Date.now() + IST_OFFSET_MS);
     setCalendarYear(istNow.getUTCFullYear());
     setCalendarMonth(istNow.getUTCMonth());
-    setSelectedDateKey(null);
-    setSelectedBirthdays(null);
+    const todayKey = getIstDateKey();
+    setSelectedDateKey(todayKey);
+    setCalendarLoading(true);
+    fetchWorkerBirthdays(todayKey).then((results) => {
+      setSelectedBirthdays(results);
+      setCalendarLoading(false);
+    });
   }, []);
 
   const handlePopoverClose = useCallback(() => {
-    setAnchorEl(null);
+    setOpen(false);
     setSelectedDateKey(null);
     setSelectedBirthdays(null);
     setCalendarLoading(false);
@@ -249,7 +255,7 @@ export default function BirthdayBanner() {
 
   return (
     <>
-      <div className="w-full py-2">
+      <div className="w-full py-2" ref={bannerRef}>
         <div className="max-w-7xl mx-auto px-3">
           <button
             type="button"
@@ -293,186 +299,204 @@ export default function BirthdayBanner() {
         </div>
       </div>
 
-      <Popover
-        open={open}
-        anchorEl={anchorEl}
-        onClose={handlePopoverClose}
-        disableScrollLock
-        anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
-        transformOrigin={{ vertical: "top", horizontal: "left" }}
-        slotProps={{
-          paper: {
-            sx: {
-              mt: 1.5,
-              borderRadius: 4,
-              border: "1px solid",
-              borderColor: "rgba(217, 119, 6, 0.18)",
-              boxShadow: "0 24px 80px rgba(15, 23, 42, 0.22)",
-              overflow: "hidden",
-              width: 380,
+      <AnimatePresence>
+        {open && bannerRect && (
+          <motion.div
+            ref={popoverRef}
+            initial={{ opacity: 0, scaleY: 0.7, y: -30, transformOrigin: "top" }}
+            animate={{ opacity: 1, scaleY: 1, y: 0, transformOrigin: "top" }}
+            exit={{ opacity: 0, scaleY: 0.7, y: -30, transformOrigin: "top" }}
+            transition={{ type: "spring", damping: 24, stiffness: 300, mass: 0.5 }}
+            className="fixed z-50"
+            style={{
+              left: bannerRect.left + 12,
+              top: bannerRect.bottom + 8,
+              width: Math.min(380, bannerRect.width - 24),
               maxWidth: "calc(100vw - 24px)",
-            },
-          },
-        }}
-      >
-        <Box sx={{ p: 2.5, background: "linear-gradient(135deg, rgba(255,251,235,1) 0%, rgba(254,243,199,1) 100%)" }}>
-          {/* Calendar Header */}
-          <Stack direction="row" spacing={1} sx={{ alignItems: "center", justifyContent: "space-between", mb: 2 }}>
-            <IconButton
-              onClick={handlePrevMonth}
-              size="small"
-              sx={{ border: "1px solid rgba(217, 119, 6, 0.5)", bgcolor: "white" }}
-            >
-              <KeyboardArrowLeftRoundedIcon fontSize="small" />
-            </IconButton>
+            }}
+          >
+            {/* Backdrop click to close */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.15 }}
+              onClick={handlePopoverClose}
+              className="fixed inset-0 z-40"
+            />
 
-            <Typography
-              variant="h6"
+            <Box
               sx={{
-                fontWeight: 900,
-                color: "#0f172a",
-                textDecoration: "underline dotted rgba(217, 119, 6, 0.4)",
-                textUnderlineOffset: 4,
+                position: "relative",
+                zIndex: 50,
+                borderRadius: 4,
+                border: "1px solid",
+                borderColor: "rgba(217, 119, 6, 0.18)",
+                boxShadow: "0 24px 80px rgba(15, 23, 42, 0.22)",
+                overflow: "hidden",
+                p: 2.5,
+                background: "linear-gradient(135deg, rgba(255,251,235,1) 0%, rgba(254,243,199,1) 100%)",
               }}
             >
-              {monthLabel}
-            </Typography>
+              {/* Calendar Header */}
+              <Stack direction="row" spacing={1} sx={{ alignItems: "center", justifyContent: "space-between", mb: 2 }}>
+                <IconButton
+                  onClick={handlePrevMonth}
+                  size="small"
+                  sx={{ border: "1px solid rgba(217, 119, 6, 0.5)", bgcolor: "white" }}
+                >
+                  <KeyboardArrowLeftRoundedIcon fontSize="small" />
+                </IconButton>
 
-            <IconButton
-              onClick={handleNextMonth}
-              size="small"
-              sx={{ border: "1px solid rgba(217, 119, 6, 0.5)", bgcolor: "white" }}
-            >
-              <KeyboardArrowRightRoundedIcon fontSize="small" />
-            </IconButton>
-          </Stack>
-
-          <Divider sx={{ mb: 1.5 }} />
-
-          {/* Day-of-week header */}
-          <Box
-            sx={{
-              display: "grid",
-              gridTemplateColumns: "repeat(7, 1fr)",
-              gap: 0.5,
-              mb: 0.5,
-            }}
-          >
-            {DAYS_OF_WEEK.map((dow) => (
-              <Typography
-                key={dow}
-                variant="caption"
-                sx={{
-                  textAlign: "center",
-                  fontWeight: 700,
-                  color: "#92400e",
-                  fontSize: "0.7rem",
-                  py: 0.5,
-                }}
-              >
-                {dow}
-              </Typography>
-            ))}
-          </Box>
-
-          {/* Day grid */}
-          <Box
-            sx={{
-              display: "grid",
-              gridTemplateColumns: "repeat(7, 1fr)",
-              gap: 0.5,
-            }}
-          >
-            {dayGrid.flat().map((day, idx) => {
-              if (day === null) {
-                return <Box key={`empty-${idx}`} sx={{ aspectRatio: "1" }} />;
-              }
-              const dateKey = `${calendarYear}-${String(calendarMonth + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-              const isSelected = dateKey === selectedDateKey;
-              const isToday = dateKey === getIstDateKey();
-
-              return (
-                <Button
-                  key={dateKey}
-                  onClick={() => handleDaySelect(day)}
-                  disableElevation
+                <Typography
+                  variant="h6"
                   sx={{
-                    minWidth: 0,
-                    borderRadius: 2,
-                    aspectRatio: "1",
-                    fontWeight: isSelected ? 800 : 600,
-                    fontSize: "0.8rem",
-                    p: 0,
-                    border: isToday ? "2px solid #d97706" : "2px solid transparent",
-                    bgcolor: isSelected ? "#d97706" : "transparent",
-                    color: isSelected ? "white" : isToday ? "#d97706" : "#0f172a",
-                    "&:hover": {
-                      bgcolor: isSelected ? "#b45309" : "rgba(217, 119, 6, 0.1)",
-                    },
+                    fontWeight: 900,
+                    color: "#0f172a",
+                    textDecoration: "underline dotted rgba(217, 119, 6, 0.4)",
+                    textUnderlineOffset: 4,
                   }}
                 >
-                  {day}
-                </Button>
-              );
-            })}
-          </Box>
+                  {monthLabel}
+                </Typography>
 
-          {/* Selected date birthdays */}
-          {selectedDateKey && (
-            <Box sx={{ mt: 2 }}>
+                <IconButton
+                  onClick={handleNextMonth}
+                  size="small"
+                  sx={{ border: "1px solid rgba(217, 119, 6, 0.5)", bgcolor: "white" }}
+                >
+                  <KeyboardArrowRightRoundedIcon fontSize="small" />
+                </IconButton>
+              </Stack>
+
               <Divider sx={{ mb: 1.5 }} />
-              <Typography
-                variant="subtitle2"
+
+              {/* Day-of-week header */}
+              <Box
                 sx={{
-                  fontWeight: 800,
-                  color: "#78350f",
-                  mb: 1,
+                  display: "grid",
+                  gridTemplateColumns: "repeat(7, 1fr)",
+                  gap: 0.5,
+                  mb: 0.5,
                 }}
               >
-                Birthdays on {selectedDateKey}
-              </Typography>
+                {DAYS_OF_WEEK.map((dow) => (
+                  <Typography
+                    key={dow}
+                    variant="caption"
+                    sx={{
+                      textAlign: "center",
+                      fontWeight: 700,
+                      color: "#92400e",
+                      fontSize: "0.7rem",
+                      py: 0.5,
+                    }}
+                  >
+                    {dow}
+                  </Typography>
+                ))}
+              </Box>
 
-              {calendarLoading ? (
-                <Typography variant="body2" sx={{ color: "#92400e", fontStyle: "italic" }}>
-                  Loading...
-                </Typography>
-              ) : selectedBirthdays && selectedBirthdays.length > 0 ? (
-                <Box sx={{ maxHeight: 200, overflowY: "auto" }}>
-                  {selectedBirthdays.map((b, i) => (
-                    <Box
-                      key={`${b.name}-${i}`}
+              {/* Day grid */}
+              <Box
+                sx={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(7, 1fr)",
+                  gap: 0.5,
+                }}
+              >
+                {dayGrid.flat().map((day, idx) => {
+                  if (day === null) {
+                    return <Box key={`empty-${idx}`} sx={{ aspectRatio: "1" }} />;
+                  }
+                  const dateKey = `${calendarYear}-${String(calendarMonth + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+                  const isSelected = dateKey === selectedDateKey;
+                  const isToday = dateKey === getIstDateKey();
+
+                  return (
+                    <Button
+                      key={dateKey}
+                      onClick={() => handleDaySelect(day)}
+                      disableElevation
                       sx={{
-                        py: 0.8,
-                        px: 1,
+                        minWidth: 0,
                         borderRadius: 2,
-                        bgcolor: i % 2 === 0 ? "rgba(255,255,255,0.6)" : "transparent",
+                        aspectRatio: "1",
+                        fontWeight: isSelected ? 800 : 600,
+                        fontSize: "0.8rem",
+                        p: 0,
+                        border: isToday ? "2px solid #d97706" : "2px solid transparent",
+                        bgcolor: isSelected ? "#d97706" : "transparent",
+                        color: isSelected ? "white" : isToday ? "#d97706" : "#0f172a",
+                        "&:hover": {
+                          bgcolor: isSelected ? "#b45309" : "rgba(217, 119, 6, 0.1)",
+                        },
                       }}
                     >
-                      <Typography variant="body2" sx={{ fontWeight: 700, color: "#0f172a" }}>
-                        {b.name}
-                      </Typography>
-                      {b.post && (
-                        <Typography variant="caption" sx={{ color: "#78350f" }}>
-                          {b.post}
-                        </Typography>
-                      )}
-                      {b.presentPosting && (
-                        <Typography variant="caption" sx={{ color: "#78716c", display: "block" }}>
-                          {b.presentPosting}
-                        </Typography>
-                      )}
+                      {day}
+                    </Button>
+                  );
+                })}
+              </Box>
+
+              {/* Selected date birthdays */}
+              {selectedDateKey && (
+                <Box sx={{ mt: 2 }}>
+                  <Divider sx={{ mb: 1.5 }} />
+                  <Typography
+                    variant="subtitle2"
+                    sx={{
+                      fontWeight: 800,
+                      color: "#78350f",
+                      mb: 1,
+                    }}
+                  >
+                    Birthdays on {selectedDateKey}
+                  </Typography>
+
+                  {calendarLoading ? (
+                    <Typography variant="body2" sx={{ color: "#92400e", fontStyle: "italic" }}>
+                      Loading...
+                    </Typography>
+                  ) : selectedBirthdays && selectedBirthdays.length > 0 ? (
+                    <Box sx={{ maxHeight: 200, overflowY: "auto" }}>
+                      {selectedBirthdays.map((b, i) => (
+                        <Box
+                          key={`${b.name}-${i}`}
+                          sx={{
+                            py: 0.8,
+                            px: 1,
+                            borderRadius: 2,
+                            bgcolor: i % 2 === 0 ? "rgba(255,255,255,0.6)" : "transparent",
+                          }}
+                        >
+                          <Typography variant="body2" sx={{ fontWeight: 700, color: "#0f172a" }}>
+                            {b.name}
+                          </Typography>
+                          {b.post && (
+                            <Typography variant="caption" sx={{ color: "#78350f" }}>
+                              {b.post}
+                            </Typography>
+                          )}
+                          {b.presentPosting && (
+                            <Typography variant="caption" sx={{ color: "#78716c", display: "block" }}>
+                              {b.presentPosting}
+                            </Typography>
+                          )}
+                        </Box>
+                      ))}
                     </Box>
-                  ))}
+                  ) : (
+                    <Typography variant="body2" sx={{ color: "#92400e", fontStyle: "italic" }}>
+                      No birthdays found on this date.
+                    </Typography>
+                  )}
                 </Box>
-              ) : (
-                <Typography variant="body2" sx={{ color: "#92400e", fontStyle: "italic" }}>
-                  No birthdays found on this date.
-                </Typography>
               )}
             </Box>
-          )}
-        </Box>
-      </Popover>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </>
   );
 }
