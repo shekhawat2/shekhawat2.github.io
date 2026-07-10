@@ -135,12 +135,24 @@ export default function BirthdayBanner() {
   const close = useCallback(() => { setOpen(false); setSel(null); setSelB(null); setLoading(false); }, []);
 
   const prevMonth = useCallback(() => {
-    if (cm === 0) { setCy(y => y - 1); setCm(11); } else setCm(m => m - 1);
-  }, [cm]);
+    let ny = cy, nm = cm - 1;
+    if (nm < 0) { nm = 11; ny = cy - 1; }
+    setCy(ny); setCm(nm);
+    // Reload preloaded data for the new month
+    const tk = `${ny}-${String(nm + 1).padStart(2, "0")}-01`;
+    setPreSel(tk); setLoading(true);
+    fetchBirthdays(tk).then(d => { setPreSelB(d); setLoading(false); });
+  }, [cy, cm]);
 
   const nextMonth = useCallback(() => {
-    if (cm === 11) { setCy(y => y + 1); setCm(0); } else setCm(m => m + 1);
-  }, [cm]);
+    let ny = cy, nm = cm + 1;
+    if (nm > 11) { nm = 0; ny = cy + 1; }
+    setCy(ny); setCm(nm);
+    // Reload preloaded data for the new month
+    const tk = `${ny}-${String(nm + 1).padStart(2, "0")}-01`;
+    setPreSel(tk); setLoading(true);
+    fetchBirthdays(tk).then(d => { setPreSelB(d); setLoading(false); });
+  }, [cy, cm]);
 
   const pickDay = useCallback(async (day: number) => {
     const k = `${cy}-${String(cm + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
