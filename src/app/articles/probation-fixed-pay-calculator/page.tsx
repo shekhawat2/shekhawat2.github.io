@@ -1103,17 +1103,17 @@ export default function ProbationFixedPayCalculatorPage() {
           </p>
           <div className={`overflow-hidden transition-all duration-300 ease-in-out ${showEolSection ? 'max-h-[1000px] opacity-100' : 'max-h-0 opacity-0'}`}>
             <div className="space-y-1.5">
-              <div className="grid grid-cols-4 gap-1 px-1 text-xs font-semibold text-gray-600 dark:text-gray-400">
-                <span>From</span>
-                <span>To</span>
-                <span>Total Days</span>
-                <span>Extended Days</span>
+              <div className="grid grid-cols-6 gap-1 px-1 text-xs font-semibold text-gray-600 dark:text-gray-400">
+                <span className="col-span-2">From</span>
+                <span className="col-span-2">To</span>
+                <span className="col-span-1">Total Days</span>
+                <span className="col-span-1">Extended Days</span>
               </div>
               {eolPeriods.map((period, index) => {
                 const detail = eolResult.periodDetails[index];
                 return (
-                  <div key={index} className="grid grid-cols-4 gap-1 items-end rounded-lg border border-violet-200 dark:border-violet-800 bg-white/80 dark:bg-gray-900/80 p-2">
-                    <div>
+                  <div key={index} className="grid grid-cols-6 gap-1 items-end rounded-lg border border-violet-200 dark:border-violet-800 bg-white/80 dark:bg-gray-900/80 p-2">
+                    <div className="col-span-2">
                       <TextField
                         inputRef={(el) => {
                           if (!eolInputRefs.current[index]) eolInputRefs.current[index] = [];
@@ -1161,7 +1161,7 @@ export default function ProbationFixedPayCalculatorPage() {
                         }}
                       />
                     </div>
-                    <div>
+                    <div className="col-span-2">
                       <TextField
                         inputRef={(el) => {
                           if (!eolInputRefs.current[index]) eolInputRefs.current[index] = [];
@@ -1209,10 +1209,10 @@ export default function ProbationFixedPayCalculatorPage() {
                         }}
                       />
                     </div>
-                    <div className="font-mono font-bold text-violet-700 dark:text-violet-300 self-center">
+                    <div className="col-span-1 font-mono font-bold text-violet-700 dark:text-violet-300 self-center text-center">
                       {detail ? detail.days : "—"}
                     </div>
-                    <div className="flex items-center justify-between self-center">
+                    <div className="col-span-1 flex items-center justify-between self-center">
                       <span className="font-mono font-bold text-orange-600 dark:text-orange-300">{detail && detail.extension > 0 ? `+${detail.extension}` : "—"}</span>
                       <button
                         type="button"
