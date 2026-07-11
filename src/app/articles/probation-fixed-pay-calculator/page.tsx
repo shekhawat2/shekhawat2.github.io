@@ -1,6 +1,22 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import CalendarMonthRoundedIcon from "@mui/icons-material/CalendarMonthRounded";
+import KeyboardArrowDownRoundedIcon from "@mui/icons-material/KeyboardArrowDownRounded";
+import KeyboardArrowLeftRoundedIcon from "@mui/icons-material/KeyboardArrowLeftRounded";
+import KeyboardArrowRightRoundedIcon from "@mui/icons-material/KeyboardArrowRightRounded";
+import {
+  Box,
+  Button,
+  Divider,
+  IconButton,
+  InputAdornment,
+  MenuItem,
+  Popover,
+  Stack,
+  TextField,
+  Typography,
+} from "@mui/material";
 import { dateToIso, formatDateInput, isoToDisplayDate, parseLocalDate, validateDateInput } from "@/lib/date-utils";
 import { formatCurrency } from "@/lib/format";
 
@@ -40,11 +56,20 @@ type CalculationResult =
   | { error: null; row: ProbationFixedPayRow | LevelFixedPayRow; timeline: FixedPayPeriod[]; regime: Regime };
 
 const SOURCE_PDF = "/files/rules/pay-scale-rules/probation/probationpay.pdf";
+const EOL_RULE_PDF = "/files/rules/pay-scale-rules/probation/20191025_F-RULES-8405-25102019.pdf";
 const SIXTH_PAY_TABLE_END = new Date(2015, 11, 31);
 const SEVENTH_PAY_TABLE_START = new Date(2016, 0, 1);
 const DEFAULT_DATE_INPUT = "01/01/2020";
 const DEFAULT_DATE_ISO = "2020-01-01";
 const MIN_DATE = new Date(2006, 0, 1);
+
+// Extraordinary Leave (EOL) probation-extension rule boundaries (FD Order dated 25.10.2019)
+const EOL_BOUNDARY_2014 = new Date(2014, 5, 11); // 11.06.2014
+const EOL_BOUNDARY_2019 = new Date(2019, 7, 8); // 08.08.2019
+const EOL_THREE_MONTHS_DAYS = 90; // 3 months threshold (pre 11.06.2014)
+const EOL_ONE_MONTH_DAYS = 30; // 1 month threshold (11.06.2014 to 07.08.2019)
+
+type EolPeriod = { from: string; to: string };
 
 const EFFECTIVE_DATES = [
   new Date(2008, 8, 1),
@@ -166,6 +191,44 @@ function formatDate(date: Date): string {
   }).format(date);
 }
 
+function countEolDays(from: Date, to: Date): number {
+  const msPerDay = 1000 * 60 * 60 * 24;
+  return Math.floor((to.getTime() - from.getTime()) / msPerDay) + 1;
+}
+
+type EolSegment = { start: Date; end: Date; rule: "pre2014" | "mid" | "post2019" };
+
+function ruleForEolDate(date: Date): EolSegment["rule"] {
+  if (date < EOL_BOUNDARY_2014) return "pre2014";
+  if (date < EOL_BOUNDARY_2019) return "mid";
+  return "post2019";
+}
+
+// Split an EOL period at the rule boundaries and compute the probation extension
+// days contributed by that period per the 25.10.2019 FD order.
+function extensionForEolPeriod(from: Date, to: Date): { extension: number; segments: EolSegment[] } {
+  const boundaries = [EOL_BOUNDARY_2014, EOL_BOUNDARY_2019].filter((b) => b > from && b <= to);
+  const segments: EolSegment[] = [];
+  let start = from;
+  for (const boundary of boundaries) {
+    segments.push({ start, end: addDays(boundary, -1), rule: ruleForEolDate(start) });
+    start = boundary;
+  }
+  segments.push({ start, end: to, rule: ruleForEolDate(start) });
+
+  let extension = 0;
+  for (const segment of segments) {
+    const days = countEolDays(segment.start, segment.end);
+    if (segment.rule === "pre2014") extension += Math.max(0, days - EOL_THREE_MONTHS_DAYS);
+    else if (segment.rule === "mid") extension += Math.max(0, days - EOL_ONE_MONTH_DAYS);
+    else {
+      // post2019: entire EOL period extends probation, but only if it exceeds 30 days
+      if (days > EOL_ONE_MONTH_DAYS) extension += days;
+    }
+  }
+  return { extension, segments };
+}
+
 function getFixedPayForDate(row: ProbationFixedPayRow, date: Date): { fixedPay: number; effectiveLabel: string } | null {
   if (date >= new Date(2015, 6, 1)) return { fixedPay: row.fixed2015, effectiveLabel: "w.e.f. 01.07.2015" };
   if (date >= new Date(2014, 8, 1)) return { fixedPay: row.fixed2014, effectiveLabel: "w.e.f. 01.09.2014" };
@@ -216,8 +279,8 @@ function resolvePeriodRow(baseRow: ProbationFixedPayRow, periodStart: Date): { r
   return row ? { row, gradePayUsed } : null;
 }
 
-function buildSixthPayTimeline(row: ProbationFixedPayRow, startDate: Date, levelRow?: LevelFixedPayRow): FixedPayPeriod[] {
-  const probationEndDate = addDays(addYears(startDate, 2), -1);
+function buildSixthPayTimeline(row: ProbationFixedPayRow, startDate: Date, levelRow?: LevelFixedPayRow, probationEndDate?: Date): FixedPayPeriod[] {
+  const actualProbationEndDate = probationEndDate ?? addDays(addYears(startDate, 2), -1);
   const endDate = SIXTH_PAY_TABLE_END;
   const breakpoints = EFFECTIVE_DATES.filter((date) => date > startDate && date <= endDate);
   const periodStarts = [startDate, ...breakpoints];
@@ -227,8 +290,8 @@ function buildSixthPayTimeline(row: ProbationFixedPayRow, startDate: Date, level
     const periodStart = periodStarts[index];
     const nextStart = periodStarts[index + 1];
     const periodEnd = nextStart ? addDays(nextStart, -1) : endDate;
-    if (periodStart > probationEndDate) break;
-    const actualEnd = periodEnd > probationEndDate ? probationEndDate : periodEnd;
+    if (periodStart > actualProbationEndDate) break;
+    const actualEnd = periodEnd > actualProbationEndDate ? actualProbationEndDate : periodEnd;
     if (periodStart > actualEnd) continue;
     const periodRow = resolvePeriodRow(row, periodStart);
     if (!periodRow) continue;
@@ -240,13 +303,13 @@ function buildSixthPayTimeline(row: ProbationFixedPayRow, startDate: Date, level
     });
   }
 
-  if (probationEndDate >= SEVENTH_PAY_TABLE_START && levelRow) {
+  if (actualProbationEndDate >= SEVENTH_PAY_TABLE_START && levelRow) {
     const seventhStart = startDate >= SEVENTH_PAY_TABLE_START ? startDate : SEVENTH_PAY_TABLE_START;
     const lastPeriodEnd = periods.length > 0 ? periods[periods.length - 1].to : addDays(startDate, -1);
     const actualSeventhStart = lastPeriodEnd >= seventhStart ? addDays(lastPeriodEnd, 1) : seventhStart;
-    if (actualSeventhStart <= probationEndDate) {
+    if (actualSeventhStart <= actualProbationEndDate) {
       periods.push({
-        from: actualSeventhStart, to: probationEndDate, fixedPay: levelRow.fixedPay,
+        from: actualSeventhStart, to: actualProbationEndDate, fixedPay: levelRow.fixedPay,
         effectiveLabel: "w.e.f. 01.01.2016 (Seventh Pay)", level: levelRow.level, tableNo: levelRow.level,
       });
     }
@@ -254,10 +317,10 @@ function buildSixthPayTimeline(row: ProbationFixedPayRow, startDate: Date, level
   return periods;
 }
 
-function buildLevelTimeline(levelRow: LevelFixedPayRow, startDate: Date): FixedPayPeriod[] {
-  const probationEndDate = addDays(addYears(startDate, 2), -1);
+function buildLevelTimeline(levelRow: LevelFixedPayRow, startDate: Date, probationEndDate?: Date): FixedPayPeriod[] {
+  const actualProbationEndDate = probationEndDate ?? addDays(addYears(startDate, 2), -1);
   return [{
-    from: startDate, to: probationEndDate, fixedPay: levelRow.fixedPay,
+    from: startDate, to: actualProbationEndDate, fixedPay: levelRow.fixedPay,
     effectiveLabel: "w.e.f. 01.01.2016 (Seventh Pay)", level: levelRow.level, tableNo: levelRow.level,
   }];
 }
@@ -272,6 +335,22 @@ function getGradePayOptionsForDate(date: Date | null): number[] {
   return Array.from(new Set(PROBATION_FIXED_PAY_ROWS.map((row) => row.post2013GradePay).filter(Boolean))).sort((a, b) => a - b);
 }
 
+const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"] as const;
+const DOW = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+
+function monthGrid(y: number, m: number) {
+  const start = new Date(Date.UTC(y, m, 1)).getUTCDay();
+  const days = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  const weeks: (number|null)[][] = [[]];
+  for (let i = 0; i < start; i++) weeks[0].push(null);
+  for (let d = 1; d <= days; d++) {
+    if (weeks[weeks.length-1].length === 7) weeks.push([]);
+    weeks[weeks.length-1].push(d);
+  }
+  while (weeks[weeks.length-1].length < 7) weeks[weeks.length-1].push(null);
+  return weeks;
+}
+
 export default function ProbationFixedPayCalculatorPage() {
   const [joiningDateInput, setJoiningDateInput] = useState(DEFAULT_DATE_INPUT);
   const [joiningDate, setJoiningDate] = useState(DEFAULT_DATE_ISO);
@@ -279,9 +358,75 @@ export default function ProbationFixedPayCalculatorPage() {
   const [gradePay, setGradePay] = useState("1700");
   const [level, setLevel] = useState("L-1");
   const [clientMaxDate, setClientMaxDate] = useState("");
-  const datePickerRef = useRef<HTMLInputElement>(null);
   const dateInputRef = useRef<HTMLInputElement>(null);
   const [useLevelSelector, setUseLevelSelector] = useState(true);
+  const [showEolSection, setShowEolSection] = useState(false);
+
+  // MUI Popover calendar state for appointment date
+  const [calAnchorEl, setCalAnchorEl] = useState<HTMLElement | null>(null);
+  const [calYear, setCalYear] = useState(2020);
+  const [calMonth, setCalMonth] = useState(0);
+  const [calView, setCalView] = useState<"days" | "months" | "years">("days");
+  const [calYearRangeStart, setCalYearRangeStart] = useState(2000);
+
+  const openCal = Boolean(calAnchorEl);
+  const handleCalClose = useCallback(() => {
+    setCalAnchorEl(null);
+    setCalView("days");
+  }, []);
+
+  // Extraordinary Leave (EOL) periods — multiple from/to ranges
+  const [eolPeriods, setEolPeriods] = useState<EolPeriod[]>([{ from: "", to: "" }]);
+  const eolInputRefs = useRef<Array<Array<HTMLInputElement | null>>>([]);
+
+  // Calendar popover state for EOL fields (index, field)
+  const [eolCalOpen, setEolCalOpen] = useState<{ index: number; field: "from" | "to" } | null>(null);
+  const [eolCalYear, setEolCalYear] = useState(2020);
+  const [eolCalMonth, setEolCalMonth] = useState(0);
+  const eolCalAnchorRef = useRef<HTMLButtonElement | null>(null);
+
+  // Clear EOL periods when checkbox is unchecked
+  useEffect(() => {
+    if (!showEolSection) {
+      setEolPeriods([{ from: "", to: "" }]);
+    }
+  }, [showEolSection]);
+
+  const updateEolPeriod = (index: number, field: "from" | "to", value: string) => {
+    const inputRef = eolInputRefs.current[index]?.[field === "from" ? 0 : 1];
+    const cursorPos = inputRef?.selectionStart ?? 0;
+    const formatted = formatDateInput(value, eolPeriods[index][field]);
+    setEolPeriods((prev) => {
+      const next = [...prev];
+      next[index] = { ...next[index], [field]: formatted };
+      return next;
+    });
+    // Restore cursor position after formatting
+    setTimeout(() => {
+      if (inputRef) {
+        const diff = formatted.length - value.length;
+        const nextPos = Math.min(cursorPos + diff, formatted.length);
+        inputRef.setSelectionRange(nextPos, nextPos);
+      }
+    }, 0);
+  };
+
+  const addEolPeriod = () => {
+    // Don't add if the last period is empty or incomplete
+    const lastPeriod = eolPeriods[eolPeriods.length - 1];
+    if (lastPeriod && (!lastPeriod.from || !lastPeriod.to)) {
+      return; // Don't add if last period is incomplete
+    }
+    // Prevent adding duplicate same-day periods
+    if (lastPeriod && lastPeriod.from && lastPeriod.to && lastPeriod.from === lastPeriod.to) {
+      return; // Don't add if last period is a same-day entry
+    }
+    setEolPeriods((prev) => [...prev, { from: "", to: "" }]);
+  };
+
+  const removeEolPeriod = (index: number) => {
+    setEolPeriods((prev) => (prev.length > 1 ? prev.filter((_, i) => i !== index) : [{ from: "", to: "" }]));
+  };
 
   useEffect(() => {
     setClientMaxDate(dateToIso(new Date()));
@@ -346,6 +491,33 @@ export default function ProbationFixedPayCalculatorPage() {
     }, 0);
   };
 
+  const handleCalDateSelect = useCallback((day: number) => {
+    const sel = `${calYear}-${String(calMonth + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    const parsed = parseLocalDate(sel);
+    if (parsed) {
+      // Detect pre→post-2013 transition and schedule grade pay mapping
+      const prevIso = prevJoiningDateRef.current;
+      prevJoiningDateRef.current = sel;
+      if (prevIso) {
+        const prevDate = parseLocalDate(prevIso);
+        if (prevDate && parsed && prevDate < new Date(2013, 6, 1) && parsed >= new Date(2013, 6, 1) && pre2013GpTrackerRef.current !== null) {
+          const mappedGp = GRADE_PAY_MAP[pre2013GpTrackerRef.current];
+          if (mappedGp) {
+            setTimeout(() => setGradePay(String(mappedGp)), 0);
+          }
+          pre2013GpTrackerRef.current = null;
+        }
+      }
+      if (parsed) {
+        setUseLevelSelector(parsed >= SEVENTH_PAY_TABLE_START);
+      }
+      setJoiningDate(sel);
+      setJoiningDateInput(isoToDisplayDate(sel));
+      setJoiningDateError("");
+    }
+    setCalAnchorEl(null);
+  }, [calYear, calMonth]);
+
   const calculation = useMemo((): CalculationResult => {
     const parsedDate = parseLocalDate(joiningDateInput);
     const gradePayNumber = Number(gradePay);
@@ -395,10 +567,90 @@ export default function ProbationFixedPayCalculatorPage() {
     return { error: null, row, timeline, regime: "sixth" };
   }, [gradePay, level, joiningDateInput]);
 
-  const currentFixedPay = calculation.timeline[0]?.fixedPay ?? null;
   const selectedDate = parseLocalDate(joiningDateInput);
   const completionDate = selectedDate ? addDays(addYears(selectedDate, 2), -1) : null;
   const currentGradePayOptions = useMemo(() => getGradePayOptionsForDate(selectedDate ?? null), [selectedDate]);
+
+  // Compute EOL-based probation extension per the 25.10.2019 FD order.
+  // EOL is only counted while it falls within the (running) probation period,
+  // and periods are applied sequentially: each EOL extends the probation end,
+  // and the next EOL is evaluated against the now-extended probation period.
+  const eolResult = useMemo(() => {
+    let totalEolDays = 0;
+    let totalExtension = 0;
+    const periodDetails: { from: Date; to: Date; effFrom: Date; effTo: Date; days: number; extension: number; segments: EolSegment[] }[] = [];
+    const errors: string[] = [];
+    const appointmentStart = selectedDate;
+    let runningProbationEnd = completionDate;
+
+    eolPeriods.forEach((period, index) => {
+      const from = period.from.length === 10 ? parseLocalDate(period.from) : null;
+      const to = period.to.length === 10 ? parseLocalDate(period.to) : null;
+      if (!period.from && !period.to) {
+        errors[index] = "";
+        return;
+      }
+      if (!from || !to) {
+        errors[index] = "Enter both dates in DD/MM/YYYY format.";
+        return;
+      }
+      if (to < from) {
+        errors[index] = "To date must be on or after From date.";
+        return;
+      }
+      errors[index] = "";
+
+      // Only consider the portion of EOL that falls within the running probation period.
+      const effFrom = appointmentStart && from < appointmentStart ? appointmentStart : from;
+      const effTo = runningProbationEnd && to > runningProbationEnd ? runningProbationEnd : to;
+      if (effTo < effFrom) {
+        // EOL entirely outside the probation period — contributes nothing.
+        periodDetails.push({ from, to, effFrom: from, effTo: to, days: 0, extension: 0, segments: [] });
+        return;
+      }
+
+      const days = countEolDays(effFrom, effTo);
+      const { extension, segments } = extensionForEolPeriod(effFrom, effTo);
+      totalEolDays += days;
+      totalExtension += extension;
+      periodDetails.push({ from, to, effFrom, effTo, days, extension, segments });
+      if (runningProbationEnd) {
+        runningProbationEnd = addDays(runningProbationEnd, extension);
+      }
+    });
+
+    return { totalEolDays, totalExtension, periodDetails, errors };
+  }, [eolPeriods, selectedDate, completionDate]);
+
+  const extendedCompletionDate = completionDate ? addDays(completionDate, eolResult.totalExtension) : null;
+
+  // Build timeline based on extended probation period
+  const extendedTimeline = useMemo(() => {
+    if (!selectedDate || !extendedCompletionDate) return calculation.timeline;
+    if (calculation.regime === "seventh") {
+      const levelRow = LEVEL_FIXED_PAY_ROWS.find((r) => r.level === level);
+      if (levelRow) {
+        return buildLevelTimeline(levelRow, selectedDate, extendedCompletionDate);
+      }
+      return calculation.timeline;
+    }
+    if (calculation.regime === "sixth" && calculation.row && "payScale" in calculation.row) {
+      const row = calculation.row as ProbationFixedPayRow;
+      let levelRow: LevelFixedPayRow | undefined;
+      if (extendedCompletionDate >= SEVENTH_PAY_TABLE_START) {
+        const gp = getEffectivePost2013GradePay(row);
+        const mappings = GRADE_PAY_LEVEL_MAPPINGS.filter((m) => m.gradePay === gp);
+        if (mappings.length > 0) {
+          const resolvedLevel = mappings.find((m) => m.level === level) ? level : mappings[0].level;
+          levelRow = LEVEL_FIXED_PAY_ROWS.find((r) => r.level === resolvedLevel);
+        }
+      }
+      return buildSixthPayTimeline(row, selectedDate, levelRow, extendedCompletionDate);
+    }
+    return calculation.timeline;
+  }, [selectedDate, extendedCompletionDate, calculation.regime, calculation.row, level]);
+
+  const currentFixedPay = extendedTimeline[0]?.fixedPay ?? null;
   // Keep pre2013GpTrackerRef in sync
   useEffect(() => {
     if (selectedDate && selectedDate < new Date(2013, 6, 1)) {
@@ -413,6 +665,20 @@ export default function ProbationFixedPayCalculatorPage() {
   }, [currentGradePayOptions, gradePay]);
 
   const maxDate = clientMaxDate;
+  const appointmentGrid = useMemo(() => {
+    if (!openCal || calView !== "days") return [];
+    return monthGrid(calYear, calMonth);
+  }, [openCal, calView, calYear, calMonth]);
+
+  const monthGridData = useMemo(() => {
+    if (!openCal || calView !== "months") return [];
+    return Array.from({ length: 12 }, (_, i) => i);
+  }, [openCal, calView]);
+
+  const yearGridData = useMemo(() => {
+    if (!openCal || calView !== "years") return [];
+    return Array.from({ length: 12 }, (_, i) => calYearRangeStart + i);
+  }, [openCal, calView, calYearRangeStart]);
 
   return (
     <article className="prose prose-sm sm:prose-base prose-slate dark:prose-invert max-w-4xl mx-auto">
@@ -441,63 +707,191 @@ export default function ProbationFixedPayCalculatorPage() {
               <label htmlFor="probation-date" className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-2 block">
                 Appointment / Probation Start Date <span className="text-red-500">*</span>
               </label>
-              <div className="relative group">
-                <input
-                  ref={dateInputRef}
-                  id="probation-date"
-                  type="text"
-                  value={joiningDateInput}
-                  onChange={(event) => handleDateChange(event.target.value)}
-                  onBlur={() => setJoiningDateError(validateDateInput(joiningDateInput).replace("Joining date", "Appointment date"))}
-                  onFocus={() => setJoiningDateError("")}
-                  placeholder="DD/MM/YYYY"
-                  maxLength={10}
-                  className="w-full px-0 py-2 pr-10 bg-transparent border-b-2 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 font-medium text-base focus:outline-none transition-[border-color,border-width] duration-300 focus:border-blue-600 dark:focus:border-blue-400 focus:border-b-4 appearance-none"
-                />
-                <input
-                  ref={datePickerRef}
-                  type="date"
-                  value={joiningDate}
-                  min={dateToIso(MIN_DATE)}
-                  max={maxDate}
-                  className="absolute opacity-0 w-0 h-0 pointer-events-none"
-                    onChange={(event) => {
-                      if (!event.target.value) return;
-                      const parsed = parseLocalDate(event.target.value);
-                      // Detect pre→post-2013 transition and schedule grade pay mapping
-                      const prevIso = prevJoiningDateRef.current;
-                      prevJoiningDateRef.current = event.target.value;
-                      if (prevIso) {
-                        const prevDate = parseLocalDate(prevIso);
-                        if (prevDate && parsed && prevDate < new Date(2013, 6, 1) && parsed >= new Date(2013, 6, 1) && pre2013GpTrackerRef.current !== null) {
-                          const mappedGp = GRADE_PAY_MAP[pre2013GpTrackerRef.current];
-                          if (mappedGp) {
-                            setTimeout(() => setGradePay(String(mappedGp)), 0);
-                          }
-                          pre2013GpTrackerRef.current = null;
+              <TextField
+                inputRef={dateInputRef}
+                id="probation-date"
+                type="text"
+                value={joiningDateInput}
+                onChange={(event) => handleDateChange(event.target.value)}
+                onBlur={() => setJoiningDateError(validateDateInput(joiningDateInput).replace("Joining date", "Appointment date"))}
+                onFocus={() => setJoiningDateError("")}
+                placeholder="DD/MM/YYYY"
+                size="small"
+                fullWidth
+                slotProps={{
+                  input: {
+                    endAdornment: (
+                      <InputAdornment position="end" sx={{ cursor: "pointer" }}>
+                        <CalendarMonthRoundedIcon
+                          fontSize="small"
+                          className="text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400"
+                          onClick={(event) => {
+                            const parsed = parseLocalDate(joiningDateInput);
+                            setCalYear(parsed ? parsed.getFullYear() : 2020);
+                            setCalMonth(parsed ? parsed.getMonth() : 0);
+                            setCalAnchorEl(event.currentTarget as unknown as HTMLElement);
+                          }}
+                        />
+                      </InputAdornment>
+                    ),
+                  },
+                }}
+                sx={{
+                  "& .MuiOutlinedInput-root": {
+                    borderRadius: "14px",
+                    backgroundColor: "transparent",
+                    fontWeight: 500,
+                    fontSize: "1rem",
+                    color: "inherit",
+                    "& fieldset": { borderColor: "rgba(148, 163, 184, 0.6)" },
+                    "&:hover fieldset": { borderColor: "#3b82f6" },
+                    "&.Mui-focused fieldset": { borderColor: "#2563eb", borderWidth: 2 },
+                  },
+                  "& .MuiOutlinedInput-input": {
+                    color: "inherit",
+                  },
+                }}
+              />
+              <Popover
+                open={openCal}
+                anchorEl={calAnchorEl}
+                onClose={handleCalClose}
+                anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
+                transformOrigin={{ vertical: "top", horizontal: "left" }}
+                disableScrollLock
+                slotProps={{
+                  paper: {
+                    sx: {
+                      mt: 1.5,
+                      borderRadius: 4,
+                      border: "1px solid rgba(59, 130, 246, 0.18)",
+                      boxShadow: "0 24px 80px rgba(15, 23, 42, 0.22)",
+                      overflow: "hidden",
+                      width: 320,
+                      maxWidth: "calc(100vw - 24px)",
+                    },
+                  },
+                }}
+              >
+                <Box sx={{ p: 2.25, background: "linear-gradient(135deg, rgba(239,246,255,1) 0%, rgba(219,234,254,1) 100%)" }}>
+                  <Stack direction="row" spacing={1} sx={{ alignItems: "center", justifyContent: "space-between" }}>
+                    <IconButton
+                      onClick={() => {
+                        if (calView === "days") {
+                          if (calMonth === 0) { setCalYear(y => y - 1); setCalMonth(11); }
+                          else setCalMonth(m => m - 1);
+                        } else if (calView === "months") {
+                          setCalYear(y => y - 1);
+                        } else {
+                          setCalYearRangeStart(s => s - 12);
                         }
-                      }
-                      if (parsed) {
-                        setUseLevelSelector(parsed >= SEVENTH_PAY_TABLE_START);
-                      }
-                      setJoiningDate(event.target.value);
-                      setJoiningDateInput(isoToDisplayDate(event.target.value));
-                      setJoiningDateError("");
-                    }}
-                  style={{ colorScheme: "light dark" }}
-                />
-                <button
-                  type="button"
-                  onClick={() => datePickerRef.current?.showPicker?.()}
-                  className="absolute right-0 bottom-2 text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer"
-                  aria-label="Open calendar"
-                >
-                  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
-                  </svg>
-                </button>
-                <div className="absolute bottom-0 left-0 h-0.5 bg-gradient-to-r from-blue-600 to-blue-400 dark:from-blue-400 dark:to-blue-300 w-0 group-focus-within:w-full transition-[width] duration-300"></div>
-              </div>
+                      }}
+                      size="small"
+                      sx={{ border: "1px solid rgba(147, 197, 253, 0.7)", bgcolor: "white" }}
+                    >
+                      <KeyboardArrowLeftRoundedIcon fontSize="small" />
+                    </IconButton>
+                    <Button
+                      onClick={() => {
+                        if (calView === "days") setCalView("months");
+                        else if (calView === "months") setCalView("years");
+                      }}
+                      sx={{ textTransform: "none", fontWeight: 800, color: "#1d4ed8", fontSize: "0.75rem", letterSpacing: "0.15em", minWidth: 0, p: 0 }}
+                    >
+                      {calView === "days" && `${MONTHS[calMonth]} ${calYear}`}
+                      {calView === "months" && calYear}
+                      {calView === "years" && `${calYearRangeStart} - ${calYearRangeStart + 11}`}
+                    </Button>
+                    <IconButton
+                      onClick={() => {
+                        if (calView === "days") {
+                          if (calMonth === 11) { setCalYear(y => y + 1); setCalMonth(0); }
+                          else setCalMonth(m => m + 1);
+                        } else if (calView === "months") {
+                          setCalYear(y => y + 1);
+                        } else {
+                          setCalYearRangeStart(s => s + 12);
+                        }
+                      }}
+                      size="small"
+                      sx={{ border: "1px solid rgba(147, 197, 253, 0.7)", bgcolor: "white" }}
+                    >
+                      <KeyboardArrowRightRoundedIcon fontSize="small" />
+                    </IconButton>
+                  </Stack>
+                  <Divider sx={{ my: 1.5 }} />
+                  {calView === "days" && (
+                    <>
+                      <Box sx={{ display: "grid", gridTemplateColumns: "repeat(7,1fr)" }}>
+                        {DOW.map(d => (
+                          <Typography key={d} sx={{ textAlign: "center", fontWeight: 700, color: "#2563eb", fontSize: "0.6rem", lineHeight: 1.8 }}>
+                            {d}
+                          </Typography>
+                        ))}
+                      </Box>
+                      {appointmentGrid.map((week, wi) => (
+                        <Box key={wi} sx={{ display: "grid", gridTemplateColumns: "repeat(7,1fr)" }}>
+                          {week.map((day, di) => {
+                            if (!day) return <Box key={`e-${wi}-${di}`} />;
+                            const y = calYear;
+                            const m = String(calMonth + 1).padStart(2, "0");
+                            const d = String(day).padStart(2, "0");
+                            const k = `${y}-${m}-${d}`;
+                            const sel_ = k === joiningDate;
+                            return (
+                              <Button key={k} onClick={() => handleCalDateSelect(day)} disableElevation
+                                sx={{
+                                  minWidth: 0, borderRadius: 1, lineHeight: 1.6, fontWeight: sel_ ? 800 : 500,
+                                  fontSize: "0.7rem", p: 0,
+                                  bgcolor: sel_ ? "#2563eb" : "transparent",
+                                  color: sel_ ? "#fff" : "#0f172a",
+                                  "&:hover": { bgcolor: sel_ ? "#1d4ed8" : "rgba(59,130,246,0.1)" },
+                                }}
+                              >
+                                {day}
+                              </Button>
+                            );
+                          })}
+                        </Box>
+                      ))}
+                    </>
+                  )}
+                  {calView === "months" && (
+                    <Box sx={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 0.5 }}>
+                      {monthGridData.map((m) => (
+                        <Button key={m} onClick={() => { setCalMonth(m); setCalView("days"); }} disableElevation
+                          sx={{
+                            borderRadius: 1, lineHeight: 1.6, fontWeight: 600,
+                            fontSize: "0.7rem", p: 1,
+                            bgcolor: m === calMonth ? "#2563eb" : "transparent",
+                            color: m === calMonth ? "#fff" : "#0f172a",
+                            "&:hover": { bgcolor: m === calMonth ? "#1d4ed8" : "rgba(59,130,246,0.1)" },
+                          }}
+                        >
+                          {MONTHS[m]}
+                        </Button>
+                      ))}
+                    </Box>
+                  )}
+                  {calView === "years" && (
+                    <Box sx={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 0.5 }}>
+                      {yearGridData.map((y) => (
+                        <Button key={y} onClick={() => { setCalYear(y); setCalView("months"); setCalYearRangeStart(Math.floor(y / 12) * 12); }} disableElevation
+                          sx={{
+                            borderRadius: 1, lineHeight: 1.6, fontWeight: 600,
+                            fontSize: "0.7rem", p: 1,
+                            bgcolor: y === calYear ? "#2563eb" : "transparent",
+                            color: y === calYear ? "#fff" : "#0f172a",
+                            "&:hover": { bgcolor: y === calYear ? "#1d4ed8" : "rgba(59,130,246,0.1)" },
+                          }}
+                        >
+                          {y}
+                        </Button>
+                      ))}
+                    </Box>
+                  )}
+                </Box>
+              </Popover>
               {joiningDateError ? (
                 <p className="text-xs text-red-600 dark:text-red-400 mt-1 font-medium">⚠️ {joiningDateError}</p>
               ) : (
@@ -511,22 +905,70 @@ export default function ProbationFixedPayCalculatorPage() {
                   <label htmlFor="pay-level" className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-2 block">
                     Pay Level <span className="text-red-500">*</span>
                   </label>
-                  <select
+                  <TextField
                     id="pay-level"
                     value={level}
                     onChange={(event) => setLevel(event.target.value)}
-                    className="w-full px-3 py-2 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-base focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 transition-colors"
-                    style={{ colorScheme: "light dark" }}
+                    size="small"
+                    fullWidth
+                    select
+                    slotProps={{
+                      input: {
+                        endAdornment: (
+                          <InputAdornment position="end">
+                            <KeyboardArrowDownRoundedIcon fontSize="small" className="text-gray-500 dark:text-gray-400" />
+                          </InputAdornment>
+                        ),
+                      },
+                      select: {
+                        MenuProps: {
+                          disableScrollLock: true,
+                          sx: {
+                            "& .MuiPaper-root": {
+                              bgcolor: "#1f2937",
+                              borderRadius: "12px",
+                              border: "1px solid rgba(255,255,255,0.1)",
+                              minWidth: "100%",
+                              maxHeight: 300,
+                              "& .MuiMenuItem-root": {
+                                borderRadius: "8px",
+                                mx: 0.5,
+                                my: 0.5,
+                                color: "#f3f4f6",
+                                fontSize: "0.875rem",
+                                "&:hover": { bgcolor: "#374151" },
+                                "&.Mui-selected": { bgcolor: "#2563eb", color: "#fff" },
+                              },
+                            },
+                          },
+                        },
+                      },
+                    }}
+                    sx={{
+                      "& .MuiOutlinedInput-root": {
+                        borderRadius: "14px",
+                        backgroundColor: "transparent",
+                        fontWeight: 500,
+                        fontSize: "1rem",
+                        color: "inherit",
+                        "& fieldset": { borderColor: "rgba(148, 163, 184, 0.6)" },
+                        "&:hover fieldset": { borderColor: "#3b82f6" },
+                        "&.Mui-focused fieldset": { borderColor: "#2563eb", borderWidth: 2 },
+                      },
+                      "& .MuiOutlinedInput-input": {
+                        color: "inherit",
+                      },
+                    }}
                   >
                     {LEVEL_OPTIONS.map((option) => {
                       const gpMapping = GRADE_PAY_LEVEL_MAPPINGS.find((m) => m.level === option);
                       return (
-                        <option key={option} value={option}>
+                        <MenuItem key={option} value={option}>
                           {option} — {formatCurrency(LEVEL_FIXED_PAY_ROWS.find((r) => r.level === option)?.fixedPay ?? 0)}{gpMapping ? ` (GP: ${formatCurrency(gpMapping.gradePay)})` : ""}
-                        </option>
+                        </MenuItem>
                       );
                     })}
-                  </select>
+                  </TextField>
                   <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
                     Select the pay level as per Seventh Pay Commission applicable from 01.01.2016.
                   </p>
@@ -537,19 +979,67 @@ export default function ProbationFixedPayCalculatorPage() {
                     Grade Pay (Sixth Pay Commission) <span className="text-red-500">*</span>
                   </label>
                   <div className="space-y-2">
-                    <select
+                    <TextField
                       id="grade-pay"
                       value={gradePay}
                       onChange={(event) => setGradePay(event.target.value)}
-                      className="w-full px-3 py-2 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-base focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 transition-colors"
-                      style={{ colorScheme: "light dark" }}
-                    >
+                      size="small"
+                      fullWidth
+                      select
+                        slotProps={{
+                          input: {
+                            endAdornment: (
+                              <InputAdornment position="end">
+                                <KeyboardArrowDownRoundedIcon fontSize="small" className="text-gray-500 dark:text-gray-400" />
+                              </InputAdornment>
+                            ),
+                          },
+                          select: {
+                            MenuProps: {
+                              disableScrollLock: true,
+                              sx: {
+                                "& .MuiPaper-root": {
+                                  bgcolor: "#1f2937",
+                                  borderRadius: "12px",
+                                  border: "1px solid rgba(255,255,255,0.1)",
+                                  minWidth: "100%",
+                                  maxHeight: 300,
+                                  "& .MuiMenuItem-root": {
+                                    borderRadius: "8px",
+                                    mx: 0.5,
+                                    my: 0.5,
+                                    color: "#f3f4f6",
+                                    fontSize: "0.875rem",
+                                    "&:hover": { bgcolor: "#374151" },
+                                    "&.Mui-selected": { bgcolor: "#2563eb", color: "#fff" },
+                                  },
+                                },
+                              },
+                            },
+                          },
+                        }}
+                        sx={{
+                          "& .MuiOutlinedInput-root": {
+                            borderRadius: "14px",
+                            backgroundColor: "transparent",
+                            fontWeight: 500,
+                            fontSize: "1rem",
+                            color: "inherit",
+                            "& fieldset": { borderColor: "rgba(148, 163, 184, 0.6)" },
+                            "&:hover fieldset": { borderColor: "#3b82f6" },
+                            "&.Mui-focused fieldset": { borderColor: "#2563eb", borderWidth: 2 },
+                          },
+                          "& .MuiOutlinedInput-input": {
+                            color: "inherit",
+                          },
+                        }}
+                      >
                       {currentGradePayOptions.map((option) => (
-                        <option key={option} value={option}>
+                        <MenuItem key={option} value={String(option)}>
                           {formatCurrency(option)}
-                        </option>
+                        </MenuItem>
                       ))}
-                    </select>
+                    </TextField>
                     <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
                       {selectedDate && selectedDate < new Date(2013, 6, 1)
                         ? "Before 01.07.2013: based on pre-revised (old) grade pay."
@@ -595,6 +1085,254 @@ export default function ProbationFixedPayCalculatorPage() {
           })()}
         </div>
 
+        <div className="not-prose rounded-xl bg-gradient-to-br from-violet-50 to-purple-50 dark:from-violet-950 dark:to-purple-950 border-l-4 border-violet-500 p-2.5 shadow-md">
+          <div className="flex items-center justify-between mb-1.5">
+            <div className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                id="show-eol"
+                checked={showEolSection}
+                onChange={(e) => setShowEolSection(e.target.checked)}
+                className="w-3.5 h-3.5 text-violet-600 bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 rounded focus:ring-violet-500 focus:ring-1"
+              />
+              <label htmlFor="show-eol" className="text-base font-semibold text-gray-800 dark:text-gray-200 cursor-pointer select-none">
+                Add Extra Ordinary Leaves
+              </label>
+            </div>
+            <a href={EOL_RULE_PDF} className="text-xs font-semibold text-blue-600 dark:text-blue-400 underline whitespace-nowrap">FD Order 25.10.2019 ↗</a>
+          </div>
+          <p className="text-xs text-gray-600 dark:text-gray-300 mb-2">
+            Add one or more EOL periods (From–To). Only leave falling within the probation period is counted, and periods are applied in order — each EOL extends the probation end, and the next is evaluated against the extended period.
+          </p>
+          <div className={`overflow-hidden transition-all duration-300 ease-in-out ${showEolSection ? 'max-h-[1000px] opacity-100' : 'max-h-0 opacity-0'}`}>
+            <div className="space-y-1.5">
+              <div className="grid grid-cols-4 gap-1 px-1 text-xs font-semibold text-gray-600 dark:text-gray-400">
+                <span>From</span>
+                <span>To</span>
+                <span>Total Days</span>
+                <span>Extended Days</span>
+              </div>
+              {eolPeriods.map((period, index) => {
+                const detail = eolResult.periodDetails[index];
+                const eolFromIso = period.from.length === 10 ? parseLocalDate(period.from) : null;
+                const eolToIso = period.to.length === 10 ? parseLocalDate(period.to) : null;
+                return (
+                  <div key={index} className="grid grid-cols-4 gap-1 items-end rounded-lg border border-violet-200 dark:border-violet-800 bg-white/80 dark:bg-gray-900/80 p-2">
+                    <div>
+                      <TextField
+                        inputRef={(el) => {
+                          if (!eolInputRefs.current[index]) eolInputRefs.current[index] = [];
+                          eolInputRefs.current[index][0] = el;
+                        }}
+                        type="text"
+                        value={period.from}
+                        onChange={(event) => updateEolPeriod(index, "from", event.target.value)}
+                        placeholder="DD/MM/YYYY"
+                        size="small"
+                        slotProps={{
+                          input: {
+                            endAdornment: (
+                              <InputAdornment position="end" sx={{ cursor: "pointer" }}>
+                                <CalendarMonthRoundedIcon
+                                  fontSize="small"
+                                  className="text-gray-500 dark:text-gray-400 hover:text-violet-600 dark:hover:text-violet-400"
+                                  onClick={(event) => {
+                                    const parsed = parseLocalDate(period.from);
+                                    setEolCalYear(parsed ? parsed.getFullYear() : 2020);
+                                    setEolCalMonth(parsed ? parsed.getMonth() : 0);
+                                    setEolCalOpen({ index, field: "from" });
+                                    eolCalAnchorRef.current = event.currentTarget as unknown as HTMLButtonElement;
+                                  }}
+                                />
+                              </InputAdornment>
+                            ),
+                          },
+                        }}
+                        sx={{
+                          width: "100%",
+                          "& .MuiOutlinedInput-root": {
+                            fontSize: "0.75rem",
+                            height: "30px",
+                            backgroundColor: "rgba(139, 92, 246, 0.06)",
+                            color: "inherit",
+                            borderRadius: "8px",
+                            "& fieldset": { borderColor: "rgba(139, 92, 246, 0.3)", borderWidth: "1.5px" },
+                            "&:hover fieldset": { borderColor: "#8b5cf6" },
+                            "&.Mui-focused fieldset": { borderColor: "#7c3aed", borderWidth: 2 },
+                          },
+                          "& .MuiOutlinedInput-input": {
+                            color: "inherit",
+                          },
+                        }}
+                      />
+                    </div>
+                    <div>
+                      <TextField
+                        inputRef={(el) => {
+                          if (!eolInputRefs.current[index]) eolInputRefs.current[index] = [];
+                          eolInputRefs.current[index][1] = el;
+                        }}
+                        type="text"
+                        value={period.to}
+                        onChange={(event) => updateEolPeriod(index, "to", event.target.value)}
+                        placeholder="DD/MM/YYYY"
+                        size="small"
+                        slotProps={{
+                          input: {
+                            endAdornment: (
+                              <InputAdornment position="end" sx={{ cursor: "pointer" }}>
+                                <CalendarMonthRoundedIcon
+                                  fontSize="small"
+                                  className="text-gray-500 dark:text-gray-400 hover:text-violet-600 dark:hover:text-violet-400"
+                                  onClick={(event) => {
+                                    const parsed = parseLocalDate(period.to);
+                                    setEolCalYear(parsed ? parsed.getFullYear() : 2020);
+                                    setEolCalMonth(parsed ? parsed.getMonth() : 0);
+                                    setEolCalOpen({ index, field: "to" });
+                                    eolCalAnchorRef.current = event.currentTarget as unknown as HTMLButtonElement;
+                                  }}
+                                />
+                              </InputAdornment>
+                            ),
+                          },
+                        }}
+                        sx={{
+                          width: "100%",
+                          "& .MuiOutlinedInput-root": {
+                            fontSize: "0.75rem",
+                            height: "30px",
+                            backgroundColor: "rgba(139, 92, 246, 0.06)",
+                            color: "inherit",
+                            borderRadius: "8px",
+                            "& fieldset": { borderColor: "rgba(139, 92, 246, 0.3)", borderWidth: "1.5px" },
+                            "&:hover fieldset": { borderColor: "#8b5cf6" },
+                            "&.Mui-focused fieldset": { borderColor: "#7c3aed", borderWidth: 2 },
+                          },
+                          "& .MuiOutlinedInput-input": {
+                            color: "inherit",
+                          },
+                        }}
+                      />
+                    </div>
+                    <div className="font-mono font-bold text-violet-700 dark:text-violet-300 self-center">
+                      {detail ? detail.days : "—"}
+                    </div>
+                    <div className="flex items-center justify-between self-center">
+                      <span className="font-mono font-bold text-orange-600 dark:text-orange-300">{detail && detail.extension > 0 ? `+${detail.extension}` : "—"}</span>
+                      <button
+                        type="button"
+                        onClick={() => removeEolPeriod(index)}
+                        className="text-xs font-medium text-violet-700 dark:text-violet-400 hover:underline cursor-pointer"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+              <button
+                type="button"
+                onClick={addEolPeriod}
+                className="w-full sm:w-auto px-2.5 py-1 rounded-lg border-2 border-dashed border-violet-400 dark:border-violet-600 text-violet-600 dark:text-violet-300 font-semibold text-xs hover:bg-violet-50 dark:hover:bg-violet-950/50 transition-colors cursor-pointer"
+              >
+                + Add another EOL period
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* EOL Calendar Popover */}
+        <Popover
+          open={eolCalOpen !== null}
+          anchorEl={eolCalAnchorRef.current}
+          onClose={() => setEolCalOpen(null)}
+          anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
+          transformOrigin={{ vertical: "top", horizontal: "left" }}
+          disableScrollLock
+          slotProps={{
+            paper: {
+              sx: {
+                mt: 1.5,
+                borderRadius: 4,
+                border: "1px solid rgba(139, 92, 246, 0.18)",
+                boxShadow: "0 24px 80px rgba(15, 23, 42, 0.22)",
+                overflow: "hidden",
+                width: 320,
+                maxWidth: "calc(100vw - 24px)",
+              },
+            },
+          }}
+        >
+          <Box sx={{ p: 2.25, background: "linear-gradient(135deg, rgba(245,243,255,1) 0%, rgba(237,233,254,1) 100%)" }}>
+            <Stack direction="row" spacing={1} sx={{ alignItems: "center", justifyContent: "space-between" }}>
+              <IconButton
+                onClick={() => {
+                  if (eolCalMonth === 0) { setEolCalYear(y => y - 1); setEolCalMonth(11); }
+                  else setEolCalMonth(m => m - 1);
+                }}
+                size="small"
+                sx={{ border: "1px solid rgba(196, 181, 253, 0.7)", bgcolor: "white" }}
+              >
+                <KeyboardArrowLeftRoundedIcon fontSize="small" />
+              </IconButton>
+              <Typography variant="overline" sx={{ fontWeight: 800, color: "#6d28d9", letterSpacing: "0.2em" }}>
+                {MONTHS[eolCalMonth]} {eolCalYear}
+              </Typography>
+              <IconButton
+                onClick={() => {
+                  if (eolCalMonth === 11) { setEolCalYear(y => y + 1); setEolCalMonth(0); }
+                  else setEolCalMonth(m => m + 1);
+                }}
+                size="small"
+                sx={{ border: "1px solid rgba(196, 181, 253, 0.7)", bgcolor: "white" }}
+              >
+                <KeyboardArrowRightRoundedIcon fontSize="small" />
+              </IconButton>
+            </Stack>
+            <Divider sx={{ my: 1.5 }} />
+            <Box sx={{ display: "grid", gridTemplateColumns: "repeat(7,1fr)" }}>
+              {DOW.map(d => (
+                <Typography key={d} sx={{ textAlign: "center", fontWeight: 700, color: "#7c3aed", fontSize: "0.6rem", lineHeight: 1.8 }}>
+                  {d}
+                </Typography>
+              ))}
+            </Box>
+            {monthGrid(eolCalYear, eolCalMonth).map((week, wi) => (
+              <Box key={wi} sx={{ display: "grid", gridTemplateColumns: "repeat(7,1fr)" }}>
+                {week.map((day, di) => {
+                  if (!day) return <Box key={`e-${wi}-${di}`} />;
+                  const y = eolCalYear;
+                  const m = String(eolCalMonth + 1).padStart(2, "0");
+                  const d = String(day).padStart(2, "0");
+                  const k = `${y}-${m}-${d}`;
+                  const eolField = eolCalOpen ? eolPeriods[eolCalOpen.index]?.[eolCalOpen.field] : "";
+                  const eolParsed = eolField.length === 10 ? parseLocalDate(eolField) : null;
+                  const isoK = dateToIso(new Date(y, eolCalMonth, day));
+                  const sel_ = eolParsed && dateToIso(eolParsed) === isoK;
+                  return (
+                    <Button key={k} onClick={() => {
+                      if (eolCalOpen) {
+                        updateEolPeriod(eolCalOpen.index, eolCalOpen.field, isoToDisplayDate(k));
+                      }
+                      setEolCalOpen(null);
+                    }} disableElevation
+                      sx={{
+                        minWidth: 0, borderRadius: 1, lineHeight: 1.6, fontWeight: sel_ ? 800 : 500,
+                        fontSize: "0.7rem", p: 0,
+                        bgcolor: sel_ ? "#7c3aed" : "transparent",
+                        color: sel_ ? "#fff" : "#0f172a",
+                        "&:hover": { bgcolor: sel_ ? "#6d28d9" : "rgba(139,92,246,0.1)" },
+                      }}
+                    >
+                      {day}
+                    </Button>
+                  );
+                })}
+              </Box>
+            ))}
+          </Box>
+        </Popover>
+
         {(() => {
           if (calculation.error) {
             return (
@@ -613,11 +1351,16 @@ export default function ProbationFixedPayCalculatorPage() {
                 <h2 className="text-4xl sm:text-5xl font-bold text-green-700 dark:text-green-300 leading-tight">{formatCurrency(currentFixedPay)}</h2>
                 <p className="text-gray-600 dark:text-gray-300 mt-1">
                   {regime === "seventh" ? (
-                    <>Level {timeline[0]?.level ?? (row as LevelFixedPayRow).level} | Fixed Pay: <span className="font-bold text-gray-900 dark:text-gray-50">{formatCurrency(currentFixedPay)}</span>{completionDate ? <> | Up to: <span className="font-bold text-gray-900 dark:text-gray-50">{formatDate(completionDate)}</span></> : null}</>
+                    <>Level {extendedTimeline[0]?.level ?? (row as LevelFixedPayRow).level} | Fixed Pay: <span className="font-bold text-gray-900 dark:text-gray-50">{formatCurrency(currentFixedPay)}</span>{extendedCompletionDate ? <> | Up to: <span className="font-bold text-gray-900 dark:text-gray-50">{formatDate(extendedCompletionDate)}</span></> : null}</>
                   ) : (
-                    <>Table {(row as ProbationFixedPayRow).tableNo} | Pay Scale: <span className="font-bold text-gray-900 dark:text-gray-50">{(row as ProbationFixedPayRow).payScale}</span>{completionDate ? <> | Up to: <span className="font-bold text-gray-900 dark:text-gray-50">{formatDate(completionDate)}</span></> : null}</>
+                    <>Table {(row as ProbationFixedPayRow).tableNo} | Pay Scale: <span className="font-bold text-gray-900 dark:text-gray-50">{(row as ProbationFixedPayRow).payScale}</span>{extendedCompletionDate ? <> | Up to: <span className="font-bold text-gray-900 dark:text-gray-50">{formatDate(extendedCompletionDate)}</span></> : null}</>
                   )}
                 </p>
+                {eolResult.totalExtension > 0 && extendedCompletionDate ? (
+                  <p className="text-orange-700 dark:text-orange-300 mt-2 text-sm">
+                    ⏱️ Probation extended by <span className="font-bold">{eolResult.totalExtension} days</span> due to EOL — revised completion: <span className="font-bold">{formatDate(extendedCompletionDate)}</span>
+                  </p>
+                ) : null}
               </div>
 
               <div className="rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 p-3 shadow-md">
@@ -634,7 +1377,7 @@ export default function ProbationFixedPayCalculatorPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {timeline.map((period, index) => (
+                      {extendedTimeline.map((period, index) => (
                         <tr key={`${period.from.toISOString()}-${period.fixedPay}`} className={index % 2 === 0 ? "bg-white dark:bg-gray-900" : "bg-gray-50 dark:bg-gray-800"}>
                           <td className="border border-gray-200 dark:border-gray-700 px-3 py-2 font-medium text-gray-900 dark:text-gray-100 whitespace-nowrap">{formatDate(period.from)}</td>
                           <td className="border border-gray-200 dark:border-gray-700 px-3 py-2 text-gray-800 dark:text-gray-200 whitespace-nowrap">{formatDate(period.to)}</td>
