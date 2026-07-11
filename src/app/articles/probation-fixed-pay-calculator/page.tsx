@@ -20,7 +20,7 @@ import {
   ThemeProvider,
   createTheme,
 } from "@mui/material";
-import { dateToIso, formatDateInput, isoToDisplayDate, parseLocalDate, validateDateInput } from "@/lib/date-utils";
+import { dateToIso, formatDateInput, isoToDisplayDate, parseInputDate, parseLocalDate, validateDateInput } from "@/lib/date-utils";
 import { formatCurrency } from "@/lib/format";
 
 type ProbationFixedPayRow = {
@@ -511,13 +511,13 @@ export default function ProbationFixedPayCalculatorPage() {
 
   const handleCalDateSelect = useCallback((day: number) => {
     const sel = `${calYear}-${String(calMonth + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-    const parsed = parseLocalDate(sel);
+    const parsed = parseInputDate(sel);
     if (parsed) {
       // Detect pre→post-2013 transition and schedule grade pay mapping
       const prevIso = prevJoiningDateRef.current;
       prevJoiningDateRef.current = sel;
       if (prevIso) {
-        const prevDate = parseLocalDate(prevIso);
+        const prevDate = parseInputDate(prevIso);
         if (prevDate && parsed && prevDate < new Date(2013, 6, 1) && parsed >= new Date(2013, 6, 1) && pre2013GpTrackerRef.current !== null) {
           const mappedGp = GRADE_PAY_MAP[pre2013GpTrackerRef.current];
           if (mappedGp) {
@@ -723,8 +723,8 @@ export default function ProbationFixedPayCalculatorPage() {
           <h3 className="text-xl font-bold mb-2 text-gray-900 dark:text-gray-50">Probation Details</h3>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="min-w-0">
-              <label htmlFor="probation-date" className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-2 block">
-                Appointment / Probation Start Date <span className="text-red-500">*</span>
+              <label htmlFor="probation-date" className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-2 block whitespace-nowrap">
+                Appointment/Probation Start Date<span className="text-red-500">*</span>
               </label>
               <TextField
                 inputRef={dateInputRef}
@@ -964,8 +964,8 @@ export default function ProbationFixedPayCalculatorPage() {
             <div className="min-w-0">
               {useLevelSelector ? (
                 <>
-                  <label htmlFor="pay-level" className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-2 block">
-                    Pay Level <span className="text-red-500">*</span>
+                  <label htmlFor="pay-level" className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-2 block whitespace-nowrap">
+                    Pay Level<span className="text-red-500">*</span>
                   </label>
                   <TextField
                     id="pay-level"
@@ -1037,7 +1037,7 @@ export default function ProbationFixedPayCalculatorPage() {
                 </>
               ) : (
                 <>
-                  <label htmlFor="grade-pay" className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-2 block">
+                  <label htmlFor="grade-pay" className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-2 block whitespace-nowrap">
                     Grade Pay (Sixth Pay Commission) <span className="text-red-500">*</span>
                   </label>
                   <div className="space-y-2">
