@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import CalendarMonthRoundedIcon from "@mui/icons-material/CalendarMonthRounded";
+import DeleteRoundedIcon from "@mui/icons-material/DeleteRounded";
 import KeyboardArrowDownRoundedIcon from "@mui/icons-material/KeyboardArrowDownRounded";
 import KeyboardArrowLeftRoundedIcon from "@mui/icons-material/KeyboardArrowLeftRounded";
 import KeyboardArrowRightRoundedIcon from "@mui/icons-material/KeyboardArrowRightRounded";
@@ -1166,136 +1167,148 @@ export default function ProbationFixedPayCalculatorPage() {
             Add one or more EOL periods (From–To). Only leave falling within the probation period is counted, and periods are applied in order — each EOL extends the probation end, and the next is evaluated against the extended period.
           </p>
           <div className={`overflow-hidden transition-all duration-300 ease-in-out ${showEolSection ? 'max-h-[1000px] opacity-100' : 'max-h-0 opacity-0'}`}>
-            <div className="space-y-1.5">
-              <div className="grid grid-cols-6 gap-1 px-1 text-xs font-semibold text-gray-600 dark:text-gray-400">
-                <span className="col-span-2">From</span>
-                <span className="col-span-2">To</span>
-                <span className="col-span-1">Total Days</span>
-                <span className="col-span-1">Extended Days</span>
+            <div className="overflow-x-auto">
+              <div className="space-y-1.5">
+                <div className="grid grid-cols-12 gap-1 px-1 text-xs font-semibold text-gray-600 dark:text-gray-400">
+                  <span className="col-span-4">From</span>
+                  <span className="col-span-4">To</span>
+                  <span className="col-span-1 text-center">Days</span>
+                  <span className="col-span-1 text-center">Ext.</span>
+                  <span className="col-span-2 text-center">Del</span>
+                </div>
+                {eolPeriods.map((period, index) => {
+                  const detail = eolResult.periodDetails[index];
+                  return (
+                    <div key={index} className="grid grid-cols-12 gap-1 items-center rounded-lg border border-violet-200 dark:border-violet-800 bg-white/80 dark:bg-gray-900/80 p-1.5">
+                      <div className="col-span-4">
+                        <TextField
+                          inputRef={(el) => {
+                            if (!eolInputRefs.current[index]) eolInputRefs.current[index] = [];
+                            eolInputRefs.current[index][0] = el;
+                          }}
+                          type="text"
+                          value={period.from}
+                          onChange={(event) => updateEolPeriod(index, "from", event.target.value)}
+                          placeholder="DD/MM/YYYY"
+                          size="small"
+                          slotProps={{
+                            input: {
+                              endAdornment: (
+                                <InputAdornment position="end" sx={{ cursor: "pointer", padding: 0, marginRight: "-4px" }}>
+                                  <CalendarMonthRoundedIcon
+                                    fontSize="small"
+                                    className="text-gray-500 dark:text-gray-400 hover:text-violet-600 dark:hover:text-violet-400"
+                                    onClick={(event) => {
+                                      const parsed = parseLocalDate(period.from);
+                                      setEolCalYear(parsed ? parsed.getFullYear() : 2020);
+                                      setEolCalMonth(parsed ? parsed.getMonth() : 0);
+                                      setEolCalOpen({ index, field: "from" });
+                                      eolCalAnchorRef.current = event.currentTarget as unknown as HTMLButtonElement;
+                                    }}
+                                  />
+                                </InputAdornment>
+                              ),
+                            },
+                          }}
+                          sx={{
+                            width: "100%",
+                            "& .MuiOutlinedInput-root": {
+                              fontSize: "0.7rem",
+                              height: "28px",
+                              backgroundColor: "rgba(139, 92, 246, 0.06)",
+                              color: "inherit",
+                              borderRadius: "6px",
+                              "& fieldset": { borderColor: "rgba(139, 92, 246, 0.3)", borderWidth: "1.5px" },
+                              "&:hover fieldset": { borderColor: "#8b5cf6" },
+                              "&.Mui-focused fieldset": { borderColor: "#7c3aed", borderWidth: 2 },
+                            },
+                            "& .MuiOutlinedInput-input": {
+                              color: "inherit",
+                              padding: "0 6px",
+                            },
+                          }}
+                        />
+                      </div>
+                      <div className="col-span-4">
+                        <TextField
+                          inputRef={(el) => {
+                            if (!eolInputRefs.current[index]) eolInputRefs.current[index] = [];
+                            eolInputRefs.current[index][1] = el;
+                          }}
+                          type="text"
+                          value={period.to}
+                          onChange={(event) => updateEolPeriod(index, "to", event.target.value)}
+                          placeholder="DD/MM/YYYY"
+                          size="small"
+                          slotProps={{
+                            input: {
+                              endAdornment: (
+                                <InputAdornment position="end" sx={{ cursor: "pointer", padding: 0, marginRight: "-4px" }}>
+                                  <CalendarMonthRoundedIcon
+                                    fontSize="small"
+                                    className="text-gray-500 dark:text-gray-400 hover:text-violet-600 dark:hover:text-violet-400"
+                                    onClick={(event) => {
+                                      const parsed = parseLocalDate(period.to);
+                                      setEolCalYear(parsed ? parsed.getFullYear() : 2020);
+                                      setEolCalMonth(parsed ? parsed.getMonth() : 0);
+                                      setEolCalOpen({ index, field: "to" });
+                                      eolCalAnchorRef.current = event.currentTarget as unknown as HTMLButtonElement;
+                                    }}
+                                  />
+                                </InputAdornment>
+                              ),
+                            },
+                          }}
+                          sx={{
+                            width: "100%",
+                            "& .MuiOutlinedInput-root": {
+                              fontSize: "0.7rem",
+                              height: "28px",
+                              backgroundColor: "rgba(139, 92, 246, 0.06)",
+                              color: "inherit",
+                              borderRadius: "6px",
+                              "& fieldset": { borderColor: "rgba(139, 92, 246, 0.3)", borderWidth: "1.5px" },
+                              "&:hover fieldset": { borderColor: "#8b5cf6" },
+                              "&.Mui-focused fieldset": { borderColor: "#7c3aed", borderWidth: 2 },
+                            },
+                            "& .MuiOutlinedInput-input": {
+                              color: "inherit",
+                              padding: "0 6px",
+                            },
+                          }}
+                        />
+                      </div>
+                      <div className="col-span-1 text-center">
+                        <span className="font-mono font-bold text-violet-700 dark:text-violet-300 text-xs">
+                          {detail ? detail.days : "—"}
+                        </span>
+                      </div>
+                      <div className="col-span-1 text-center">
+                        <span className="font-mono font-bold text-orange-600 dark:text-orange-300 text-xs">
+                          {detail && detail.extension > 0 ? `+${detail.extension}` : "—"}
+                        </span>
+                      </div>
+                      <div className="col-span-2 flex justify-center">
+                        <button
+                          type="button"
+                          onClick={() => removeEolPeriod(index)}
+                          className="text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 hover:bg-red-50 dark:hover:bg-red-950/50 rounded p-0.5 transition-colors cursor-pointer"
+                          title="Remove period"
+                        >
+                          <DeleteRoundedIcon fontSize="small" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+                <button
+                  type="button"
+                  onClick={addEolPeriod}
+                  className="w-full sm:w-auto px-2.5 py-1 rounded-lg border-2 border-dashed border-violet-400 dark:border-violet-600 text-violet-600 dark:text-violet-300 font-semibold text-xs hover:bg-violet-50 dark:hover:bg-violet-950/50 transition-colors cursor-pointer"
+                >
+                  + Add another EOL period
+                </button>
               </div>
-              {eolPeriods.map((period, index) => {
-                const detail = eolResult.periodDetails[index];
-                return (
-                  <div key={index} className="grid grid-cols-6 gap-1 items-end rounded-lg border border-violet-200 dark:border-violet-800 bg-white/80 dark:bg-gray-900/80 p-2">
-                    <div className="col-span-2">
-                      <TextField
-                        inputRef={(el) => {
-                          if (!eolInputRefs.current[index]) eolInputRefs.current[index] = [];
-                          eolInputRefs.current[index][0] = el;
-                        }}
-                        type="text"
-                        value={period.from}
-                        onChange={(event) => updateEolPeriod(index, "from", event.target.value)}
-                        placeholder="DD/MM/YYYY"
-                        size="small"
-                        slotProps={{
-                          input: {
-                            endAdornment: (
-                              <InputAdornment position="end" sx={{ cursor: "pointer" }}>
-                                <CalendarMonthRoundedIcon
-                                  fontSize="small"
-                                  className="text-gray-500 dark:text-gray-400 hover:text-violet-600 dark:hover:text-violet-400"
-                                  onClick={(event) => {
-                                    const parsed = parseLocalDate(period.from);
-                                    setEolCalYear(parsed ? parsed.getFullYear() : 2020);
-                                    setEolCalMonth(parsed ? parsed.getMonth() : 0);
-                                    setEolCalOpen({ index, field: "from" });
-                                    eolCalAnchorRef.current = event.currentTarget as unknown as HTMLButtonElement;
-                                  }}
-                                />
-                              </InputAdornment>
-                            ),
-                          },
-                        }}
-                        sx={{
-                          width: "100%",
-                          "& .MuiOutlinedInput-root": {
-                            fontSize: "0.75rem",
-                            height: "30px",
-                            backgroundColor: "rgba(139, 92, 246, 0.06)",
-                            color: "inherit",
-                            borderRadius: "8px",
-                            "& fieldset": { borderColor: "rgba(139, 92, 246, 0.3)", borderWidth: "1.5px" },
-                            "&:hover fieldset": { borderColor: "#8b5cf6" },
-                            "&.Mui-focused fieldset": { borderColor: "#7c3aed", borderWidth: 2 },
-                          },
-                          "& .MuiOutlinedInput-input": {
-                            color: "inherit",
-                          },
-                        }}
-                      />
-                    </div>
-                    <div className="col-span-2">
-                      <TextField
-                        inputRef={(el) => {
-                          if (!eolInputRefs.current[index]) eolInputRefs.current[index] = [];
-                          eolInputRefs.current[index][1] = el;
-                        }}
-                        type="text"
-                        value={period.to}
-                        onChange={(event) => updateEolPeriod(index, "to", event.target.value)}
-                        placeholder="DD/MM/YYYY"
-                        size="small"
-                        slotProps={{
-                          input: {
-                            endAdornment: (
-                              <InputAdornment position="end" sx={{ cursor: "pointer" }}>
-                                <CalendarMonthRoundedIcon
-                                  fontSize="small"
-                                  className="text-gray-500 dark:text-gray-400 hover:text-violet-600 dark:hover:text-violet-400"
-                                  onClick={(event) => {
-                                    const parsed = parseLocalDate(period.to);
-                                    setEolCalYear(parsed ? parsed.getFullYear() : 2020);
-                                    setEolCalMonth(parsed ? parsed.getMonth() : 0);
-                                    setEolCalOpen({ index, field: "to" });
-                                    eolCalAnchorRef.current = event.currentTarget as unknown as HTMLButtonElement;
-                                  }}
-                                />
-                              </InputAdornment>
-                            ),
-                          },
-                        }}
-                        sx={{
-                          width: "100%",
-                          "& .MuiOutlinedInput-root": {
-                            fontSize: "0.75rem",
-                            height: "30px",
-                            backgroundColor: "rgba(139, 92, 246, 0.06)",
-                            color: "inherit",
-                            borderRadius: "8px",
-                            "& fieldset": { borderColor: "rgba(139, 92, 246, 0.3)", borderWidth: "1.5px" },
-                            "&:hover fieldset": { borderColor: "#8b5cf6" },
-                            "&.Mui-focused fieldset": { borderColor: "#7c3aed", borderWidth: 2 },
-                          },
-                          "& .MuiOutlinedInput-input": {
-                            color: "inherit",
-                          },
-                        }}
-                      />
-                    </div>
-                    <div className="col-span-1 font-mono font-bold text-violet-700 dark:text-violet-300 self-center text-center">
-                      {detail ? detail.days : "—"}
-                    </div>
-                    <div className="col-span-1 flex items-center justify-between self-center">
-                      <span className="font-mono font-bold text-orange-600 dark:text-orange-300">{detail && detail.extension > 0 ? `+${detail.extension}` : "—"}</span>
-                      <button
-                        type="button"
-                        onClick={() => removeEolPeriod(index)}
-                        className="text-xs font-medium text-violet-700 dark:text-violet-400 hover:underline cursor-pointer"
-                      >
-                        Remove
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-              <button
-                type="button"
-                onClick={addEolPeriod}
-                className="w-full sm:w-auto px-2.5 py-1 rounded-lg border-2 border-dashed border-violet-400 dark:border-violet-600 text-violet-600 dark:text-violet-300 font-semibold text-xs hover:bg-violet-50 dark:hover:bg-violet-950/50 transition-colors cursor-pointer"
-              >
-                + Add another EOL period
-              </button>
             </div>
           </div>
         </div>
