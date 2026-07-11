@@ -16,6 +16,8 @@ import {
   Stack,
   TextField,
   Typography,
+  ThemeProvider,
+  createTheme,
 } from "@mui/material";
 import { dateToIso, formatDateInput, isoToDisplayDate, parseLocalDate, validateDateInput } from "@/lib/date-utils";
 import { formatCurrency } from "@/lib/format";
@@ -346,6 +348,25 @@ function monthGrid(y: number, m: number) {
 }
 
 export default function ProbationFixedPayCalculatorPage() {
+  const [isDark, setIsDark] = useState(false);
+  
+  useEffect(() => {
+    // Check initial theme
+    const checkTheme = () => {
+      const isDarkMode = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      setIsDark(isDarkMode);
+    };
+    
+    checkTheme();
+    
+    // Listen for theme changes
+    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+    const handleChange = (e: MediaQueryListEvent) => setIsDark(e.matches);
+    mediaQuery.addEventListener("change", handleChange);
+    
+    return () => mediaQuery.removeEventListener("change", handleChange);
+  }, []);
+  
   const [joiningDateInput, setJoiningDateInput] = useState(DEFAULT_DATE_INPUT);
   const [joiningDate, setJoiningDate] = useState(DEFAULT_DATE_ISO);
   const [joiningDateError, setJoiningDateError] = useState("");
@@ -761,8 +782,8 @@ export default function ProbationFixedPayCalculatorPage() {
                     sx: {
                       mt: 1.5,
                       borderRadius: 4,
-                      border: "1px solid rgba(59, 130, 246, 0.18)",
-                      boxShadow: "0 24px 80px rgba(15, 23, 42, 0.22)",
+                      border: `1px solid ${isDark ? "rgba(59, 130, 246, 0.4)" : "rgba(59, 130, 246, 0.18)"}`,
+                      boxShadow: isDark ? "0 24px 80px rgba(0, 0, 0, 0.5)" : "0 24px 80px rgba(15, 23, 42, 0.22)",
                       overflow: "hidden",
                       width: 320,
                       maxWidth: "calc(100vw - 24px)",
@@ -770,7 +791,13 @@ export default function ProbationFixedPayCalculatorPage() {
                   },
                 }}
               >
-                <Box sx={{ p: 2.25, background: "linear-gradient(135deg, rgba(239,246,255,1) 0%, rgba(219,234,254,1) 100%)" }}>
+                <ThemeProvider theme={createTheme({ palette: { mode: isDark ? "dark" : "light" } })}>
+                <Box sx={{ 
+                  p: 2.25, 
+                  background: isDark 
+                    ? "linear-gradient(135deg, rgba(15, 23, 42, 0.95) 0%, rgba(30, 58, 138, 0.95) 100%)"
+                    : "linear-gradient(135deg, rgba(239,246,255,1) 0%, rgba(219,234,254,1) 100%)" 
+                }}>
                   <Stack direction="row" spacing={1} sx={{ alignItems: "center", justifyContent: "space-between" }}>
                     <IconButton
                       onClick={() => {
@@ -784,7 +811,15 @@ export default function ProbationFixedPayCalculatorPage() {
                         }
                       }}
                       size="small"
-                      sx={{ border: "1px solid rgba(147, 197, 253, 0.7)", bgcolor: "white" }}
+                      sx={{ 
+                        border: `1px solid ${isDark ? "rgba(251, 191, 36, 0.6)" : "rgba(147, 197, 253, 0.7)"}`, 
+                        bgcolor: isDark ? "#1e40af" : "white",
+                        color: isDark ? "#fbbf24" : "#1d4ed8",
+                        "&:hover": {
+                          bgcolor: isDark ? "#1e3a8a" : "#f0f9ff",
+                          borderColor: isDark ? "rgba(251, 191, 36, 0.8)" : "rgba(147, 197, 253, 0.9)"
+                        }
+                      }}
                     >
                       <KeyboardArrowLeftRoundedIcon fontSize="small" />
                     </IconButton>
@@ -793,7 +828,15 @@ export default function ProbationFixedPayCalculatorPage() {
                         if (calView === "days") setCalView("months");
                         else if (calView === "months") setCalView("years");
                       }}
-                      sx={{ textTransform: "none", fontWeight: 800, color: "#1d4ed8", fontSize: "0.75rem", letterSpacing: "0.15em", minWidth: 0, p: 0 }}
+                      sx={{ 
+                        textTransform: "none", 
+                        fontWeight: 800, 
+                        color: isDark ? "#fbbf24" : "#1d4ed8", 
+                        fontSize: "0.75rem", 
+                        letterSpacing: "0.15em", 
+                        minWidth: 0, 
+                        p: 0 
+                      }}
                     >
                       {calView === "days" && `${MONTHS[calMonth]} ${calYear}`}
                       {calView === "months" && calYear}
@@ -811,17 +854,31 @@ export default function ProbationFixedPayCalculatorPage() {
                         }
                       }}
                       size="small"
-                      sx={{ border: "1px solid rgba(147, 197, 253, 0.7)", bgcolor: "white" }}
+                      sx={{ 
+                        border: `1px solid ${isDark ? "rgba(251, 191, 36, 0.6)" : "rgba(147, 197, 253, 0.7)"}`, 
+                        bgcolor: isDark ? "#1e40af" : "white",
+                        color: isDark ? "#fbbf24" : "#1d4ed8",
+                        "&:hover": {
+                          bgcolor: isDark ? "#1e3a8a" : "#f0f9ff",
+                          borderColor: isDark ? "rgba(251, 191, 36, 0.8)" : "rgba(147, 197, 253, 0.9)"
+                        }
+                      }}
                     >
                       <KeyboardArrowRightRoundedIcon fontSize="small" />
                     </IconButton>
                   </Stack>
-                  <Divider sx={{ my: 1.5 }} />
+                  <Divider sx={{ my: 1.5, borderColor: isDark ? "rgba(251, 191, 36, 0.3)" : "rgba(0,0,0,0.1)" }} />
                   {calView === "days" && (
                     <>
                       <Box sx={{ display: "grid", gridTemplateColumns: "repeat(7,1fr)" }}>
                         {DOW.map(d => (
-                          <Typography key={d} sx={{ textAlign: "center", fontWeight: 700, color: "#2563eb", fontSize: "0.6rem", lineHeight: 1.8 }}>
+                          <Typography key={d} sx={{ 
+                            textAlign: "center", 
+                            fontWeight: 700, 
+                            color: isDark ? "#fbbf24" : "#2563eb", 
+                            fontSize: "0.6rem", 
+                            lineHeight: 1.8 
+                          }}>
                             {d}
                           </Typography>
                         ))}
@@ -840,9 +897,11 @@ export default function ProbationFixedPayCalculatorPage() {
                                 sx={{
                                   minWidth: 0, borderRadius: 1, lineHeight: 1.6, fontWeight: sel_ ? 800 : 500,
                                   fontSize: "0.7rem", p: 0,
-                                  bgcolor: sel_ ? "#2563eb" : "transparent",
-                                  color: sel_ ? "#fff" : "#0f172a",
-                                  "&:hover": { bgcolor: sel_ ? "#1d4ed8" : "rgba(59,130,246,0.1)" },
+                                  bgcolor: sel_ ? (isDark ? "#fbbf24" : "#2563eb") : "transparent",
+                                  color: sel_ ? (isDark ? "#0f172a" : "#fff") : (isDark ? "#fef3c7" : "#0f172a"),
+                                  "&:hover": { 
+                                    bgcolor: sel_ ? (isDark ? "#f59e0b" : "#1d4ed8") : (isDark ? "rgba(251, 191, 36, 0.15)" : "rgba(59,130,246,0.1)") 
+                                  },
                                 }}
                               >
                                 {day}
@@ -860,9 +919,11 @@ export default function ProbationFixedPayCalculatorPage() {
                           sx={{
                             borderRadius: 1, lineHeight: 1.6, fontWeight: 600,
                             fontSize: "0.7rem", p: 1,
-                            bgcolor: m === calMonth ? "#2563eb" : "transparent",
-                            color: m === calMonth ? "#fff" : "#0f172a",
-                            "&:hover": { bgcolor: m === calMonth ? "#1d4ed8" : "rgba(59,130,246,0.1)" },
+                            bgcolor: m === calMonth ? (isDark ? "#fbbf24" : "#2563eb") : "transparent",
+                            color: m === calMonth ? (isDark ? "#0f172a" : "#fff") : (isDark ? "#fef3c7" : "#0f172a"),
+                            "&:hover": { 
+                              bgcolor: m === calMonth ? (isDark ? "#f59e0b" : "#1d4ed8") : (isDark ? "rgba(251, 191, 36, 0.15)" : "rgba(59,130,246,0.1)") 
+                            },
                           }}
                         >
                           {MONTHS[m]}
@@ -877,9 +938,11 @@ export default function ProbationFixedPayCalculatorPage() {
                           sx={{
                             borderRadius: 1, lineHeight: 1.6, fontWeight: 600,
                             fontSize: "0.7rem", p: 1,
-                            bgcolor: y === calYear ? "#2563eb" : "transparent",
-                            color: y === calYear ? "#fff" : "#0f172a",
-                            "&:hover": { bgcolor: y === calYear ? "#1d4ed8" : "rgba(59,130,246,0.1)" },
+                            bgcolor: y === calYear ? (isDark ? "#fbbf24" : "#2563eb") : "transparent",
+                            color: y === calYear ? (isDark ? "#0f172a" : "#fff") : (isDark ? "#fef3c7" : "#0f172a"),
+                            "&:hover": { 
+                              bgcolor: y === calYear ? (isDark ? "#f59e0b" : "#1d4ed8") : (isDark ? "rgba(251, 191, 36, 0.15)" : "rgba(59,130,246,0.1)") 
+                            },
                           }}
                         >
                           {y}
@@ -888,6 +951,7 @@ export default function ProbationFixedPayCalculatorPage() {
                     </Box>
                   )}
                 </Box>
+              </ThemeProvider>
               </Popover>
               {joiningDateError ? (
                 <p className="text-xs text-red-600 dark:text-red-400 mt-1 font-medium">⚠️ {joiningDateError}</p>
@@ -1249,8 +1313,8 @@ export default function ProbationFixedPayCalculatorPage() {
               sx: {
                 mt: 1.5,
                 borderRadius: 4,
-                border: "1px solid rgba(139, 92, 246, 0.18)",
-                boxShadow: "0 24px 80px rgba(15, 23, 42, 0.22)",
+                border: `1px solid ${isDark ? "rgba(139, 92, 246, 0.4)" : "rgba(139, 92, 246, 0.18)"}`,
+                boxShadow: isDark ? "0 24px 80px rgba(0, 0, 0, 0.5)" : "0 24px 80px rgba(15, 23, 42, 0.22)",
                 overflow: "hidden",
                 width: 320,
                 maxWidth: "calc(100vw - 24px)",
@@ -1258,7 +1322,13 @@ export default function ProbationFixedPayCalculatorPage() {
             },
           }}
         >
-          <Box sx={{ p: 2.25, background: "linear-gradient(135deg, rgba(245,243,255,1) 0%, rgba(237,233,254,1) 100%)" }}>
+          <ThemeProvider theme={createTheme({ palette: { mode: isDark ? "dark" : "light" } })}>
+          <Box sx={{ 
+            p: 2.25, 
+            background: isDark 
+              ? "linear-gradient(135deg, rgba(15, 23, 42, 0.95) 0%, rgba(49, 27, 87, 0.95) 100%)"
+              : "linear-gradient(135deg, rgba(245,243,255,1) 0%, rgba(237,233,254,1) 100%)" 
+          }}>
             <Stack direction="row" spacing={1} sx={{ alignItems: "center", justifyContent: "space-between" }}>
               <IconButton
                 onClick={() => {
@@ -1272,7 +1342,15 @@ export default function ProbationFixedPayCalculatorPage() {
                   }
                 }}
                 size="small"
-                sx={{ border: "1px solid rgba(196, 181, 253, 0.7)", bgcolor: "white" }}
+                sx={{ 
+                  border: `1px solid ${isDark ? "rgba(251, 191, 36, 0.6)" : "rgba(196, 181, 253, 0.7)"}`, 
+                  bgcolor: isDark ? "#6b21a8" : "white",
+                  color: isDark ? "#fbbf24" : "#6d28d9",
+                  "&:hover": {
+                    bgcolor: isDark ? "#581c87" : "#f5f3ff",
+                    borderColor: isDark ? "rgba(251, 191, 36, 0.8)" : "rgba(196, 181, 253, 0.9)"
+                  }
+                }}
               >
                 <KeyboardArrowLeftRoundedIcon fontSize="small" />
               </IconButton>
@@ -1281,7 +1359,15 @@ export default function ProbationFixedPayCalculatorPage() {
                   if (eolCalView === "days") setEolCalView("months");
                   else if (eolCalView === "months") setEolCalView("years");
                 }}
-                sx={{ textTransform: "none", fontWeight: 800, color: "#6d28d9", fontSize: "0.75rem", letterSpacing: "0.15em", minWidth: 0, p: 0 }}
+                sx={{ 
+                  textTransform: "none", 
+                  fontWeight: 800, 
+                  color: isDark ? "#fbbf24" : "#6d28d9", 
+                  fontSize: "0.75rem", 
+                  letterSpacing: "0.15em", 
+                  minWidth: 0, 
+                  p: 0 
+                }}
               >
                 {eolCalView === "days" && `${MONTHS[eolCalMonth]} ${eolCalYear}`}
                 {eolCalView === "months" && eolCalYear}
@@ -1299,17 +1385,31 @@ export default function ProbationFixedPayCalculatorPage() {
                   }
                 }}
                 size="small"
-                sx={{ border: "1px solid rgba(196, 181, 253, 0.7)", bgcolor: "white" }}
+                sx={{ 
+                  border: `1px solid ${isDark ? "rgba(251, 191, 36, 0.6)" : "rgba(196, 181, 253, 0.7)"}`, 
+                  bgcolor: isDark ? "#6b21a8" : "white",
+                  color: isDark ? "#fbbf24" : "#6d28d9",
+                  "&:hover": {
+                    bgcolor: isDark ? "#581c87" : "#f5f3ff",
+                    borderColor: isDark ? "rgba(251, 191, 36, 0.8)" : "rgba(196, 181, 253, 0.9)"
+                  }
+                }}
               >
                 <KeyboardArrowRightRoundedIcon fontSize="small" />
               </IconButton>
             </Stack>
-            <Divider sx={{ my: 1.5 }} />
+            <Divider sx={{ my: 1.5, borderColor: isDark ? "rgba(251, 191, 36, 0.3)" : "rgba(0,0,0,0.1)" }} />
                   {eolCalView === "days" && (
                     <>
                       <Box sx={{ display: "grid", gridTemplateColumns: "repeat(7,1fr)" }}>
                         {DOW.map(d => (
-                          <Typography key={d} sx={{ textAlign: "center", fontWeight: 700, color: "#7c3aed", fontSize: "0.6rem", lineHeight: 1.8 }}>
+                          <Typography key={d} sx={{ 
+                            textAlign: "center", 
+                            fontWeight: 700, 
+                            color: isDark ? "#fbbf24" : "#7c3aed", 
+                            fontSize: "0.6rem", 
+                            lineHeight: 1.8 
+                          }}>
                             {d}
                           </Typography>
                         ))}
@@ -1336,9 +1436,11 @@ export default function ProbationFixedPayCalculatorPage() {
                                 sx={{
                                   minWidth: 0, borderRadius: 1, lineHeight: 1.6, fontWeight: sel_ ? 800 : 500,
                                   fontSize: "0.7rem", p: 0,
-                                  bgcolor: sel_ ? "#7c3aed" : "transparent",
-                                  color: sel_ ? "#fff" : "#0f172a",
-                                  "&:hover": { bgcolor: sel_ ? "#6d28d9" : "rgba(139,92,246,0.1)" },
+                                  bgcolor: sel_ ? (isDark ? "#fbbf24" : "#7c3aed") : "transparent",
+                                  color: sel_ ? (isDark ? "#0f172a" : "#fff") : (isDark ? "#fef3c7" : "#0f172a"),
+                                  "&:hover": { 
+                                    bgcolor: sel_ ? (isDark ? "#f59e0b" : "#6d28d9") : (isDark ? "rgba(251, 191, 36, 0.15)" : "rgba(139,92,246,0.1)") 
+                                  },
                                 }}
                               >
                                 {day}
@@ -1356,9 +1458,11 @@ export default function ProbationFixedPayCalculatorPage() {
                           sx={{
                             borderRadius: 1, lineHeight: 1.6, fontWeight: 600,
                             fontSize: "0.7rem", p: 1,
-                            bgcolor: m === eolCalMonth ? "#7c3aed" : "transparent",
-                            color: m === eolCalMonth ? "#fff" : "#0f172a",
-                            "&:hover": { bgcolor: m === eolCalMonth ? "#6d28d9" : "rgba(139,92,246,0.1)" },
+                            bgcolor: m === eolCalMonth ? (isDark ? "#fbbf24" : "#7c3aed") : "transparent",
+                            color: m === eolCalMonth ? (isDark ? "#0f172a" : "#fff") : (isDark ? "#fef3c7" : "#0f172a"),
+                            "&:hover": { 
+                              bgcolor: m === eolCalMonth ? (isDark ? "#f59e0b" : "#6d28d9") : (isDark ? "rgba(251, 191, 36, 0.15)" : "rgba(139,92,246,0.1)") 
+                            },
                           }}
                         >
                           {MONTHS[m]}
@@ -1367,6 +1471,7 @@ export default function ProbationFixedPayCalculatorPage() {
                     </Box>
                   )}
           </Box>
+        </ThemeProvider>
         </Popover>
 
         {(() => {
