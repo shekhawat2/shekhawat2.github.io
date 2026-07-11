@@ -383,6 +383,8 @@ export default function ProbationFixedPayCalculatorPage() {
   const [eolCalOpen, setEolCalOpen] = useState<{ index: number; field: "from" | "to" } | null>(null);
   const [eolCalYear, setEolCalYear] = useState(2020);
   const [eolCalMonth, setEolCalMonth] = useState(0);
+  const [eolCalView, setEolCalView] = useState<"days" | "months" | "years">("days");
+  const [eolCalYearRangeStart, setEolCalYearRangeStart] = useState(2000);
   const eolCalAnchorRef = useRef<HTMLButtonElement | null>(null);
 
   // Clear EOL periods when checkbox is unchecked
@@ -665,6 +667,7 @@ export default function ProbationFixedPayCalculatorPage() {
   }, [currentGradePayOptions, gradePay]);
 
   const maxDate = clientMaxDate;
+
   const appointmentGrid = useMemo(() => {
     if (!openCal || calView !== "days") return [];
     return monthGrid(calYear, calMonth);
@@ -1245,7 +1248,7 @@ export default function ProbationFixedPayCalculatorPage() {
         <Popover
           open={eolCalOpen !== null}
           anchorEl={eolCalAnchorRef.current}
-          onClose={() => setEolCalOpen(null)}
+          onClose={() => { setEolCalOpen(null); setEolCalView("days"); }}
           anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
           transformOrigin={{ vertical: "top", horizontal: "left" }}
           disableScrollLock
@@ -1267,21 +1270,41 @@ export default function ProbationFixedPayCalculatorPage() {
             <Stack direction="row" spacing={1} sx={{ alignItems: "center", justifyContent: "space-between" }}>
               <IconButton
                 onClick={() => {
-                  if (eolCalMonth === 0) { setEolCalYear(y => y - 1); setEolCalMonth(11); }
-                  else setEolCalMonth(m => m - 1);
+                  if (eolCalView === "days") {
+                    if (eolCalMonth === 0) { setEolCalYear(y => y - 1); setEolCalMonth(11); }
+                    else setEolCalMonth(m => m - 1);
+                  } else if (eolCalView === "months") {
+                    setEolCalYear(y => y - 1);
+                  } else {
+                    setEolCalYearRangeStart(s => s - 12);
+                  }
                 }}
                 size="small"
                 sx={{ border: "1px solid rgba(196, 181, 253, 0.7)", bgcolor: "white" }}
               >
                 <KeyboardArrowLeftRoundedIcon fontSize="small" />
               </IconButton>
-              <Typography variant="overline" sx={{ fontWeight: 800, color: "#6d28d9", letterSpacing: "0.2em" }}>
-                {MONTHS[eolCalMonth]} {eolCalYear}
-              </Typography>
+              <Button
+                onClick={() => {
+                  if (eolCalView === "days") setEolCalView("months");
+                  else if (eolCalView === "months") setEolCalView("years");
+                }}
+                sx={{ textTransform: "none", fontWeight: 800, color: "#6d28d9", fontSize: "0.75rem", letterSpacing: "0.15em", minWidth: 0, p: 0 }}
+              >
+                {eolCalView === "days" && `${MONTHS[eolCalMonth]} ${eolCalYear}`}
+                {eolCalView === "months" && eolCalYear}
+                {eolCalView === "years" && `${eolCalYearRangeStart} - ${eolCalYearRangeStart + 11}`}
+              </Button>
               <IconButton
                 onClick={() => {
-                  if (eolCalMonth === 11) { setEolCalYear(y => y + 1); setEolCalMonth(0); }
-                  else setEolCalMonth(m => m + 1);
+                  if (eolCalView === "days") {
+                    if (eolCalMonth === 11) { setEolCalYear(y => y + 1); setEolCalMonth(0); }
+                    else setEolCalMonth(m => m + 1);
+                  } else if (eolCalView === "months") {
+                    setEolCalYear(y => y + 1);
+                  } else {
+                    setEolCalYearRangeStart(s => s + 12);
+                  }
                 }}
                 size="small"
                 sx={{ border: "1px solid rgba(196, 181, 253, 0.7)", bgcolor: "white" }}
@@ -1290,46 +1313,67 @@ export default function ProbationFixedPayCalculatorPage() {
               </IconButton>
             </Stack>
             <Divider sx={{ my: 1.5 }} />
-            <Box sx={{ display: "grid", gridTemplateColumns: "repeat(7,1fr)" }}>
-              {DOW.map(d => (
-                <Typography key={d} sx={{ textAlign: "center", fontWeight: 700, color: "#7c3aed", fontSize: "0.6rem", lineHeight: 1.8 }}>
-                  {d}
-                </Typography>
-              ))}
-            </Box>
-            {monthGrid(eolCalYear, eolCalMonth).map((week, wi) => (
-              <Box key={wi} sx={{ display: "grid", gridTemplateColumns: "repeat(7,1fr)" }}>
-                {week.map((day, di) => {
-                  if (!day) return <Box key={`e-${wi}-${di}`} />;
-                  const y = eolCalYear;
-                  const m = String(eolCalMonth + 1).padStart(2, "0");
-                  const d = String(day).padStart(2, "0");
-                  const k = `${y}-${m}-${d}`;
-                  const eolField = eolCalOpen ? eolPeriods[eolCalOpen.index]?.[eolCalOpen.field] : "";
-                  const eolParsed = eolField.length === 10 ? parseLocalDate(eolField) : null;
-                  const isoK = dateToIso(new Date(y, eolCalMonth, day));
-                  const sel_ = eolParsed && dateToIso(eolParsed) === isoK;
-                  return (
-                    <Button key={k} onClick={() => {
-                      if (eolCalOpen) {
-                        updateEolPeriod(eolCalOpen.index, eolCalOpen.field, isoToDisplayDate(k));
-                      }
-                      setEolCalOpen(null);
-                    }} disableElevation
-                      sx={{
-                        minWidth: 0, borderRadius: 1, lineHeight: 1.6, fontWeight: sel_ ? 800 : 500,
-                        fontSize: "0.7rem", p: 0,
-                        bgcolor: sel_ ? "#7c3aed" : "transparent",
-                        color: sel_ ? "#fff" : "#0f172a",
-                        "&:hover": { bgcolor: sel_ ? "#6d28d9" : "rgba(139,92,246,0.1)" },
-                      }}
-                    >
-                      {day}
-                    </Button>
-                  );
-                })}
-              </Box>
-            ))}
+                  {eolCalView === "days" && (
+                    <>
+                      <Box sx={{ display: "grid", gridTemplateColumns: "repeat(7,1fr)" }}>
+                        {DOW.map(d => (
+                          <Typography key={d} sx={{ textAlign: "center", fontWeight: 700, color: "#7c3aed", fontSize: "0.6rem", lineHeight: 1.8 }}>
+                            {d}
+                          </Typography>
+                        ))}
+                      </Box>
+                      {monthGrid(eolCalYear, eolCalMonth).map((week, wi) => (
+                        <Box key={wi} sx={{ display: "grid", gridTemplateColumns: "repeat(7,1fr)" }}>
+                          {week.map((day, di) => {
+                            if (!day) return <Box key={`e-${wi}-${di}`} />;
+                            const y = eolCalYear;
+                            const m = String(eolCalMonth + 1).padStart(2, "0");
+                            const d = String(day).padStart(2, "0");
+                            const k = `${y}-${m}-${d}`;
+                            const eolField = eolCalOpen ? eolPeriods[eolCalOpen.index]?.[eolCalOpen.field] : "";
+                            const eolParsed = eolField.length === 10 ? parseLocalDate(eolField) : null;
+                            const isoK = dateToIso(new Date(y, eolCalMonth, day));
+                            const sel_ = eolParsed && dateToIso(eolParsed) === isoK;
+                            return (
+                              <Button key={k} onClick={() => {
+                                if (eolCalOpen) {
+                                  updateEolPeriod(eolCalOpen.index, eolCalOpen.field, isoToDisplayDate(k));
+                                }
+                                setEolCalOpen(null);
+                              }} disableElevation
+                                sx={{
+                                  minWidth: 0, borderRadius: 1, lineHeight: 1.6, fontWeight: sel_ ? 800 : 500,
+                                  fontSize: "0.7rem", p: 0,
+                                  bgcolor: sel_ ? "#7c3aed" : "transparent",
+                                  color: sel_ ? "#fff" : "#0f172a",
+                                  "&:hover": { bgcolor: sel_ ? "#6d28d9" : "rgba(139,92,246,0.1)" },
+                                }}
+                              >
+                                {day}
+                              </Button>
+                            );
+                          })}
+                        </Box>
+                      ))}
+                    </>
+                  )}
+                  {eolCalView === "months" && (
+                    <Box sx={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 0.5 }}>
+                      {Array.from({ length: 12 }, (_, i) => i).map((m) => (
+                        <Button key={m} onClick={() => { setEolCalMonth(m); setEolCalView("days"); }} disableElevation
+                          sx={{
+                            borderRadius: 1, lineHeight: 1.6, fontWeight: 600,
+                            fontSize: "0.7rem", p: 1,
+                            bgcolor: m === eolCalMonth ? "#7c3aed" : "transparent",
+                            color: m === eolCalMonth ? "#fff" : "#0f172a",
+                            "&:hover": { bgcolor: m === eolCalMonth ? "#6d28d9" : "rgba(139,92,246,0.1)" },
+                          }}
+                        >
+                          {MONTHS[m]}
+                        </Button>
+                      ))}
+                    </Box>
+                  )}
           </Box>
         </Popover>
 
