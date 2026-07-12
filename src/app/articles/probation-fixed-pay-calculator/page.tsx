@@ -1028,8 +1028,14 @@ export default function ProbationFixedPayCalculatorPage() {
                                 my: 0.5,
                                 color: isDark ? "#ffffff" : "#1f2937",
                                 fontSize: "0.875rem",
-                                "&:hover": { bgcolor: "#374151" },
-                                "&.Mui-selected": { bgcolor: "#2563eb", color: "#fff" },
+                                "&:hover": { bgcolor: isDark ? "#374151" : "#e5e7eb" },
+                                "&.Mui-selected": {
+                                  bgcolor: isDark ? "#2563eb" : "#dbeafe",
+                                  color: isDark ? "#fff" : "#1e40af",
+                                  "&:hover": {
+                                    bgcolor: isDark ? "#1e3a8a" : "#bfdbfe",
+                                  },
+                                },
                               },
                             },
                           },
@@ -1095,8 +1101,14 @@ export default function ProbationFixedPayCalculatorPage() {
                                   my: 0.5,
                                   color: isDark ? "#ffffff" : "#1f2937",
                                   fontSize: "0.875rem",
-                                  "&:hover": { bgcolor: "#374151" },
-                                  "&.Mui-selected": { bgcolor: "#2563eb", color: "#fff" },
+                                  "&:hover": { bgcolor: isDark ? "#374151" : "#e5e7eb" },
+                                  "&.Mui-selected": {
+                                  bgcolor: isDark ? "#2563eb" : "#dbeafe",
+                                  color: isDark ? "#fff" : "#1e40af",
+                                  "&:hover": {
+                                    bgcolor: isDark ? "#1e3a8a" : "#bfdbfe",
+                                  },
+                                },
                                 },
                               },
                             },
