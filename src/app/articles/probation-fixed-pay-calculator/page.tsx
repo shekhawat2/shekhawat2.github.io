@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import CalendarMonthRoundedIcon from "@mui/icons-material/CalendarMonthRounded";
 import DeleteRoundedIcon from "@mui/icons-material/DeleteRounded";
-import KeyboardArrowDownRoundedIcon from "@mui/icons-material/KeyboardArrowDownRounded";
 import KeyboardArrowLeftRoundedIcon from "@mui/icons-material/KeyboardArrowLeftRounded";
 import KeyboardArrowRightRoundedIcon from "@mui/icons-material/KeyboardArrowRightRounded";
 import {
@@ -390,7 +389,6 @@ export default function ProbationFixedPayCalculatorPage() {
   const [joiningDateError, setJoiningDateError] = useState("");
   const [gradePay, setGradePay] = useState("1700");
   const [level, setLevel] = useState("L-1");
-  const [clientMaxDate, setClientMaxDate] = useState("");
   const dateInputRef = useRef<HTMLInputElement>(null);
   const [useLevelSelector, setUseLevelSelector] = useState(true);
   const [showEolSection, setShowEolSection] = useState(false);
@@ -462,10 +460,6 @@ export default function ProbationFixedPayCalculatorPage() {
   const removeEolPeriod = (index: number) => {
     setEolPeriods((prev) => (prev.length > 1 ? prev.filter((_, i) => i !== index) : [{ from: "", to: "" }]));
   };
-
-  useEffect(() => {
-    setClientMaxDate(dateToIso(new Date()));
-  }, []);
 
   // Store the pre-2013 GP when in pre-2013 regime.
   // When date changes to post-2013, schedule a grade pay mapping via setTimeout
@@ -695,7 +689,7 @@ export default function ProbationFixedPayCalculatorPage() {
       return buildSixthPayTimeline(row, selectedDate, levelRow, extendedCompletionDate);
     }
     return calculation.timeline;
-  }, [selectedDate, extendedCompletionDate, calculation.regime, calculation.row, level]);
+  }, [selectedDate, extendedCompletionDate, calculation.regime, calculation.row, calculation.timeline, level]);
 
   const currentFixedPay = extendedTimeline[0]?.fixedPay ?? null;
   // Keep pre2013GpTrackerRef in sync
@@ -710,8 +704,6 @@ export default function ProbationFixedPayCalculatorPage() {
       setGradePay(String(currentGradePayOptions[0]));
     }
   }, [currentGradePayOptions, gradePay]);
-
-  const maxDate = clientMaxDate;
 
   const appointmentGrid = useMemo(() => {
     if (!openCal || calView !== "days") return [];
@@ -1561,7 +1553,7 @@ export default function ProbationFixedPayCalculatorPage() {
             );
           }
           if (!calculation.timeline.length || !currentFixedPay || calculation.regime === null) return null;
-          const { regime, row, timeline } = calculation;
+          const { regime, row } = calculation;
 
           return (
             <section className="not-prose space-y-3">

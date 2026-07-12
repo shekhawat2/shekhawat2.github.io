@@ -176,7 +176,6 @@ export default function SearchableTable({
   // matched rows for the current search) so the sort applies to the whole
   // list rather than just the incrementally-loaded/visible rows.
   const [fullRows, setFullRows] = useState<RsacsRow[] | null>(null);
-  const [isFullRowsLoading, setIsFullRowsLoading] = useState(false);
 
   const selectCadre = useCallback((filter: CadreFilter) => {
     setCadreFilter(filter);
@@ -479,8 +478,6 @@ export default function SearchableTable({
 
     let cancelled = false;
     const controller = new AbortController();
-    setIsFullRowsLoading(true);
-
     void fetchRsacsAllRows(controller.signal)
       .then((data) => {
         if (!cancelled) {
@@ -489,9 +486,6 @@ export default function SearchableTable({
       })
       .catch(() => {
         if (!cancelled) setCadreRows([]);
-      })
-      .finally(() => {
-        if (!cancelled) setIsFullRowsLoading(false);
       });
 
     return () => {
@@ -563,15 +557,12 @@ export default function SearchableTable({
   useEffect(() => {
     if (!sortColumn) {
       setFullRows(null);
-      setIsFullRowsLoading(false);
       return;
     }
 
     let cancelled = false;
     const controller = new AbortController();
     inFlightAbortControllers.set("sort-full", controller);
-    setIsFullRowsLoading(true);
-
     void (async () => {
       try {
         const data = isServerSearchMode
@@ -582,10 +573,6 @@ export default function SearchableTable({
       } catch {
         if (!cancelled) {
           setFullRows(null);
-        }
-      } finally {
-        if (!cancelled) {
-          setIsFullRowsLoading(false);
         }
       }
     })();
@@ -770,7 +757,7 @@ export default function SearchableTable({
         }
       })();
     }
-  }, [displayCount, isInitialLoading, isLoadingMore, isServerSearchLoading, isServerSearchMode, matchedRows, rows.length, searchQuery, totalRows, fetchRsacsRowsWithToast, fullRows]);
+  }, [displayCount, isInitialLoading, isLoadingMore, isServerSearchLoading, isServerSearchMode, matchedRows, rows, searchQuery, totalRows, fetchRsacsRowsWithToast, fullRows]);
 
   useEffect(() => {
     if (displayCount <= DISPLAY_INITIAL) {
