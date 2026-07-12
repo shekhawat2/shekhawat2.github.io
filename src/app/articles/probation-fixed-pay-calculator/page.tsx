@@ -1570,9 +1570,9 @@ export default function ProbationFixedPayCalculatorPage() {
                 <h2 className="text-4xl sm:text-5xl font-bold text-green-700 dark:text-green-300 leading-tight">{formatCurrency(currentFixedPay)}</h2>
                 <p className="text-gray-600 dark:text-gray-300 mt-1">
                   {regime === "seventh" ? (
-                    <>Level {extendedTimeline[0]?.level ?? (row as LevelFixedPayRow).level} | Fixed Pay: <span className="font-bold text-gray-900 dark:text-gray-50">{formatCurrency(currentFixedPay)}</span>{extendedCompletionDate ? <> | Up to: <span className="font-bold text-gray-900 dark:text-gray-50">{formatDate(extendedCompletionDate)}</span></> : null}</>
+                    <>Level {extendedTimeline[0]?.level ?? (row as LevelFixedPayRow).level} | {extendedCompletionDate ? <> | Probation Completion Date: <span className="font-bold text-gray-900 dark:text-gray-50">{formatDate(extendedCompletionDate)}</span></> : null}</>
                   ) : (
-                    <>Table {(row as ProbationFixedPayRow).tableNo} | Pay Scale: <span className="font-bold text-gray-900 dark:text-gray-50">{(row as ProbationFixedPayRow).payScale}</span>{extendedCompletionDate ? <> | Up to: <span className="font-bold text-gray-900 dark:text-gray-50">{formatDate(extendedCompletionDate)}</span></> : null}</>
+                    <>Grade Pay: <span className="font-bold text-gray-900 dark:text-gray-50">{formatCurrency(extendedTimeline[0]?.gradePayUsed ?? 0)}</span>{extendedCompletionDate ? <> | Probation Completion Date: <span className="font-bold text-gray-900 dark:text-gray-50">{formatDate(extendedCompletionDate)}</span></> : null}</>
                   )}
                 </p>
                 {eolResult.totalExtension > 0 && extendedCompletionDate ? (
