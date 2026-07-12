@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { RsacsInitialData } from "@/lib/rsacs-data";
-import { buildRsacsRowsApiUrl, setRsacsClientCache } from "@/lib/rsacs-client";
+import { buildRsacsRowsApiUrl, fetchRsacsAllRows, setRsacsClientCache } from "@/lib/rsacs-client";
 
 type RsacsRow = Record<string, string>;
 type RsacsApiResponse = {
@@ -35,12 +35,13 @@ async function fetchRsacsRows(
   offset: number,
   limit: number,
   signal?: AbortSignal,
-  onSourceDetected?: (source: "cloudflare") => void
+  onSourceDetected?: (source: "cloudflare") => void,
+  all: boolean = false
 ): Promise<RsacsApiResponse> {
-  const requestKey = `${query}::${offset}::${limit}`;
+  const requestKey = `${query}::${offset}::${limit}::${all ? "all" : ""}`;
   
   // Check cache first for search queries (offset=0)
-  if (query && offset === 0 && searchResultsCache.has(requestKey)) {
+  if (query && offset === 0 && !all && searchResultsCache.has(requestKey)) {
     return searchResultsCache.get(requestKey)!;
   }
 
@@ -56,6 +57,10 @@ async function fetchRsacsRows(
 
   if (query) {
     params.set("q", query);
+  }
+
+  if (all) {
+    params.set("all", "1");
   }
 
   const requestPromise = (async () => {
@@ -152,6 +157,22 @@ export default function SearchableTable({
   const baseFetchOffsetRef = useRef(initialData?.rows.length ?? 0);
   const useServerSearch = searchQuery.length >= MIN_SERVER_SEARCH_CHARS;
   const normalizedSearchInput = searchInput.trim().toLowerCase();
+  const [sortColumn, setSortColumn] = useState<string | null>(null);
+  const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
+  // When sorting is active we fetch the COMPLETE dataset (all rows, or all
+  // matched rows for the current search) so the sort applies to the whole
+  // list rather than just the incrementally-loaded/visible rows.
+  const [fullRows, setFullRows] = useState<RsacsRow[] | null>(null);
+  const [isFullRowsLoading, setIsFullRowsLoading] = useState(false);
+
+  const handleSort = useCallback((header: string) => {
+    if (sortColumn === header) {
+      setSortDirection((prev) => (prev === "asc" ? "desc" : "asc"));
+    } else {
+      setSortColumn(header);
+      setSortDirection("asc");
+    }
+  }, [sortColumn]);
 
   const fetchRsacsRowsWithToast = useCallback((
     query: string,
@@ -480,9 +501,114 @@ export default function SearchableTable({
   const rows = isServerSearchMode && serverSearchRows ? serverSearchRows : displayLocalRows;
   const matchedRows = isServerSearchMode && serverSearchRows ? serverSearchMatchedRows : (displayLocalRows.length === 0 && hasFallback ? lastNonEmptyIndicesRef.current.length : localFilteredIndices.length);
 
+  // When a sort is active, fetch the COMPLETE dataset (all rows, or all matched
+  // rows for the current search) so the sort applies to the whole list rather
+  // than just the incrementally-loaded/visible rows. `fullRows` overrides
+  // `rows` for display while sorting is active.
+  useEffect(() => {
+    if (!sortColumn) {
+      setFullRows(null);
+      setIsFullRowsLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    const controller = new AbortController();
+    inFlightAbortControllers.set("sort-full", controller);
+    setIsFullRowsLoading(true);
+
+    void (async () => {
+      try {
+        const data = isServerSearchMode
+          ? await fetchRsacsRows(searchQuery, 0, Number.MAX_SAFE_INTEGER, controller.signal, onSourceDetected, true)
+          : await fetchRsacsAllRows(controller.signal);
+        if (cancelled) return;
+        setFullRows(data.rows);
+      } catch {
+        if (!cancelled) {
+          setFullRows(null);
+        }
+      } finally {
+        if (!cancelled) {
+          setIsFullRowsLoading(false);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+      inFlightAbortControllers.delete("sort-full");
+    };
+  }, [sortColumn, isServerSearchMode, searchQuery, onSourceDetected]);
+
+  // The dataset that sorting/display should operate on: the full fetched set
+  // when sorting, otherwise the incrementally-loaded `rows`.
+  const effectiveRows = fullRows ?? rows;
+  const effectiveMatched = fullRows ? fullRows.length : matchedRows;
+
   const visibleHeaders = useMemo(() => headers, [headers]);
 
-  const displayRows = rows;
+  const sortedRows = useMemo(() => {
+    if (!sortColumn) {
+      return effectiveRows;
+    }
+
+    // Convert dd/mm/yyyy (and similar date strings) into yyyymmdd so dates
+    // sort chronologically instead of lexically. Returns null for non-dates.
+    const toSortableDate = (value: string): string | null => {
+      const trimmed = value.trim();
+      const match = /^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/.exec(trimmed);
+      if (!match) {
+        return null;
+      }
+      const day = match[1].padStart(2, "0");
+      const month = match[2].padStart(2, "0");
+      let year = match[3];
+      if (year.length === 2) {
+        const y = Number(year);
+        year = String(y < 50 ? 2000 + y : 1900 + y);
+      }
+      return `${year}${month}${day}`;
+    };
+
+    const sorted = [...effectiveRows].sort((a, b) => {
+      const rawA = a[sortColumn] ?? "";
+      const rawB = b[sortColumn] ?? "";
+
+      const dateA = toSortableDate(rawA);
+      const dateB = toSortableDate(rawB);
+      const bothDates = dateA !== null && dateB !== null;
+
+      let comparison: number;
+      if (bothDates) {
+        comparison = dateA!.localeCompare(dateB!);
+      } else {
+        const numA = Number(rawA);
+        const numB = Number(rawB);
+        const bothNumeric =
+          rawA.trim() !== "" &&
+          rawB.trim() !== "" &&
+          !Number.isNaN(numA) &&
+          !Number.isNaN(numB);
+
+        if (bothNumeric) {
+          comparison = numA - numB;
+        } else {
+          comparison = String(rawA).localeCompare(String(rawB), "en", {
+            numeric: true,
+            sensitivity: "base",
+          });
+        }
+      }
+
+      return sortDirection === "asc" ? comparison : -comparison;
+    });
+
+    return sorted;
+  }, [effectiveRows, sortColumn, sortDirection]);
+
+  const displayRows = sortedRows;
 
   const columnWidths = useMemo(() => {
     const widthByHeader: Record<string, { percentage: number; minWidth: number }> = {
@@ -516,8 +642,15 @@ export default function SearchableTable({
     }
     lastLoadTimeRef.current = now;
 
-    if (displayCount < rows.length) {
-      setDisplayCount((current) => Math.min(current + LOAD_MORE_SIZE, rows.length));
+    // When sorting, we already have the full set in `fullRows`; just reveal more.
+    const sourceRows = fullRows ?? rows;
+    if (displayCount < sourceRows.length) {
+      setDisplayCount((current) => Math.min(current + LOAD_MORE_SIZE, sourceRows.length));
+      return;
+    }
+
+    // Nothing more to reveal and we already hold the full set for sorting.
+    if (fullRows) {
       return;
     }
 
@@ -582,10 +715,15 @@ export default function SearchableTable({
         }
       })();
     }
-  }, [displayCount, isInitialLoading, isLoadingMore, isServerSearchLoading, isServerSearchMode, matchedRows, rows.length, searchQuery, totalRows, fetchRsacsRowsWithToast]);
+  }, [displayCount, isInitialLoading, isLoadingMore, isServerSearchLoading, isServerSearchMode, matchedRows, rows.length, searchQuery, totalRows, fetchRsacsRowsWithToast, fullRows]);
 
   useEffect(() => {
     if (displayCount <= DISPLAY_INITIAL) {
+      return;
+    }
+
+    // When sorting we already hold the full set; no background fetching needed.
+    if (fullRows) {
       return;
     }
 
@@ -658,11 +796,11 @@ export default function SearchableTable({
         }
       })();
     }
-  }, [displayCount, isInitialLoading, isLoadingMore, isServerSearchLoading, isServerSearchMode, matchedRows, rows.length, searchQuery, totalRows, fetchRsacsRowsWithToast]);
+  }, [displayCount, isInitialLoading, isLoadingMore, isServerSearchLoading, isServerSearchMode, matchedRows, rows.length, searchQuery, totalRows, fetchRsacsRowsWithToast, fullRows]);
 
   useEffect(() => {
-    const hasMoreToDisplay = displayCount < rows.length;
-    const hasMoreToFetch = isServerSearchMode ? rows.length < matchedRows : rows.length < totalRows;
+    const hasMoreToDisplay = displayCount < effectiveRows.length;
+    const hasMoreToFetch = isServerSearchMode ? effectiveRows.length < effectiveMatched : effectiveRows.length < totalRows;
 
     if (isInitialLoading || isServerSearchLoading || isLoadingMore || !loadMoreRef.current || (!hasMoreToDisplay && !hasMoreToFetch)) {
       return;
@@ -689,11 +827,11 @@ export default function SearchableTable({
     return () => {
       observer.disconnect();
     };
-  }, [displayCount, isInitialLoading, isLoadingMore, isServerSearchLoading, isServerSearchMode, loadMoreRows, matchedRows, rows.length, totalRows]);
+  }, [displayCount, isInitialLoading, isLoadingMore, isServerSearchLoading, isServerSearchMode, loadMoreRows, effectiveMatched, effectiveRows.length, totalRows]);
 
   useEffect(() => {
-    const hasMoreToDisplay = displayCount < rows.length;
-    const hasMoreToFetch = isServerSearchMode ? rows.length < matchedRows : rows.length < totalRows;
+    const hasMoreToDisplay = displayCount < effectiveRows.length;
+    const hasMoreToFetch = isServerSearchMode ? effectiveRows.length < effectiveMatched : effectiveRows.length < totalRows;
 
     if (isInitialLoading || isServerSearchLoading || isLoadingMore || (!hasMoreToDisplay && !hasMoreToFetch)) {
       return;
@@ -714,7 +852,7 @@ export default function SearchableTable({
       window.removeEventListener("scroll", maybeLoadMore);
       window.removeEventListener("resize", maybeLoadMore);
     };
-  }, [displayCount, isInitialLoading, isLoadingMore, isServerSearchLoading, isServerSearchMode, loadMoreRows, matchedRows, rows.length, totalRows]);
+  }, [displayCount, isInitialLoading, isLoadingMore, isServerSearchLoading, isServerSearchMode, loadMoreRows, effectiveMatched, effectiveRows.length, totalRows]);
 
   // When searching, show matched count only (totalRows can be misleading during server searches)
   const resultText = searchQuery ? `${matchedRows} results` : `${totalRows} rows`;
@@ -840,15 +978,29 @@ export default function SearchableTable({
             <table className="w-full border-collapse text-[11px] max-[1024px]:landscape:text-[11px] sm:text-sm" style={{ tableLayout: "auto" }}>
               <thead className="sticky top-0 z-10 bg-orange-100/90 backdrop-blur dark:bg-orange-950/80">
                 <tr className="border-b border-orange-200 dark:border-orange-900/70">
-                  {visibleHeaders.map((header, idx) => (
-                    <th
-                      key={header}
-                      className="border-r border-orange-200 px-1.5 py-1.5 text-center font-semibold overflow-hidden whitespace-normal break-words text-slate-900 last:border-r-0 dark:border-orange-900/70 dark:text-slate-100 sm:px-3 sm:py-2"
-                      style={{ minWidth: `${columnWidths[idx]?.minWidth}px`, width: `${columnWidths[idx]?.percentage}%` }}
-                    >
-                      {header}
-                    </th>
-                  ))}
+                  {visibleHeaders.map((header, idx) => {
+                    const isSorted = sortColumn === header;
+                    const sortIndicator = isSorted ? (sortDirection === "asc" ? " ▲" : " ▼") : "";
+                    return (
+                      <th
+                        key={header}
+                        className="border-r border-orange-200 px-1.5 py-1.5 text-center font-semibold overflow-hidden whitespace-normal break-words text-slate-900 last:border-r-0 dark:border-orange-900/70 dark:text-slate-100 sm:px-3 sm:py-2"
+                        style={{ minWidth: `${columnWidths[idx]?.minWidth}px`, width: `${columnWidths[idx]?.percentage}%` }}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => handleSort(header)}
+                          className="inline-flex w-full items-center justify-center gap-1 text-center font-semibold text-slate-900 transition-colors hover:text-orange-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 dark:text-slate-100 dark:hover:text-orange-300"
+                          aria-label={`Sort by ${header}${isSorted ? `, currently ${sortDirection === "asc" ? "ascending" : "descending"}` : ""}`}
+                        >
+                          <span className="break-words">{header}</span>
+                          <span aria-hidden="true" className={isSorted ? "text-orange-600 dark:text-orange-300" : "text-slate-400 dark:text-slate-500"}>
+                            {isSorted ? sortIndicator : " ↕"}
+                          </span>
+                        </button>
+                      </th>
+                    );
+                  })}
                 </tr>
               </thead>
               <tbody>{renderedRows}</tbody>
@@ -856,10 +1008,10 @@ export default function SearchableTable({
           </div>
           <div className="mt-3 text-xs text-slate-500 dark:text-slate-400 animate-in fade-in-0 duration-300">
             <p>
-              Showing {displayCount} / {matchedRows} rows
+              Showing {displayCount} / {effectiveMatched} rows
             </p>
             <div ref={loadMoreRef} className="h-4" aria-hidden="true" />
-            {(displayCount < rows.length || (isServerSearchMode ? rows.length < matchedRows : rows.length < totalRows)) && (
+            {(displayCount < effectiveRows.length || (isServerSearchMode ? effectiveRows.length < effectiveMatched : effectiveRows.length < totalRows)) && (
               <p className="animate-pulse">Loading more rows...</p>
             )}
           </div>
