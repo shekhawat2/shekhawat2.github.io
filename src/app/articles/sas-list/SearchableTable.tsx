@@ -5,6 +5,7 @@ import type { RsacsInitialData } from "@/lib/rsacs-data";
 import { buildRsacsRowsApiUrl, fetchRsacsAllRows, setRsacsClientCache } from "@/lib/rsacs-client";
 
 type RsacsRow = Record<string, string>;
+type CadreFilter = "all" | "aao1" | "aao2" | "jra";
 type RsacsApiResponse = {
   name: string;
   headers: string[];
@@ -29,6 +30,16 @@ const STORAGE_KEY_VERSION = "rsacs_data_version";
 const inFlightRowRequests = new Map<string, Promise<RsacsApiResponse>>();
 const inFlightAbortControllers = new Map<string, AbortController>();
 const searchResultsCache = new Map<string, RsacsApiResponse>();
+
+function getCadreFilterKey(row: RsacsRow, headers: string[]): Exclude<CadreFilter, "all"> | null {
+  const postHeader = headers.find((header) => header.toLowerCase().replace(/[^a-z0-9]/g, "") === "post");
+  const post = String(postHeader ? row[postHeader] : "").toLowerCase().replace(/\s+/g, " ").trim();
+
+  if (/\baao\s*[- ]?i\b|\baao\s*[- ]?1\b/.test(post)) return "aao1";
+  if (/\baao\s*[- ]?ii\b|\baao\s*[- ]?2\b/.test(post)) return "aao2";
+  if (/\bjra\b|junior accountant/.test(post)) return "jra";
+  return null;
+}
 
 async function fetchRsacsRows(
   query: string,
@@ -159,11 +170,23 @@ export default function SearchableTable({
   const normalizedSearchInput = searchInput.trim().toLowerCase();
   const [sortColumn, setSortColumn] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
+  const [cadreFilter, setCadreFilter] = useState<CadreFilter>("all");
+  const [cadreRows, setCadreRows] = useState<RsacsRow[] | null>(null);
   // When sorting is active we fetch the COMPLETE dataset (all rows, or all
   // matched rows for the current search) so the sort applies to the whole
   // list rather than just the incrementally-loaded/visible rows.
   const [fullRows, setFullRows] = useState<RsacsRow[] | null>(null);
   const [isFullRowsLoading, setIsFullRowsLoading] = useState(false);
+
+  const selectCadre = useCallback((filter: CadreFilter) => {
+    setCadreFilter(filter);
+    setCadreRows(null);
+    setFullRows(null);
+    // Cadre buttons are a focused view, so do not retain a text-search filter.
+    setSearchInput("");
+    setSearchQuery("");
+    setDisplayCount(DISPLAY_INITIAL);
+  }, []);
 
   const handleSort = useCallback((header: string) => {
     if (sortColumn === header) {
@@ -445,6 +468,38 @@ export default function SearchableTable({
 
   const isServerSearchMode = searchQuery !== "" && useServerSearch;
 
+  // The initial response is intentionally paginated. Fetch the complete dataset
+  // before applying an exact cadre filter so a count button always shows every
+  // member of that cadre, not just the rows that have loaded so far.
+  useEffect(() => {
+    if (cadreFilter === "all") {
+      setCadreRows(null);
+      return;
+    }
+
+    let cancelled = false;
+    const controller = new AbortController();
+    setIsFullRowsLoading(true);
+
+    void fetchRsacsAllRows(controller.signal)
+      .then((data) => {
+        if (!cancelled) {
+          setCadreRows(data.rows.filter((row) => getCadreFilterKey(row, data.headers) === cadreFilter));
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setCadreRows([]);
+      })
+      .finally(() => {
+        if (!cancelled) setIsFullRowsLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [cadreFilter]);
+
   // Ask worker to run queries for local filtering. Keep indices in `localFilteredIndices`.
   useEffect(() => {
     const worker = workerRef.current;
@@ -523,7 +578,7 @@ export default function SearchableTable({
           ? await fetchRsacsRows(searchQuery, 0, Number.MAX_SAFE_INTEGER, controller.signal, onSourceDetected, true)
           : await fetchRsacsAllRows(controller.signal);
         if (cancelled) return;
-        setFullRows(data.rows);
+        setFullRows(cadreFilter === "all" ? data.rows : data.rows.filter((row) => getCadreFilterKey(row, data.headers) === cadreFilter));
       } catch {
         if (!cancelled) {
           setFullRows(null);
@@ -540,12 +595,12 @@ export default function SearchableTable({
       controller.abort();
       inFlightAbortControllers.delete("sort-full");
     };
-  }, [sortColumn, isServerSearchMode, searchQuery, onSourceDetected]);
+  }, [sortColumn, isServerSearchMode, searchQuery, onSourceDetected, cadreFilter]);
 
   // The dataset that sorting/display should operate on: the full fetched set
   // when sorting, otherwise the incrementally-loaded `rows`.
-  const effectiveRows = fullRows ?? rows;
-  const effectiveMatched = fullRows ? fullRows.length : matchedRows;
+  const effectiveRows = fullRows ?? cadreRows ?? rows;
+  const effectiveMatched = fullRows ? fullRows.length : (cadreRows ? cadreRows.length : matchedRows);
 
   const visibleHeaders = useMemo(() => headers, [headers]);
 
@@ -855,7 +910,7 @@ export default function SearchableTable({
   }, [displayCount, isInitialLoading, isLoadingMore, isServerSearchLoading, isServerSearchMode, loadMoreRows, effectiveMatched, effectiveRows.length, totalRows]);
 
   // When searching, show matched count only (totalRows can be misleading during server searches)
-  const resultText = searchQuery ? `${matchedRows} results` : `${totalRows} rows`;
+  const resultText = searchQuery || cadreFilter !== "all" ? `${effectiveMatched} results` : `${totalRows} rows`;
 
   const visibleRows = displayRows.slice(0, displayCount);
 
@@ -913,18 +968,38 @@ export default function SearchableTable({
           className="w-full rounded-xl border border-orange-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-500 shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-orange-500 dark:border-orange-900/70 dark:bg-slate-900 dark:text-slate-100 dark:placeholder-slate-400 sm:px-4 sm:py-2.5 sm:text-base max-[1024px]:landscape:text-sm"
         />
         <div className="grid grid-cols-3 gap-1.5 text-center text-xs text-slate-600 dark:text-slate-300 sm:grid-cols-4 sm:gap-2">
-          <p className="col-span-3 rounded-lg border border-orange-200 bg-orange-50 px-2 py-1 text-center text-[11px] sm:col-span-1 sm:px-3 sm:py-1.5 sm:text-xs dark:border-orange-900/70 dark:bg-orange-950/40">
+          <button
+            type="button"
+            onClick={() => selectCadre("all")}
+            aria-pressed={cadreFilter === "all"}
+            className={`col-span-3 rounded-lg border px-2 py-1 text-center text-[11px] transition sm:col-span-1 sm:px-3 sm:py-1.5 sm:text-xs ${cadreFilter === "all" ? "border-orange-400 bg-orange-200 font-semibold text-orange-900 dark:border-orange-500 dark:bg-orange-900/70 dark:text-orange-100" : "border-orange-200 bg-orange-50 text-slate-600 hover:bg-orange-100 dark:border-orange-900/70 dark:bg-orange-950/40 dark:text-slate-300 dark:hover:bg-orange-900/60"}`}
+          >
             Rows: <span className="font-semibold">{resultText}</span>
-          </p>
-          <p className="rounded-lg border border-orange-200 bg-orange-50 px-2 py-1 text-[11px] text-center sm:px-3 sm:py-1.5 sm:text-xs dark:border-orange-900/70 dark:bg-orange-950/40">
+          </button>
+          <button
+            type="button"
+            onClick={() => selectCadre("aao1")}
+            aria-pressed={cadreFilter === "aao1"}
+            className={`rounded-lg border px-2 py-1 text-[11px] text-center transition sm:px-3 sm:py-1.5 sm:text-xs ${cadreFilter === "aao1" ? "border-orange-400 bg-orange-200 font-semibold text-orange-900 dark:border-orange-500 dark:bg-orange-900/70 dark:text-orange-100" : "border-orange-200 bg-orange-50 text-slate-600 hover:bg-orange-100 dark:border-orange-900/70 dark:bg-orange-950/40 dark:text-slate-300 dark:hover:bg-orange-900/60"}`}
+          >
             AAO-I: <span className="font-semibold">{counts.aao1}</span>
-          </p>
-          <p className="rounded-lg border border-orange-200 bg-orange-50 px-2 py-1 text-[11px] text-center sm:px-3 sm:py-1.5 sm:text-xs dark:border-orange-900/70 dark:bg-orange-950/40">
+          </button>
+          <button
+            type="button"
+            onClick={() => selectCadre("aao2")}
+            aria-pressed={cadreFilter === "aao2"}
+            className={`rounded-lg border px-2 py-1 text-[11px] text-center transition sm:px-3 sm:py-1.5 sm:text-xs ${cadreFilter === "aao2" ? "border-orange-400 bg-orange-200 font-semibold text-orange-900 dark:border-orange-500 dark:bg-orange-900/70 dark:text-orange-100" : "border-orange-200 bg-orange-50 text-slate-600 hover:bg-orange-100 dark:border-orange-900/70 dark:bg-orange-950/40 dark:text-slate-300 dark:hover:bg-orange-900/60"}`}
+          >
             AAO-II: <span className="font-semibold">{counts.aao2}</span>
-          </p>
-          <p className="rounded-lg border border-orange-200 bg-orange-50 px-2 py-1 text-[11px] text-center sm:px-3 sm:py-1.5 sm:text-xs dark:border-orange-900/70 dark:bg-orange-950/40">
+          </button>
+          <button
+            type="button"
+            onClick={() => selectCadre("jra")}
+            aria-pressed={cadreFilter === "jra"}
+            className={`rounded-lg border px-2 py-1 text-[11px] text-center transition sm:px-3 sm:py-1.5 sm:text-xs ${cadreFilter === "jra" ? "border-orange-400 bg-orange-200 font-semibold text-orange-900 dark:border-orange-500 dark:bg-orange-900/70 dark:text-orange-100" : "border-orange-200 bg-orange-50 text-slate-600 hover:bg-orange-100 dark:border-orange-900/70 dark:bg-orange-950/40 dark:text-slate-300 dark:hover:bg-orange-900/60"}`}
+          >
             JRA: <span className="font-semibold">{counts.jra}</span>
-          </p>
+          </button>
         </div>
         {isPreloadingData ? (
           <p className="text-[11px] font-medium text-orange-700 dark:text-orange-300">
