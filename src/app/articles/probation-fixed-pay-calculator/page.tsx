@@ -1017,7 +1017,7 @@ export default function ProbationFixedPayCalculatorPage() {
                           disableScrollLock: true,
                           sx: {
                             "& .MuiPaper-root": {
-                              bgcolor: "#1f2937",
+                              bgcolor: isDark ? "#1f2937" : "#ffffff",
                               borderRadius: "12px",
                               border: "1px solid rgba(255,255,255,0.1)",
                               minWidth: "100%",
@@ -1026,7 +1026,7 @@ export default function ProbationFixedPayCalculatorPage() {
                                 borderRadius: "8px",
                                 mx: 0.5,
                                 my: 0.5,
-                                color: "#f3f4f6",
+                                color: isDark ? "#ffffff" : "#1f2937",
                                 fontSize: "0.875rem",
                                 "&:hover": { bgcolor: "#374151" },
                                 "&.Mui-selected": { bgcolor: "#2563eb", color: "#fff" },
@@ -1084,7 +1084,7 @@ export default function ProbationFixedPayCalculatorPage() {
                             disableScrollLock: true,
                             sx: {
                               "& .MuiPaper-root": {
-                                bgcolor: "#1f2937",
+                                bgcolor: isDark ? "#1f2937" : "#ffffff",
                                 borderRadius: "12px",
                                 border: "1px solid rgba(255,255,255,0.1)",
                                 minWidth: "100%",
@@ -1093,7 +1093,7 @@ export default function ProbationFixedPayCalculatorPage() {
                                   borderRadius: "8px",
                                   mx: 0.5,
                                   my: 0.5,
-                                  color: "#f3f4f6",
+                                  color: isDark ? "#ffffff" : "#1f2937",
                                   fontSize: "0.875rem",
                                   "&:hover": { bgcolor: "#374151" },
                                   "&.Mui-selected": { bgcolor: "#2563eb", color: "#fff" },
