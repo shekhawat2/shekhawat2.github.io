@@ -1216,7 +1216,7 @@ export default function ProbationFixedPayCalculatorPage() {
                 {eolPeriods.map((period, index) => {
                   const detail = eolResult.periodDetails[index];
                   return (
-                    <div key={index} className="grid grid-cols-12 gap-1 items-center rounded-lg border border-violet-200 dark:border-violet-800 bg-white/80 dark:bg-gray-900/80 p-1.5">
+                    <div key={index} className="grid grid-cols-12 gap-1 items-start rounded-lg border border-violet-200 dark:border-violet-800 bg-white/80 dark:bg-gray-900/80 p-1.5">
                       <div className="col-span-4">
                         <TextField
                           inputRef={(el) => {
