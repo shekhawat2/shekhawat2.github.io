@@ -1012,13 +1012,6 @@ export default function ProbationFixedPayCalculatorPage() {
                     fullWidth
                     select
                     slotProps={{
-                      input: {
-                        endAdornment: (
-                          <InputAdornment position="end">
-                            <KeyboardArrowDownRoundedIcon fontSize="small" className="text-gray-500 dark:text-gray-400" />
-                          </InputAdornment>
-                        ),
-                      },
                       select: {
                         MenuProps: {
                           disableScrollLock: true,
@@ -1086,13 +1079,6 @@ export default function ProbationFixedPayCalculatorPage() {
                       fullWidth
                       select
                       slotProps={{
-                        input: {
-                          endAdornment: (
-                            <InputAdornment position="end">
-                              <KeyboardArrowDownRoundedIcon fontSize="small" className="text-gray-500 dark:text-gray-400" />
-                            </InputAdornment>
-                          ),
-                        },
                         select: {
                           MenuProps: {
                             disableScrollLock: true,
