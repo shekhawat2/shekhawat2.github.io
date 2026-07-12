@@ -699,6 +699,11 @@ export default function ProbationFixedPayCalculatorPage() {
     return Array.from({ length: 12 }, (_, i) => calYearRangeStart + i);
   }, [openCal, calView, calYearRangeStart]);
 
+  const eolYearGridData = useMemo(() => {
+    if (!eolCalOpen || eolCalView !== "years") return [];
+    return Array.from({ length: 12 }, (_, i) => eolCalYearRangeStart + i);
+  }, [eolCalOpen, eolCalView, eolCalYearRangeStart]);
+
   return (
     <article className="prose prose-sm sm:prose-base prose-slate dark:prose-invert max-w-4xl mx-auto">
       <div className="space-y-2">
@@ -897,7 +902,7 @@ export default function ProbationFixedPayCalculatorPage() {
                               <Button key={k} onClick={() => handleCalDateSelect(day)} disableElevation
                                 sx={{
                                   minWidth: 0, borderRadius: 1, lineHeight: 1.6, fontWeight: sel_ ? 800 : 500,
-                                  fontSize: "0.7rem", p: 0,
+                                  fontSize: "0.85rem", p: 0.25,
                                   bgcolor: sel_ ? (isDark ? "#fbbf24" : "#2563eb") : "transparent",
                                   color: sel_ ? (isDark ? "#0f172a" : "#fff") : (isDark ? "#fef3c7" : "#0f172a"),
                                   "&:hover": { 
@@ -919,7 +924,7 @@ export default function ProbationFixedPayCalculatorPage() {
                         <Button key={m} onClick={() => { setCalMonth(m); setCalView("days"); }} disableElevation
                           sx={{
                             borderRadius: 1, lineHeight: 1.6, fontWeight: 600,
-                            fontSize: "0.7rem", p: 1,
+                            fontSize: "0.85rem", p: 0.75,
                             bgcolor: m === calMonth ? (isDark ? "#fbbf24" : "#2563eb") : "transparent",
                             color: m === calMonth ? (isDark ? "#0f172a" : "#fff") : (isDark ? "#fef3c7" : "#0f172a"),
                             "&:hover": { 
@@ -938,7 +943,7 @@ export default function ProbationFixedPayCalculatorPage() {
                         <Button key={y} onClick={() => { setCalYear(y); setCalView("months"); setCalYearRangeStart(Math.floor(y / 12) * 12); }} disableElevation
                           sx={{
                             borderRadius: 1, lineHeight: 1.6, fontWeight: 600,
-                            fontSize: "0.7rem", p: 1,
+                            fontSize: "0.85rem", p: 0.75,
                             bgcolor: y === calYear ? (isDark ? "#fbbf24" : "#2563eb") : "transparent",
                             color: y === calYear ? (isDark ? "#0f172a" : "#fff") : (isDark ? "#fef3c7" : "#0f172a"),
                             "&:hover": { 
@@ -1448,7 +1453,7 @@ export default function ProbationFixedPayCalculatorPage() {
                               }} disableElevation
                                 sx={{
                                   minWidth: 0, borderRadius: 1, lineHeight: 1.6, fontWeight: sel_ ? 800 : 500,
-                                  fontSize: "0.7rem", p: 0,
+                                  fontSize: "0.85rem", p: 0.25,
                                   bgcolor: sel_ ? (isDark ? "#fbbf24" : "#7c3aed") : "transparent",
                                   color: sel_ ? (isDark ? "#0f172a" : "#fff") : (isDark ? "#fef3c7" : "#0f172a"),
                                   "&:hover": { 
@@ -1470,7 +1475,7 @@ export default function ProbationFixedPayCalculatorPage() {
                         <Button key={m} onClick={() => { setEolCalMonth(m); setEolCalView("days"); }} disableElevation
                           sx={{
                             borderRadius: 1, lineHeight: 1.6, fontWeight: 600,
-                            fontSize: "0.7rem", p: 1,
+                            fontSize: "0.85rem", p: 0.75,
                             bgcolor: m === eolCalMonth ? (isDark ? "#fbbf24" : "#7c3aed") : "transparent",
                             color: m === eolCalMonth ? (isDark ? "#0f172a" : "#fff") : (isDark ? "#fef3c7" : "#0f172a"),
                             "&:hover": { 
@@ -1479,6 +1484,25 @@ export default function ProbationFixedPayCalculatorPage() {
                           }}
                         >
                           {MONTHS[m]}
+                        </Button>
+                      ))}
+                    </Box>
+                  )}
+                  {eolCalView === "years" && (
+                    <Box sx={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 0.5 }}>
+                      {eolYearGridData.map((y) => (
+                        <Button key={y} onClick={() => { setEolCalYear(y); setEolCalView("months"); setEolCalYearRangeStart(Math.floor(y / 12) * 12); }} disableElevation
+                          sx={{
+                            borderRadius: 1, lineHeight: 1.6, fontWeight: 600,
+                            fontSize: "0.85rem", p: 0.75,
+                            bgcolor: y === eolCalYear ? (isDark ? "#fbbf24" : "#7c3aed") : "transparent",
+                            color: y === eolCalYear ? (isDark ? "#0f172a" : "#fff") : (isDark ? "#fef3c7" : "#0f172a"),
+                            "&:hover": { 
+                              bgcolor: y === eolCalYear ? (isDark ? "#f59e0b" : "#6d28d9") : (isDark ? "rgba(251, 191, 36, 0.15)" : "rgba(139,92,246,0.1)") 
+                            },
+                          }}
+                        >
+                          {y}
                         </Button>
                       ))}
                     </Box>
