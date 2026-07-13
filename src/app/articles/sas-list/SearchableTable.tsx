@@ -3,6 +3,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { RsacsInitialData } from "@/lib/rsacs-data";
 import { buildRsacsRowsApiUrl, fetchRsacsAllRows, setRsacsClientCache } from "@/lib/rsacs-client";
+import * as XLSX from "xlsx";
+import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
 
 type RsacsRow = Record<string, string>;
 type CadreFilter = "all" | "aao1" | "aao2" | "jra";
@@ -422,7 +425,6 @@ export default function SearchableTable({
       worker.terminate();
       workerRef.current = null;
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Rebuild the worker index when headers change.
@@ -930,6 +932,111 @@ export default function SearchableTable({
 
   const visibleRows = displayRows.slice(0, displayCount);
 
+  const downloadExcel = useCallback(async () => {
+    // Fetch all data if not already loaded
+    let rowsToDownload = effectiveRows;
+    
+    // If we don't have all the data, fetch it
+    if (rowsToDownload.length < totalRows && !isServerSearchMode && cadreFilter === "all") {
+      try {
+        const controller = new AbortController();
+        const data = await fetchRsacsAllRows(controller.signal);
+        rowsToDownload = data.rows;
+      } catch {
+        // Use what we have
+      }
+    }
+
+    if (rowsToDownload.length === 0) {
+      onShowToast?.("No data to download");
+      return;
+    }
+
+    // Create worksheet with headers and data
+    const ws = XLSX.utils.json_to_sheet(rowsToDownload, { header: visibleHeaders });
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "RSACS Results");
+    
+    // Generate and download
+    const wbout = XLSX.write(wb, { bookType: "xlsx", type: "array" });
+    const blob = new Blob([wbout], { type: "application/octet-stream" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `rsacs-results-${new Date().toISOString().slice(0, 10)}.xlsx`;
+    a.click();
+    URL.revokeObjectURL(url);
+    onShowToast?.("Excel file downloaded");
+  }, [effectiveRows, totalRows, isServerSearchMode, cadreFilter, visibleHeaders, onShowToast]);
+
+  const downloadPdf = useCallback(async () => {
+    // Fetch all data if not already loaded
+    let rowsToDownload = effectiveRows;
+    
+    // If we don't have all the data, fetch it
+    if (rowsToDownload.length < totalRows && !isServerSearchMode && cadreFilter === "all") {
+      try {
+        const controller = new AbortController();
+        const data = await fetchRsacsAllRows(controller.signal);
+        rowsToDownload = data.rows;
+      } catch {
+        // Use what we have
+      }
+    }
+
+    if (rowsToDownload.length === 0) {
+      onShowToast?.("No data to download");
+      return;
+    }
+
+    try {
+      // Create PDF
+      const doc = new jsPDF({
+        orientation: "landscape",
+        unit: "pt",
+        format: "a4",
+      });
+
+      // Add title
+      doc.setFontSize(16);
+      doc.setTextColor("#ea580c");
+      doc.text("RSACS Cadre List Results", 40, 40);
+      
+      doc.setFontSize(10);
+      doc.setTextColor("#000000");
+      doc.text(`Total: ${rowsToDownload.length} rows`, 40, 60);
+
+      // Prepare table data
+      const head = [visibleHeaders];
+      const body = rowsToDownload.map(row => 
+        visibleHeaders.map(h => String(row[h] ?? "-"))
+      );
+
+      // Use autoTable for better formatting
+      autoTable(doc, {
+        head,
+        body,
+        startY: 80,
+        theme: "grid",
+        styles: {
+          fontSize: 8,
+          cellPadding: 4,
+        },
+        headStyles: {
+          fillColor: [255, 247, 237],
+          textColor: [0, 0, 0],
+        },
+        margin: { left: 40, right: 40 },
+      });
+
+      // Download
+      doc.save(`rsacs-results-${new Date().toISOString().slice(0, 10)}.pdf`);
+      onShowToast?.("PDF file downloaded");
+    } catch {
+      onShowToast?.("Failed to generate PDF");
+    }
+  }, [effectiveRows, totalRows, isServerSearchMode, cadreFilter, visibleHeaders, onShowToast]);
+
   const renderedRows = useMemo(
     () =>
       visibleRows.map((row, rowIndex) => (
@@ -978,6 +1085,22 @@ export default function SearchableTable({
             aria-label="Copy link to current search results"
           >
             Copy Link
+          </button>
+          <button
+            type="button"
+            onClick={downloadExcel}
+            className="inline-flex items-center rounded-md border border-emerald-300 bg-emerald-100 px-2 sm:px-3 py-1 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-200 dark:border-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-200 dark:hover:bg-emerald-900/70"
+            aria-label="Download Excel of current results"
+          >
+            Excel
+          </button>
+          <button
+            type="button"
+            onClick={downloadPdf}
+            className="inline-flex items-center rounded-md border border-indigo-300 bg-indigo-100 px-2 sm:px-3 py-1 text-xs font-semibold text-indigo-800 transition hover:bg-indigo-200 dark:border-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-200 dark:hover:bg-indigo-900/70"
+            aria-label="Download HTML for PDF export"
+          >
+            PDF
           </button>
         </div>
       </div>
