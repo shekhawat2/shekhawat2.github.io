@@ -1389,7 +1389,7 @@ export default function ProbationFixedPayCalculatorPage() {
                     + Add another EOL period
                   </button>
                   {showEolSection && eolPeriods.some(p => p.from.length === 10 && p.to.length === 10) && (
-                    <div className="flex-none bg-white/80 dark:bg-gray-900/80 border border-violet-200 dark:border-violet-800 rounded-lg px-3 py-1.5 text-xs space-y-0.5">
+                    <div className="flex-none bg-white/80 dark:bg-gray-900/80 border border-violet-200 dark:border-violet-800 rounded-lg px-3 py-1.5 text-xs flex items-center justify-between gap-4">
                       <div className="flex items-center gap-2">
                         <span className="font-semibold text-gray-600 dark:text-gray-400">Total EOL:</span>
                         <span className="font-mono font-bold text-violet-700 dark:text-violet-300">{eolResult.totalEolDays} days</span>
@@ -1408,6 +1408,7 @@ export default function ProbationFixedPayCalculatorPage() {
 
         {/* EOL Calendar Popover */}
         <Popover
+
           open={eolCalOpen !== null}
           anchorEl={eolCalAnchorRef.current}
           onClose={() => { setEolCalOpen(null); setEolCalView("days"); }}
