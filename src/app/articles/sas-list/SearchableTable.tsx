@@ -405,7 +405,7 @@ export default function SearchableTable({
 
     worker.onmessage = (ev) => {
       const msg = ev.data;
-        if (msg?.type === 'result') {
+      if (msg?.type === 'result') {
         const indices = msg.indices || [];
         setLocalFilteredIndices(indices);
         if (indices.length > 0) {
@@ -425,7 +425,7 @@ export default function SearchableTable({
       worker.terminate();
       workerRef.current = null;
     };
-  }, []);
+  }, [headers, allRows]);
 
   // Rebuild the worker index when headers change.
   useEffect(() => {

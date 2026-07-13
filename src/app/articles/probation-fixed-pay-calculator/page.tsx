@@ -213,41 +213,6 @@ function ruleForEolStartDate(startDate: Date): EolSegment["rule"] {
   return "post2019";
 }
 
-/**
- * Calculate probation extension for an EOL period.
- * 
- * RULE APPLICATION (per FD Order 25.10.2019 clarification):
- * - Leave begins before 11.06.2014 → Entire leave spell follows 3-month rule
- * - Leave begins between 11.06.2014 and 07.08.2019 → Entire leave spell follows 1-month rule
- * - Leave begins on or after 08.08.2019 → Entire leave spell follows full EOL counts rule
- * 
- * IMPORTANT: A single continuous leave spell is NOT split into different rule periods
- * just because the Government amended the rules while the employee was already on leave.
- */
-function extensionForEolPeriod(from: Date, to: Date): { extension: number; segments: EolSegment[] } {
-  // Determine the rule based on the START date of the EOL period
-  const rule = ruleForEolStartDate(from);
-  
-  // Create a single segment for the entire period (not split at boundaries)
-  const segments: EolSegment[] = [{ start: from, end: to, rule }];
-  
-  const days = countEolDays(from, to);
-  let extension = 0;
-  
-  if (rule === "pre2014") {
-    // Pre-11.06.2014: 3-month rule - only days beyond 90 count
-    extension = Math.max(0, days - EOL_THREE_MONTHS_DAYS);
-  } else if (rule === "mid") {
-    // 11.06.2014 to 07.08.2019: 1-month rule - only days beyond 30 count
-    extension = Math.max(0, days - EOL_ONE_MONTH_DAYS);
-  } else {
-    // Post-08.08.2019: Full EOL counts rule - all days count if > 30 days
-    extension = days > EOL_ONE_MONTH_DAYS ? days : 0;
-  }
-  
-  return { extension, segments };
-}
-
 function getFixedPayForDate(row: ProbationFixedPayRow, date: Date): { fixedPay: number; effectiveLabel: string } | null {
   if (date >= new Date(2015, 6, 1)) return { fixedPay: row.fixed2015, effectiveLabel: "w.e.f. 01.07.2015" };
   if (date >= new Date(2014, 8, 1)) return { fixedPay: row.fixed2014, effectiveLabel: "w.e.f. 01.09.2014" };
@@ -428,13 +393,13 @@ export default function ProbationFixedPayCalculatorPage() {
       // First time enabling — auto-fill from=appointment date, to=from date
       setEolPeriods([{ from: joiningDateInput, to: joiningDateInput }]);
     }
-  }, [showEolSection]);
+  }, [showEolSection, eolPeriods, joiningDateInput]);
   // Also auto-fill when joining date changes and EOL section is showing with only the first empty row
   useEffect(() => {
     if (showEolSection && eolPeriods.length === 1 && !eolPeriods[0].from && !eolPeriods[0].to && joiningDateInput.length === 10) {
       setEolPeriods([{ from: joiningDateInput, to: joiningDateInput }]);
     }
-  }, [joiningDateInput, showEolSection]);
+  }, [joiningDateInput, showEolSection, eolPeriods]);
 
   const updateEolPeriod = (index: number, field: "from" | "to", value: string) => {
     const inputRef = eolInputRefs.current[index]?.[field === "from" ? 0 : 1];
