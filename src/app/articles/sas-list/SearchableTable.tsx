@@ -1081,42 +1081,42 @@ export default function SearchableTable({
             {totalRows}
           </span>
         </div>
-        <div className="flex flex-row gap-1.5">
+        <div className="flex flex-row flex-nowrap gap-1 overflow-x-auto justify-end">
           <button
             type="button"
             onClick={copySearchLink}
-            className="inline-flex items-center justify-center rounded-md border border-orange-300 bg-orange-100 px-2 py-0.5 text-xs font-medium text-orange-800 transition hover:bg-orange-200 dark:border-orange-700 dark:bg-orange-950/70 dark:text-orange-200 dark:hover:bg-orange-900/70"
+            className="inline-flex items-center justify-center rounded-md border border-orange-300 bg-orange-100 px-1.5 py-0.5 text-[10px] font-medium text-orange-800 transition hover:bg-orange-200 dark:border-orange-700 dark:bg-orange-950/70 dark:text-orange-200 dark:hover:bg-orange-900/70"
             aria-label="Copy link to current search results"
             title="Copy link to current search results"
           >
-            <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <svg className="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 00-2 2v2a2 2 0 002 2h2a2 2 0 002-2v-2a2 2 0 00-2-2h-2m8-8h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V8a2 2 0 012-2h2M8 8V6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6a2 2 0 012-2h2" />
             </svg>
-            <span className="ml-1">Copy Link</span>
+            <span className="ml-0.5">Copy</span>
           </button>
           <button
             type="button"
             onClick={downloadExcel}
-            className="inline-flex items-center justify-center rounded-md border border-emerald-300 bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800 transition hover:bg-emerald-200 dark:border-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-200 dark:hover:bg-emerald-900/70"
+            className="inline-flex items-center justify-center rounded-md border border-emerald-300 bg-emerald-100 px-1.5 py-0.5 text-[10px] font-medium text-emerald-800 transition hover:bg-emerald-200 dark:border-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-200 dark:hover:bg-emerald-900/70"
             aria-label="Download Excel of current results"
             title="Download Excel"
           >
-            <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <svg className="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5l2 2h5a2 2 0 012 2v11a2 2 0 01-2 2z" />
             </svg>
-            <span className="ml-1">Excel</span>
+            <span className="ml-0.5">Excel</span>
           </button>
           <button
             type="button"
             onClick={downloadPdf}
-            className="inline-flex items-center justify-center rounded-md border border-indigo-300 bg-indigo-100 px-2 py-0.5 text-xs font-medium text-indigo-800 transition hover:bg-indigo-200 dark:border-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-200 dark:hover:bg-indigo-900/70"
+            className="inline-flex items-center justify-center rounded-md border border-indigo-300 bg-indigo-100 px-1.5 py-0.5 text-[10px] font-medium text-indigo-800 transition hover:bg-indigo-200 dark:border-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-200 dark:hover:bg-indigo-900/70"
             aria-label="Download PDF of current results"
             title="Download PDF"
           >
-            <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+            <svg className="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21h10a2 2 0 002-2V9.828a2 2 0 00-.586-1.414l-4.828-4.828A2 2 0 0012.172 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
             </svg>
-            <span className="ml-1">PDF</span>
+            <span className="ml-0.5">PDF</span>
           </button>
         </div>
       </div>
