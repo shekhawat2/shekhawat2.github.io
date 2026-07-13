@@ -963,7 +963,8 @@ export default function SearchableTable({
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `rsacs-results-${new Date().toISOString().slice(0, 10)}.xlsx`;
+    const timestamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
+    a.download = `rsacs-results-${timestamp}.xlsx`;
     a.click();
     URL.revokeObjectURL(url);
     onShowToast?.("Excel file downloaded");
@@ -1030,7 +1031,8 @@ export default function SearchableTable({
       });
 
       // Download
-      doc.save(`rsacs-results-${new Date().toISOString().slice(0, 10)}.pdf`);
+      const timestamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
+      doc.save(`rsacs-results-${timestamp}.pdf`);
       onShowToast?.("PDF file downloaded");
     } catch {
       onShowToast?.("Failed to generate PDF");
@@ -1074,33 +1076,42 @@ export default function SearchableTable({
         <h2 className="text-base font-bold text-orange-700 dark:text-orange-300 sm:text-xl max-[1024px]:landscape:text-base">
           {sheetName}
         </h2>
-        <div className="flex items-center gap-2">
-          <span className="rounded-full border border-orange-200 bg-orange-100 px-3 py-1 text-xs font-semibold text-orange-700 dark:border-orange-900/70 dark:bg-orange-950/70 dark:text-orange-200">
-            {totalRows} rows
+        <div className="flex items-center gap-1.5">
+          <span className="rounded-full border border-orange-200 bg-orange-100 px-2.5 py-0.5 text-xs font-semibold text-orange-700 dark:border-orange-900/70 dark:bg-orange-950/70 dark:text-orange-200">
+            {totalRows}
           </span>
           <button
             type="button"
             onClick={copySearchLink}
-            className="inline-flex items-center rounded-md border border-amber-300 bg-amber-100 px-2 sm:px-3 py-1 text-xs font-semibold text-amber-800 transition hover:bg-amber-200 dark:border-amber-700 dark:bg-amber-950/70 dark:text-amber-200 dark:hover:bg-amber-900/70"
+            className="inline-flex items-center justify-center rounded-md border border-orange-300 bg-orange-100 px-2 py-0.5 text-xs font-medium text-orange-800 transition hover:bg-orange-200 dark:border-orange-700 dark:bg-orange-950/70 dark:text-orange-200 dark:hover:bg-orange-900/70"
             aria-label="Copy link to current search results"
+            title="Copy link to current search results"
           >
-            Copy Link
+            <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 16H6a2 2 0 00-2 2v2a2 2 0 002 2h2a2 2 0 002-2v-2a2 2 0 00-2-2h-2m8-8h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V8a2 2 0 012-2h2M8 8V6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6a2 2 0 012-2h2" />
+            </svg>
           </button>
           <button
             type="button"
             onClick={downloadExcel}
-            className="inline-flex items-center rounded-md border border-emerald-300 bg-emerald-100 px-2 sm:px-3 py-1 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-200 dark:border-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-200 dark:hover:bg-emerald-900/70"
+            className="inline-flex items-center justify-center rounded-md border border-emerald-300 bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800 transition hover:bg-emerald-200 dark:border-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-200 dark:hover:bg-emerald-900/70"
             aria-label="Download Excel of current results"
+            title="Download Excel"
           >
-            Excel
+            <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5l2 2h5a2 2 0 012 2v11a2 2 0 01-2 2z" />
+            </svg>
           </button>
           <button
             type="button"
             onClick={downloadPdf}
-            className="inline-flex items-center rounded-md border border-indigo-300 bg-indigo-100 px-2 sm:px-3 py-1 text-xs font-semibold text-indigo-800 transition hover:bg-indigo-200 dark:border-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-200 dark:hover:bg-indigo-900/70"
-            aria-label="Download HTML for PDF export"
+            className="inline-flex items-center justify-center rounded-md border border-indigo-300 bg-indigo-100 px-2 py-0.5 text-xs font-medium text-indigo-800 transition hover:bg-indigo-200 dark:border-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-200 dark:hover:bg-indigo-900/70"
+            aria-label="Download PDF of current results"
+            title="Download PDF"
           >
-            PDF
+            <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21h10a2 2 0 002-2V9.828a2 2 0 00-.586-1.414l-4.828-4.828A2 2 0 0012.172 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+            </svg>
           </button>
         </div>
       </div>
