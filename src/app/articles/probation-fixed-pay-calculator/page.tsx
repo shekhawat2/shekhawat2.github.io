@@ -418,12 +418,23 @@ export default function ProbationFixedPayCalculatorPage() {
   const [eolCalYearRangeStart, setEolCalYearRangeStart] = useState(2000);
   const eolCalAnchorRef = useRef<HTMLButtonElement | null>(null);
 
-  // Clear EOL periods when checkbox is unchecked
+  // When EOL section is enabled for the first time, auto-fill the first period's
+  // From date with the appointment date and To date with the same date.
+  // When EOL section is disabled, clear all periods.
   useEffect(() => {
     if (!showEolSection) {
       setEolPeriods([{ from: "", to: "" }]);
+    } else if (eolPeriods.length === 1 && !eolPeriods[0].from && !eolPeriods[0].to && joiningDateInput.length === 10) {
+      // First time enabling — auto-fill from=appointment date, to=from date
+      setEolPeriods([{ from: joiningDateInput, to: joiningDateInput }]);
     }
   }, [showEolSection]);
+  // Also auto-fill when joining date changes and EOL section is showing with only the first empty row
+  useEffect(() => {
+    if (showEolSection && eolPeriods.length === 1 && !eolPeriods[0].from && !eolPeriods[0].to && joiningDateInput.length === 10) {
+      setEolPeriods([{ from: joiningDateInput, to: joiningDateInput }]);
+    }
+  }, [joiningDateInput, showEolSection]);
 
   const updateEolPeriod = (index: number, field: "from" | "to", value: string) => {
     const inputRef = eolInputRefs.current[index]?.[field === "from" ? 0 : 1];
@@ -454,7 +465,9 @@ export default function ProbationFixedPayCalculatorPage() {
     if (lastPeriod && lastPeriod.from && lastPeriod.to && lastPeriod.from === lastPeriod.to) {
       return; // Don't add if last period is a same-day entry
     }
-    setEolPeriods((prev) => [...prev, { from: "", to: "" }]);
+    // Auto-fill the new period's From date with the last period's To date
+    const nextFrom = lastPeriod && lastPeriod.to ? lastPeriod.to : "";
+    setEolPeriods((prev) => [...prev, { from: nextFrom, to: nextFrom }]);
   };
 
   const removeEolPeriod = (index: number) => {
@@ -601,24 +614,23 @@ export default function ProbationFixedPayCalculatorPage() {
   const currentGradePayOptions = useMemo(() => getGradePayOptionsForDate(selectedDate ?? null), [selectedDate]);
 
   // Compute EOL-based probation extension per the 25.10.2019 FD order.
-  // EOL is only counted while it falls within the (running) probation period,
-  // and periods are applied sequentially: each EOL extends the probation end,
-  // and the next EOL is evaluated against the now-extended probation period.
+  // All EOL days are summed together first, then a single rule (based on the
+  // earliest EOL start date) is applied to the total to determine the extension.
+  // The extension is then applied at once to the original probation end date.
   // 
   // RULE APPLICATION (per FD Order 25.10.2019 clarification):
-  // - Leave begins before 11.06.2014 → Entire leave spell follows 3-month rule
-  // - Leave begins between 11.06.2014 and 07.08.2019 → Entire leave spell follows 1-month rule
-  // - Leave begins on or after 08.08.2019 → Entire leave spell follows full EOL counts rule
+  // - Leave begins before 11.06.2014 → 3-month rule: total days beyond 90 count
+  // - Leave begins between 11.06.2014 and 07.08.2019 → 1-month rule: total days beyond 30 count
+  // - Leave begins on or after 08.08.2019 → Full EOL counts rule: all days count if total > 30
   // 
   // IMPORTANT: A single continuous leave spell is NOT split into different rule periods
   // just because the Government amended the rules while the employee was already on leave.
   const eolResult = useMemo(() => {
     let totalEolDays = 0;
-    let totalExtension = 0;
-    const periodDetails: { from: Date; to: Date; effFrom: Date; effTo: Date; days: number; extension: number; segments: EolSegment[] }[] = [];
+    const periodDetails: { from: Date; to: Date; effFrom: Date; effTo: Date; days: number; segments: EolSegment[] }[] = [];
     const errors: string[] = [];
     const appointmentStart = selectedDate;
-    let runningProbationEnd = completionDate;
+    let earliestEolStart: Date | null = null;
 
     eolPeriods.forEach((period, index) => {
       const from = period.from.length === 10 ? parseLocalDate(period.from) : null;
@@ -641,24 +653,61 @@ export default function ProbationFixedPayCalculatorPage() {
       }
       errors[index] = "";
 
-      // Only consider the portion of EOL that falls within the running probation period.
+      // Check for duplicate dates or overlapping with previously validated periods
+      for (let prevIndex = 0; prevIndex < index; prevIndex++) {
+        const prevPeriod = eolPeriods[prevIndex];
+        if (prevPeriod.from.length === 10 && prevPeriod.to.length === 10) {
+          const prevFrom = parseLocalDate(prevPeriod.from);
+          const prevTo = parseLocalDate(prevPeriod.to);
+          if (prevFrom && prevTo) {
+            // Exact duplicate check
+            if (from.getTime() === prevFrom.getTime() && to.getTime() === prevTo.getTime()) {
+              errors[index] = "Duplicate EOL period — same dates already entered.";
+              return;
+            }
+            // Overlapping check: two periods overlap if one starts before the other ends
+            if (from <= prevTo && to >= prevFrom) {
+              errors[index] = "EOL period overlaps with another period.";
+              return;
+            }
+          }
+        }
+      }
+
+      // Only consider the portion of EOL that falls within the original probation period.
       const effFrom = appointmentStart && from < appointmentStart ? appointmentStart : from;
-      const effTo = runningProbationEnd && to > runningProbationEnd ? runningProbationEnd : to;
+      const effTo = completionDate && to > completionDate ? completionDate : to;
       if (effTo < effFrom) {
         // EOL entirely outside the probation period — contributes nothing.
-        periodDetails.push({ from, to, effFrom: from, effTo: to, days: 0, extension: 0, segments: [] });
+        periodDetails.push({ from, to, effFrom: from, effTo: to, days: 0, segments: [] });
         return;
       }
 
       const days = countEolDays(effFrom, effTo);
-      const { extension, segments } = extensionForEolPeriod(effFrom, effTo);
       totalEolDays += days;
-      totalExtension += extension;
-      periodDetails.push({ from, to, effFrom, effTo, days, extension, segments });
-      if (runningProbationEnd) {
-        runningProbationEnd = addDays(runningProbationEnd, extension);
+      periodDetails.push({ from, to, effFrom, effTo, days, segments: [] });
+
+      // Track the earliest EOL start date to determine which rule applies to the total
+      if (earliestEolStart === null || effFrom < earliestEolStart) {
+        earliestEolStart = effFrom;
       }
     });
+
+    // Apply the rule ONCE based on the earliest EOL start date to the TOTAL EOL days
+    let totalExtension = 0;
+    if (earliestEolStart !== null && totalEolDays > 0) {
+      const rule = ruleForEolStartDate(earliestEolStart);
+      if (rule === "pre2014") {
+        // Pre-11.06.2014: 3-month rule - only days beyond 90 count
+        totalExtension = Math.max(0, totalEolDays - EOL_THREE_MONTHS_DAYS);
+      } else if (rule === "mid") {
+        // 11.06.2014 to 07.08.2019: 1-month rule - only days beyond 30 count
+        totalExtension = Math.max(0, totalEolDays - EOL_ONE_MONTH_DAYS);
+      } else {
+        // Post-08.08.2019: Full EOL counts rule - all days count if total > 30 days
+        totalExtension = totalEolDays > EOL_ONE_MONTH_DAYS ? totalEolDays : 0;
+      }
+    }
 
     return { totalEolDays, totalExtension, periodDetails, errors };
   }, [eolPeriods, selectedDate, completionDate]);
@@ -1191,7 +1240,7 @@ export default function ProbationFixedPayCalculatorPage() {
             <a href={EOL_RULE_PDF} className="text-xs font-semibold text-blue-600 dark:text-blue-400 underline whitespace-nowrap">FD Order 25.10.2019 ↗</a>
           </div>
           <p className="text-xs text-gray-600 dark:text-gray-300 mb-2">
-            Add one or more EOL periods (From–To). Only leave falling within the probation period is counted, and periods are applied in order — each EOL extends the probation end, and the next is evaluated against the extended period.
+            Add one or more EOL periods (From–To). Only leave falling within the original 2-year probation period is counted. All EOL periods are evaluated together — the total extension is applied at once to the probation end date.
           </p>
           <div className={`overflow-hidden transition-all duration-300 ease-in-out ${showEolSection ? 'max-h-[1000px] opacity-100' : 'max-h-0 opacity-0'}`}>
             <div className="overflow-x-auto">
@@ -1200,13 +1249,13 @@ export default function ProbationFixedPayCalculatorPage() {
                   <span className="col-span-4">From</span>
                   <span className="col-span-4">To</span>
                   <span className="col-span-1 text-center">Days</span>
-                  <span className="col-span-1 text-center">Ext.</span>
-                  <span className="col-span-2 text-center">Del</span>
+                  <span className="col-span-2 text-center">Status</span>
+                  <span className="col-span-1 text-center">Del</span>
                 </div>
                 {eolPeriods.map((period, index) => {
                   const detail = eolResult.periodDetails[index];
                   return (
-                    <div key={index} className="grid grid-cols-12 gap-1 items-start rounded-lg border border-violet-200 dark:border-violet-800 bg-white/80 dark:bg-gray-900/80 p-1.5">
+                    <div key={index} className="grid grid-cols-12 gap-1 items-start rounded-lg border border-violet-200 dark:border-violet-800 bg-white/80 dark:bg-gray-900/80 p-1.5 whitespace-nowrap">
                       <div className="col-span-4">
                         <TextField
                           inputRef={(el) => {
@@ -1313,12 +1362,12 @@ export default function ProbationFixedPayCalculatorPage() {
                           {detail ? detail.days : "—"}
                         </span>
                       </div>
-                      <div className="col-span-1 text-center">
-                        <span className="font-mono font-bold text-orange-600 dark:text-orange-300 text-xs">
-                          {detail && detail.extension > 0 ? `+${detail.extension}` : "—"}
+                      <div className="col-span-2 text-center">
+                        <span className={`text-[10px] font-semibold px-1 py-0.5 rounded-full ${detail && detail.days > 0 ? (detail.effTo >= detail.effFrom ? "bg-green-100 dark:bg-green-900/50 text-green-700 dark:text-green-300" : "bg-yellow-100 dark:bg-yellow-900/50 text-yellow-700 dark:text-yellow-300") : "bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400"}`}>
+                          {detail && detail.days > 0 ? "✓" : detail && detail.days === 0 && detail.from <= detail.to ? "✗" : "—"}
                         </span>
                       </div>
-                      <div className="col-span-2 flex justify-center">
+                      <div className="col-span-1 flex justify-center">
                         <button
                           type="button"
                           onClick={() => removeEolPeriod(index)}
@@ -1331,13 +1380,27 @@ export default function ProbationFixedPayCalculatorPage() {
                     </div>
                   );
                 })}
-                <button
-                  type="button"
-                  onClick={addEolPeriod}
-                  className="w-full sm:w-auto px-2.5 py-1 rounded-lg border-2 border-dashed border-violet-400 dark:border-violet-600 text-violet-600 dark:text-violet-300 font-semibold text-xs hover:bg-violet-50 dark:hover:bg-violet-950/50 transition-colors cursor-pointer"
-                >
-                  + Add another EOL period
-                </button>
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full mt-1">
+                  <button
+                    type="button"
+                    onClick={addEolPeriod}
+                    className="flex-1 px-2.5 py-1 rounded-lg border-2 border-dashed border-violet-400 dark:border-violet-600 text-violet-600 dark:text-violet-300 font-semibold text-xs hover:bg-violet-50 dark:hover:bg-violet-950/50 transition-colors cursor-pointer"
+                  >
+                    + Add another EOL period
+                  </button>
+                  {showEolSection && eolPeriods.some(p => p.from.length === 10 && p.to.length === 10) && (
+                    <div className="flex-none bg-white/80 dark:bg-gray-900/80 border border-violet-200 dark:border-violet-800 rounded-lg px-3 py-1.5 text-xs space-y-0.5">
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-gray-600 dark:text-gray-400">Total EOL:</span>
+                        <span className="font-mono font-bold text-violet-700 dark:text-violet-300">{eolResult.totalEolDays} days</span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-gray-600 dark:text-gray-400">Extension:</span>
+                        <span className="font-mono font-bold text-orange-600 dark:text-orange-300">+{eolResult.totalExtension} days</span>
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           </div>
