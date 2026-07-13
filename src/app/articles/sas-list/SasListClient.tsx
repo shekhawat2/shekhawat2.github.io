@@ -1,14 +1,20 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import SearchableTable from "./SearchableTable";
 import BirthdayBanner from "@/components/BirthdayBanner";
 
 const RSACS_RELATIVE_DIR = "files/rsacs";
 
+type CadreFilter = "all" | "aao1" | "aao2" | "jra";
+
 export default function SasListClient() {
-  const [toast, setToast] = useState<{ message: string; source: "cloudflare" } | null>(null);
+  const searchParams = useSearchParams();
+  const initialSearch = searchParams.get("q") ?? undefined;
+  const initialCadre = (searchParams.get("cadre") as CadreFilter) ?? "all";
+  const [toast, setToast] = useState<{ message: string; source: "cloudflare" | "info" } | null>(null);
   const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const showSourceToast = useCallback(() => {
@@ -19,6 +25,21 @@ export default function SasListClient() {
     setToast({
       message: "☁️ Using Cloudflare Worker",
       source: "cloudflare",
+    });
+
+    toastTimeoutRef.current = setTimeout(() => {
+      setToast(null);
+    }, 3000);
+  }, []);
+
+  const showCopyLinkToast = useCallback((message: string) => {
+    if (toastTimeoutRef.current) {
+      clearTimeout(toastTimeoutRef.current);
+    }
+
+    setToast({
+      message,
+      source: "info",
     });
 
     toastTimeoutRef.current = setTimeout(() => {
@@ -76,7 +97,12 @@ export default function SasListClient() {
         <BirthdayBanner />
       </div>
 
-      <SearchableTable onSourceDetected={showSourceToast} />
+      <SearchableTable 
+        initialSearch={initialSearch}
+        initialCadre={initialCadre}
+        onSourceDetected={showSourceToast} 
+        onShowToast={showCopyLinkToast} 
+      />
     </article>
   );
 }

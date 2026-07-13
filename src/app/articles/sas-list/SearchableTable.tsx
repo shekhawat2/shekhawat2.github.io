@@ -134,12 +134,18 @@ async function fetchRsacsRows(
 export default function SearchableTable({
   initialData,
   onSourceDetected,
+  onShowToast,
+  initialSearch,
+  initialCadre,
 }: {
   initialData?: RsacsInitialData;
   onSourceDetected?: (source: "cloudflare") => void;
+  onShowToast?: (message: string) => void;
+  initialSearch?: string;
+  initialCadre?: CadreFilter;
 }) {
   const isPreloadingData = false;
-  const [searchInput, setSearchInput] = useState("");
+  const [searchInput, setSearchInput] = useState(initialSearch ?? "");
   const [searchQuery, setSearchQuery] = useState("");
   const [sheetName, setSheetName] = useState(initialData?.name ?? "RSACS Cadre List");
   const [headers, setHeaders] = useState<string[]>(initialData?.headers ?? []);
@@ -170,12 +176,35 @@ export default function SearchableTable({
   const normalizedSearchInput = searchInput.trim().toLowerCase();
   const [sortColumn, setSortColumn] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
-  const [cadreFilter, setCadreFilter] = useState<CadreFilter>("all");
+  const [cadreFilter, setCadreFilter] = useState<CadreFilter>(initialCadre ?? "all");
   const [cadreRows, setCadreRows] = useState<RsacsRow[] | null>(null);
   // When sorting is active we fetch the COMPLETE dataset (all rows, or all
   // matched rows for the current search) so the sort applies to the whole
   // list rather than just the incrementally-loaded/visible rows.
   const [fullRows, setFullRows] = useState<RsacsRow[] | null>(null);
+
+  // Initialize search from URL params on mount
+  useEffect(() => {
+    if (initialSearch) {
+      setSearchInput(initialSearch);
+    }
+  }, [initialSearch]);
+
+  const copySearchLink = useCallback(() => {
+    const params = new URLSearchParams();
+    if (searchInput.trim()) {
+      params.set("q", searchInput.trim());
+    }
+    if (cadreFilter !== "all") {
+      params.set("cadre", cadreFilter);
+    }
+    const url = params.toString() ? `${window.location.origin}/articles/sas-list?${params.toString()}` : window.location.origin + "/articles/sas-list";
+    navigator.clipboard.writeText(url).then(() => {
+      onShowToast?.("Link copied to clipboard!");
+    }).catch(() => {
+      onShowToast?.("Failed to copy link");
+    });
+  }, [searchInput, cadreFilter, onShowToast]);
 
   const selectCadre = useCallback((filter: CadreFilter) => {
     setCadreFilter(filter);
@@ -938,9 +967,19 @@ export default function SearchableTable({
         <h2 className="text-base font-bold text-orange-700 dark:text-orange-300 sm:text-xl max-[1024px]:landscape:text-base">
           {sheetName}
         </h2>
-        <span className="rounded-full border border-orange-200 bg-orange-100 px-3 py-1 text-xs font-semibold text-orange-700 dark:border-orange-900/70 dark:bg-orange-950/70 dark:text-orange-200">
-          {totalRows} rows
-        </span>
+        <div className="flex items-center gap-2">
+          <span className="rounded-full border border-orange-200 bg-orange-100 px-3 py-1 text-xs font-semibold text-orange-700 dark:border-orange-900/70 dark:bg-orange-950/70 dark:text-orange-200">
+            {totalRows} rows
+          </span>
+          <button
+            type="button"
+            onClick={copySearchLink}
+            className="inline-flex items-center rounded-md border border-amber-300 bg-amber-100 px-2 sm:px-3 py-1 text-xs font-semibold text-amber-800 transition hover:bg-amber-200 dark:border-amber-700 dark:bg-amber-950/70 dark:text-amber-200 dark:hover:bg-amber-900/70"
+            aria-label="Copy link to current search results"
+          >
+            Copy Link
+          </button>
+        </div>
       </div>
 
       <div className="mb-4 flex flex-col gap-2">
