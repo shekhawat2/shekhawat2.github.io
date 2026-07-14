@@ -21,13 +21,13 @@ export default function GuidelinesPage() {
         Samagra Shiksha SNA Guidelines
       </h1>
 
-      <section className="mb-8 rounded-2xl border border-orange-200 bg-gradient-to-br from-orange-50 via-white to-amber-50 p-6 shadow-lg shadow-orange-100 dark:border-orange-900/70 dark:bg-gradient-to-br dark:from-orange-950 dark:via-slate-950 dark:to-amber-950 dark:shadow-black/30">
-        <h2 className="mb-4 text-2xl font-bold text-orange-700 dark:text-orange-300">Guidelines 2026-27</h2>
+      <section className="mb-8 rounded-2xl border border-violet-200 bg-gradient-to-br from-violet-50 via-white to-purple-50 p-6 shadow-lg shadow-violet-100 dark:border-violet-900/70 dark:bg-gradient-to-br dark:from-violet-950 dark:via-slate-950 dark:to-purple-950 dark:shadow-black/30">
+        <h2 className="mb-4 text-2xl font-bold text-violet-700 dark:text-violet-300">Guidelines 2026-27</h2>
         <ul className="space-y-4">
           {formatsFiles2627.map((file, index) => (
             <li
               key={index}
-              className="flex items-center justify-between gap-4 rounded-xl border border-orange-100 bg-white p-4 shadow-sm dark:border-orange-900/60 dark:bg-slate-900/90"
+              className="flex items-center justify-between gap-4 rounded-xl border border-violet-100 bg-white p-4 shadow-sm dark:border-violet-900/60 dark:bg-slate-900/90"
             >
               <span className="max-w-[60%] break-words text-base font-medium text-slate-800 dark:text-slate-100">
                 {file.replace(/\.pdf$/, '')}
@@ -37,14 +37,14 @@ export default function GuidelinesPage() {
                   href={`/files/SNA/SNA202627/Guidelines/${file}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="rounded-md bg-orange-600 px-3 py-1 text-xs text-white hover:bg-orange-700 dark:bg-orange-500 dark:hover:bg-orange-400"
+                  className="rounded-md bg-violet-600 px-3 py-1 text-xs text-white hover:bg-violet-700 dark:bg-violet-500 dark:hover:bg-violet-400"
                 >
                   View
                 </a>
                 <a
                   href={`/files/SNA/SNA202627/Guidelines/${file}`}
                   download
-                  className="rounded-md border border-orange-600 px-3 py-1 text-xs text-orange-700 hover:bg-orange-50 dark:border-orange-400 dark:text-orange-200 dark:hover:bg-orange-950/60"
+                  className="rounded-md border border-violet-600 px-3 py-1 text-xs text-violet-700 hover:bg-violet-50 dark:border-violet-400 dark:text-violet-200 dark:hover:bg-violet-950/60"
                 >
                   Download
                 </a>
