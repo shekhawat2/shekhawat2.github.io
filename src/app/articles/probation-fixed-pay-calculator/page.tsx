@@ -386,20 +386,30 @@ export default function ProbationFixedPayCalculatorPage() {
   // When EOL section is enabled for the first time, auto-fill the first period's
   // From date with the appointment date and To date with the same date.
   // When EOL section is disabled, clear all periods.
+  // NOTE: Using functional setState to avoid infinite loop from eolPeriods in deps
   useEffect(() => {
     if (!showEolSection) {
       setEolPeriods([{ from: "", to: "" }]);
-    } else if (eolPeriods.length === 1 && !eolPeriods[0].from && !eolPeriods[0].to && joiningDateInput.length === 10) {
-      // First time enabling — auto-fill from=appointment date, to=from date
-      setEolPeriods([{ from: joiningDateInput, to: joiningDateInput }]);
+    } else {
+      setEolPeriods((prev) => {
+        if (prev.length === 1 && !prev[0].from && !prev[0].to && joiningDateInput.length === 10) {
+          return [{ from: joiningDateInput, to: joiningDateInput }];
+        }
+        return prev;
+      });
     }
-  }, [showEolSection, eolPeriods, joiningDateInput]);
+  }, [showEolSection, joiningDateInput]);
   // Also auto-fill when joining date changes and EOL section is showing with only the first empty row
   useEffect(() => {
-    if (showEolSection && eolPeriods.length === 1 && !eolPeriods[0].from && !eolPeriods[0].to && joiningDateInput.length === 10) {
-      setEolPeriods([{ from: joiningDateInput, to: joiningDateInput }]);
+    if (showEolSection && joiningDateInput.length === 10) {
+      setEolPeriods((prev) => {
+        if (prev.length === 1 && !prev[0].from && !prev[0].to) {
+          return [{ from: joiningDateInput, to: joiningDateInput }];
+        }
+        return prev;
+      });
     }
-  }, [joiningDateInput, showEolSection, eolPeriods]);
+  }, [joiningDateInput, showEolSection]);
 
   const updateEolPeriod = (index: number, field: "from" | "to", value: string) => {
     const inputRef = eolInputRefs.current[index]?.[field === "from" ? 0 : 1];
