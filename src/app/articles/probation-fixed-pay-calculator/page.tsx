@@ -436,12 +436,15 @@ export default function ProbationFixedPayCalculatorPage() {
     if (lastPeriod && (!lastPeriod.from || !lastPeriod.to)) {
       return; // Don't add if last period is incomplete
     }
-    // Prevent adding duplicate same-day periods
-    if (lastPeriod && lastPeriod.from && lastPeriod.to && lastPeriod.from === lastPeriod.to) {
-      return; // Don't add if last period is a same-day entry
+    // Auto-fill the new period's From date with the day after the last period's To date to avoid overlap
+    let nextFrom = "";
+    if (lastPeriod && lastPeriod.to) {
+      const parsedTo = parseLocalDate(lastPeriod.to);
+      if (parsedTo) {
+        const nextDay = addDays(parsedTo, 1);
+        nextFrom = isoToDisplayDate(dateToIso(nextDay));
+      }
     }
-    // Auto-fill the new period's From date with the last period's To date
-    const nextFrom = lastPeriod && lastPeriod.to ? lastPeriod.to : "";
     setEolPeriods((prev) => [...prev, { from: nextFrom, to: nextFrom }]);
   };
 
