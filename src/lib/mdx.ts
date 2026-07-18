@@ -90,6 +90,15 @@ const ARTICLES_MANIFEST = [
     type: 'page',
   },
   {
+    slug: 'post-sanctioned',
+    title: 'Post Sanctioned Cadre List (Sanctioned vs Posted)',
+    titleHindi: 'पोस्ट स्वीकृत कैडर सूची (स्वीकृत बनाम पदस्थ)',
+    order: 7.1,
+    hidden: false,
+    showOnHomepage: true,
+    type: 'page',
+  },
+  {
     slug: 'pay-commission-1989-calculator',
     title: '1989 Pay Commission Calculator',
     titleHindi: '1989 वेतन आयोग कैलकुलेटर',
@@ -233,7 +242,7 @@ const PAY_FIXATION_SLUGS = new Set([
   'pay-fixation-increment-calculator',
 ]);
 const RATES_SLUGS = new Set(['da-rates']);
-const SAS_SLUGS = new Set(['sas-list']);
+const SAS_SLUGS = new Set(['sas-list', 'post-sanctioned']);
 
 export const getArticleSections = cache((): ArticleSections => {
   const sections: ArticleSections = {
