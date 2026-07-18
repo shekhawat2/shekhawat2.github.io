@@ -230,7 +230,7 @@ export default function SeventhPayCommissionCalculator() {
 
   const theme = createTheme({ palette: { mode: isDark ? "dark" : "light" } });
 
-  const tableHeaderBg = isDark ? "#2e1062" : "#a3b3ff"; // violet-950 for dark, purple-300 for light
+  const tableHeaderBg = isDark ? "#2e1062" : "#d8b4fe"; // violet-950 for dark, purple-300 for light
   const tableHeaderText = isDark ? "#ffffff" : "#1f2937"; // white for dark, gray-800 for light
 
   const muiSx = {
