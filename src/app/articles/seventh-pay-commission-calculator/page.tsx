@@ -249,14 +249,16 @@ export default function SeventhPayCommissionCalculator() {
     "& .MuiSelect-select.Mui-disabled": { color: "inherit" },
   };
 
-  const menuSx = {
-    "& .MuiPaper-root": {
-      bgcolor: isDark ? "#1f2937" : "#ffffff",
-      borderRadius: "12px",
-      border: "1px solid rgba(255,255,255,0.1)",
-      minWidth: "100%",
-      maxHeight: 300,
-      "& .MuiMenuItem-root": {
+   const menuSx = {
+     "& .MuiPaper-root": {
+       bgcolor: isDark ? "#1f2937" : "#ffffff",
+       borderRadius: "12px",
+       border: "1px solid rgba(255,255,255,0.1)",
+       minWidth: "100%",
+       "& .MuiMenuList-root": {
+         maxHeight: 300,
+       },
+       "& .MuiMenuItem-root": {
         borderRadius: "8px",
         mx: 0.5,
         my: 0.5,
