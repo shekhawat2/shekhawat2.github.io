@@ -67,7 +67,13 @@
           "gradePay": 5400,
           "gradePayNo": "15",
           "level": "L-13"
-        },
+        }
+      ]
+    },
+    {
+      "scale": "15600-39100",
+      "name": "PB-3",
+      "gradePayMappings": [
         {
           "gradePay": 5400,
           "gradePayNo": "15",
@@ -76,13 +82,7 @@
         {
           "gradePay": 6000,
           "level": "L-15"
-        }
-      ]
-    },
-    {
-      "scale": "15600-39100",
-      "name": "PB-3",
-      "gradePayMappings": [
+        },
         {
           "gradePay": 6600,
           "level": "L-16"
@@ -102,6 +102,10 @@
         {
           "gradePay": 8200,
           "level": "L-20"
+        },
+        {
+          "gradePay": 8700,
+          "level": "L-21"
         }
       ]
     },
@@ -109,10 +113,6 @@
       "scale": "37400-67000",
       "name": "PB-4",
       "gradePayMappings": [
-        {
-          "gradePay": 8700,
-          "level": "L-21"
-        },
         {
           "gradePay": 8900,
           "level": "L-22"
@@ -728,8 +728,8 @@
       ]
     },
     "L-14": {
-      "pb": "PB-2",
-      "scale": "9300-34800",
+      "pb": "PB-3",
+      "scale": "15600-39100",
       "steps": [
         56100,
         57800,
@@ -774,8 +774,8 @@
       ]
     },
     "L-15": {
-      "pb": "PB-2",
-      "scale": "9300-34800",
+      "pb": "PB-3",
+      "scale": "15600-39100",
       "steps": [
         60700,
         62500,
@@ -1017,8 +1017,8 @@
       ]
     },
     "L-21": {
-      "pb": "PB-4",
-      "scale": "37400-67000",
+      "pb": "PB-3",
+      "scale": "15600-39100",
       "steps": [
         123100,
         126800,

@@ -102,6 +102,33 @@ function calculateSeventhPayFixation(
   };
 }
 
+const GP_MAP: Record<string, { gp: number; no: string }> = {
+  'L-1': { gp: 1700, no: '2' },
+  'L-2': { gp: 1750, no: '3' },
+  'L-3': { gp: 1900, no: '4' },
+  'L-4': { gp: 2000, no: '5' },
+  'L-5': { gp: 2400, no: '9' },
+  'L-6': { gp: 2400, no: '9A' },
+  'L-7': { gp: 2400, no: '9B' },
+  'L-8': { gp: 2800, no: '10' },
+  'L-9': { gp: 2800, no: '10A' },
+  'L-10': { gp: 3600, no: '11' },
+  'L-11': { gp: 4200, no: '12' },
+  'L-12': { gp: 4800, no: '14' },
+  'L-13': { gp: 5400, no: '15' },
+  'L-14': { gp: 5400, no: '15' },
+  'L-15': { gp: 6000, no: '16' },
+  'L-16': { gp: 6600, no: '17' },
+  'L-17': { gp: 6800, no: '18' },
+  'L-18': { gp: 7200, no: '19' },
+  'L-19': { gp: 7600, no: '20' },
+  'L-20': { gp: 8200, no: '21' },
+  'L-21': { gp: 8700, no: '22' },
+  'L-22': { gp: 8900, no: '23' },
+  'L-23': { gp: 9500, no: '23A' },
+  'L-24': { gp: 10000, no: '24' },
+};
+
 export default function SeventhPayCommissionCalculator() {
   const [basicPay, setBasicPay] = useState("");
   const [payScale, setPayScale] = useState("");
@@ -164,7 +191,10 @@ export default function SeventhPayCommissionCalculator() {
 
     return options.sort((a, b) => {
       if (a.gradePay !== b.gradePay) return a.gradePay - b.gradePay;
-      return a.scale.localeCompare(b.scale);
+      // Extract level number from label like "5200-20200 (GP: ₹2800) ⇒ L-9"
+      const levelA = parseInt(a.label.match(/L-(\d+)/)?.[1] ?? "0");
+      const levelB = parseInt(b.label.match(/L-(\d+)/)?.[1] ?? "0");
+      return levelA - levelB;
     });
   }, [fixationData]);
 
@@ -449,7 +479,7 @@ export default function SeventhPayCommissionCalculator() {
             <h3 className="text-lg font-bold text-gray-900 dark:text-gray-50 mb-3">⚠️ Next Steps</h3>
             <ul className="text-sm text-gray-700 dark:text-gray-300 space-y-1">
               <li>• Calculate revised basic pay (using this calculator)</li>
-              <li>• Refer to Pay Matrix Schedule-I Part &apos;B&apos;</li>
+              <li>• Refer to Pay Matrix Schedule-I Part {"'"}B{"'"}</li>
               <li>• Match amount with appropriate Level cell</li>
               <li>• Consult Pay Fixation Authority if needed</li>
             </ul>
@@ -468,7 +498,7 @@ export default function SeventhPayCommissionCalculator() {
                 <table className="border-collapse text-xs" style={{ width: 'auto' }}>
                   <thead className="bg-blue-600 dark:bg-blue-800 text-white sticky top-0 z-10">
                     <tr>
-                      <th className="border border-gray-300 dark:border-gray-600 px-0.5 py-1 text-center font-semibold text-[9px] w-8 bg-blue-600 dark:bg-blue-800" rowSpan={3}>C</th>
+                      <th className="border border-gray-300 dark:border-gray-600 px-0.5 py-1 text-center font-semibold text-[9px] w-8 bg-blue-600 dark:bg-blue-800" rowSpan={2}>C</th>
                       {pbGroups.map((g, idx) => (
                         <th
                           key={`pb-${idx}`}
@@ -491,6 +521,35 @@ export default function SeventhPayCommissionCalculator() {
                       ))}
                     </tr>
                     <tr>
+                      <th className="border border-gray-300 dark:border-gray-600 px-0.5 py-1 text-center font-semibold bg-blue-600 dark:bg-blue-800 text-[9px] w-8" rowSpan={1}>Existing<br/>Grade<br/>Pay</th>
+                      {matrixLevels.map((l) => {
+                        const info = GP_MAP[l.level];
+                        return (
+                          <th
+                            key={`gp-${l.level}`}
+                            className="border border-gray-300 dark:border-gray-600 px-0.5 py-1 text-center font-medium bg-blue-600 dark:bg-blue-800 text-[9px] w-10"
+                          >
+                            {info ? info.gp : '-'}
+                          </th>
+                        );
+                      })}
+                    </tr>
+                    <tr>
+                      <th className="border border-gray-300 dark:border-gray-600 px-0.5 py-1 text-center font-semibold bg-blue-600 dark:bg-blue-800 text-[9px] w-8" rowSpan={1}>GP<br/>No.</th>
+                      {matrixLevels.map((l) => {
+                        const info = GP_MAP[l.level];
+                        return (
+                          <th
+                            key={`gpno-${l.level}`}
+                            className="border border-gray-300 dark:border-gray-600 px-0.5 py-1 text-center font-medium bg-blue-600 dark:bg-blue-800 text-[9px] w-10"
+                          >
+                            {info ? info.no : '-'}
+                          </th>
+                        );
+                      })}
+                    </tr>
+                    <tr>
+                      <th className="border border-gray-300 dark:border-gray-600 px-0.5 py-1 text-center font-semibold bg-blue-600 dark:bg-blue-800 text-[9px] w-8">Levels</th>
                       {matrixLevels.map((l) => (
                         <th
                           key={l.level}
