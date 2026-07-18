@@ -130,6 +130,25 @@ const GP_MAP: Record<string, { gp: number; no: string }> = {
 };
 
 export default function SeventhPayCommissionCalculator() {
+  const [isDark, setIsDark] = useState(false);
+
+  useEffect(() => {
+    // Check initial theme
+    const checkTheme = () => {
+      const isDarkMode = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      setIsDark(isDarkMode);
+    };
+
+    checkTheme();
+
+    // Listen for theme changes
+    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
+    const handleChange = (e: MediaQueryListEvent) => setIsDark(e.matches);
+    mediaQuery.addEventListener("change", handleChange);
+
+    return () => mediaQuery.removeEventListener("change", handleChange);
+  }, []);
+
   const [basicPay, setBasicPay] = useState("");
   const [payScale, setPayScale] = useState("");
   const [gradePay, setGradePay] = useState("");
@@ -265,6 +284,9 @@ export default function SeventhPayCommissionCalculator() {
     }
     return groups;
   }, [matrixLevels]);
+
+  const tableHeaderBg = isDark ? "#2e1062" : "#d8b4fe"; // violet-950 for dark, purple-300 for light
+  const tableHeaderText = isDark ? "#ffffff" : "#1f2937"; // white for dark, gray-800 for light
 
   return (
     <article className="prose prose-sm sm:prose-base prose-slate dark:prose-invert max-w-4xl mx-auto">
@@ -497,14 +519,15 @@ export default function SeventhPayCommissionCalculator() {
             {matrixTableVisible ? (
               <div className="overflow-x-auto rounded-lg border border-gray-300 dark:border-gray-600 will-change-transform" style={{ contain: 'layout' }}>
                 <table className="border-collapse text-xs" style={{ width: 'auto' }}>
-                  <thead className="bg-blue-600 dark:bg-blue-800 text-white sticky top-0 z-10">
+                  <thead style={{ backgroundColor: tableHeaderBg, color: tableHeaderText }} className="sticky top-0 z-10">
                     <tr>
-                      <th className="border border-gray-300 dark:border-gray-600 px-0.5 py-1 text-center font-semibold text-[9px] w-8 bg-blue-600 dark:bg-blue-800" rowSpan={2}>C</th>
+                      <th className="border border-gray-300 dark:border-gray-600 px-0.5 py-1 text-center font-semibold text-[9px] w-8" style={{ backgroundColor: tableHeaderBg }} rowSpan={2}>C</th>
                       {pbGroups.map((g, idx) => (
                         <th
                           key={`pb-${idx}`}
                           colSpan={g.count}
-                          className="border border-gray-300 dark:border-gray-600 px-0.5 py-1 text-center font-semibold bg-blue-600 dark:bg-blue-800 text-[10px]"
+                          className="border border-gray-300 dark:border-gray-600 px-0.5 py-1 text-center font-semibold text-[10px]"
+                          style={{ backgroundColor: tableHeaderBg }}
                         >
                           {g.pb ?? ''}
                         </th>
@@ -515,20 +538,22 @@ export default function SeventhPayCommissionCalculator() {
                         <th
                           key={`scale-${idx}`}
                           colSpan={g.count}
-                          className="border border-gray-300 dark:border-gray-600 px-0.5 py-1 text-center font-medium bg-blue-600 dark:bg-blue-800 text-[9px]"
+                          className="border border-gray-300 dark:border-gray-600 px-0.5 py-1 text-center font-medium text-[9px]"
+                          style={{ backgroundColor: tableHeaderBg }}
                         >
                           {g.scale ?? ''}
                         </th>
                       ))}
                     </tr>
                     <tr>
-                      <th className="border border-gray-300 dark:border-gray-600 px-0.5 py-1 text-center font-semibold bg-blue-600 dark:bg-blue-800 text-[9px] w-8" rowSpan={1}>Existing<br/>Grade<br/>Pay</th>
+                      <th className="border border-gray-300 dark:border-gray-600 px-0.5 py-1 text-center font-semibold text-[9px] w-8" style={{ backgroundColor: tableHeaderBg }} rowSpan={1}>Existing<br/>Grade<br/>Pay</th>
                       {matrixLevels.map((l) => {
                         const info = GP_MAP[l.level];
                         return (
                           <th
                             key={`gp-${l.level}`}
-                            className="border border-gray-300 dark:border-gray-600 px-0.5 py-1 text-center font-medium bg-blue-600 dark:bg-blue-800 text-[9px] w-10"
+                            className="border border-gray-300 dark:border-gray-600 px-0.5 py-1 text-center font-medium text-[9px] w-10"
+                            style={{ backgroundColor: tableHeaderBg }}
                           >
                             {info ? info.gp : '-'}
                           </th>
@@ -536,13 +561,14 @@ export default function SeventhPayCommissionCalculator() {
                       })}
                     </tr>
                     <tr>
-                      <th className="border border-gray-300 dark:border-gray-600 px-0.5 py-1 text-center font-semibold bg-blue-600 dark:bg-blue-800 text-[9px] w-8" rowSpan={1}>GP<br/>No.</th>
+                      <th className="border border-gray-300 dark:border-gray-600 px-0.5 py-1 text-center font-semibold text-[9px] w-8" style={{ backgroundColor: tableHeaderBg }} rowSpan={1}>GP<br/>No.</th>
                       {matrixLevels.map((l) => {
                         const info = GP_MAP[l.level];
                         return (
                           <th
                             key={`gpno-${l.level}`}
-                            className="border border-gray-300 dark:border-gray-600 px-0.5 py-1 text-center font-medium bg-blue-600 dark:bg-blue-800 text-[9px] w-10"
+                            className="border border-gray-300 dark:border-gray-600 px-0.5 py-1 text-center font-medium text-[9px] w-10"
+                            style={{ backgroundColor: tableHeaderBg }}
                           >
                             {info ? info.no : '-'}
                           </th>
@@ -550,11 +576,12 @@ export default function SeventhPayCommissionCalculator() {
                       })}
                     </tr>
                     <tr>
-                      <th className="border border-gray-300 dark:border-gray-600 px-0.5 py-1 text-center font-semibold bg-blue-600 dark:bg-blue-800 text-[9px] w-8">Levels</th>
+                      <th className="border border-gray-300 dark:border-gray-600 px-0.5 py-1 text-center font-semibold text-[9px] w-8" style={{ backgroundColor: tableHeaderBg }}>Levels</th>
                       {matrixLevels.map((l) => (
                         <th
                           key={l.level}
-                          className="border border-gray-300 dark:border-gray-600 px-0.5 py-1 text-center font-semibold bg-blue-600 dark:bg-blue-800 text-[9px] w-10"
+                          className="border border-gray-300 dark:border-gray-600 px-0.5 py-1 text-center font-semibold text-[9px] w-10"
+                          style={{ backgroundColor: tableHeaderBg }}
                         >
                           {l.level}
                         </th>
