@@ -323,7 +323,8 @@ export default function SeventhPayCommissionCalculator() {
               </label>
               <input
                 id="basic-pay"
-                type="number"
+                type="text"
+                inputMode="numeric"
                 value={basicPay}
                 onChange={(e) => setBasicPay(e.target.value)}
                 placeholder="Enter basic pay amount"
