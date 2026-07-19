@@ -149,7 +149,7 @@ export default function PostSanctionedClient() {
       } catch { /* noop */ }
     })();
     return () => { cancelled = true; };
-  }, [searchQuery, useServerSearch]);
+  }, [searchQuery, useServerSearch, allRows.length]);
 
   // Local filtering when not using server search
   const filteredRows = useMemo(() => {
