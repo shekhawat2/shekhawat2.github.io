@@ -83,31 +83,31 @@ const EFFECTIVE_DATES = [
 ];
 
 const PROBATION_FIXED_PAY_ROWS: ProbationFixedPayRow[] = [
-{ tableNo: "1", payScale: "2550-55-2660-60-3200", oldFixedPay: 2500, pre2013GradePay: 1300, post2013GradePay: 1700, fixed2006: 3500, fixed2008: 4850, fixed2013: 5400, fixed2014: 6060, fixed2015: 6670 },
-{ tableNo: "2", payScale: "2610-60-3150-65-3540", oldFixedPay: 2550, pre2013GradePay: 1400, post2013GradePay: 1700, fixed2006: 3600, fixed2008: 5050, fixed2013: 5400, fixed2014: 6060, fixed2015: 6670 },
-{ tableNo: "3", payScale: "2650-65-3300-70-4000", oldFixedPay: 2600, pre2013GradePay: 1650, post2013GradePay: 1750, fixed2006: 3650, fixed2008: 5300, fixed2013: 5500, fixed2014: 6360, fixed2015: 7000 },
-{ tableNo: "4", payScale: "2750-70-3800-75-4400", oldFixedPay: 2700, pre2013GradePay: 1800, post2013GradePay: 1900, fixed2006: 3800, fixed2008: 5600, fixed2013: 6100, fixed2014: 6720, fixed2015: 7400 },
-{ tableNo: "5", payScale: "2950-75-4075-80-4475", oldFixedPay: 2900, pre2013GradePay: 1850, post2013GradePay: 2000, fixed2006: 4100, fixed2008: 5900, fixed2013: 6400, fixed2014: 7080, fixed2015: 7790 },
-{ tableNo: "6", payScale: "3050-75-3950-80-4590", oldFixedPay: 3000, pre2013GradePay: 1900, post2013GradePay: 2400, fixed2006: 4200, fixed2008: 6100, fixed2013: 7900, fixed2014: 8100, fixed2015: 8910 },
-{ tableNo: "7", payScale: "3200-85-4900", oldFixedPay: 3150, pre2013GradePay: 2000, post2013GradePay: 2400, fixed2006: 4450, fixed2008: 6400, fixed2013: 7900, fixed2014: 8100, fixed2015: 8910 },
-{ tableNo: "8", payScale: "3400-90-5200", oldFixedPay: 3350, pre2013GradePay: 2100, post2013GradePay: 2400, fixed2006: 4700, fixed2008: 6750, fixed2013: 7900, fixed2014: 8100, fixed2015: 8910 },
-{ tableNo: "9", payScale: "4000-100-6000", oldFixedPay: 3950, pre2013GradePay: 2400, post2013GradePay: 2800, fixed2006: 5550, fixed2008: 7900, fixed2013: 8950, fixed2014: 10740, fixed2015: 11820 },
-{ tableNo: "9A", payScale: "4500-125-7000", oldFixedPay: 4450, pre2013GradePay: 2800, post2013GradePay: 2800, fixed2006: 6250, fixed2008: 8950, fixed2013: 8950, fixed2014: 10740, fixed2015: 11820 },
-{ tableNo: "10", payScale: "5000-150-8000", oldFixedPay: 4950, pre2013GradePay: 3200, post2013GradePay: 3600, fixed2006: 6950, fixed2008: 10000, fixed2013: 11100, fixed2014: 12000, fixed2015: 13200 },
-{ tableNo: "11", payScale: "5500-175-9000", oldFixedPay: 5450, pre2013GradePay: 3600, post2013GradePay: 4200, fixed2006: 7650, fixed2008: 11100, fixed2013: 13050, fixed2014: 13320, fixed2015: 14660 },
-{ tableNo: "12", payScale: "6500-200-10500", oldFixedPay: 6450, pre2013GradePay: 4200, post2013GradePay: 4800, fixed2006: 9050, fixed2008: 13050, fixed2013: 15000, fixed2014: 15660, fixed2015: 17230 },
-{ tableNo: "12A", payScale: "7500-250-12000", oldFixedPay: 7450, pre2013GradePay: 4800, post2013GradePay: 5400, fixed2006: 10450, fixed2008: 15000, fixed2013: 16800, fixed2014: 20160, fixed2015: 22180 },
-{ tableNo: "13", payScale: "8000-275-13500", oldFixedPay: 7950, pre2013GradePay: 5400, post2013GradePay: 5400, fixed2006: 11150, fixed2008: 16800, fixed2013: 16800, fixed2014: 20160, fixed2015: 22180 },
-{ tableNo: "14", payScale: "9000-300-14400", oldFixedPay: 8950, pre2013GradePay: 6000, post2013GradePay: 6000, fixed2006: 12550, fixed2008: 18200, fixed2013: 18200, fixed2014: 21840, fixed2015: 24030 },
-{ tableNo: "15", payScale: "10000-325-15200", oldFixedPay: 9950, pre2013GradePay: 6600, post2013GradePay: 6600, fixed2006: 13950, fixed2008: 20200, fixed2013: 20200, fixed2014: 24240, fixed2015: 26670 },
-{ tableNo: "16", payScale: "10650-325-15850", oldFixedPay: 10600, pre2013GradePay: 6800, post2013GradePay: 6800, fixed2006: 14850, fixed2008: 21300, fixed2013: 21300, fixed2014: 25560, fixed2015: 28120 },
-{ tableNo: "17", payScale: "11300-350-16200", oldFixedPay: 11250, pre2013GradePay: 7200, post2013GradePay: 7200, fixed2006: 15750, fixed2008: 22600, fixed2013: 22600, fixed2014: 27120, fixed2015: 29840 },
-{ tableNo: "18", payScale: "12000-375-16500", oldFixedPay: 11950, pre2013GradePay: 7600, post2013GradePay: 7600, fixed2006: 16750, fixed2008: 23950, fixed2013: 23950, fixed2014: 28740, fixed2015: 31620 },
-{ tableNo: "19", payScale: "13500-400-17500", oldFixedPay: 13450, pre2013GradePay: 8200, post2013GradePay: 8200, fixed2006: 18850, fixed2008: 26650, fixed2013: 26650, fixed2014: 31980, fixed2015: 35180 },
-{ tableNo: "20", payScale: "14300-400-18300", oldFixedPay: 14250, pre2013GradePay: 8700, post2013GradePay: 8700, fixed2006: 19950, fixed2008: 36900, fixed2013: 36900, fixed2014: 44280, fixed2015: 48710 },
-{ tableNo: "21", payScale: "16400-450-20000", oldFixedPay: 16350, pre2013GradePay: 8900, post2013GradePay: 8900, fixed2006: 22900, fixed2008: 38900, fixed2013: 38900, fixed2014: 46680, fixed2015: 51350 },
-{ tableNo: "23A", payScale: "---", pre2013GradePay: 9500, post2013GradePay: 9500, fixed2013: 41000, fixed2014: 49200, fixed2015: 54120 },
-{ tableNo: "22", payScale: "18400-500-22400", oldFixedPay: 18350, pre2013GradePay: 10000, post2013GradePay: 10000, fixed2006: 25700, fixed2008: 43800, fixed2013: 43800, fixed2014: 52560, fixed2015: 57820 }
+  { tableNo: "1", payScale: "2550-55-2660-60-3200", oldFixedPay: 2500, pre2013GradePay: 1300, post2013GradePay: 1700, fixed2006: 3500, fixed2008: 4850, fixed2013: 5400, fixed2014: 6060, fixed2015: 6670 },
+  { tableNo: "2", payScale: "2610-60-3150-65-3540", oldFixedPay: 2550, pre2013GradePay: 1400, post2013GradePay: 1700, fixed2006: 3600, fixed2008: 5050, fixed2013: 5400, fixed2014: 6060, fixed2015: 6670 },
+  { tableNo: "3", payScale: "2650-65-3300-70-4000", oldFixedPay: 2600, pre2013GradePay: 1650, post2013GradePay: 1750, fixed2006: 3650, fixed2008: 5300, fixed2013: 5500, fixed2014: 6360, fixed2015: 7000 },
+  { tableNo: "4", payScale: "2750-70-3800-75-4400", oldFixedPay: 2700, pre2013GradePay: 1800, post2013GradePay: 1900, fixed2006: 3800, fixed2008: 5600, fixed2013: 6100, fixed2014: 6720, fixed2015: 7400 },
+  { tableNo: "5", payScale: "2950-75-4075-80-4475", oldFixedPay: 2900, pre2013GradePay: 1850, post2013GradePay: 2000, fixed2006: 4100, fixed2008: 5900, fixed2013: 6400, fixed2014: 7080, fixed2015: 7790 },
+  { tableNo: "6", payScale: "3050-75-3950-80-4590", oldFixedPay: 3000, pre2013GradePay: 1900, post2013GradePay: 2400, fixed2006: 4200, fixed2008: 6100, fixed2013: 7900, fixed2014: 8100, fixed2015: 8910 },
+  { tableNo: "7", payScale: "3200-85-4900", oldFixedPay: 3150, pre2013GradePay: 2000, post2013GradePay: 2400, fixed2006: 4450, fixed2008: 6400, fixed2013: 7900, fixed2014: 8100, fixed2015: 8910 },
+  { tableNo: "8", payScale: "3400-90-5200", oldFixedPay: 3350, pre2013GradePay: 2100, post2013GradePay: 2400, fixed2006: 4700, fixed2008: 6750, fixed2013: 7900, fixed2014: 8100, fixed2015: 8910 },
+  { tableNo: "9", payScale: "4000-100-6000", oldFixedPay: 3950, pre2013GradePay: 2400, post2013GradePay: 2800, fixed2006: 5550, fixed2008: 7900, fixed2013: 8950, fixed2014: 10740, fixed2015: 11820 },
+  { tableNo: "9A", payScale: "4500-125-7000", oldFixedPay: 4450, pre2013GradePay: 2800, post2013GradePay: 2800, fixed2006: 6250, fixed2008: 8950, fixed2013: 8950, fixed2014: 10740, fixed2015: 11820 },
+  { tableNo: "10", payScale: "5000-150-8000", oldFixedPay: 4950, pre2013GradePay: 3200, post2013GradePay: 3600, fixed2006: 6950, fixed2008: 10000, fixed2013: 11100, fixed2014: 12000, fixed2015: 13200 },
+  { tableNo: "11", payScale: "5500-175-9000", oldFixedPay: 5450, pre2013GradePay: 3600, post2013GradePay: 4200, fixed2006: 7650, fixed2008: 11100, fixed2013: 13050, fixed2014: 13320, fixed2015: 14660 },
+  { tableNo: "12", payScale: "6500-200-10500", oldFixedPay: 6450, pre2013GradePay: 4200, post2013GradePay: 4800, fixed2006: 9050, fixed2008: 13050, fixed2013: 15000, fixed2014: 15660, fixed2015: 17230 },
+  { tableNo: "12A", payScale: "7500-250-12000", oldFixedPay: 7450, pre2013GradePay: 4800, post2013GradePay: 5400, fixed2006: 10450, fixed2008: 15000, fixed2013: 16800, fixed2014: 20160, fixed2015: 22180 },
+  { tableNo: "13", payScale: "8000-275-13500", oldFixedPay: 7950, pre2013GradePay: 5400, post2013GradePay: 5400, fixed2006: 11150, fixed2008: 16800, fixed2013: 16800, fixed2014: 20160, fixed2015: 22180 },
+  { tableNo: "14", payScale: "9000-300-14400", oldFixedPay: 8950, pre2013GradePay: 6000, post2013GradePay: 6000, fixed2006: 12550, fixed2008: 18200, fixed2013: 18200, fixed2014: 21840, fixed2015: 24030 },
+  { tableNo: "15", payScale: "10000-325-15200", oldFixedPay: 9950, pre2013GradePay: 6600, post2013GradePay: 6600, fixed2006: 13950, fixed2008: 20200, fixed2013: 20200, fixed2014: 24240, fixed2015: 26670 },
+  { tableNo: "16", payScale: "10650-325-15850", oldFixedPay: 10600, pre2013GradePay: 6800, post2013GradePay: 6800, fixed2006: 14850, fixed2008: 21300, fixed2013: 21300, fixed2014: 25560, fixed2015: 28120 },
+  { tableNo: "17", payScale: "11300-350-16200", oldFixedPay: 11250, pre2013GradePay: 7200, post2013GradePay: 7200, fixed2006: 15750, fixed2008: 22600, fixed2013: 22600, fixed2014: 27120, fixed2015: 29840 },
+  { tableNo: "18", payScale: "12000-375-16500", oldFixedPay: 11950, pre2013GradePay: 7600, post2013GradePay: 7600, fixed2006: 16750, fixed2008: 23950, fixed2013: 23950, fixed2014: 28740, fixed2015: 31620 },
+  { tableNo: "19", payScale: "13500-400-17500", oldFixedPay: 13450, pre2013GradePay: 8200, post2013GradePay: 8200, fixed2006: 18850, fixed2008: 26650, fixed2013: 26650, fixed2014: 31980, fixed2015: 35180 },
+  { tableNo: "20", payScale: "14300-400-18300", oldFixedPay: 14250, pre2013GradePay: 8700, post2013GradePay: 8700, fixed2006: 19950, fixed2008: 36900, fixed2013: 36900, fixed2014: 44280, fixed2015: 48710 },
+  { tableNo: "21", payScale: "16400-450-20000", oldFixedPay: 16350, pre2013GradePay: 8900, post2013GradePay: 8900, fixed2006: 22900, fixed2008: 38900, fixed2013: 38900, fixed2014: 46680, fixed2015: 51350 },
+  { tableNo: "23A", payScale: "---", pre2013GradePay: 9500, post2013GradePay: 9500, fixed2013: 41000, fixed2014: 49200, fixed2015: 54120 },
+  { tableNo: "22", payScale: "18400-500-22400", oldFixedPay: 18350, pre2013GradePay: 10000, post2013GradePay: 10000, fixed2006: 25700, fixed2008: 43800, fixed2013: 43800, fixed2014: 52560, fixed2015: 57820 }
 ];
 
 // Level-based fixed pay values: notionally effective 01.01.2016, actual cash from 01.01.2017 (Seventh Pay Commission)
@@ -313,42 +313,42 @@ function getGradePayOptionsForDate(date: Date | null): number[] {
   return Array.from(new Set(PROBATION_FIXED_PAY_ROWS.map((row) => row.post2013GradePay).filter(Boolean))).sort((a, b) => a - b);
 }
 
-const MONTHS = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"] as const;
-const DOW = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
+const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 function monthGrid(y: number, m: number) {
   const start = new Date(Date.UTC(y, m, 1)).getUTCDay();
   const days = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
-  const weeks: (number|null)[][] = [[]];
+  const weeks: (number | null)[][] = [[]];
   for (let i = 0; i < start; i++) weeks[0].push(null);
   for (let d = 1; d <= days; d++) {
-    if (weeks[weeks.length-1].length === 7) weeks.push([]);
-    weeks[weeks.length-1].push(d);
+    if (weeks[weeks.length - 1].length === 7) weeks.push([]);
+    weeks[weeks.length - 1].push(d);
   }
-  while (weeks[weeks.length-1].length < 7) weeks[weeks.length-1].push(null);
+  while (weeks[weeks.length - 1].length < 7) weeks[weeks.length - 1].push(null);
   return weeks;
 }
 
 export default function ProbationFixedPayCalculatorPage() {
   const [isDark, setIsDark] = useState(false);
-  
+
   useEffect(() => {
     // Check initial theme
     const checkTheme = () => {
       const isDarkMode = window.matchMedia("(prefers-color-scheme: dark)").matches;
       setIsDark(isDarkMode);
     };
-    
+
     checkTheme();
-    
+
     // Listen for theme changes
     const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
     const handleChange = (e: MediaQueryListEvent) => setIsDark(e.matches);
     mediaQuery.addEventListener("change", handleChange);
-    
+
     return () => mediaQuery.removeEventListener("change", handleChange);
   }, []);
-  
+
   const [joiningDateInput, setJoiningDateInput] = useState(DEFAULT_DATE_INPUT);
   const [joiningDate, setJoiningDate] = useState(DEFAULT_DATE_ISO);
   const [joiningDateError, setJoiningDateError] = useState("");
@@ -523,7 +523,7 @@ export default function ProbationFixedPayCalculatorPage() {
         if (prevDate && parsed && prevDate < new Date(2013, 6, 1) && parsed >= new Date(2013, 6, 1) && pre2013GpTrackerRef.current !== null) {
           const mappedGp = GRADE_PAY_MAP[pre2013GpTrackerRef.current];
           if (mappedGp) {
-          setTimeout(() => setGradePay(String(mappedGp)), 0);
+            setTimeout(() => setGradePay(String(mappedGp)), 0);
           }
           pre2013GpTrackerRef.current = null;
         }
@@ -849,166 +849,166 @@ export default function ProbationFixedPayCalculatorPage() {
                 }}
               >
                 <ThemeProvider theme={createTheme({ palette: { mode: isDark ? "dark" : "light" } })}>
-                <Box sx={{ 
-                  p: 2.25, 
-                  background: isDark 
-                    ? "linear-gradient(135deg, rgba(15, 23, 42, 0.95) 0%, rgba(30, 58, 138, 0.95) 100%)"
-                    : "linear-gradient(135deg, rgba(239,246,255,1) 0%, rgba(219,234,254,1) 100%)" 
-                }}>
-                  <Stack direction="row" spacing={1} sx={{ alignItems: "center", justifyContent: "space-between" }}>
-                    <IconButton
-                      onClick={() => {
-                        if (calView === "days") {
-                          if (calMonth === 0) { setCalYear(y => y - 1); setCalMonth(11); }
-                          else setCalMonth(m => m - 1);
-                        } else if (calView === "months") {
-                          setCalYear(y => y - 1);
-                        } else {
-                          setCalYearRangeStart(s => s - 12);
-                        }
-                      }}
-                      size="small"
-                      sx={{ 
-                        border: `1px solid ${isDark ? "rgba(251, 191, 36, 0.6)" : "rgba(147, 197, 253, 0.7)"}`, 
-                        bgcolor: isDark ? "#1e40af" : "white",
-                        color: isDark ? "#fbbf24" : "#1d4ed8",
-                        "&:hover": {
-                          bgcolor: isDark ? "#1e3a8a" : "#f0f9ff",
-                          borderColor: isDark ? "rgba(251, 191, 36, 0.8)" : "rgba(147, 197, 253, 0.9)"
-                        }
-                      }}
-                    >
-                      <KeyboardArrowLeftRoundedIcon fontSize="small" />
-                    </IconButton>
-                    <Button
-                      onClick={() => {
-                        if (calView === "days") setCalView("months");
-                        else if (calView === "months") setCalView("years");
-                      }}
-                      sx={{ 
-                        textTransform: "none", 
-                        fontWeight: 800, 
-                        color: isDark ? "#fbbf24" : "#1d4ed8", 
-                        fontSize: "0.75rem", 
-                        letterSpacing: "0.15em", 
-                        minWidth: 0, 
-                        p: 0 
-                      }}
-                    >
-                      {calView === "days" && `${MONTHS[calMonth]} ${calYear}`}
-                      {calView === "months" && calYear}
-                      {calView === "years" && `${calYearRangeStart} - ${calYearRangeStart + 11}`}
-                    </Button>
-                    <IconButton
-                      onClick={() => {
-                        if (calView === "days") {
-                          if (calMonth === 11) { setCalYear(y => y + 1); setCalMonth(0); }
-                          else setCalMonth(m => m + 1);
-                        } else if (calView === "months") {
-                          setCalYear(y => y + 1);
-                        } else {
-                          setCalYearRangeStart(s => s + 12);
-                        }
-                      }}
-                      size="small"
-                      sx={{ 
-                        border: `1px solid ${isDark ? "rgba(251, 191, 36, 0.6)" : "rgba(147, 197, 253, 0.7)"}`, 
-                        bgcolor: isDark ? "#1e40af" : "white",
-                        color: isDark ? "#fbbf24" : "#1d4ed8",
-                        "&:hover": {
-                          bgcolor: isDark ? "#1e3a8a" : "#f0f9ff",
-                          borderColor: isDark ? "rgba(251, 191, 36, 0.8)" : "rgba(147, 197, 253, 0.9)"
-                        }
-                      }}
-                    >
-                      <KeyboardArrowRightRoundedIcon fontSize="small" />
-                    </IconButton>
-                  </Stack>
-                  <Divider sx={{ my: 1.5, borderColor: isDark ? "rgba(251, 191, 36, 0.3)" : "rgba(0,0,0,0.1)" }} />
-                  {calView === "days" && (
-                    <>
-                      <Box sx={{ display: "grid", gridTemplateColumns: "repeat(7,1fr)" }}>
-                        {DOW.map(d => (
-                          <Typography key={d} sx={{ 
-                            textAlign: "center", 
-                            fontWeight: 700, 
-                            color: isDark ? "#fbbf24" : "#2563eb", 
-                            fontSize: "0.6rem", 
-                            lineHeight: 1.8 
-                          }}>
-                            {d}
-                          </Typography>
+                  <Box sx={{
+                    p: 2.25,
+                    background: isDark
+                      ? "linear-gradient(135deg, rgba(15, 23, 42, 0.95) 0%, rgba(30, 58, 138, 0.95) 100%)"
+                      : "linear-gradient(135deg, rgba(239,246,255,1) 0%, rgba(219,234,254,1) 100%)"
+                  }}>
+                    <Stack direction="row" spacing={1} sx={{ alignItems: "center", justifyContent: "space-between" }}>
+                      <IconButton
+                        onClick={() => {
+                          if (calView === "days") {
+                            if (calMonth === 0) { setCalYear(y => y - 1); setCalMonth(11); }
+                            else setCalMonth(m => m - 1);
+                          } else if (calView === "months") {
+                            setCalYear(y => y - 1);
+                          } else {
+                            setCalYearRangeStart(s => s - 12);
+                          }
+                        }}
+                        size="small"
+                        sx={{
+                          border: `1px solid ${isDark ? "rgba(251, 191, 36, 0.6)" : "rgba(147, 197, 253, 0.7)"}`,
+                          bgcolor: isDark ? "#1e40af" : "white",
+                          color: isDark ? "#fbbf24" : "#1d4ed8",
+                          "&:hover": {
+                            bgcolor: isDark ? "#1e3a8a" : "#f0f9ff",
+                            borderColor: isDark ? "rgba(251, 191, 36, 0.8)" : "rgba(147, 197, 253, 0.9)"
+                          }
+                        }}
+                      >
+                        <KeyboardArrowLeftRoundedIcon fontSize="small" />
+                      </IconButton>
+                      <Button
+                        onClick={() => {
+                          if (calView === "days") setCalView("months");
+                          else if (calView === "months") setCalView("years");
+                        }}
+                        sx={{
+                          textTransform: "none",
+                          fontWeight: 800,
+                          color: isDark ? "#fbbf24" : "#1d4ed8",
+                          fontSize: "0.75rem",
+                          letterSpacing: "0.15em",
+                          minWidth: 0,
+                          p: 0
+                        }}
+                      >
+                        {calView === "days" && `${MONTHS[calMonth]} ${calYear}`}
+                        {calView === "months" && calYear}
+                        {calView === "years" && `${calYearRangeStart} - ${calYearRangeStart + 11}`}
+                      </Button>
+                      <IconButton
+                        onClick={() => {
+                          if (calView === "days") {
+                            if (calMonth === 11) { setCalYear(y => y + 1); setCalMonth(0); }
+                            else setCalMonth(m => m + 1);
+                          } else if (calView === "months") {
+                            setCalYear(y => y + 1);
+                          } else {
+                            setCalYearRangeStart(s => s + 12);
+                          }
+                        }}
+                        size="small"
+                        sx={{
+                          border: `1px solid ${isDark ? "rgba(251, 191, 36, 0.6)" : "rgba(147, 197, 253, 0.7)"}`,
+                          bgcolor: isDark ? "#1e40af" : "white",
+                          color: isDark ? "#fbbf24" : "#1d4ed8",
+                          "&:hover": {
+                            bgcolor: isDark ? "#1e3a8a" : "#f0f9ff",
+                            borderColor: isDark ? "rgba(251, 191, 36, 0.8)" : "rgba(147, 197, 253, 0.9)"
+                          }
+                        }}
+                      >
+                        <KeyboardArrowRightRoundedIcon fontSize="small" />
+                      </IconButton>
+                    </Stack>
+                    <Divider sx={{ my: 1.5, borderColor: isDark ? "rgba(251, 191, 36, 0.3)" : "rgba(0,0,0,0.1)" }} />
+                    {calView === "days" && (
+                      <>
+                        <Box sx={{ display: "grid", gridTemplateColumns: "repeat(7,1fr)" }}>
+                          {DOW.map(d => (
+                            <Typography key={d} sx={{
+                              textAlign: "center",
+                              fontWeight: 700,
+                              color: isDark ? "#fbbf24" : "#2563eb",
+                              fontSize: "0.6rem",
+                              lineHeight: 1.8
+                            }}>
+                              {d}
+                            </Typography>
+                          ))}
+                        </Box>
+                        {appointmentGrid.map((week, wi) => (
+                          <Box key={wi} sx={{ display: "grid", gridTemplateColumns: "repeat(7,1fr)" }}>
+                            {week.map((day, di) => {
+                              if (!day) return <Box key={`e-${wi}-${di}`} />;
+                              const y = calYear;
+                              const m = String(calMonth + 1).padStart(2, "0");
+                              const d = String(day).padStart(2, "0");
+                              const k = `${y}-${m}-${d}`;
+                              const sel_ = k === joiningDate;
+                              return (
+                                <Button key={k} onClick={() => handleCalDateSelect(day)} disableElevation
+                                  sx={{
+                                    minWidth: 0, borderRadius: 1, lineHeight: 1.6, fontWeight: sel_ ? 800 : 500,
+                                    fontSize: "0.85rem", p: 0.25,
+                                    bgcolor: sel_ ? (isDark ? "#fbbf24" : "#2563eb") : "transparent",
+                                    color: sel_ ? (isDark ? "#0f172a" : "#fff") : (isDark ? "#fef3c7" : "#0f172a"),
+                                    "&:hover": {
+                                      bgcolor: sel_ ? (isDark ? "#f59e0b" : "#1d4ed8") : (isDark ? "rgba(251, 191, 36, 0.15)" : "rgba(59,130,246,0.1)")
+                                    },
+                                  }}
+                                >
+                                  {day}
+                                </Button>
+                              );
+                            })}
+                          </Box>
+                        ))}
+                      </>
+                    )}
+                    {calView === "months" && (
+                      <Box sx={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 0.5 }}>
+                        {monthGridData.map((m) => (
+                          <Button key={m} onClick={() => { setCalMonth(m); setCalView("days"); }} disableElevation
+                            sx={{
+                              borderRadius: 1, lineHeight: 1.6, fontWeight: 600,
+                              fontSize: "0.85rem", p: 0.75,
+                              bgcolor: m === calMonth ? (isDark ? "#fbbf24" : "#2563eb") : "transparent",
+                              color: m === calMonth ? (isDark ? "#0f172a" : "#fff") : (isDark ? "#fef3c7" : "#0f172a"),
+                              "&:hover": {
+                                bgcolor: m === calMonth ? (isDark ? "#f59e0b" : "#1d4ed8") : (isDark ? "rgba(251, 191, 36, 0.15)" : "rgba(59,130,246,0.1)")
+                              },
+                            }}
+                          >
+                            {MONTHS[m]}
+                          </Button>
                         ))}
                       </Box>
-                      {appointmentGrid.map((week, wi) => (
-                        <Box key={wi} sx={{ display: "grid", gridTemplateColumns: "repeat(7,1fr)" }}>
-                          {week.map((day, di) => {
-                            if (!day) return <Box key={`e-${wi}-${di}`} />;
-                            const y = calYear;
-                            const m = String(calMonth + 1).padStart(2, "0");
-                            const d = String(day).padStart(2, "0");
-                            const k = `${y}-${m}-${d}`;
-                            const sel_ = k === joiningDate;
-                            return (
-                              <Button key={k} onClick={() => handleCalDateSelect(day)} disableElevation
-                                sx={{
-                                  minWidth: 0, borderRadius: 1, lineHeight: 1.6, fontWeight: sel_ ? 800 : 500,
-                                  fontSize: "0.85rem", p: 0.25,
-                                  bgcolor: sel_ ? (isDark ? "#fbbf24" : "#2563eb") : "transparent",
-                                  color: sel_ ? (isDark ? "#0f172a" : "#fff") : (isDark ? "#fef3c7" : "#0f172a"),
-                                  "&:hover": { 
-                                    bgcolor: sel_ ? (isDark ? "#f59e0b" : "#1d4ed8") : (isDark ? "rgba(251, 191, 36, 0.15)" : "rgba(59,130,246,0.1)") 
-                                  },
-                                }}
-                              >
-                                {day}
-                              </Button>
-                            );
-                          })}
-                        </Box>
-                      ))}
-                    </>
-                  )}
-                  {calView === "months" && (
-                    <Box sx={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 0.5 }}>
-                      {monthGridData.map((m) => (
-                        <Button key={m} onClick={() => { setCalMonth(m); setCalView("days"); }} disableElevation
-                          sx={{
-                            borderRadius: 1, lineHeight: 1.6, fontWeight: 600,
-                            fontSize: "0.85rem", p: 0.75,
-                            bgcolor: m === calMonth ? (isDark ? "#fbbf24" : "#2563eb") : "transparent",
-                            color: m === calMonth ? (isDark ? "#0f172a" : "#fff") : (isDark ? "#fef3c7" : "#0f172a"),
-                            "&:hover": { 
-                              bgcolor: m === calMonth ? (isDark ? "#f59e0b" : "#1d4ed8") : (isDark ? "rgba(251, 191, 36, 0.15)" : "rgba(59,130,246,0.1)") 
-                            },
-                          }}
-                        >
-                          {MONTHS[m]}
-                        </Button>
-                      ))}
-                    </Box>
-                  )}
-                  {calView === "years" && (
-                    <Box sx={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 0.5 }}>
-                      {yearGridData.map((y) => (
-                        <Button key={y} onClick={() => { setCalYear(y); setCalView("months"); setCalYearRangeStart(Math.floor(y / 12) * 12); }} disableElevation
-                          sx={{
-                            borderRadius: 1, lineHeight: 1.6, fontWeight: 600,
-                            fontSize: "0.85rem", p: 0.75,
-                            bgcolor: y === calYear ? (isDark ? "#fbbf24" : "#2563eb") : "transparent",
-                            color: y === calYear ? (isDark ? "#0f172a" : "#fff") : (isDark ? "#fef3c7" : "#0f172a"),
-                            "&:hover": { 
-                              bgcolor: y === calYear ? (isDark ? "#f59e0b" : "#1d4ed8") : (isDark ? "rgba(251, 191, 36, 0.15)" : "rgba(59,130,246,0.1)") 
-                            },
-                          }}
-                        >
-                          {y}
-                        </Button>
-                      ))}
-                    </Box>
-                  )}
-                </Box>
-              </ThemeProvider>
+                    )}
+                    {calView === "years" && (
+                      <Box sx={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 0.5 }}>
+                        {yearGridData.map((y) => (
+                          <Button key={y} onClick={() => { setCalYear(y); setCalView("months"); setCalYearRangeStart(Math.floor(y / 12) * 12); }} disableElevation
+                            sx={{
+                              borderRadius: 1, lineHeight: 1.6, fontWeight: 600,
+                              fontSize: "0.85rem", p: 0.75,
+                              bgcolor: y === calYear ? (isDark ? "#fbbf24" : "#2563eb") : "transparent",
+                              color: y === calYear ? (isDark ? "#0f172a" : "#fff") : (isDark ? "#fef3c7" : "#0f172a"),
+                              "&:hover": {
+                                bgcolor: y === calYear ? (isDark ? "#f59e0b" : "#1d4ed8") : (isDark ? "rgba(251, 191, 36, 0.15)" : "rgba(59,130,246,0.1)")
+                              },
+                            }}
+                          >
+                            {y}
+                          </Button>
+                        ))}
+                      </Box>
+                    )}
+                  </Box>
+                </ThemeProvider>
               </Popover>
               {joiningDateError ? (
                 <p className="text-xs text-red-600 dark:text-red-400 mt-1 font-medium">⚠️ {joiningDateError}</p>
@@ -1034,28 +1034,40 @@ export default function ProbationFixedPayCalculatorPage() {
                       select: {
                         MenuProps: {
                           disableScrollLock: true,
+                          slotProps: {
+                            paper: {
+                              sx: {
+                                maxHeight: "50vh",
+                                bgcolor: isDark ? "#1f2937" : "#ffffff",
+                                borderRadius: "12px",
+                                border: "1px solid rgba(255,255,255,0.1)",
+                                minWidth: "100%",
+                              },
+                            },
+                            list: {
+                              sx: {
+                                p: 0.5,
+                              },
+                            },
+                          },
                           sx: {
-                            "& .MuiPaper-root": {
-                              bgcolor: isDark ? "#1f2937" : "#ffffff",
-                              borderRadius: "12px",
-                              border: "1px solid rgba(255,255,255,0.1)",
-                               minWidth: "100%",
-                               "& .MuiMenuList-root": {
-                                 maxHeight: 300,
-                               },
-                               "& .MuiMenuItem-root": {
-                                borderRadius: "8px",
-                                mx: 0.5,
-                                my: 0.5,
-                                color: isDark ? "#ffffff" : "#1f2937",
-                                fontSize: "0.875rem",
-                                "&:hover": { bgcolor: isDark ? "#374151" : "#e5e7eb" },
-                                "&.Mui-selected": {
-                                  bgcolor: isDark ? "#2563eb" : "#dbeafe",
-                                  color: isDark ? "#fff" : "#1e40af",
-                                  "&:hover": {
-                                    bgcolor: isDark ? "#1e3a8a" : "#bfdbfe",
-                                  },
+                            "& .MuiMenuItem-root": {
+                              borderRadius: "8px",
+                              mx: 0.5,
+                              my: 0.5,
+                              color: isDark ? "#ffffff" : "#1f2937",
+                              fontSize: "0.875rem",
+
+                              "&:hover": {
+                                bgcolor: isDark ? "#374151" : "#e5e7eb",
+                              },
+
+                              "&.Mui-selected": {
+                                bgcolor: isDark ? "#2563eb" : "#dbeafe",
+                                color: isDark ? "#fff" : "#1e40af",
+
+                                "&:hover": {
+                                  bgcolor: isDark ? "#1e3a8a" : "#bfdbfe",
                                 },
                               },
                             },
@@ -1109,29 +1121,41 @@ export default function ProbationFixedPayCalculatorPage() {
                         select: {
                           MenuProps: {
                             disableScrollLock: true,
+                            slotProps: {
+                              paper: {
+                                sx: {
+                                  maxHeight: "50vh",
+                                  bgcolor: isDark ? "#1f2937" : "#ffffff",
+                                  borderRadius: "12px",
+                                  border: "1px solid rgba(255,255,255,0.1)",
+                                  minWidth: "100%",
+                                },
+                              },
+                              list: {
+                                sx: {
+                                  p: 0.5,
+                                },
+                              },
+                            },
                             sx: {
-                              "& .MuiPaper-root": {
-                                bgcolor: isDark ? "#1f2937" : "#ffffff",
-                                borderRadius: "12px",
-                                border: "1px solid rgba(255,255,255,0.1)",
-                                 minWidth: "100%",
-                                 "& .MuiMenuList-root": {
-                                   maxHeight: 300,
-                                 },
-                                 "& .MuiMenuItem-root": {
-                                  borderRadius: "8px",
-                                  mx: 0.5,
-                                  my: 0.5,
-                                  color: isDark ? "#ffffff" : "#1f2937",
-                                  fontSize: "0.875rem",
-                                  "&:hover": { bgcolor: isDark ? "#374151" : "#e5e7eb" },
-                                  "&.Mui-selected": {
+                              "& .MuiMenuItem-root": {
+                                borderRadius: "8px",
+                                mx: 0.5,
+                                my: 0.5,
+                                color: isDark ? "#ffffff" : "#1f2937",
+                                fontSize: "0.875rem",
+
+                                "&:hover": {
+                                  bgcolor: isDark ? "#374151" : "#e5e7eb",
+                                },
+
+                                "&.Mui-selected": {
                                   bgcolor: isDark ? "#2563eb" : "#dbeafe",
                                   color: isDark ? "#fff" : "#1e40af",
+
                                   "&:hover": {
                                     bgcolor: isDark ? "#1e3a8a" : "#bfdbfe",
                                   },
-                                },
                                 },
                               },
                             },
@@ -1412,182 +1436,182 @@ export default function ProbationFixedPayCalculatorPage() {
           }}
         >
           <ThemeProvider theme={createTheme({ palette: { mode: isDark ? "dark" : "light" } })}>
-          <Box sx={{ 
-            p: 2.25, 
-            background: isDark 
-              ? "linear-gradient(135deg, rgba(15, 23, 42, 0.95) 0%, rgba(49, 27, 87, 0.95) 100%)"
-              : "linear-gradient(135deg, rgba(245,243,255,1) 0%, rgba(237,233,254,1) 100%)" 
-          }}>
-            <Stack direction="row" spacing={1} sx={{ alignItems: "center", justifyContent: "space-between" }}>
-              <IconButton
-                onClick={() => {
-                  if (eolCalView === "days") {
-                    if (eolCalMonth === 0) { setEolCalYear(y => y - 1); setEolCalMonth(11); }
-                    else setEolCalMonth(m => m - 1);
-                  } else if (eolCalView === "months") {
-                    setEolCalYear(y => y - 1);
-                  } else {
-                    setEolCalYearRangeStart(s => s - 12);
-                  }
-                }}
-                size="small"
-                sx={{ 
-                  border: `1px solid ${isDark ? "rgba(251, 191, 36, 0.6)" : "rgba(196, 181, 253, 0.7)"}`, 
-                  bgcolor: isDark ? "#6b21a8" : "white",
-                  color: isDark ? "#fbbf24" : "#6d28d9",
-                  "&:hover": {
-                    bgcolor: isDark ? "#581c87" : "#f5f3ff",
-                    borderColor: isDark ? "rgba(251, 191, 36, 0.8)" : "rgba(196, 181, 253, 0.9)"
-                  }
-                }}
-              >
-                <KeyboardArrowLeftRoundedIcon fontSize="small" />
-              </IconButton>
-              <Button
-                onClick={() => {
-                  if (eolCalView === "days") setEolCalView("months");
-                  else if (eolCalView === "months") setEolCalView("years");
-                }}
-                sx={{ 
-                  textTransform: "none", 
-                  fontWeight: 800, 
-                  color: isDark ? "#fbbf24" : "#6d28d9", 
-                  fontSize: "0.75rem", 
-                  letterSpacing: "0.15em", 
-                  minWidth: 0, 
-                  p: 0 
-                }}
-              >
-                {eolCalView === "days" && `${MONTHS[eolCalMonth]} ${eolCalYear}`}
-                {eolCalView === "months" && eolCalYear}
-                {eolCalView === "years" && `${eolCalYearRangeStart} - ${eolCalYearRangeStart + 11}`}
-              </Button>
-              <IconButton
-                onClick={() => {
-                  if (eolCalView === "days") {
-                    if (eolCalMonth === 11) { setEolCalYear(y => y + 1); setEolCalMonth(0); }
-                    else setEolCalMonth(m => m + 1);
-                  } else if (eolCalView === "months") {
-                    setEolCalYear(y => y + 1);
-                  } else {
-                    setEolCalYearRangeStart(s => s + 12);
-                  }
-                }}
-                size="small"
-                sx={{ 
-                  border: `1px solid ${isDark ? "rgba(251, 191, 36, 0.6)" : "rgba(196, 181, 253, 0.7)"}`, 
-                  bgcolor: isDark ? "#6b21a8" : "white",
-                  color: isDark ? "#fbbf24" : "#6d28d9",
-                  "&:hover": {
-                    bgcolor: isDark ? "#581c87" : "#f5f3ff",
-                    borderColor: isDark ? "rgba(251, 191, 36, 0.8)" : "rgba(196, 181, 253, 0.9)"
-                  }
-                }}
-              >
-                <KeyboardArrowRightRoundedIcon fontSize="small" />
-              </IconButton>
-            </Stack>
-            <Divider sx={{ my: 1.5, borderColor: isDark ? "rgba(251, 191, 36, 0.3)" : "rgba(0,0,0,0.1)" }} />
-                    {eolCalView === "days" && (
-                      <>
-                        <Box sx={{ display: "grid", gridTemplateColumns: "repeat(7,1fr)" }}>
-                          {DOW.map(d => (
-                            <Typography key={d} sx={{ 
-                              textAlign: "center", 
-                              fontWeight: 700, 
-                              color: isDark ? "#fbbf24" : "#7c3aed", 
-                              fontSize: "0.6rem", 
-                              lineHeight: 1.8 
-                            }}>
-                              {d}
-                            </Typography>
-                          ))}
-                        </Box>
-                        {monthGrid(eolCalYear, eolCalMonth).map((week, wi) => (
-                          <Box key={wi} sx={{ display: "grid", gridTemplateColumns: "repeat(7,1fr)" }}>
-                            {week.map((day, di) => {
-                              if (!day) return <Box key={`e-${wi}-${di}`} />;
-                              const y = eolCalYear;
-                              const m = String(eolCalMonth + 1).padStart(2, "0");
-                              const d = String(day).padStart(2, "0");
-                              const k = `${y}-${m}-${d}`;
-                              const eolField = eolCalOpen ? eolPeriods[eolCalOpen.index]?.[eolCalOpen.field] : "";
-                              const eolParsed = eolField.length === 10 ? parseLocalDate(eolField) : null;
-                              const isoK = dateToIso(new Date(y, eolCalMonth, day));
-                              const sel_ = eolParsed && dateToIso(eolParsed) === isoK;
-                              // For the EOL "from" field, disable/gray out dates before the appointment date.
-                              const isFromField = eolCalOpen?.field === "from";
-                              const beforeAppointment = isFromField && eolFromMinIso !== null && isoK < eolFromMinIso;
-                              return (
-                                <Button key={k} onClick={() => {
-                                  if (beforeAppointment) return;
-                                  if (eolCalOpen) {
-                                    updateEolPeriod(eolCalOpen.index, eolCalOpen.field, isoToDisplayDate(k));
-                                  }
-                                  setEolCalOpen(null);
-                                }} disableElevation
-                                  disabled={beforeAppointment}
-                                  sx={{
-                                    minWidth: 0, borderRadius: 1, lineHeight: 1.6, fontWeight: sel_ ? 800 : 500,
-                                    fontSize: "0.85rem", p: 0.25,
-                                    bgcolor: sel_ ? (isDark ? "#fbbf24" : "#7c3aed") : "transparent",
-                                    color: beforeAppointment
-                                      ? (isDark ? "rgba(254, 243, 199, 0.25)" : "rgba(15, 23, 42, 0.25)")
-                                      : sel_ ? (isDark ? "#0f172a" : "#fff") : (isDark ? "#fef3c7" : "#0f172a"),
-                                    cursor: beforeAppointment ? "not-allowed" : "pointer",
-                                    "&:hover": { 
-                                      bgcolor: sel_ ? (isDark ? "#f59e0b" : "#6d28d9") : (beforeAppointment ? "transparent" : (isDark ? "rgba(251, 191, 36, 0.15)" : "rgba(139,92,246,0.1)")) 
-                                    },
-                                  }}
-                                >
-                                  {day}
-                                </Button>
-                              );
-                            })}
-                          </Box>
-                        ))}
-                      </>
-                    )}
-                    {eolCalView === "months" && (
-                      <Box sx={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 0.5 }}>
-                        {Array.from({ length: 12 }, (_, i) => i).map((m) => (
-                          <Button key={m} onClick={() => { setEolCalMonth(m); setEolCalView("days"); }} disableElevation
+            <Box sx={{
+              p: 2.25,
+              background: isDark
+                ? "linear-gradient(135deg, rgba(15, 23, 42, 0.95) 0%, rgba(49, 27, 87, 0.95) 100%)"
+                : "linear-gradient(135deg, rgba(245,243,255,1) 0%, rgba(237,233,254,1) 100%)"
+            }}>
+              <Stack direction="row" spacing={1} sx={{ alignItems: "center", justifyContent: "space-between" }}>
+                <IconButton
+                  onClick={() => {
+                    if (eolCalView === "days") {
+                      if (eolCalMonth === 0) { setEolCalYear(y => y - 1); setEolCalMonth(11); }
+                      else setEolCalMonth(m => m - 1);
+                    } else if (eolCalView === "months") {
+                      setEolCalYear(y => y - 1);
+                    } else {
+                      setEolCalYearRangeStart(s => s - 12);
+                    }
+                  }}
+                  size="small"
+                  sx={{
+                    border: `1px solid ${isDark ? "rgba(251, 191, 36, 0.6)" : "rgba(196, 181, 253, 0.7)"}`,
+                    bgcolor: isDark ? "#6b21a8" : "white",
+                    color: isDark ? "#fbbf24" : "#6d28d9",
+                    "&:hover": {
+                      bgcolor: isDark ? "#581c87" : "#f5f3ff",
+                      borderColor: isDark ? "rgba(251, 191, 36, 0.8)" : "rgba(196, 181, 253, 0.9)"
+                    }
+                  }}
+                >
+                  <KeyboardArrowLeftRoundedIcon fontSize="small" />
+                </IconButton>
+                <Button
+                  onClick={() => {
+                    if (eolCalView === "days") setEolCalView("months");
+                    else if (eolCalView === "months") setEolCalView("years");
+                  }}
+                  sx={{
+                    textTransform: "none",
+                    fontWeight: 800,
+                    color: isDark ? "#fbbf24" : "#6d28d9",
+                    fontSize: "0.75rem",
+                    letterSpacing: "0.15em",
+                    minWidth: 0,
+                    p: 0
+                  }}
+                >
+                  {eolCalView === "days" && `${MONTHS[eolCalMonth]} ${eolCalYear}`}
+                  {eolCalView === "months" && eolCalYear}
+                  {eolCalView === "years" && `${eolCalYearRangeStart} - ${eolCalYearRangeStart + 11}`}
+                </Button>
+                <IconButton
+                  onClick={() => {
+                    if (eolCalView === "days") {
+                      if (eolCalMonth === 11) { setEolCalYear(y => y + 1); setEolCalMonth(0); }
+                      else setEolCalMonth(m => m + 1);
+                    } else if (eolCalView === "months") {
+                      setEolCalYear(y => y + 1);
+                    } else {
+                      setEolCalYearRangeStart(s => s + 12);
+                    }
+                  }}
+                  size="small"
+                  sx={{
+                    border: `1px solid ${isDark ? "rgba(251, 191, 36, 0.6)" : "rgba(196, 181, 253, 0.7)"}`,
+                    bgcolor: isDark ? "#6b21a8" : "white",
+                    color: isDark ? "#fbbf24" : "#6d28d9",
+                    "&:hover": {
+                      bgcolor: isDark ? "#581c87" : "#f5f3ff",
+                      borderColor: isDark ? "rgba(251, 191, 36, 0.8)" : "rgba(196, 181, 253, 0.9)"
+                    }
+                  }}
+                >
+                  <KeyboardArrowRightRoundedIcon fontSize="small" />
+                </IconButton>
+              </Stack>
+              <Divider sx={{ my: 1.5, borderColor: isDark ? "rgba(251, 191, 36, 0.3)" : "rgba(0,0,0,0.1)" }} />
+              {eolCalView === "days" && (
+                <>
+                  <Box sx={{ display: "grid", gridTemplateColumns: "repeat(7,1fr)" }}>
+                    {DOW.map(d => (
+                      <Typography key={d} sx={{
+                        textAlign: "center",
+                        fontWeight: 700,
+                        color: isDark ? "#fbbf24" : "#7c3aed",
+                        fontSize: "0.6rem",
+                        lineHeight: 1.8
+                      }}>
+                        {d}
+                      </Typography>
+                    ))}
+                  </Box>
+                  {monthGrid(eolCalYear, eolCalMonth).map((week, wi) => (
+                    <Box key={wi} sx={{ display: "grid", gridTemplateColumns: "repeat(7,1fr)" }}>
+                      {week.map((day, di) => {
+                        if (!day) return <Box key={`e-${wi}-${di}`} />;
+                        const y = eolCalYear;
+                        const m = String(eolCalMonth + 1).padStart(2, "0");
+                        const d = String(day).padStart(2, "0");
+                        const k = `${y}-${m}-${d}`;
+                        const eolField = eolCalOpen ? eolPeriods[eolCalOpen.index]?.[eolCalOpen.field] : "";
+                        const eolParsed = eolField.length === 10 ? parseLocalDate(eolField) : null;
+                        const isoK = dateToIso(new Date(y, eolCalMonth, day));
+                        const sel_ = eolParsed && dateToIso(eolParsed) === isoK;
+                        // For the EOL "from" field, disable/gray out dates before the appointment date.
+                        const isFromField = eolCalOpen?.field === "from";
+                        const beforeAppointment = isFromField && eolFromMinIso !== null && isoK < eolFromMinIso;
+                        return (
+                          <Button key={k} onClick={() => {
+                            if (beforeAppointment) return;
+                            if (eolCalOpen) {
+                              updateEolPeriod(eolCalOpen.index, eolCalOpen.field, isoToDisplayDate(k));
+                            }
+                            setEolCalOpen(null);
+                          }} disableElevation
+                            disabled={beforeAppointment}
                             sx={{
-                              borderRadius: 1, lineHeight: 1.6, fontWeight: 600,
-                              fontSize: "0.85rem", p: 0.75,
-                              bgcolor: m === eolCalMonth ? (isDark ? "#fbbf24" : "#7c3aed") : "transparent",
-                              color: m === eolCalMonth ? (isDark ? "#0f172a" : "#fff") : (isDark ? "#fef3c7" : "#0f172a"),
-                              "&:hover": { 
-                                bgcolor: m === eolCalMonth ? (isDark ? "#f59e0b" : "#6d28d9") : (isDark ? "rgba(251, 191, 36, 0.15)" : "rgba(139,92,246,0.1)") 
+                              minWidth: 0, borderRadius: 1, lineHeight: 1.6, fontWeight: sel_ ? 800 : 500,
+                              fontSize: "0.85rem", p: 0.25,
+                              bgcolor: sel_ ? (isDark ? "#fbbf24" : "#7c3aed") : "transparent",
+                              color: beforeAppointment
+                                ? (isDark ? "rgba(254, 243, 199, 0.25)" : "rgba(15, 23, 42, 0.25)")
+                                : sel_ ? (isDark ? "#0f172a" : "#fff") : (isDark ? "#fef3c7" : "#0f172a"),
+                              cursor: beforeAppointment ? "not-allowed" : "pointer",
+                              "&:hover": {
+                                bgcolor: sel_ ? (isDark ? "#f59e0b" : "#6d28d9") : (beforeAppointment ? "transparent" : (isDark ? "rgba(251, 191, 36, 0.15)" : "rgba(139,92,246,0.1)"))
                               },
                             }}
                           >
-                            {MONTHS[m]}
+                            {day}
                           </Button>
-                        ))}
-                      </Box>
-                    )}
-                    {eolCalView === "years" && (
-                      <Box sx={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 0.5 }}>
-                        {eolYearGridData.map((y) => (
-                          <Button key={y} onClick={() => { setEolCalYear(y); setEolCalView("months"); setEolCalYearRangeStart(Math.floor(y / 12) * 12); }} disableElevation
-                            sx={{
-                              borderRadius: 1, lineHeight: 1.6, fontWeight: 600,
-                              fontSize: "0.85rem", p: 0.75,
-                              bgcolor: y === eolCalYear ? (isDark ? "#fbbf24" : "#7c3aed") : "transparent",
-                              color: y === eolCalYear ? (isDark ? "#0f172a" : "#fff") : (isDark ? "#fef3c7" : "#0f172a"),
-                              "&:hover": { 
-                                bgcolor: y === eolCalYear ? (isDark ? "#f59e0b" : "#6d28d9") : (isDark ? "rgba(251, 191, 36, 0.15)" : "rgba(139,92,246,0.1)") 
-                              },
-                            }}
-                          >
-                            {y}
-                          </Button>
-                        ))}
-                      </Box>
-                    )}
-          </Box>
-        </ThemeProvider>
+                        );
+                      })}
+                    </Box>
+                  ))}
+                </>
+              )}
+              {eolCalView === "months" && (
+                <Box sx={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 0.5 }}>
+                  {Array.from({ length: 12 }, (_, i) => i).map((m) => (
+                    <Button key={m} onClick={() => { setEolCalMonth(m); setEolCalView("days"); }} disableElevation
+                      sx={{
+                        borderRadius: 1, lineHeight: 1.6, fontWeight: 600,
+                        fontSize: "0.85rem", p: 0.75,
+                        bgcolor: m === eolCalMonth ? (isDark ? "#fbbf24" : "#7c3aed") : "transparent",
+                        color: m === eolCalMonth ? (isDark ? "#0f172a" : "#fff") : (isDark ? "#fef3c7" : "#0f172a"),
+                        "&:hover": {
+                          bgcolor: m === eolCalMonth ? (isDark ? "#f59e0b" : "#6d28d9") : (isDark ? "rgba(251, 191, 36, 0.15)" : "rgba(139,92,246,0.1)")
+                        },
+                      }}
+                    >
+                      {MONTHS[m]}
+                    </Button>
+                  ))}
+                </Box>
+              )}
+              {eolCalView === "years" && (
+                <Box sx={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 0.5 }}>
+                  {eolYearGridData.map((y) => (
+                    <Button key={y} onClick={() => { setEolCalYear(y); setEolCalView("months"); setEolCalYearRangeStart(Math.floor(y / 12) * 12); }} disableElevation
+                      sx={{
+                        borderRadius: 1, lineHeight: 1.6, fontWeight: 600,
+                        fontSize: "0.85rem", p: 0.75,
+                        bgcolor: y === eolCalYear ? (isDark ? "#fbbf24" : "#7c3aed") : "transparent",
+                        color: y === eolCalYear ? (isDark ? "#0f172a" : "#fff") : (isDark ? "#fef3c7" : "#0f172a"),
+                        "&:hover": {
+                          bgcolor: y === eolCalYear ? (isDark ? "#f59e0b" : "#6d28d9") : (isDark ? "rgba(251, 191, 36, 0.15)" : "rgba(139,92,246,0.1)")
+                        },
+                      }}
+                    >
+                      {y}
+                    </Button>
+                  ))}
+                </Box>
+              )}
+            </Box>
+          </ThemeProvider>
         </Popover>
 
         {(() => {
@@ -1669,7 +1693,7 @@ export default function ProbationFixedPayCalculatorPage() {
               <div className="not-prose rounded-xl bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-950 dark:to-indigo-950 border border-blue-200 dark:border-blue-800 p-4">
                 <h4 className="text-sm font-bold text-gray-900 dark:text-gray-50 mb-2">📘 How Probation Fixed Pay Works</h4>
                 <p className="text-xs text-gray-700 dark:text-gray-300 leading-relaxed">
-                  During the 2-year probation period, a government employee receives a <strong>fixed monthly remuneration</strong> instead of a regular pay scale. 
+                  During the 2-year probation period, a government employee receives a <strong>fixed monthly remuneration</strong> instead of a regular pay scale.
                   This fixed pay changes over time based on the applicable pay commission revisions:
                 </p>
                 <ul className="text-xs text-gray-700 dark:text-gray-300 space-y-1.5 mt-2 list-disc pl-4">
