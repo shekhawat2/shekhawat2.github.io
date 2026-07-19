@@ -59,8 +59,8 @@ type CalculationResult =
 
 const SOURCE_PDF = "/files/rules/pay-scale-rules/probation/probationpay.pdf";
 const EOL_RULE_PDF = "/files/rules/pay-scale-rules/probation/20191025_F-RULES-8405-25102019.pdf";
-const SIXTH_PAY_TABLE_END = new Date(2015, 11, 31);
-const SEVENTH_PAY_TABLE_START = new Date(2016, 0, 1);
+const SIXTH_PAY_TABLE_END = new Date(2016, 11, 31);
+const SEVENTH_PAY_TABLE_START = new Date(2017, 0, 1);
 const DEFAULT_DATE_INPUT = "01/01/2020";
 const DEFAULT_DATE_ISO = "2020-01-01";
 const MIN_DATE = new Date(2006, 0, 1);
@@ -110,7 +110,7 @@ const PROBATION_FIXED_PAY_ROWS: ProbationFixedPayRow[] = [
 { tableNo: "22", payScale: "18400-500-22400", oldFixedPay: 18350, pre2013GradePay: 10000, post2013GradePay: 10000, fixed2006: 25700, fixed2008: 43800, fixed2013: 43800, fixed2014: 52560, fixed2015: 57820 }
 ];
 
-// Level-based fixed pay values w.e.f. 01.01.2016 (Seventh Pay Commission)
+// Level-based fixed pay values: notionally effective 01.01.2016, actual cash from 01.01.2017 (Seventh Pay Commission)
 const LEVEL_FIXED_PAY_ROWS: LevelFixedPayRow[] = [
   { level: "L-1", fixedPay: 12400 },
   { level: "L-2", fixedPay: 12600 },
@@ -288,7 +288,7 @@ function buildSixthPayTimeline(row: ProbationFixedPayRow, startDate: Date, level
     if (actualSeventhStart <= actualProbationEndDate) {
       periods.push({
         from: actualSeventhStart, to: actualProbationEndDate, fixedPay: levelRow.fixedPay,
-        effectiveLabel: "w.e.f. 01.01.2016 (Seventh Pay)", level: levelRow.level, tableNo: levelRow.level,
+        effectiveLabel: "w.e.f. 01.01.2016 (notional), 01.01.2017 (cash)", level: levelRow.level, tableNo: levelRow.level,
       });
     }
   }
@@ -299,7 +299,7 @@ function buildLevelTimeline(levelRow: LevelFixedPayRow, startDate: Date, probati
   const actualProbationEndDate = probationEndDate ?? addDays(addYears(startDate, 2), -1);
   return [{
     from: startDate, to: actualProbationEndDate, fixedPay: levelRow.fixedPay,
-    effectiveLabel: "w.e.f. 01.01.2016 (Seventh Pay)", level: levelRow.level, tableNo: levelRow.level,
+    effectiveLabel: "w.e.f. 01.01.2016 (notional), 01.01.2017 (cash)", level: levelRow.level, tableNo: levelRow.level,
   }];
 }
 
@@ -771,7 +771,7 @@ export default function ProbationFixedPayCalculatorPage() {
             <a href={SOURCE_PDF} className="font-bold underline">
               Sixth Pay Commission Probation Fixed Pay table
             </a>
-            {" "}for 01.01.2006 to 31.12.2015 (grade pay based), and level-based fixed pay values for 01.01.2016 onwards.
+            {" "}for 01.01.2006 to 31.12.2016 (grade pay based), and level-based fixed pay values (notionally effective 01.01.2016, actual cash from 01.01.2017) for Seventh Pay Commission.
           </p>
         </div>
 
@@ -1089,7 +1089,7 @@ export default function ProbationFixedPayCalculatorPage() {
                     })}
                   </TextField>
                   <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-                    Select the pay level as per Seventh Pay Commission applicable from 01.01.2016.
+                    Select the pay level as per Seventh Pay Commission (notionally effective 01.01.2016, actual cash from 01.01.2017).
                   </p>
                 </>
               ) : (
@@ -1673,9 +1673,9 @@ export default function ProbationFixedPayCalculatorPage() {
                   This fixed pay changes over time based on the applicable pay commission revisions:
                 </p>
                 <ul className="text-xs text-gray-700 dark:text-gray-300 space-y-1.5 mt-2 list-disc pl-4">
-                  <li><strong>Before 01.01.2016 (6th CPC):</strong> Fixed pay is determined by the <strong>grade pay</strong> and the appointment date, with revisions effective from 01.09.2008, 01.07.2013, 01.09.2014, and 01.07.2015.</li>
-                  <li><strong>From 01.01.2016 onwards (7th CPC):</strong> The concept of grade pay was replaced by the <strong>Pay Matrix Level</strong> system. Fixed pay is determined by the Level (L-1 to L-24) corresponding to the pre-revised grade pay.</li>
-                  <li><strong>Appointments spanning the cutover:</strong> If your probation period started before 01.01.2016 but continues past it, the table above shows both regimes — 6th CPC fixed pay up to 31.12.2015, followed by 7th CPC level-based fixed pay from 01.01.2016 onwards.</li>
+                  <li><strong>Before 01.01.2017 (6th CPC):</strong> Fixed pay is determined by the <strong>grade pay</strong> and the appointment date, with revisions effective from 01.09.2008, 01.07.2013, 01.09.2014, and 01.07.2015.</li>
+                  <li><strong>From 01.01.2017 onwards (7th CPC):</strong> The concept of grade pay was replaced by the <strong>Pay Matrix Level</strong> system. Fixed pay is determined by the Level (L-1 to L-24) corresponding to the pre-revised grade pay.</li>
+                  <li><strong>Appointments spanning the cutover:</strong> If your probation period started before 01.01.2017 but continues past it, the table above shows both regimes — 6th CPC fixed pay up to 31.12.2016, followed by 7th CPC level-based fixed pay from 01.01.2017 onwards.</li>
                 </ul>
               </div>
             </section>
