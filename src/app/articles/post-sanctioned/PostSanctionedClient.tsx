@@ -4,16 +4,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 type PostSanctionedRow = Record<string, string>;
 
-type ApiResponse = {
-  name: string;
-  headers: string[];
-  displayHeaders: string[];
-  rows: PostSanctionedRow[];
-  totalRows: number;
-  matchedRows: number;
-  totalCounts?: { aao1: number; aao2: number; jra: number };
-};
-
 type CadreFilter = "all" | "aao1" | "aao2" | "jra";
 
 const DISPLAY_INITIAL = 16;
@@ -73,22 +63,22 @@ export default function PostSanctionedClient() {
     return () => window.clearTimeout(t);
   }, [searchInput]);
 
-  // Load ALL data in one shot
+  // Load from static JSON (CDN-cached by Vercel)
   useEffect(() => {
     let cancelled = false;
     void (async () => {
       try {
-        const res = await fetch("/api/postsanctioned?all=1", {
-          headers: { Accept: "application/json" },
+        const res = await fetch("/postsanctioned/postsanctioned-snapshot.json", {
+          cache: "force-cache",
         });
         if (cancelled) return;
-        const data: ApiResponse = await res.json();
+        const data = await res.json();
         if (cancelled) return;
         setHeaders(data.headers);
         setDisplayHeaders(data.displayHeaders);
         setAllRows(data.rows);
-        setTotalRows(data.totalRows);
-        if (data.totalCounts) setTotalCounts(data.totalCounts);
+        setTotalRows(data.rows.length);
+        setTotalCounts(data.totalCounts);
         setDisplayCount(Math.min(DISPLAY_INITIAL, data.rows.length));
         setError(null);
       } catch (err) {
@@ -257,7 +247,7 @@ export default function PostSanctionedClient() {
         <div className="grid grid-cols-3 gap-1.5 text-center text-xs text-slate-600 dark:text-slate-300 sm:grid-cols-4 sm:gap-2">
           <button type="button" onClick={() => selectCadre("all")} aria-pressed={cadreFilter === "all"}
             className={`col-span-3 rounded-lg border px-2 py-1 text-center text-[11px] transition sm:col-span-1 sm:px-3 sm:py-1.5 sm:text-xs ${cadreFilter === "all" ? "border-orange-400 bg-orange-200 font-semibold text-orange-900 dark:border-orange-500 dark:bg-orange-900/70 dark:text-orange-100" : "border-orange-200 bg-orange-50 text-slate-600 hover:bg-orange-100 dark:border-orange-900/70 dark:bg-orange-950/40 dark:text-slate-300 dark:hover:bg-orange-900/60"}`}>
-            Depts: <span className="font-semibold">{resultText}</span>
+            Rows: <span className="font-semibold">{resultText}</span>
           </button>
           <button type="button" onClick={() => selectCadre("aao1")} aria-pressed={cadreFilter === "aao1"}
             className={`rounded-lg border px-2 py-1 text-[11px] text-center transition sm:px-3 sm:py-1.5 sm:text-xs ${cadreFilter === "aao1" ? "border-orange-400 bg-orange-200 font-semibold text-orange-900 dark:border-orange-500 dark:bg-orange-900/70 dark:text-orange-100" : "border-orange-200 bg-orange-50 text-slate-600 hover:bg-orange-100 dark:border-orange-900/70 dark:bg-orange-950/40 dark:text-slate-300 dark:hover:bg-orange-900/60"}`}>

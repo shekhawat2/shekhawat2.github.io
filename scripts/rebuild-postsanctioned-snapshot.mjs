@@ -1,0 +1,132 @@
+#!/usr/bin/env node
+
+/** Rebuild the post-sanctioned snapshot JSON from the Excel workbook. */
+import { createHash } from "node:crypto";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
+import XLSX from "xlsx";
+
+const excelPath = path.join(process.cwd(), "public", "files", "postsanctioned", "03302026215855PMcardre sanction post.xlsx");
+const dataPath = path.join(process.cwd(), "data", "postsanctioned-snapshot.json");
+const publicPath = path.join(process.cwd(), "public", "postsanctioned", "postsanctioned-snapshot.json");
+
+const headerMapping = {
+  "s.no.": "sno",
+  "oi": "office_id",
+  "office id": "office_id",
+  "office , department,place, district": "office",
+  "aao i": "sanctioned_aao1",
+  "aao ii": "sanctioned_aao2",
+  "jr acct": "sanctioned_jra",
+  "aaoi": "posted_aao1",
+  "aaoii": "posted_aao2",
+  "jra": "posted_jra",
+};
+
+async function main() {
+  const buffer = await readFile(excelPath);
+  const versionHash = createHash("sha1");
+  versionHash.update(buffer);
+
+  const workbook = XLSX.read(buffer, { type: "buffer" });
+  const sheetName = workbook.SheetNames[0];
+  const worksheet = workbook.Sheets[sheetName];
+  const rawRows = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: "", raw: false });
+
+  if (rawRows.length < 2) {
+    throw new Error("Excel file has fewer than 2 rows (need group + column headers).");
+  }
+
+  const groupHeaders = rawRows[0];
+  const rawHeaders = rawRows[1];
+
+  // Build display headers
+  const displayHeaders = [];
+  for (let i = 0; i < rawHeaders.length; i++) {
+    const h = String(rawHeaders[i] ?? "").trim();
+    displayHeaders.push(h || String(groupHeaders[i] ?? "").trim());
+  }
+
+  // Build normalized headers
+  const normalizedHeaders = [];
+  const colIndexToKey = [];
+  let totalCount = 0;
+
+  for (let i = 0; i < rawHeaders.length; i++) {
+    const raw = String(rawHeaders[i] ?? "").trim().toLowerCase();
+    if (raw === "total") {
+      totalCount++;
+      const key = totalCount === 1 ? "sanctioned_total" : "posted_total";
+      normalizedHeaders.push(key);
+      colIndexToKey.push(key);
+    } else if (headerMapping[raw] !== undefined) {
+      const key = headerMapping[raw];
+      normalizedHeaders.push(key);
+      colIndexToKey.push(key);
+    } else {
+      const groupRaw = String(groupHeaders[i] ?? "").trim().toLowerCase();
+      const groupKey = headerMapping[groupRaw];
+      if (groupKey) {
+        normalizedHeaders.push(groupKey);
+        colIndexToKey.push(groupKey);
+      } else {
+        const cleanKey = raw.replace(/[^a-z0-9]/g, "_").replace(/_+/g, "_").replace(/^_|_$/g, "") || `col_${i}`;
+        normalizedHeaders.push(cleanKey);
+        colIndexToKey.push(cleanKey);
+      }
+    }
+  }
+
+  // Process data rows
+  const rows = [];
+  let totalCounts = { aao1: 0, aao2: 0, jra: 0 };
+
+  for (let r = 2; r < rawRows.length; r++) {
+    const rawRow = rawRows[r];
+    if (!rawRow || rawRow.every((cell) => cell === "" || cell === null || cell === undefined)) {
+      continue;
+    }
+
+    const sno = String(rawRow[0] ?? "").trim();
+    const oi = String(rawRow[1] ?? "").trim();
+    const office = String(rawRow[2] ?? "").trim();
+    const s1 = String(rawRow[3] ?? "").trim();
+    const s2 = String(rawRow[4] ?? "").trim();
+    const sj = String(rawRow[5] ?? "").trim();
+
+    if (!sno && !oi && !office && s1 && s2 && sj) {
+      totalCounts = { aao1: Number(s1) || 0, aao2: Number(s2) || 0, jra: Number(sj) || 0 };
+      continue;
+    }
+
+    const row = {};
+    for (let c = 0; c < colIndexToKey.length; c++) {
+      const key = colIndexToKey[c];
+      row[key] = rawRow[c] !== null && rawRow[c] !== undefined ? String(rawRow[c]) : "";
+    }
+    rows.push(row);
+  }
+
+  // Build searchable rows
+  const searchableRows = rows.map((row) => normalizedHeaders.map((h) => (row[h] || "").toLowerCase()).join(" "));
+
+  const snapshot = {
+    name: "Post Sanctioned Cadre",
+    version: versionHash.digest("hex"),
+    headers: normalizedHeaders,
+    displayHeaders,
+    rows,
+    searchableRows,
+    totalCounts,
+  };
+
+  const serialized = JSON.stringify(snapshot, null, 2) + "\n";
+  await mkdir(path.dirname(publicPath), { recursive: true });
+  await Promise.all([writeFile(dataPath, serialized), writeFile(publicPath, serialized)]);
+  console.log(`[rebuild-postsanctioned-snapshot] Rebuilt ${rows.length} rows. Total counts: AAO I=${totalCounts.aao1}, AAO II=${totalCounts.aao2}, JRA=${totalCounts.jra}`);
+}
+
+main().catch((error) => {
+  console.error(error instanceof Error ? error.message : String(error));
+  process.exitCode = 1;
+});

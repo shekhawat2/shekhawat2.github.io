@@ -8,6 +8,16 @@ interface RsacsRow {
   [key: string]: string;
 }
 
+interface PostSanctionedSnapshot {
+  name: string;
+  version: string;
+  headers: string[];
+  displayHeaders: string[];
+  rows: RsacsRow[];
+  searchableRows: string[];
+  totalCounts: { aao1: number; aao2: number; jra: number };
+}
+
 interface RsacsSnapshot {
   name: string;
   version: string;
@@ -120,6 +130,9 @@ const routeResponseCache = new Map<string, CachedRouteResponse>();
 const searchResultsCache = new Map<string, CachedSearchResult>();
 let driveFilesCache: CachedDriveFiles | null = null;
 const birthdayResponseCache = new Map<string, CachedBirthdayResponse>();
+let postSanctionedSnapshotCache: { snapshot: PostSanctionedSnapshot; loadedAt: number } | null = null;
+const postSanctionedRouteCache = new Map<string, { payload: unknown; expiresAt: number }>();
+const postSanctionedSearchCache = new Map<string, { indices: number[]; matchedRows: number; expiresAt: number }>();
 
 type AcceptedEditRecord = {
   id: string;
