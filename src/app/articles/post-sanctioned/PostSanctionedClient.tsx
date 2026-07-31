@@ -39,7 +39,7 @@ export default function PostSanctionedClient() {
   const [error, setError] = useState<string | null>(null);
   const [sortColumn, setSortColumn] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
-  const [toast, setToast] = useState<{ message: string } | null>(null);
+  const [toast, setToast] = useState<{ message: string; source: "cloudflare" | "info" } | null>(null);
   const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastLoadTimeRef = useRef(0);
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
@@ -48,8 +48,23 @@ export default function PostSanctionedClient() {
 
   const showToast = useCallback((message: string) => {
     if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
-    setToast({ message });
+    setToast({ message, source: "info" });
     toastTimeoutRef.current = setTimeout(() => setToast(null), 3000);
+  }, []);
+
+  const showSourceToast = useCallback(() => {
+    if (toastTimeoutRef.current) {
+      clearTimeout(toastTimeoutRef.current);
+    }
+
+    setToast({
+      message: "☁️ Using Cloudflare Worker",
+      source: "cloudflare",
+    });
+
+    toastTimeoutRef.current = setTimeout(() => {
+      setToast(null);
+    }, 3000);
   }, []);
 
   useEffect(() => {
@@ -81,6 +96,7 @@ export default function PostSanctionedClient() {
         setTotalCounts(data.totalCounts);
         setDisplayCount(Math.min(DISPLAY_INITIAL, data.rows.length));
         setError(null);
+        showSourceToast();
       } catch (err) {
         if (!cancelled) setError((err as Error)?.message || "Failed to load data");
       } finally {
@@ -88,7 +104,7 @@ export default function PostSanctionedClient() {
       }
     })();
     return () => { cancelled = true; };
-  }, []);
+  }, [showSourceToast]);
 
   // Local filtering
   const filteredRows = useMemo(() => {
