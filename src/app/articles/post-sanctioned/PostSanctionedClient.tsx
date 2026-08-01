@@ -143,13 +143,13 @@ export default function PostSanctionedClient() {
   }, [cadreFilteredRows, sortColumn, sortDirection]);
 
   // Compute filtered counts for AAO-I, AAO-II, JRA based on current search results
+  // Sums the actual number of posts (sanctioned values), not just row counts
   const filteredCounts = useMemo(() => {
     const counts = { aao1: 0, aao2: 0, jra: 0 };
     for (const row of filteredRows) {
-      const key = getCadreFilterKey(row);
-      if (key === "aao1") counts.aao1++;
-      else if (key === "aao2") counts.aao2++;
-      else if (key === "jra") counts.jra++;
+      counts.aao1 += Number(row.sanctioned_aao1) || 0;
+      counts.aao2 += Number(row.sanctioned_aao2) || 0;
+      counts.jra += Number(row.sanctioned_jra) || 0;
     }
     return counts;
   }, [filteredRows]);
