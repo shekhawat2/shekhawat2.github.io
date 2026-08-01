@@ -142,6 +142,18 @@ export default function PostSanctionedClient() {
     });
   }, [cadreFilteredRows, sortColumn, sortDirection]);
 
+  // Compute filtered counts for AAO-I, AAO-II, JRA based on current search results
+  const filteredCounts = useMemo(() => {
+    const counts = { aao1: 0, aao2: 0, jra: 0 };
+    for (const row of filteredRows) {
+      const key = getCadreFilterKey(row);
+      if (key === "aao1") counts.aao1++;
+      else if (key === "aao2") counts.aao2++;
+      else if (key === "jra") counts.jra++;
+    }
+    return counts;
+  }, [filteredRows]);
+
   const handleSort = useCallback((header: string) => {
     if (sortColumn === header) {
       setSortDirection((prev) => (prev === "asc" ? "desc" : "asc"));
@@ -267,15 +279,15 @@ export default function PostSanctionedClient() {
           </button>
           <button type="button" onClick={() => selectCadre("aao1")} aria-pressed={cadreFilter === "aao1"}
             className={`rounded-lg border px-2 py-1 text-[11px] text-center transition sm:px-3 sm:py-1.5 sm:text-xs ${cadreFilter === "aao1" ? "border-orange-400 bg-orange-200 font-semibold text-orange-900 dark:border-orange-500 dark:bg-orange-900/70 dark:text-orange-100" : "border-orange-200 bg-orange-50 text-slate-600 hover:bg-orange-100 dark:border-orange-900/70 dark:bg-orange-950/40 dark:text-slate-300 dark:hover:bg-orange-900/60"}`}>
-            AAO-I: <span className="font-semibold">{totalCounts.aao1}</span>
+            AAO-I: <span className="font-semibold">{filteredCounts.aao1}</span>
           </button>
           <button type="button" onClick={() => selectCadre("aao2")} aria-pressed={cadreFilter === "aao2"}
             className={`rounded-lg border px-2 py-1 text-[11px] text-center transition sm:px-3 sm:py-1.5 sm:text-xs ${cadreFilter === "aao2" ? "border-orange-400 bg-orange-200 font-semibold text-orange-900 dark:border-orange-500 dark:bg-orange-900/70 dark:text-orange-100" : "border-orange-200 bg-orange-50 text-slate-600 hover:bg-orange-100 dark:border-orange-900/70 dark:bg-orange-950/40 dark:text-slate-300 dark:hover:bg-orange-900/60"}`}>
-            AAO-II: <span className="font-semibold">{totalCounts.aao2}</span>
+            AAO-II: <span className="font-semibold">{filteredCounts.aao2}</span>
           </button>
           <button type="button" onClick={() => selectCadre("jra")} aria-pressed={cadreFilter === "jra"}
             className={`rounded-lg border px-2 py-1 text-[11px] text-center transition sm:px-3 sm:py-1.5 sm:text-xs ${cadreFilter === "jra" ? "border-orange-400 bg-orange-200 font-semibold text-orange-900 dark:border-orange-500 dark:bg-orange-900/70 dark:text-orange-100" : "border-orange-200 bg-orange-50 text-slate-600 hover:bg-orange-100 dark:border-orange-900/70 dark:bg-orange-950/40 dark:text-slate-300 dark:hover:bg-orange-900/60"}`}>
-            JRA: <span className="font-semibold">{totalCounts.jra}</span>
+            JRA: <span className="font-semibold">{filteredCounts.jra}</span>
           </button>
         </div>
       </div>
