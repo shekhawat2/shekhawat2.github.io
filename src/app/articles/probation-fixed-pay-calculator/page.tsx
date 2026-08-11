@@ -69,7 +69,7 @@ const MIN_DATE = new Date(2006, 0, 1);
 // Rule: The rule is determined by when the leave BEGINS, not when it ends.
 // A single continuous leave spell is NOT split into different rule periods.
 const EOL_BOUNDARY_2014 = new Date(2014, 5, 11); // 11.06.2014
-const EOL_BOUNDARY_2019 = new Date(2019, 7, 8); // 08.08.2019
+const EOL_BOUNDARY_2020 = new Date(2020, 0, 6); // 08.08.2019
 const EOL_THREE_MONTHS_DAYS = 90; // 3 months threshold (pre 11.06.2014)
 const EOL_ONE_MONTH_DAYS = 30; // 1 month threshold (11.06.2014 to 07.08.2019)
 
@@ -209,7 +209,7 @@ type EolSegment = { start: Date; end: Date; rule: "pre2014" | "mid" | "post2019"
  */
 function ruleForEolStartDate(startDate: Date): EolSegment["rule"] {
   if (startDate < EOL_BOUNDARY_2014) return "pre2014";
-  if (startDate < EOL_BOUNDARY_2019) return "mid";
+  if (startDate < EOL_BOUNDARY_2020) return "mid";
   return "post2019";
 }
 
