@@ -3,6 +3,7 @@
 import { useMemo, useState, useRef } from "react";
 import { parseLocalDate, getServiceLength, getTodayInInputFormat, formatDateInput, validateDateInput } from "@/lib/date-utils";
 import { formatCurrency } from "@/lib/format";
+import commutationData from "@/lib/commutation-values.json";
 
 export type DaRateSelectOption = {
   value: string;
@@ -43,11 +44,36 @@ type ServiceLength = {
   days: number;
 };
 
+type CommutationInfo =
+  | { status: "off" }
+  | { status: "error"; message: string }
+  | {
+      status: "ok";
+      ageNextBirthday: number;
+      factor: number;
+      commutedMonthly: number;
+      lumpSum: number;
+      reducedMonthly: number;
+    };
+
 const MAX_GRATUITY = 2500000; // Rs. 25,00,000 (w.e.f. 01-04-2024, Order F.12(4)FD/Rules/2024)
 const MAX_SIX_MONTHLY_PERIODS_FOR_GRATUITY = 66; // Max 16.5 × Emoluments = (Emoluments ÷ 4) × 66 six-monthly periods
 const FULL_PENSION_SERVICE_YEARS = 25; // w.e.f. 01-04-2023
 const MIN_MONTHLY_PENSION = 8850; // latest reference in available 7th PC framework
 const MIN_PENSION_SERVICE_YEARS = 10; // Minimum qualifying service for pension
+
+// --- Commutation of pension ---
+// Up to 1/3rd of monthly pension may be commuted (taken as a one-time lump sum).
+// In exchange, the pension is reduced by that commuted portion for the first 14 years only,
+// after which the full pension resumes. Family pension is never affected.
+const COMMUTATION_DIVISOR = 3; // max 1/3rd of monthly pension
+const COMMUTATION_RECOVERY_YEARS = 14; // reduction applies for 14 years only
+// LIC (94-96) Ultimate tables @ 8.00% interest — values for a pension of Re. 1 per annum
+const COMMUTATION_VALUES: Map<number, number> = new Map(
+  commutationData.values.map((entry) => [entry.age_next_birthday, entry.commutation_value]),
+);
+const MIN_COMMUTATION_AGE = Math.min(...COMMUTATION_VALUES.keys());
+const MAX_COMMUTATION_AGE = Math.max(...COMMUTATION_VALUES.keys());
 
 /**
  * Count completed six-monthly periods of service.
@@ -69,6 +95,24 @@ function getDeathGratuityMultiplier(serviceLength: ServiceLength): number {
   if (totalServiceYears < 11) return 12;
   if (totalServiceYears < 20) return 20;
   return Math.min(countSixMonthlyPeriods(serviceLength) * 0.5, 33);
+}
+
+/**
+ * Age on next birthday as on the reference (commutation/retirement) date —
+ * the convention used by the LIC (94-96) commutation table.
+ */
+function getAgeNextBirthday(dob: Date, referenceDate: Date): number {
+  let attainedAge = referenceDate.getFullYear() - dob.getFullYear();
+  const hadBirthday =
+    referenceDate.getMonth() > dob.getMonth() ||
+    (referenceDate.getMonth() === dob.getMonth() && referenceDate.getDate() >= dob.getDate());
+  if (!hadBirthday) attainedAge -= 1;
+  return attainedAge + 1;
+}
+
+function getCommutationFactor(ageNextBirthday: number): number | undefined {
+  const clamped = Math.min(Math.max(ageNextBirthday, MIN_COMMUTATION_AGE), MAX_COMMUTATION_AGE);
+  return COMMUTATION_VALUES.get(clamped);
 }
 
 function calculateGratuity(
@@ -176,6 +220,9 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
   const [npa, setNpa] = useState("");
   const [specialPay, setSpecialPay] = useState("");
   const [gratuityType, setGratuityType] = useState<"retirement" | "death">("retirement");
+  const [commuteEnabled, setCommuteEnabled] = useState(false);
+  const [dobInput, setDobInput] = useState("");
+  const [dobError, setDobError] = useState("");
 
   const [joiningDateError, setJoiningDateError] = useState("");
   const [retirementDateError, setRetirementDateError] = useState("");
@@ -184,6 +231,8 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
   const retirementDatePickerRef = useRef<HTMLInputElement>(null);
   const joiningInputRef = useRef<HTMLInputElement>(null);
   const retirementInputRef = useRef<HTMLInputElement>(null);
+  const dobInputRef = useRef<HTMLInputElement>(null);
+  const dobDatePickerRef = useRef<HTMLInputElement>(null);
 
   const handleDateChange = (value: string, previousValue: string, inputRef: React.RefObject<HTMLInputElement | null>) => {
     const cursorPosition = inputRef.current?.selectionStart || 0;
@@ -274,6 +323,41 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
     const pensionEstimate = calculatePensionEstimate(pensionEmoluments, serviceLength);
     return { error: "", result, serviceLength, pensionEstimate };
   }, [inputMode, joiningDateInput, joiningTime, retirementDateInput, serviceYears, serviceMonths, serviceDays, basicPay, daPercentage, npa, specialPay, gratuityType]);
+
+  // Commutation of pension — only for the retirement case in Dates mode.
+  // Lump sum = round(monthly pension ÷ 3) × 12 × commutation factor (age next birthday).
+  const commutationInfo = useMemo<CommutationInfo>(() => {
+    if (!commuteEnabled || inputMode !== "dates" || gratuityType !== "retirement") {
+      return { status: "off" };
+    }
+    if (calculation.error || !calculation.result || !calculation.serviceLength) {
+      return { status: "off" };
+    }
+    if (calculation.pensionEstimate.ineligible) {
+      return { status: "off" };
+    }
+    if (!/^\d{2}\/\d{2}\/\d{4}$/.test(dobInput)) {
+      return { status: "error", message: "Enter Date of Birth (DD/MM/YYYY) to compute the commutation value." };
+    }
+    const dob = parseLocalDate(dobInput);
+    const retirementDate = parseLocalDate(retirementDateInput);
+    if (!dob || !retirementDate) {
+      return { status: "error", message: "Enter a valid Date of Birth (DD/MM/YYYY)." };
+    }
+    if (dob >= retirementDate) {
+      return { status: "error", message: "Date of Birth must be earlier than the retirement date." };
+    }
+    const ageNextBirthday = getAgeNextBirthday(dob, retirementDate);
+    const factor = getCommutationFactor(ageNextBirthday);
+    if (factor === undefined) {
+      return { status: "error", message: "Commutation factor not available for this age." };
+    }
+    const monthlyPension = calculation.pensionEstimate.monthlyPension;
+    const commutedMonthly = Math.round(monthlyPension / COMMUTATION_DIVISOR); // rounded off to the rupee
+    const lumpSum = Math.round(commutedMonthly * 12 * factor);
+    const reducedMonthly = monthlyPension - commutedMonthly;
+    return { status: "ok", ageNextBirthday, factor, commutedMonthly, lumpSum, reducedMonthly };
+  }, [commuteEnabled, inputMode, gratuityType, calculation, dobInput, retirementDateInput]);
 
   return (
     <article className="max-w-6xl mx-auto px-3 sm:px-6 xl:px-0">
@@ -640,6 +724,78 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
         </p>
       </div>
 
+      {/* Commutation of Pension (retirement case only) */}
+      {inputMode === "dates" && gratuityType === "retirement" && (
+        <div className="not-prose mb-4 rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 px-4 py-2.5 shadow-sm">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2">
+            <div>
+              <label htmlFor="commute" className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-1 block">
+                Commutation of Pension
+              </label>
+              <select
+                id="commute"
+                value={commuteEnabled ? "one-third" : "none"}
+                onChange={(e) => setCommuteEnabled(e.target.value === "one-third")}
+                className="w-full px-3 py-1.5 pr-8 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-base focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 transition-colors appearance-none"
+                style={{ colorScheme: "light dark" }}
+              >
+                <option value="none">No Commutation</option>
+                <option value="one-third">Commute 1/3rd (maximum allowed)</option>
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="dob-date" className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-1 block">
+                Date of Birth
+              </label>
+              <div className="relative">
+                <input
+                  ref={dobInputRef}
+                  id="dob-date"
+                  type="text"
+                  value={dobInput}
+                  onChange={(event) => setDobInput(handleDateChange(event.target.value, dobInput, dobInputRef))}
+                  onBlur={() => setDobError(dobInput ? (validateDateInput(dobInput) || "") : "")}
+                  onFocus={() => setDobError("")}
+                  placeholder="DD/MM/YYYY"
+                  maxLength={10}
+                  className="w-full px-3 py-1.5 pr-10 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-base focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 transition-colors [&:-webkit-autofill]:!bg-white [&:-webkit-autofill]:dark:!bg-gray-800 [&:-webkit-autofill]:shadow-[inset_0_0_0_1000px_white] dark:[&:-webkit-autofill]:shadow-[inset_0_0_0_1000px_rgb(31,41,55)]"
+                />
+                <input
+                  ref={dobDatePickerRef}
+                  type="date"
+                  className="absolute opacity-0 w-0 h-0 pointer-events-none"
+                  onChange={(event) => {
+                    if (event.target.value) {
+                      const [year, month, day] = event.target.value.split("-");
+                      setDobInput(`${day}/${month}/${year}`);
+                    }
+                  }}
+                  style={{ colorScheme: 'light dark' }}
+                />
+                <button
+                  type="button"
+                  onClick={() => dobDatePickerRef.current?.showPicker?.()}
+                  className="absolute inset-y-0 right-2 flex items-center text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer"
+                  aria-label="Open calendar"
+                >
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                  </svg>
+                </button>
+              </div>
+            </div>
+          </div>
+          {dobError ? (
+            <p className="text-xs text-red-600 dark:text-red-400 mt-1.5 font-medium">⚠️ {dobError}</p>
+          ) : (
+            <p className="text-xs text-gray-500 dark:text-gray-500 mt-1.5">
+              Lump sum against 1/3rd of monthly pension · pension reduced by that share for the first 14 years only · not applicable to family pension.
+            </p>
+          )}
+        </div>
+      )}
+
       {calculation.error ? (
         <div className="not-prose rounded-xl bg-red-50 dark:bg-red-950 border-l-4 border-red-500 p-5 shadow-md">
           <p className="text-red-900 dark:text-red-100 font-medium text-base flex items-center gap-3">
@@ -798,6 +954,41 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
               </div>
             </div>
 
+            {/* Commutation of Pension — separate result box */}
+            {gratuityType === "retirement" && commutationInfo.status !== "off" && (
+              <div className="rounded-xl bg-gradient-to-br from-purple-50 via-fuchsia-50 to-indigo-50 dark:from-purple-950 dark:via-fuchsia-950 dark:to-indigo-950 border border-purple-200 dark:border-purple-800 px-4 sm:px-5 py-4 shadow-lg">
+                <h3 className="text-lg font-bold mb-2 text-gray-900 dark:text-gray-50 flex items-center gap-2">
+                  <span className="text-lg">🔁</span>
+                  Commutation of Pension
+                </h3>
+                {commutationInfo.status === "error" ? (
+                  <p className="text-sm text-orange-600 dark:text-orange-400 font-medium">⚠️ {commutationInfo.message}</p>
+                ) : (
+                  <div className="rounded-xl bg-white dark:bg-gray-900 p-4 border border-purple-200 dark:border-purple-800 shadow-md">
+                    <p className="text-xs font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400 mb-2">
+                      Lump Sum Payable
+                    </p>
+                    <p className="text-3xl font-bold text-purple-600 dark:text-purple-300 font-mono">
+                      {formatCurrency(commutationInfo.lumpSum)}
+                    </p>
+                    <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
+                      Paid once against 1/3rd of monthly pension · recovered over {COMMUTATION_RECOVERY_YEARS} years
+                    </p>
+                    <div className="mt-2 rounded-lg bg-purple-50 dark:bg-purple-900/40 border border-purple-200 dark:border-purple-800 px-3 py-1.5">
+                      <p className="text-sm font-mono text-purple-800 dark:text-purple-300">
+                        ({formatCurrency(calculation.pensionEstimate.monthlyPension)} ÷ 3 ≈ {formatCurrency(commutationInfo.commutedMonthly)}) × 12 × {commutationInfo.factor.toFixed(3)}
+                        <span className="text-gray-500 dark:text-gray-400 mx-1">|</span>
+                        <span className="text-xs">age {commutationInfo.ageNextBirthday} next b&apos;day</span>
+                      </p>
+                      <p className="text-xs text-gray-600 dark:text-gray-400 mt-0.5">
+                        Monthly pension reduced to {formatCurrency(commutationInfo.reducedMonthly)} (base) + DR for the first {COMMUTATION_RECOVERY_YEARS} years; full pension resumes afterwards. Family pension unaffected.
+                      </p>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Calculation Breakdown */}
             <div className="rounded-xl bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 dark:from-blue-950 dark:via-indigo-950 dark:to-purple-950 border border-blue-200 dark:border-blue-800 px-4 sm:px-5 py-4 shadow-lg">
               <h3 className="text-lg font-bold mb-2 text-gray-900 dark:text-gray-50 flex items-center gap-2">
@@ -925,6 +1116,18 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
                             : calculation.pensionEstimate.familyPension) * (1 + (parseFloat(daPercentage) || 0) / 100)
                         )}</span>
                       </p>
+                      {gratuityType === "retirement" && commutationInfo.status === "ok" && (
+                        <div className="rounded-lg bg-white dark:bg-gray-900 p-3 border border-blue-200 dark:border-blue-800 mt-2">
+                          <p className="font-medium mb-2">🔁 Commutation of Pension</p>
+                          <div className="space-y-1">
+                            <p>Commutable portion (max 1/3rd): <span className="font-bold">{formatCurrency(calculation.pensionEstimate.monthlyPension)} ÷ 3 ≈ {formatCurrency(commutationInfo.commutedMonthly)}</span> per month (rounded off to the rupee)</p>
+                            <p>Age on next birthday (as on retirement date): <span className="font-bold">{commutationInfo.ageNextBirthday} years</span></p>
+                            <p>Commutation factor (LIC 94-96 Ultimate @ 8%): <span className="font-bold">{commutationInfo.factor.toFixed(3)}</span></p>
+                            <p>Lump sum payable: <span className="font-bold text-green-600 dark:text-green-300">{formatCurrency(commutationInfo.commutedMonthly)} × 12 × {commutationInfo.factor.toFixed(3)} = {formatCurrency(commutationInfo.lumpSum)}</span></p>
+                            <p>Pension reduced to <span className="font-bold">{formatCurrency(commutationInfo.reducedMonthly)}</span> (+ DR) for the first {COMMUTATION_RECOVERY_YEARS} years only; full pension restored thereafter. Family pension is not affected.</p>
+                          </div>
+                        </div>
+                      )}
                     </>
                   )}
                 </div>
@@ -972,6 +1175,7 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
               <li className="text-sm">सेवा की गिनती six-monthly periods (6 माह की अवधि) में होती है — शेष माह 3 से अधिक हों तो 6 मान की गिनती होती है, 3 से कम हों तो नहीं गिनती (Service is counted in six-monthly periods: remaining months more than 3 count as a full 6-month period, less than 3 are not counted)</li>
               <li className="text-sm">सूत्र: <span className="font-mono bg-amber-100 dark:bg-amber-800 px-2 py-1 rounded">Monthly Pension = 50% of Emoluments (excluding DR) × (Qualifying Service ÷ 25)</span></li>
               <li className="text-sm">DR (Dearness Relief) को पेंशन के आधार से हटाया जाता है — DR पेंशन के ऊपर अलग से जोड़ा जाता है (DR is excluded from the pension base; DR is added separately on top of the pension)</li>
+              <li className="text-sm">कम्युटेशन (Commutation): पेंशन का अधिकतम 1/3 भाग एकमुश्त (lump sum) निकाला जा सकता है — इसके बदले पेंशन पहली 14 वर्षों तक उस अंश से कम मिलती है, फिर पूर्ण पेंशन बहाल हो जाती है। फैमिली पेंशन पर कम्युटेशन का कोई असर नहीं होता (Commutation: up to 1/3rd of pension may be taken as lump sum; the pension is reduced by that share for the first 14 years only — family pension is not affected)</li>
               <li className="text-sm">Full pension after {FULL_PENSION_SERVICE_YEARS} years of qualifying service</li>
               <li className="text-sm">परिवारिक पेंशन (Family Pension): Emoluments का 30%</li>
               <li className="text-sm">न्यूनतम मासिक पेंशन: {formatCurrency(MIN_MONTHLY_PENSION)}</li>
