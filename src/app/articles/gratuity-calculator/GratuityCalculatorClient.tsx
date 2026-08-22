@@ -559,7 +559,7 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
 
           <div className="relative">
             <label htmlFor="da" className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-1 block">
-              Dearness Allowance (DA %)
+              Dearness Relief (DR %)
             </label>
             <select
               id="da"
@@ -636,7 +636,7 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
           </div>
         </div>
         <p className="text-xs text-gray-500 dark:text-gray-500 mt-3">
-          Emoluments = Basic Pay + DA (calculated as % of Basic Pay) + NPA/NCA + Special Pay
+          Emoluments = Basic Pay + DR (calculated as % of Basic Pay) + NPA/NCA + Special Pay
         </p>
       </div>
 
@@ -740,7 +740,7 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
                               : calculation.pensionEstimate.familyPension
                           )}{" "}
                           <span className="text-gray-500 dark:text-gray-400">(base)</span>
-                          <span className="mx-1">+</span> DA ({(parseFloat(daPercentage) || 0)}%){" "}
+                          <span className="mx-1">+</span> DR ({(parseFloat(daPercentage) || 0)}%){" "}
                           {formatCurrency(
                             ((gratuityType === "retirement"
                               ? calculation.pensionEstimate.monthlyPension
@@ -757,7 +757,7 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
                           </span>
                         </p>
                         <p className="text-xs text-gray-600 dark:text-gray-400 mt-0.5">
-                          DA (Dearness Allowance) is not part of the pension base — it is computed on the provisional pension and added on top, at the currently selected DA rate of {(parseFloat(daPercentage) || 0)}%.
+                          DR (Dearness Relief) is not part of the pension base — it is computed on the provisional pension and added on top, at the currently selected DR rate of {(parseFloat(daPercentage) || 0)}%.
                         </p>
                       </div>
                       {gratuityType === "retirement" && calculation.pensionEstimate.minimumApplied && (
@@ -780,7 +780,7 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
                     {formatCurrency(calculation.result.emoluments)}
                   </p>
                   <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
-                    Basic + DA + NPA + Special Pay
+                    Basic + DR + NPA + Special Pay
                   </p>
                 </div>
 
@@ -811,7 +811,7 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
                   <p className="font-medium mb-2">📋 Emoluments Breakdown</p>
                   <div className="space-y-1">
                     <p>Basic Pay: <span className="font-bold text-blue-600 dark:text-blue-300">{formatCurrency(basicPayNum)}</span></p>
-                    <p>DA ({(parseFloat(daPercentage) || 0)}% of Basic Pay): <span className="font-bold text-blue-600 dark:text-blue-300">{formatCurrency(daNum)}</span></p>
+                    <p>DR ({(parseFloat(daPercentage) || 0)}% of Basic Pay): <span className="font-bold text-blue-600 dark:text-blue-300">{formatCurrency(daNum)}</span></p>
                     <p>NPA / NCA: <span className="font-bold text-blue-600 dark:text-blue-300">{formatCurrency(npaNum)}</span></p>
                     <p>Special Pay: <span className="font-bold text-blue-600 dark:text-blue-300">{formatCurrency(specialPayNum)}</span></p>
                   </div>
@@ -894,7 +894,7 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
                     </p>
                   ) : (
                     <>
-                      <p>Emoluments (excluding DA): <span className="font-bold text-blue-600 dark:text-blue-300">{formatCurrency(basicPayNum + npaNum + specialPayNum)}</span></p>
+                      <p>Emoluments (excluding DR): <span className="font-bold text-blue-600 dark:text-blue-300">{formatCurrency(basicPayNum + npaNum + specialPayNum)}</span></p>
                       {gratuityType === "retirement" ? (
                         <>
                           <p>Full pension (50%): <span className="font-bold">{formatCurrency((basicPayNum + npaNum + specialPayNum) * 0.5)}</span></p>
@@ -908,7 +908,7 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
                         <p>Base family pension (30% of Emoluments): <span className="font-bold text-blue-600 dark:text-blue-300">{formatCurrency(calculation.pensionEstimate.familyPension)}</span></p>
                       )}
                       <p className="pt-1 border-t border-gray-200 dark:border-gray-700 mt-2">
-                        + DA ({(parseFloat(daPercentage) || 0)}%):{" "}
+                        + DR ({(parseFloat(daPercentage) || 0)}%):{" "}
                         <span className="font-bold text-blue-600 dark:text-blue-300">
                           {formatCurrency(
                             (gratuityType === "retirement"
@@ -918,7 +918,7 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
                         </span>
                       </p>
                       <p className="pt-2 border-t border-gray-200 dark:border-gray-700 mt-2">
-                        Total {gratuityType === "retirement" ? "monthly pension" : "family pension"} (with DA) =
+                        Total {gratuityType === "retirement" ? "monthly pension" : "family pension"} (with DR) =
                         <span className="font-bold text-green-600 dark:text-green-300"> {formatCurrency(
                           (gratuityType === "retirement"
                             ? calculation.pensionEstimate.monthlyPension
@@ -970,8 +970,8 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
             <ul className="space-y-1 list-disc list-inside">
               <li className="text-sm">न्यूनतम 10 वर्ष की qualifying service चाहिए — 10 वर्ष से कम सेवा पर कोई मासिक पेंशन या परिवारिक पेंशन नहीं मिलती (Minimum 10 years qualifying service required; no monthly or family pension for service less than 10 years)</li>
               <li className="text-sm">सेवा की गिनती six-monthly periods (6 माह की अवधि) में होती है — शेष माह 3 से अधिक हों तो 6 मान की गिनती होती है, 3 से कम हों तो नहीं गिनती (Service is counted in six-monthly periods: remaining months more than 3 count as a full 6-month period, less than 3 are not counted)</li>
-              <li className="text-sm">सूत्र: <span className="font-mono bg-amber-100 dark:bg-amber-800 px-2 py-1 rounded">Monthly Pension = 50% of Emoluments (excluding DA) × (Qualifying Service ÷ 25)</span></li>
-              <li className="text-sm">DA (Dearness Allowance) को पेंशन के आधार से हटाया जाता है — DA पेंशन के ऊपर अलग से जोड़ा जाता है (DA is excluded from the pension base; DA is added separately on top of the pension)</li>
+              <li className="text-sm">सूत्र: <span className="font-mono bg-amber-100 dark:bg-amber-800 px-2 py-1 rounded">Monthly Pension = 50% of Emoluments (excluding DR) × (Qualifying Service ÷ 25)</span></li>
+              <li className="text-sm">DR (Dearness Relief) को पेंशन के आधार से हटाया जाता है — DR पेंशन के ऊपर अलग से जोड़ा जाता है (DR is excluded from the pension base; DR is added separately on top of the pension)</li>
               <li className="text-sm">Full pension after {FULL_PENSION_SERVICE_YEARS} years of qualifying service</li>
               <li className="text-sm">परिवारिक पेंशन (Family Pension): Emoluments का 30%</li>
               <li className="text-sm">न्यूनतम मासिक पेंशन: {formatCurrency(MIN_MONTHLY_PENSION)}</li>
@@ -982,14 +982,14 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
             <h4 className="font-bold text-base mb-2">💡 Emoluments में क्या शामिल है?</h4>
             <ul className="space-y-1 list-disc list-inside">
               <li className="text-sm">Pay in Level (Pay Matrix के अनुसार वेतन)</li>
-              <li className="text-sm">Dearness Allowance (DA)</li>
+              <li className="text-sm">Dearness Relief (DR)</li>
               <li className="text-sm">NPA / NCA (यदि लागू हो)</li>
               <li className="text-sm">Special Pay (यदि कोई हो)</li>
             </ul>
             <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
-              • DA को <span className="font-bold">Gratuity</span> में शामिल किया जाता है<br/>
-              • DA को <span className="font-bold">Pension</span> से हटाया जाता है — DA पेंशन के ऊपर अलग से जोड़ा जाता है<br/>
-              (DA is included for gratuity calculation; DA is excluded from pension calculation and added separately on top of the pension)
+              • DR को <span className="font-bold">Gratuity</span> में शामिल किया जाता है<br/>
+              • DR को <span className="font-bold">Pension</span> से हटाया जाता है — DR पेंशन के ऊपर अलग से जोड़ा जाता है<br/>
+              (DR is included for gratuity calculation; DR is excluded from pension calculation and added separately on top of the pension)
             </p>
           </div>
 
@@ -1012,7 +1012,7 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
               <li>
                 •{" "}
                 <a href="/files/rules/pension-rules/20220311_12722.pdf" target="_blank" rel="noopener noreferrer" className="font-bold underline text-amber-700 dark:text-amber-300 hover:text-amber-900 dark:hover:text-amber-100">Order No. F.12(6)FD(Rules)/2017</a>
-                {" "}(दिनांक 11-03-2022) — जनवरी 2020–जून 2021 के बीच सेवानिवृत्त कर्मचारियों के लिए Gratuity/अवकाश नकदीकरण हेतु अनुमानित DA दरें
+                {" "}(दिनांक 11-03-2022) — जनवरी 2020–जून 2021 के बीच सेवानिवृत्त कर्मचारियों के लिए Gratuity/अवकाश नकदीकरण हेतु अनुमानित DR दरें
               </li>
               <li>
                 •{" "}

@@ -25,7 +25,7 @@ export default function GratuityCalculatorPage() {
         String(order.rate),
         {
           value: String(order.rate),
-          label: `DA ${order.rate}%`,
+          label: `DR ${order.rate}%`,
           detail: `eff. ${toDdMmYyyy(order.effectiveFrom)}`,
         },
       ]),
