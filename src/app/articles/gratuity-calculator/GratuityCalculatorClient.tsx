@@ -276,7 +276,7 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
   }, [inputMode, joiningDateInput, joiningTime, retirementDateInput, serviceYears, serviceMonths, serviceDays, basicPay, daPercentage, npa, specialPay, gratuityType]);
 
   return (
-    <article className="max-w-6xl mx-auto">
+    <article className="max-w-6xl mx-auto px-3 sm:px-6 xl:px-0">
       <div className="mb-4">
         <h1 className="text-3xl font-bold mb-1">Gratuity and Pension Calculator</h1>
         <p className="text-base text-gray-600 dark:text-gray-400">
