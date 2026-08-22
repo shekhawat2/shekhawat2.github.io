@@ -879,34 +879,44 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
                       <p className="text-3xl font-bold text-emerald-600 dark:text-emerald-300 font-mono">
                         {formatCurrency(
                           gratuityType === "retirement"
-                            ? calculation.pensionEstimate.monthlyPension
+                            ? commutationInfo.status === "ok"
+                              ? commutationInfo.reducedMonthly
+                              : calculation.pensionEstimate.monthlyPension
                             : calculation.pensionEstimate.familyPension
                         )}
                       </p>
                       <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
                         {gratuityType === "retirement"
-                          ? `${Math.round(calculation.pensionEstimate.pensionFactor * 100)}% of full pension (full after ${FULL_PENSION_SERVICE_YEARS} years)`
+                          ? commutationInfo.status === "ok"
+                            ? `${Math.round(calculation.pensionEstimate.pensionFactor * 100)}% of full pension · reduced by the commuted 1/3rd for first ${COMMUTATION_RECOVERY_YEARS} years`
+                            : `${Math.round(calculation.pensionEstimate.pensionFactor * 100)}% of full pension (full after ${FULL_PENSION_SERVICE_YEARS} years)`
                           : "Base family pension at 30% of emoluments"}
                       </p>
                       <div className="mt-1 rounded-lg bg-emerald-50 dark:bg-emerald-900/40 border border-emerald-200 dark:border-emerald-800 px-3 py-1.5">
                         <p className="text-sm font-mono text-emerald-800 dark:text-emerald-300">
                           {formatCurrency(
                             gratuityType === "retirement"
-                              ? calculation.pensionEstimate.monthlyPension
+                              ? commutationInfo.status === "ok"
+                                ? commutationInfo.reducedMonthly
+                                : calculation.pensionEstimate.monthlyPension
                               : calculation.pensionEstimate.familyPension
                           )}{" "}
-                          <span className="text-gray-500 dark:text-gray-400">(base)</span>
+                          <span className="text-gray-500 dark:text-gray-400">(base{gratuityType === "retirement" && commutationInfo.status === "ok" ? ", reduced" : ""})</span>
                           <span className="mx-1">+</span> DR ({(parseFloat(daPercentage) || 0)}%){" "}
                           {formatCurrency(
                             ((gratuityType === "retirement"
-                              ? calculation.pensionEstimate.monthlyPension
+                              ? commutationInfo.status === "ok"
+                                ? commutationInfo.reducedMonthly
+                                : calculation.pensionEstimate.monthlyPension
                               : calculation.pensionEstimate.familyPension) * (parseFloat(daPercentage) || 0)) / 100
                           )}{" "}
                           <span className="mx-1">=</span>
                           <span className="font-bold">
                             {formatCurrency(
                               (gratuityType === "retirement"
-                                ? calculation.pensionEstimate.monthlyPension
+                                ? commutationInfo.status === "ok"
+                                  ? commutationInfo.reducedMonthly
+                                  : calculation.pensionEstimate.monthlyPension
                                 : calculation.pensionEstimate.familyPension) *
                                 (1 + (parseFloat(daPercentage) || 0) / 100)
                             )}
@@ -916,6 +926,11 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
                           DR (Dearness Relief) is not part of the pension base — it is computed on the provisional pension and added on top, at the currently selected DR rate of {(parseFloat(daPercentage) || 0)}%.
                         </p>
                       </div>
+                      {gratuityType === "retirement" && commutationInfo.status === "ok" && (
+                        <p className="text-xs text-blue-600 dark:text-blue-400 mt-1">
+                          ℹ️ Full pension of {formatCurrency(calculation.pensionEstimate.monthlyPension)} (+ DR) resumes after {COMMUTATION_RECOVERY_YEARS} years.
+                        </p>
+                      )}
                       {gratuityType === "retirement" && calculation.pensionEstimate.minimumApplied && (
                         <p className="text-xs text-orange-600 dark:text-orange-400 mt-1">
                           Minimum pension floor applied: {formatCurrency(MIN_MONTHLY_PENSION)}
