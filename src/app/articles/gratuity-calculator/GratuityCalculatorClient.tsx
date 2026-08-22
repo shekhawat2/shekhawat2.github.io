@@ -276,20 +276,20 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
   }, [inputMode, joiningDateInput, joiningTime, retirementDateInput, serviceYears, serviceMonths, serviceDays, basicPay, daPercentage, npa, specialPay, gratuityType]);
 
   return (
-    <article className="max-w-4xl mx-auto">
-      <div className="mb-8">
-        <h1 className="text-4xl font-bold mb-3">Gratuity and Pension Calculator</h1>
-        <p className="text-lg text-gray-600 dark:text-gray-400">
+    <article className="max-w-6xl mx-auto">
+      <div className="mb-4">
+        <h1 className="text-3xl font-bold mb-1">Gratuity and Pension Calculator</h1>
+        <p className="text-base text-gray-600 dark:text-gray-400">
           Calculate retirement/death gratuity and estimated monthly pension or family pension as per Rajasthan Civil Services (Pension) Rules, 1996 (latest available amendments).
         </p>
       </div>
 
       {/* Gratuity Type Selection */}
-      <div className="not-prose pt-12 mb-8">
-        <label className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-3 block">
+      <div className="not-prose pt-5 mb-4">
+        <label className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-1 block">
           Gratuity Type
         </label>
-        <div className="flex gap-4">
+        <div className="flex gap-3">
           <button
             onClick={() => setGratuityType("retirement")}
             className={`flex-1 px-6 py-3 rounded-lg font-medium transition duration-300 ${
@@ -314,7 +314,7 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
       </div>
 
       {/* Input Mode Toggle */}
-      <div className="not-prose mb-8">
+      <div className="not-prose mb-4">
         <div className="inline-flex rounded-lg border border-gray-200 dark:border-gray-700 p-1 bg-gray-100 dark:bg-gray-800">
           <button
             onClick={() => setInputMode("dates")}
@@ -341,8 +341,8 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
 
       {/* Date Inputs */}
       {inputMode === "dates" && (
-      <div className="not-prose pt-8 mb-8">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-8">
+      <div className="not-prose pt-4 mb-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="relative">
             <div className="relative group">
               <input
@@ -355,7 +355,7 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
                 onFocus={() => setJoiningDateError("")}
                 placeholder="DD/MM/YYYY"
                 maxLength={10}
-                className="w-full px-0 py-4 pr-10 bg-transparent border-b-2 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 font-medium text-lg focus:outline-none transition-[border-color,border-width] duration-300 focus:border-blue-600 dark:focus:border-blue-400 focus:border-b-4 appearance-none [&:-webkit-autofill]:[-webkit-text-fill-color:rgb(17_24_39)] dark:[&:-webkit-autofill]:[-webkit-text-fill-color:rgb(243_244_246)] [&:-webkit-autofill]:shadow-[0_0_0_1000px_white_inset] dark:[&:-webkit-autofill]:shadow-[0_0_0_1000px_rgb(17_24_39)_inset] [&:-webkit-autofill]:bg-transparent"
+                className="w-full px-0 py-2 pr-10 bg-transparent border-b-2 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 font-medium text-base focus:outline-none transition-[border-color,border-width] duration-300 focus:border-blue-600 dark:focus:border-blue-400 focus:border-b-4 appearance-none [&:-webkit-autofill]:[-webkit-text-fill-color:rgb(17_24_39)] dark:[&:-webkit-autofill]:[-webkit-text-fill-color:rgb(243_244_246)] [&:-webkit-autofill]:shadow-[0_0_0_1000px_white_inset] dark:[&:-webkit-autofill]:shadow-[0_0_0_1000px_rgb(17_24_39)_inset] [&:-webkit-autofill]:bg-transparent"
               />
               <input
                 ref={joiningDatePickerRef}
@@ -372,7 +372,7 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
               <button
                 type="button"
                 onClick={() => joiningDatePickerRef.current?.showPicker?.()}
-                className="absolute right-0 bottom-4 text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer"
+                className="absolute right-0 bottom-2 text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer"
                 aria-label="Open calendar"
               >
                 <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -406,13 +406,13 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
                 id="joining-time"
                 value={joiningTime}
                 onChange={(event) => setJoiningTime(event.target.value as "before-noon" | "after-noon")}
-                className="w-full px-3 py-3 pr-8 bg-white dark:bg-gray-900 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-lg focus:outline-none transition-colors duration-300 focus:border-cyan-600 dark:focus:border-cyan-400 appearance-none"
+                className="w-full px-3 py-2 pr-8 bg-white dark:bg-gray-900 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-base focus:outline-none transition-colors duration-300 focus:border-cyan-600 dark:focus:border-cyan-400 appearance-none"
                 style={{ colorScheme: "light dark" }}
               >
                 <option value="before-noon" className="bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100">Before Noon</option>
                 <option value="after-noon" className="bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100">After Noon</option>
               </select>
-              <div className="pointer-events-none absolute right-0 bottom-4 text-gray-500 dark:text-gray-400">
+              <div className="pointer-events-none absolute right-0 bottom-2 text-gray-500 dark:text-gray-400">
                 <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                 </svg>
@@ -436,7 +436,7 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
                 onFocus={() => setRetirementDateError("")}
                 placeholder="DD/MM/YYYY"
                 maxLength={10}
-                className="w-full px-0 py-4 pr-10 bg-transparent border-b-2 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 font-medium text-lg focus:outline-none transition-[border-color,border-width] duration-300 focus:border-indigo-600 dark:focus:border-indigo-400 focus:border-b-4 appearance-none [&:-webkit-autofill]:[-webkit-text-fill-color:rgb(17_24_39)] dark:[&:-webkit-autofill]:[-webkit-text-fill-color:rgb(243_244_246)] [&:-webkit-autofill]:shadow-[0_0_0_1000px_white_inset] dark:[&:-webkit-autofill]:shadow-[0_0_0_1000px_rgb(17_24_39)_inset] [&:-webkit-autofill]:bg-transparent"
+                className="w-full px-0 py-2 pr-10 bg-transparent border-b-2 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 font-medium text-base focus:outline-none transition-[border-color,border-width] duration-300 focus:border-indigo-600 dark:focus:border-indigo-400 focus:border-b-4 appearance-none [&:-webkit-autofill]:[-webkit-text-fill-color:rgb(17_24_39)] dark:[&:-webkit-autofill]:[-webkit-text-fill-color:rgb(243_244_246)] [&:-webkit-autofill]:shadow-[0_0_0_1000px_white_inset] dark:[&:-webkit-autofill]:shadow-[0_0_0_1000px_rgb(17_24_39)_inset] [&:-webkit-autofill]:bg-transparent"
               />
               <input
                 ref={retirementDatePickerRef}
@@ -453,7 +453,7 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
               <button
                 type="button"
                 onClick={() => retirementDatePickerRef.current?.showPicker?.()}
-                className="absolute right-0 bottom-4 text-gray-500 dark:text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
+                className="absolute right-0 bottom-2 text-gray-500 dark:text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
                 aria-label="Open calendar"
               >
                 <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -482,10 +482,10 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
 
       {/* Service Length Inputs */}
       {inputMode === "service" && (
-      <div className="not-prose mb-8">
+      <div className="not-prose mb-4">
         <div className="grid grid-cols-3 gap-4">
           <div className="relative">
-            <label htmlFor="service-years" className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-2 block">
+            <label htmlFor="service-years" className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-1 block">
               Years
             </label>
             <input
@@ -497,11 +497,11 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
               min="0"
               max="50"
               step="1"
-              className="w-full px-4 py-3 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-lg focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 transition-colors"
+              className="w-full px-3 py-2 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-base focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 transition-colors"
             />
           </div>
           <div className="relative">
-            <label htmlFor="service-months" className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-2 block">
+            <label htmlFor="service-months" className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-1 block">
               Months <span className="text-xs font-normal">(0–11)</span>
             </label>
             <input
@@ -513,11 +513,11 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
               min="0"
               max="11"
               step="1"
-              className="w-full px-4 py-3 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-lg focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 transition-colors"
+              className="w-full px-3 py-2 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-base focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 transition-colors"
             />
           </div>
           <div className="relative">
-            <label htmlFor="service-days" className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-2 block">
+            <label htmlFor="service-days" className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-1 block">
               Days <span className="text-xs font-normal">(0–30)</span>
             </label>
             <input
@@ -529,20 +529,20 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
               min="0"
               max="30"
               step="1"
-              className="w-full px-4 py-3 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-lg focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 transition-colors"
+              className="w-full px-3 py-2 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-base focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 transition-colors"
             />
           </div>
         </div>
-        <p className="text-xs text-gray-500 dark:text-gray-500 mt-3">Total qualifying service length</p>
+        <p className="text-xs text-gray-500 dark:text-gray-500 mt-2">Total qualifying service length</p>
       </div>
       )}
 
       {/* Emoluments Inputs */}
-      <div className="not-prose mb-8">
-        <h3 className="text-xl font-bold mb-4 text-gray-900 dark:text-gray-50">Emoluments Details</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+      <div className="not-prose mb-4">
+        <h3 className="text-lg font-bold mb-2 text-gray-900 dark:text-gray-50">Emoluments Details</h3>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="relative">
-            <label htmlFor="basic-pay" className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-2 block">
+            <label htmlFor="basic-pay" className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-1 block">
               Basic Pay (Level) <span className="text-red-500">*</span>
             </label>
             <input
@@ -553,12 +553,12 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
               placeholder="0"
               min="0"
               step="1"
-              className="w-full px-4 py-3 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-lg focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 transition-colors [&:-webkit-autofill]:!bg-white [&:-webkit-autofill]:dark:!bg-gray-800 [&:-webkit-autofill]:shadow-[inset_0_0_0_1000px_white] dark:[&:-webkit-autofill]:shadow-[inset_0_0_0_1000px_rgb(31,41,55)]"
+              className="w-full px-3 py-2 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-base focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 transition-colors [&:-webkit-autofill]:!bg-white [&:-webkit-autofill]:dark:!bg-gray-800 [&:-webkit-autofill]:shadow-[inset_0_0_0_1000px_white] dark:[&:-webkit-autofill]:shadow-[inset_0_0_0_1000px_rgb(31,41,55)]"
             />
           </div>
 
           <div className="relative">
-            <label htmlFor="da" className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-2 block">
+            <label htmlFor="da" className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-1 block">
               Dearness Allowance (DA %)
             </label>
             <select
@@ -573,7 +573,7 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
                   setDaMode("preset");
                 }
               }}
-              className="w-full px-3 py-3 pr-8 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-lg focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 transition-colors appearance-none"
+              className="w-full px-3 py-2 pr-8 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-base focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 transition-colors appearance-none"
               style={{ colorScheme: "light dark" }}
             >
               {daRateOptions.map((option) => (
@@ -596,7 +596,7 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
                   min="0"
                   max="100"
                   step="0.01"
-                  className="w-full px-4 py-3 pr-12 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-lg focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 transition-colors [&:-webkit-autofill]:!bg-white [&:-webkit-autofill]:dark:!bg-gray-800 [&:-webkit-autofill]:shadow-[inset_0_0_0_1000px_white] dark:[&:-webkit-autofill]:shadow-[inset_0_0_0_1000px_rgb(31,41,55)]"
+                  className="w-full px-3 py-2 pr-12 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-base focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 transition-colors [&:-webkit-autofill]:!bg-white [&:-webkit-autofill]:dark:!bg-gray-800 [&:-webkit-autofill]:shadow-[inset_0_0_0_1000px_white] dark:[&:-webkit-autofill]:shadow-[inset_0_0_0_1000px_rgb(31,41,55)]"
                 />
                 <span className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 dark:text-gray-400 font-medium">%</span>
               </div>
@@ -604,7 +604,7 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
           </div>
 
           <div className="relative">
-            <label htmlFor="npa" className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-2 block">
+            <label htmlFor="npa" className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-1 block">
               NPA / NCA
             </label>
             <input
@@ -615,12 +615,12 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
               placeholder="0"
               min="0"
               step="1"
-              className="w-full px-4 py-3 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-lg focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 transition-colors [&:-webkit-autofill]:!bg-white [&:-webkit-autofill]:dark:!bg-gray-800 [&:-webkit-autofill]:shadow-[inset_0_0_0_1000px_white] dark:[&:-webkit-autofill]:shadow-[inset_0_0_0_1000px_rgb(31,41,55)]"
+              className="w-full px-3 py-2 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-base focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 transition-colors [&:-webkit-autofill]:!bg-white [&:-webkit-autofill]:dark:!bg-gray-800 [&:-webkit-autofill]:shadow-[inset_0_0_0_1000px_white] dark:[&:-webkit-autofill]:shadow-[inset_0_0_0_1000px_rgb(31,41,55)]"
             />
           </div>
 
           <div className="relative">
-            <label htmlFor="special-pay" className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-2 block">
+            <label htmlFor="special-pay" className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-1 block">
               Special Pay
             </label>
             <input
@@ -631,7 +631,7 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
               placeholder="0"
               min="0"
               step="1"
-              className="w-full px-4 py-3 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-lg focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 transition-colors [&:-webkit-autofill]:!bg-white [&:-webkit-autofill]:dark:!bg-gray-800 [&:-webkit-autofill]:shadow-[inset_0_0_0_1000px_white] dark:[&:-webkit-autofill]:shadow-[inset_0_0_0_1000px_rgb(31,41,55)]"
+              className="w-full px-3 py-2 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-base focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 transition-colors [&:-webkit-autofill]:!bg-white [&:-webkit-autofill]:dark:!bg-gray-800 [&:-webkit-autofill]:shadow-[inset_0_0_0_1000px_white] dark:[&:-webkit-autofill]:shadow-[inset_0_0_0_1000px_rgb(31,41,55)]"
             />
           </div>
         </div>
@@ -649,42 +649,69 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
         </div>
       ) : (
         calculation.result && calculation.serviceLength && (
-          <section className="not-prose space-y-6">
+          <section className="not-prose space-y-3">
             {/* Main Result Card */}
-            <div className="rounded-xl bg-gradient-to-br from-green-50 via-emerald-50 to-teal-50 dark:from-green-950 dark:via-emerald-950 dark:to-teal-950 border border-green-200 dark:border-green-800 px-6 sm:px-8 py-8 shadow-lg">
-              <h2 className="text-2xl font-bold mb-6 text-gray-900 dark:text-gray-50 flex items-center gap-2">
-                <span className="text-2xl">💰</span>
+            <div className="rounded-xl bg-gradient-to-br from-green-50 via-emerald-50 to-teal-50 dark:from-green-950 dark:via-emerald-950 dark:to-teal-950 border border-green-200 dark:border-green-800 px-4 sm:px-5 py-4 shadow-lg">
+              <h2 className="text-xl font-bold mb-2 text-gray-900 dark:text-gray-50 flex items-center gap-2">
+                <span className="text-xl">💰</span>
                 {gratuityType === "retirement" ? "Retirement Gratuity" : "Death Gratuity"}
               </h2>
 
               {/* Primary results: Gratuity & Monthly Pension side by side */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-                <div className="rounded-xl bg-white dark:bg-gray-900 p-6 border border-green-200 dark:border-green-800 shadow-md">
-                  <p className="text-xs font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400 mb-3">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
+                <div className="rounded-xl bg-white dark:bg-gray-900 p-4 border border-green-200 dark:border-green-800 shadow-md">
+                  <p className="text-xs font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400 mb-2">
                     Gratuity Amount
                   </p>
-                  <p className="text-4xl font-bold text-green-600 dark:text-green-300 font-mono">
+                  <p className="text-3xl font-bold text-green-600 dark:text-green-300 font-mono">
                     {gratuityType === "retirement"
                       ? formatCurrency(calculation.result.retirementGratuity)
                       : formatCurrency(calculation.result.deathGratuity)}
                   </p>
-                  <p className="text-xs text-gray-600 dark:text-gray-400 mt-2">
+                  <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
                     {gratuityType === "retirement" ? "One-time retirement gratuity" : "One-time death gratuity"}
                   </p>
+                  <div className="mt-1 rounded-lg bg-green-50 dark:bg-emerald-900/40 border border-green-200 dark:border-emerald-800 px-3 py-1.5">
+                    {gratuityType === "retirement" ? (
+                      <>
+                        <p className="text-sm font-mono text-green-800 dark:text-emerald-300">
+                          ({formatCurrency(calculation.result.emoluments)} ÷ 4) × {Math.min(calculation.result.sixMonthlyPeriods, MAX_SIX_MONTHLY_PERIODS_FOR_GRATUITY)} ={" "}
+                          <span className="font-bold">{formatCurrency(Math.min(calculation.result.beforeCap, calculation.result.emoluments * 16.5))}</span>
+                          <span className="text-gray-500 dark:text-gray-400 mx-1">|</span>
+                          <span className="text-xs">max {formatCurrency(calculation.result.emoluments * 16.5)} · cap {formatCurrency(MAX_GRATUITY)}</span>
+                        </p>
+                        <p className="text-xs text-gray-600 dark:text-gray-400 mt-0.5">
+                          ¼ of emoluments for each completed 6-monthly period (remainder over 3 months rounds up) · maximum 16.5× emoluments (66 periods) · overall cap {formatCurrency(MAX_GRATUITY)}.
+                        </p>
+                      </>
+                    ) : (
+                      <>
+                        <p className="text-sm font-mono text-green-800 dark:text-emerald-300">
+                          {formatCurrency(calculation.result.emoluments)} × {getDeathGratuityMultiplier(calculation.serviceLength)} ={" "}
+                          <span className="font-bold">{formatCurrency(calculation.result.beforeCap)}</span>
+                          <span className="text-gray-500 dark:text-gray-400 mx-1">|</span>
+                          <span className="text-xs">cap {formatCurrency(MAX_GRATUITY)}</span>
+                        </p>
+                        <p className="text-xs text-gray-600 dark:text-gray-400 mt-0.5">
+                          Multiplier by length of service: 2× (&lt;1 yr) · 6× (&lt;5 yrs) · 12× (&lt;11 yrs) · 20× (&lt;20 yrs) · ½ month per 6-monthly period, max 33× (≥20 yrs) · overall cap {formatCurrency(MAX_GRATUITY)}.
+                        </p>
+                      </>
+                    )}
+                  </div>
                   {calculation.result.isCapped && (
-                    <p className="text-sm text-orange-600 dark:text-orange-400 mt-3 font-medium">
+                    <p className="text-sm text-orange-600 dark:text-orange-400 mt-1 font-medium">
                       ⓘ Capped at maximum limit of {formatCurrency(MAX_GRATUITY)}
                     </p>
                   )}
                 </div>
 
-                <div className="rounded-xl bg-white dark:bg-gray-900 p-6 border border-green-200 dark:border-green-800 shadow-md">
-                  <p className="text-xs font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400 mb-3">
+                <div className="rounded-xl bg-white dark:bg-gray-900 p-4 border border-green-200 dark:border-green-800 shadow-md">
+                  <p className="text-xs font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400 mb-2">
                     {gratuityType === "retirement" ? "Estimated Monthly Pension" : "Estimated Family Pension"}
                   </p>
                   {calculation.pensionEstimate.ineligible ? (
                     <>
-                      <p className="text-4xl font-bold text-gray-400 dark:text-gray-500">
+                      <p className="text-3xl font-bold text-gray-400 dark:text-gray-500">
                         Not Eligible
                       </p>
                       <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
@@ -693,19 +720,19 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
                     </>
                   ) : (
                     <>
-                      <p className="text-4xl font-bold text-emerald-600 dark:text-emerald-300 font-mono">
+                      <p className="text-3xl font-bold text-emerald-600 dark:text-emerald-300 font-mono">
                         {formatCurrency(
                           gratuityType === "retirement"
                             ? calculation.pensionEstimate.monthlyPension
                             : calculation.pensionEstimate.familyPension
                         )}
                       </p>
-                      <p className="text-xs text-gray-600 dark:text-gray-400 mt-2">
+                      <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
                         {gratuityType === "retirement"
                           ? `${Math.round(calculation.pensionEstimate.pensionFactor * 100)}% of full pension (full after ${FULL_PENSION_SERVICE_YEARS} years)`
                           : "Base family pension at 30% of emoluments"}
                       </p>
-                      <div className="mt-2 rounded-lg bg-emerald-50 dark:bg-emerald-900/40 border border-emerald-200 dark:border-emerald-800 px-3 py-2">
+                      <div className="mt-1 rounded-lg bg-emerald-50 dark:bg-emerald-900/40 border border-emerald-200 dark:border-emerald-800 px-3 py-1.5">
                         <p className="text-sm font-mono text-emerald-800 dark:text-emerald-300">
                           {formatCurrency(
                             gratuityType === "retirement"
@@ -729,7 +756,7 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
                             )}
                           </span>
                         </p>
-                        <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
+                        <p className="text-xs text-gray-600 dark:text-gray-400 mt-0.5">
                           DA (Dearness Allowance) is not part of the pension base — it is computed on the provisional pension and added on top, at the currently selected DA rate of {(parseFloat(daPercentage) || 0)}%.
                         </p>
                       </div>
@@ -744,12 +771,12 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
               </div>
 
               {/* Supporting details */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="rounded-lg bg-white dark:bg-gray-900 p-4 border border-green-200 dark:border-green-800">
-                  <p className="text-xs font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400 mb-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="rounded-lg bg-white dark:bg-gray-900 p-3 border border-green-200 dark:border-green-800">
+                  <p className="text-xs font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400 mb-1">
                     Total Emoluments
                   </p>
-                  <p className="text-2xl font-bold text-blue-600 dark:text-blue-300">
+                  <p className="text-xl font-bold text-blue-600 dark:text-blue-300">
                     {formatCurrency(calculation.result.emoluments)}
                   </p>
                   <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
@@ -757,11 +784,11 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
                   </p>
                 </div>
 
-                <div className="rounded-lg bg-white dark:bg-gray-900 p-4 border border-green-200 dark:border-green-800">
-                  <p className="text-xs font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400 mb-2">
+                <div className="rounded-lg bg-white dark:bg-gray-900 p-3 border border-green-200 dark:border-green-800">
+                  <p className="text-xs font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400 mb-1">
                     Qualifying Service
                   </p>
-                  <p className="text-2xl font-bold text-purple-600 dark:text-purple-300">
+                  <p className="text-xl font-bold text-purple-600 dark:text-purple-300">
                     {calculation.serviceLength.years}y {calculation.serviceLength.months}m {calculation.serviceLength.days}d
                   </p>
                   <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">
@@ -772,15 +799,15 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
             </div>
 
             {/* Calculation Breakdown */}
-            <div className="rounded-xl bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 dark:from-blue-950 dark:via-indigo-950 dark:to-purple-950 border border-blue-200 dark:border-blue-800 px-6 sm:px-8 py-8 shadow-lg">
-              <h3 className="text-xl font-bold mb-4 text-gray-900 dark:text-gray-50 flex items-center gap-2">
-                <span className="text-xl">📊</span>
+            <div className="rounded-xl bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 dark:from-blue-950 dark:via-indigo-950 dark:to-purple-950 border border-blue-200 dark:border-blue-800 px-4 sm:px-5 py-4 shadow-lg">
+              <h3 className="text-lg font-bold mb-2 text-gray-900 dark:text-gray-50 flex items-center gap-2">
+                <span className="text-lg">📊</span>
                 Calculation Breakdown
               </h3>
 
-              <div className="space-y-3 text-sm text-gray-700 dark:text-gray-300">
+              <div className="space-y-2 text-sm text-gray-700 dark:text-gray-300">
                 {/* Emoluments breakdown */}
-                <div className="rounded-lg bg-white dark:bg-gray-900 p-4 border border-blue-200 dark:border-blue-800">
+                <div className="rounded-lg bg-white dark:bg-gray-900 p-3 border border-blue-200 dark:border-blue-800">
                   <p className="font-medium mb-2">📋 Emoluments Breakdown</p>
                   <div className="space-y-1">
                     <p>Basic Pay: <span className="font-bold text-blue-600 dark:text-blue-300">{formatCurrency(basicPayNum)}</span></p>
@@ -795,7 +822,7 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
                 </div>
 
                 {/* Service breakdown */}
-                <div className="rounded-lg bg-white dark:bg-gray-900 p-4 border border-blue-200 dark:border-blue-800">
+                <div className="rounded-lg bg-white dark:bg-gray-900 p-3 border border-blue-200 dark:border-blue-800">
                   <p className="font-medium mb-2">🗓️ Qualifying Service</p>
                   <p>Total service: <span className="font-bold text-purple-600 dark:text-purple-300">{calculation.serviceLength.years}y {calculation.serviceLength.months}m {calculation.serviceLength.days}d</span></p>
                   <p>Completed six-monthly periods: <span className="font-bold text-purple-600 dark:text-purple-300">{calculation.result.sixMonthlyPeriods}</span></p>
@@ -808,7 +835,7 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
 
                 {gratuityType === "retirement" ? (
                   <>
-                    <div className="rounded-lg bg-white dark:bg-gray-900 p-4 border border-blue-200 dark:border-blue-800">
+                    <div className="rounded-lg bg-white dark:bg-gray-900 p-3 border border-blue-200 dark:border-blue-800">
                       <p className="font-medium mb-2">💰 Retirement Gratuity Calculation</p>
                       <p>Formula: <span className="font-mono">Gratuity = (Emoluments ÷ 4) × Completed six-monthly periods</span></p>
                       <p>Completed six-monthly periods: <span className="font-bold text-blue-600 dark:text-blue-300">{calculation.result.sixMonthlyPeriods}</span></p>
@@ -837,7 +864,7 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
                   </>
                 ) : (
                   <>
-                    <div className="rounded-lg bg-white dark:bg-gray-900 p-4 border border-blue-200 dark:border-blue-800">
+                    <div className="rounded-lg bg-white dark:bg-gray-900 p-3 border border-blue-200 dark:border-blue-800">
                       <p className="font-medium mb-2">💰 Death Gratuity Calculation</p>
                       <p>Formula (based on service length):</p>
                       {calculation.serviceLength.years < 1 && <p>Less than 1 year: <span className="font-bold">2 × Emoluments</span></p>}
@@ -859,7 +886,7 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
                 )}
 
                 {/* Pension breakdown */}
-                <div className="rounded-lg bg-white dark:bg-gray-900 p-4 border border-blue-200 dark:border-blue-800">
+                <div className="rounded-lg bg-white dark:bg-gray-900 p-3 border border-blue-200 dark:border-blue-800">
                   <p className="font-medium mb-2">{gratuityType === "retirement" ? "🧾 Monthly Pension Breakdown" : "🧾 Family Pension Breakdown"}</p>
                   {calculation.pensionEstimate.ineligible ? (
                     <p className="text-xs text-red-600 dark:text-red-400">
@@ -908,66 +935,66 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
       )}
 
       {/* Information Section */}
-      <div className="not-prose mt-12 rounded-xl bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 p-6 sm:p-8">
-        <h3 className="text-2xl font-bold mb-6 text-amber-900 dark:text-amber-100 flex items-center gap-2">
-          <span className="text-2xl">📚</span>
+      <div className="not-prose mt-6 rounded-xl bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 p-4 sm:p-5">
+        <h3 className="text-lg font-bold mb-3 text-amber-900 dark:text-amber-100 flex items-center gap-2">
+          <span className="text-lg">📚</span>
           ग्रेच्युटी की गणना कैसे होती है?
         </h3>
 
-        <div className="space-y-4 text-amber-900 dark:text-amber-100">
-          <div className="rounded-lg bg-white dark:bg-amber-900 p-4 border border-amber-200 dark:border-amber-700">
-            <h4 className="font-bold text-lg mb-3">✓ सेवानिवृत्ति ग्रेच्युटी (Retirement Gratuity):</h4>
-            <ul className="space-y-2 list-disc list-inside">
-              <li className="text-base">5 साल की qualifying service पूर्ण करने पर मिलती है</li>
-              <li className="text-base">सूत्र: <span className="font-mono bg-amber-100 dark:bg-amber-800 px-2 py-1 rounded">Emoluments ÷ 4 × छह माह की अवधि</span></li>
-              <li className="text-base">six-monthly periods की गणना: शेष माह 3 से अधिक हों तो 6 मान की गिनती होती है, 3 से कम हों तो नहीं गिनती (Remaining months more than 3 count as a full 6-month period; less than 3 are not counted)</li>
-              <li className="text-base">अधिकतम: 16.5 × Emoluments</li>
-              <li className="text-base">समग्र सीमा: ₹25,00,000 <span className="text-xs text-amber-600 dark:text-amber-400">(w.e.f. 01-04-2024)</span></li>
+        <div className="space-y-2 text-amber-900 dark:text-amber-100">
+          <div className="rounded-lg bg-white dark:bg-amber-900 p-3 border border-amber-200 dark:border-amber-700">
+            <h4 className="font-bold text-base mb-2">✓ सेवानिवृत्ति ग्रेच्युटी (Retirement Gratuity):</h4>
+            <ul className="space-y-1 list-disc list-inside">
+              <li className="text-sm">5 साल की qualifying service पूर्ण करने पर मिलती है</li>
+              <li className="text-sm">सूत्र: <span className="font-mono bg-amber-100 dark:bg-amber-800 px-2 py-1 rounded">Emoluments ÷ 4 × छह माह की अवधि</span></li>
+              <li className="text-sm">six-monthly periods की गणना: शेष माह 3 से अधिक हों तो 6 मान की गिनती होती है, 3 से कम हों तो नहीं गिनती (Remaining months more than 3 count as a full 6-month period; less than 3 are not counted)</li>
+              <li className="text-sm">अधिकतम: 16.5 × Emoluments</li>
+              <li className="text-sm">समग्र सीमा: ₹25,00,000 <span className="text-xs text-amber-600 dark:text-amber-400">(w.e.f. 01-04-2024)</span></li>
             </ul>
           </div>
 
-          <div className="rounded-lg bg-white dark:bg-amber-900 p-4 border border-amber-200 dark:border-amber-700">
-            <h4 className="font-bold text-lg mb-3">✓ मृत्यु ग्रेच्युटी (Death Gratuity):</h4>
-            <ul className="space-y-2 text-sm">
+          <div className="rounded-lg bg-white dark:bg-amber-900 p-3 border border-amber-200 dark:border-amber-700">
+            <h4 className="font-bold text-base mb-2">✓ मृत्यु ग्रेच्युटी (Death Gratuity):</h4>
+            <ul className="space-y-1 text-sm">
               <li>• 1 साल से कम: <span className="font-bold">2 × Emoluments</span></li>
               <li>• 1 से 5 साल:  <span className="font-bold">6 × Emoluments</span></li>
               <li>• 5 से 11 साल: <span className="font-bold">12 × Emoluments</span></li>
               <li>• 11 से 20 साल: <span className="font-bold">20 × Emoluments</span></li>
               <li>• 20 साल या अधिक: <span className="font-bold">0.5 × Emoluments × छह माह की अवधि (अधिकतम 33)</span></li>
-              <li className="pt-2 border-t border-amber-200 dark:border-amber-700 font-bold">• समग्र सीमा: ₹25,00,000 <span className="text-xs font-normal text-amber-600 dark:text-amber-400">(w.e.f. 01-04-2024)</span></li>
+              <li className="pt-1 border-t border-amber-200 dark:border-amber-700 font-bold">• समग्र सीमा: ₹25,00,000 <span className="text-xs font-normal text-amber-600 dark:text-amber-400">(w.e.f. 01-04-2024)</span></li>
             </ul>
           </div>
 
-          <div className="rounded-lg bg-white dark:bg-amber-900 p-4 border border-amber-200 dark:border-amber-700">
-            <h4 className="font-bold text-lg mb-3">✓ पेंशन (Pension):</h4>
-            <ul className="space-y-2 list-disc list-inside">
-              <li className="text-base">न्यूनतम 10 वर्ष की qualifying service चाहिए — 10 वर्ष से कम सेवा पर कोई मासिक पेंशन या परिवारिक पेंशन नहीं मिलती (Minimum 10 years qualifying service required; no monthly or family pension for service less than 10 years)</li>
-              <li className="text-base">सेवा की गिनती six-monthly periods (6 माह की अवधि) में होती है — शेष माह 3 से अधिक हों तो 6 मान की गिनती होती है, 3 से कम हों तो नहीं गिनती (Service is counted in six-monthly periods: remaining months more than 3 count as a full 6-month period, less than 3 are not counted)</li>
-              <li className="text-base">सूत्र: <span className="font-mono bg-amber-100 dark:bg-amber-800 px-2 py-1 rounded">Monthly Pension = 50% of Emoluments (excluding DA) × (Qualifying Service ÷ 25)</span></li>
-              <li className="text-base">DA (Dearness Allowance) को पेंशन के आधार से हटाया जाता है — DA पेंशन के ऊपर अलग से जोड़ा जाता है (DA is excluded from the pension base; DA is added separately on top of the pension)</li>
-              <li className="text-base">Full pension after {FULL_PENSION_SERVICE_YEARS} years of qualifying service</li>
-              <li className="text-base">परिवारिक पेंशन (Family Pension): Emoluments का 30%</li>
-              <li className="text-base">न्यूनतम मासिक पेंशन: {formatCurrency(MIN_MONTHLY_PENSION)}</li>
+          <div className="rounded-lg bg-white dark:bg-amber-900 p-3 border border-amber-200 dark:border-amber-700">
+            <h4 className="font-bold text-base mb-2">✓ पेंशन (Pension):</h4>
+            <ul className="space-y-1 list-disc list-inside">
+              <li className="text-sm">न्यूनतम 10 वर्ष की qualifying service चाहिए — 10 वर्ष से कम सेवा पर कोई मासिक पेंशन या परिवारिक पेंशन नहीं मिलती (Minimum 10 years qualifying service required; no monthly or family pension for service less than 10 years)</li>
+              <li className="text-sm">सेवा की गिनती six-monthly periods (6 माह की अवधि) में होती है — शेष माह 3 से अधिक हों तो 6 मान की गिनती होती है, 3 से कम हों तो नहीं गिनती (Service is counted in six-monthly periods: remaining months more than 3 count as a full 6-month period, less than 3 are not counted)</li>
+              <li className="text-sm">सूत्र: <span className="font-mono bg-amber-100 dark:bg-amber-800 px-2 py-1 rounded">Monthly Pension = 50% of Emoluments (excluding DA) × (Qualifying Service ÷ 25)</span></li>
+              <li className="text-sm">DA (Dearness Allowance) को पेंशन के आधार से हटाया जाता है — DA पेंशन के ऊपर अलग से जोड़ा जाता है (DA is excluded from the pension base; DA is added separately on top of the pension)</li>
+              <li className="text-sm">Full pension after {FULL_PENSION_SERVICE_YEARS} years of qualifying service</li>
+              <li className="text-sm">परिवारिक पेंशन (Family Pension): Emoluments का 30%</li>
+              <li className="text-sm">न्यूनतम मासिक पेंशन: {formatCurrency(MIN_MONTHLY_PENSION)}</li>
             </ul>
           </div>
 
-          <div className="rounded-lg bg-white dark:bg-amber-900 p-4 border border-amber-200 dark:border-amber-700">
-            <h4 className="font-bold text-lg mb-3">💡 Emoluments में क्या शामिल है?</h4>
-            <ul className="space-y-2 list-disc list-inside">
-              <li className="text-base">Pay in Level (Pay Matrix के अनुसार वेतन)</li>
-              <li className="text-base">Dearness Allowance (DA)</li>
-              <li className="text-base">NPA / NCA (यदि लागू हो)</li>
-              <li className="text-base">Special Pay (यदि कोई हो)</li>
+          <div className="rounded-lg bg-white dark:bg-amber-900 p-3 border border-amber-200 dark:border-amber-700">
+            <h4 className="font-bold text-base mb-2">💡 Emoluments में क्या शामिल है?</h4>
+            <ul className="space-y-1 list-disc list-inside">
+              <li className="text-sm">Pay in Level (Pay Matrix के अनुसार वेतन)</li>
+              <li className="text-sm">Dearness Allowance (DA)</li>
+              <li className="text-sm">NPA / NCA (यदि लागू हो)</li>
+              <li className="text-sm">Special Pay (यदि कोई हो)</li>
             </ul>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
               • DA को <span className="font-bold">Gratuity</span> में शामिल किया जाता है<br/>
               • DA को <span className="font-bold">Pension</span> से हटाया जाता है — DA पेंशन के ऊपर अलग से जोड़ा जाता है<br/>
               (DA is included for gratuity calculation; DA is excluded from pension calculation and added separately on top of the pension)
             </p>
           </div>
 
-          <div className="rounded-lg bg-white dark:bg-amber-900 p-4 border border-amber-200 dark:border-amber-700">
-            <h4 className="font-bold text-lg mb-3">📖 नियम संदर्भ:</h4>
+          <div className="rounded-lg bg-white dark:bg-amber-900 p-3 border border-amber-200 dark:border-amber-700">
+            <h4 className="font-bold text-base mb-2">📖 नियम संदर्भ:</h4>
             <p className="text-sm mb-2">
               यह कैलकुलेटर <span className="font-bold">Rajasthan Civil Services (Pension) Rules, 1996</span> के अनुसार बनाया गया है। Gratuity के नियम मुख्यतः इन आदेशों पर आधारित हैं:
             </p>
