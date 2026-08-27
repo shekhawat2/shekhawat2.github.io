@@ -3,6 +3,16 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   compress: true,
+  async redirects() {
+    return [
+      {
+        // Page renamed from "Gratuity Calculator" to "Gratuity and Pension Calculator".
+        source: "/articles/gratuity-calculator",
+        destination: "/articles/gratuity-and-pension-calculator",
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     return [
       {

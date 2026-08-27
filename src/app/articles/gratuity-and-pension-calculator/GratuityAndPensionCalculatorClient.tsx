@@ -11,7 +11,7 @@ export type DaRateSelectOption = {
   detail: string;
 };
 
-type GratuityCalculatorClientProps = {
+type GratuityAndPensionCalculatorClientProps = {
   daRateOptions: DaRateSelectOption[];
   defaultDaRate: string;
 };
@@ -228,7 +228,7 @@ function calculatePensionEstimate(emoluments: number, serviceLength: ServiceLeng
   };
 }
 
-export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE_OPTIONS, defaultDaRate = "" }: GratuityCalculatorClientProps) {
+export default function GratuityAndPensionCalculatorClient({ daRateOptions = EMPTY_DA_RATE_OPTIONS, defaultDaRate = "" }: GratuityAndPensionCalculatorClientProps) {
   const [inputMode, setInputMode] = useState<"dates" | "service">("dates");
   const [joiningDateInput, setJoiningDateInput] = useState("");
   const [joiningTime, setJoiningTime] = useState<"before-noon" | "after-noon">("before-noon");
@@ -404,7 +404,7 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
       {/* Gratuity Type Selection */}
       <div className="not-prose pt-5 mb-4">
         <label className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-1 block">
-          Gratuity Type
+          Benefit Type
         </label>
         <div className="flex gap-3">
           <button
@@ -415,7 +415,7 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
                 : "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700"
             }`}
           >
-            Retirement Gratuity
+            Retirement Gratuity & Pension
           </button>
           <button
             onClick={() => setGratuityType("death")}
@@ -425,7 +425,7 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
                 : "bg-gray-100 dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700"
             }`}
           >
-            Death Gratuity
+            Death Gratuity & Family Pension
           </button>
         </div>
       </div>
@@ -459,7 +459,8 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
       {/* Date Inputs */}
       {inputMode === "dates" && (
       <div className="not-prose pt-4 mb-4">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        {/* Extra vertical gap on mobile: the field labels float above the inputs (absolute), so stacked fields need more clearance to avoid overlapping the helper text above */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-10 sm:gap-4">
           <div className="relative">
             <div className="relative group">
               <input
@@ -890,7 +891,7 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
             <div className="rounded-xl bg-gradient-to-br from-green-50 via-emerald-50 to-teal-50 dark:from-green-950 dark:via-emerald-950 dark:to-teal-950 border border-green-200 dark:border-green-800 px-4 sm:px-5 py-4 shadow-lg">
               <h2 className="text-xl font-bold mb-2 text-gray-900 dark:text-gray-50 flex items-center gap-2">
                 <span className="text-xl">💰</span>
-                {gratuityType === "retirement" ? "Retirement Gratuity" : "Death Gratuity"}
+                {gratuityType === "retirement" ? "Retirement Gratuity & Pension" : "Death Gratuity & Family Pension"}
               </h2>
 
               {/* Primary results: Gratuity & Monthly Pension side by side */}

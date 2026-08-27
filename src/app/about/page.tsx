@@ -36,7 +36,7 @@ export default function AboutPage() {
             <li className="flex gap-2"><span className="text-fuchsia-500 font-bold">–</span> Rajasthan service rules including Finance, Travel Allowance, Joining Time, and Pension Rules</li>
             <li className="flex gap-2"><span className="text-fuchsia-500 font-bold">–</span> Samagra Shiksha SNA guidelines and CBEO Kotputli sanction orders</li>
             <li className="flex gap-2"><span className="text-fuchsia-500 font-bold">–</span> Pay fixation calculators for 5th, 6th, and 7th Pay Commissions</li>
-            <li className="flex gap-2"><span className="text-fuchsia-500 font-bold">–</span> Tools for gratuity calculation and service length computation</li>
+            <li className="flex gap-2"><span className="text-fuchsia-500 font-bold">–</span> Tools for gratuity and pension calculation and service length computation</li>
             <li className="flex gap-2"><span className="text-fuchsia-500 font-bold">–</span> Books, forms, and official formats for reference and download</li>
           </ul>
         </section>

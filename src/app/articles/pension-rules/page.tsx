@@ -365,7 +365,7 @@ export default function PensionRulesPage() {
             </p>
           </div>
           <Link
-            href="/articles/gratuity-calculator"
+            href="/articles/gratuity-and-pension-calculator"
             className="inline-flex items-center justify-center px-4 py-2 rounded-md text-sm font-semibold text-white bg-sky-600 hover:bg-sky-700 whitespace-nowrap"
           >
             Open Calculator

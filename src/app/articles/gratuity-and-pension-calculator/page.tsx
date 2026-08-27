@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getDaRateOrders } from "@/lib/da-rates";
-import GratuityCalculatorClient, { type DaRateSelectOption } from "./GratuityCalculatorClient";
+import GratuityAndPensionCalculatorClient, { type DaRateSelectOption } from "./GratuityAndPensionCalculatorClient";
 
 export const metadata: Metadata = {
   title: "Gratuity and Pension Calculator | Junior Accountant's Companion",
@@ -48,5 +48,5 @@ export default function GratuityCalculatorPage() {
     }
   }
 
-  return <GratuityCalculatorClient daRateOptions={daRateOptions} defaultDaRate={activeRate} />;
+  return <GratuityAndPensionCalculatorClient daRateOptions={daRateOptions} defaultDaRate={activeRate} />;
 }

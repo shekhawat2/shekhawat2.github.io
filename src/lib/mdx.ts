@@ -72,7 +72,7 @@ const ARTICLES_MANIFEST = [
     type: 'page',
   },
   {
-    slug: 'gratuity-calculator',
+    slug: 'gratuity-and-pension-calculator',
     title: 'Gratuity and Pension Calculator',
     titleHindi: 'उपदान एवं पेंशन कैलकुलेटर',
     order: 6,
@@ -232,7 +232,7 @@ const RULES_SLUGS = new Set([
   'rajasthan-service-rules',
   'macp-rules',
 ]);
-const TOOLS_SLUGS = new Set(['gratuity-calculator', 'service-length-calculator', 'sixth-pay-increment-projector']);
+const TOOLS_SLUGS = new Set(['gratuity-and-pension-calculator', 'service-length-calculator', 'sixth-pay-increment-projector']);
 const PAY_FIXATION_SLUGS = new Set([
   'probation-fixed-pay-calculator',
   'fifth-pay-commission-calculator',
