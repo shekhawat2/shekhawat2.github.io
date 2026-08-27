@@ -61,7 +61,7 @@ const MAX_GRATUITY = 2500000; // Rs. 25,00,000 (w.e.f. 01-04-2024, Order F.12(4)
 const MAX_GRATUITY_BEFORE_01042024 = 2000000; // Rs. 20,00,000 — applicable cap for retirement/death before 01-04-2024 (Order F.12(6)FD(Rules)/2017)
 const GRATUITY_CAP_2024_EFFECTIVE_DATE = new Date(2024, 3, 1); // 01-04-2024 — date from which the enhanced cap applies
 const MAX_SIX_MONTHLY_PERIODS_FOR_GRATUITY = 66; // Max 16.5 × Emoluments = (Emoluments ÷ 4) × 66 six-monthly periods
-const FULL_PENSION_SERVICE_YEARS = 25; // w.e.f. 01-04-2023
+const FULL_PENSION_SERVICE_YEARS = 25; // w.e.f. 01-04-2023 — Notification F.12(3)FD/Rules/2023 dt. 25-07-2023 substituted "twenty eight years" with "twenty five years" in Rule 54(2)(a) & (b), RCS(Pension) Rules, 1996
 const MIN_MONTHLY_PENSION = 8850; // latest reference in available 7th PC framework
 const MIN_PENSION_SERVICE_YEARS = 10; // Minimum qualifying service for pension
 
@@ -133,6 +133,15 @@ function isValidDateInputFormat(dateStr: string): boolean {
   if (parts.length !== 3) return false;
   const [day, month, year] = parts;
   return day.length === 2 && month.length === 2 && year.length === 4;
+}
+
+/** Link to an amended/updated order PDF (pension-rules files) used in the calculation breakdown references. */
+function OrderLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" className="underline text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300">
+      {children}
+    </a>
+  );
 }
 
 function calculateGratuity(
@@ -1081,6 +1090,10 @@ export default function GratuityAndPensionCalculatorClient({ daRateOptions = EMP
                         Monthly pension reduced to {formatCurrency(commutationInfo.reducedMonthly)} (base) + DR for the first {COMMUTATION_RECOVERY_YEARS} years; full pension resumes afterwards. Family pension unaffected.
                       </p>
                     </div>
+                    <p className="text-xs text-gray-600 dark:text-gray-400 mt-2">
+                      📖 As per the Rajasthan Civil Services (Commutation of Pension) Rules, 1996 (max 1/3rd of pension) — amended by{" "}
+                      <OrderLink href="/files/rules/pension-rules/20171001_F-RULES-7099-30102017.pdf">Order F.12(7)FD(Rules)/2017 dt. 30-10-2017</OrderLink> (w.e.f. 01-10-2017)
+                    </p>
                   </div>
                 )}
               </div>
@@ -1106,6 +1119,10 @@ export default function GratuityAndPensionCalculatorClient({ daRateOptions = EMP
                   <p className="pt-2 border-t border-gray-200 dark:border-gray-700 mt-2">
                     Total Emoluments = {formatCurrency(basicPayNum)} + {formatCurrency(daNum)} + {formatCurrency(npaNum)} + {formatCurrency(specialPayNum)} ={" "}
                     <span className="font-bold text-green-600 dark:text-green-300">{formatCurrency(calculation.result.emoluments)}</span>
+                  </p>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">
+                    📖 Emoluments per Rule 45, RCS (Pension) Rules, 1996 — revised per 7th CPC by{" "}
+                    <OrderLink href="/files/rules/pension-rules/20171001_F-RULES-7098-30102017.pdf">Order F.12(6)FD(Rules)/2017 dt. 30-10-2017</OrderLink> (w.e.f. 01-10-2017)
                   </p>
                 </div>
 
@@ -1153,6 +1170,12 @@ export default function GratuityAndPensionCalculatorClient({ daRateOptions = EMP
                           Capped to maximum limit → Gratuity = {formatCurrency(calculation.result.cappedAmount)}
                         </p>
                       )}
+                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-2 pt-2 border-t border-gray-200 dark:border-gray-700">
+                        📖 Rule 54(1), RCS (Pension) Rules, 1996 · Ceiling ₹25,00,000 w.e.f. 01-04-2024 by{" "}
+                        <OrderLink href="/files/rules/pension-rules/20240401_14032.pdf">Notification F.12(4)FD/Rules/2024 dt. 01-04-2024</OrderLink>{" "}
+                        (Corrigendum <OrderLink href="/files/rules/pension-rules/20250401_14394.pdf">dt. 03-04-2025</OrderLink>) · Ceiling ₹20,00,000 earlier by{" "}
+                        <OrderLink href="/files/rules/pension-rules/20171030_F-RULES-7065-30102017.pdf">Order F.12(6)FD(Rules)/2017 dt. 30-10-2017</OrderLink> (w.e.f. 01-10-2017)
+                      </p>
                     </div>
                   </>
                 ) : (
@@ -1174,6 +1197,12 @@ export default function GratuityAndPensionCalculatorClient({ daRateOptions = EMP
                           Capped to maximum limit → Death Gratuity = {formatCurrency(calculation.result.cappedAmount)}
                         </p>
                       )}
+                      <p className="text-xs text-gray-500 dark:text-gray-400 mt-2 pt-2 border-t border-gray-200 dark:border-gray-700">
+                        📖 Rule 55(1), RCS (Pension) Rules, 1996 (multiplier slabs) · Ceiling ₹25,00,000 w.e.f. 01-04-2024 by{" "}
+                        <OrderLink href="/files/rules/pension-rules/20240401_14032.pdf">Notification F.12(4)FD/Rules/2024 dt. 01-04-2024</OrderLink>{" "}
+                        (Corrigendum <OrderLink href="/files/rules/pension-rules/20250401_14394.pdf">dt. 03-04-2025</OrderLink>) · Ceiling ₹20,00,000 earlier by{" "}
+                        <OrderLink href="/files/rules/pension-rules/20171030_F-RULES-7065-30102017.pdf">Order F.12(6)FD(Rules)/2017 dt. 30-10-2017</OrderLink> (w.e.f. 01-10-2017)
+                      </p>
                     </div>
                   </>
                 )}
@@ -1218,6 +1247,20 @@ export default function GratuityAndPensionCalculatorClient({ daRateOptions = EMP
                             : calculation.pensionEstimate.familyPension) * (1 + (parseFloat(daPercentage) || 0) / 100)
                         )}</span>
                       </p>
+                      {gratuityType === "retirement" ? (
+                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-2 pt-2 border-t border-gray-200 dark:border-gray-700">
+                          📖 Rule 54(2), RCS (Pension) Rules, 1996: full pension after 25 years w.e.f. 01-04-2023 by{" "}
+                          <OrderLink href="/files/rules/pension-rules/20230401_12731.pdf">Notification F.12(3)FD/Rules/2023 dt. 25-07-2023</OrderLink>{" "}
+                          (earlier 28 years w.e.f. 01-07-2013 by{" "}
+                          <OrderLink href="/files/rules/pension-rules/20130406_F12(3)08-I-06.04.2013.pdf">Order F.12(3)FD(Rules)/08 dt. 06-04-2013</OrderLink>) · Minimum pension ₹8,850 w.e.f. 01-10-2017 by{" "}
+                          <OrderLink href="/files/rules/pension-rules/20171001_F-RULES-7098-30102017.pdf">Order F.12(6)FD(Rules)/2017 dt. 30-10-2017</OrderLink>
+                        </p>
+                      ) : (
+                        <p className="text-xs text-gray-500 dark:text-gray-400 mt-2 pt-2 border-t border-gray-200 dark:border-gray-700">
+                          📖 Family pension (30% of emoluments) per Rule 62, RCS (Pension) Rules, 1996 — duration for deaths on/after 01-04-2024 amended by{" "}
+                          <OrderLink href="/files/rules/pension-rules/20240401_14032.pdf">Notification F.12(4)FD/Rules/2024 dt. 01-04-2024</OrderLink>
+                        </p>
+                      )}
                       {gratuityType === "retirement" && commutationInfo.status === "ok" && (
                         <div className="rounded-lg bg-white dark:bg-gray-900 p-3 border border-blue-200 dark:border-blue-800 mt-2">
                           <p className="font-medium mb-2">🔁 Commutation of Pension</p>
@@ -1228,6 +1271,11 @@ export default function GratuityAndPensionCalculatorClient({ daRateOptions = EMP
                             <p>Lump sum payable: <span className="font-bold text-green-600 dark:text-green-300">{formatCurrency(commutationInfo.commutedMonthly)} × 12 × {commutationInfo.factor.toFixed(3)} = {formatCurrency(commutationInfo.lumpSum)}</span></p>
                             <p>Pension reduced to <span className="font-bold">{formatCurrency(commutationInfo.reducedMonthly)}</span> (+ DR) for the first {COMMUTATION_RECOVERY_YEARS} years only; full pension restored thereafter. Family pension is not affected.</p>
                           </div>
+                          <p className="text-xs text-gray-500 dark:text-gray-400 mt-2 pt-2 border-t border-gray-200 dark:border-gray-700">
+                            📖 As per the Rajasthan Civil Services (Commutation of Pension) Rules, 1996 (max 1/3rd of pension) — amended by{" "}
+                            <OrderLink href="/files/rules/pension-rules/20171001_F-RULES-7099-30102017.pdf">Order F.12(7)FD(Rules)/2017 dt. 30-10-2017</OrderLink>{" "}
+                            (commutation on minimum pension ₹8,850, w.e.f. 01-10-2017)
+                          </p>
                         </div>
                       )}
                     </>
