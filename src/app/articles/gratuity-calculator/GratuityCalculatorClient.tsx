@@ -28,6 +28,7 @@ type GratuityResult = {
   beforeCap: number;
   cappedAmount: number;
   isCapped: boolean;
+  appliedCap: number;
 };
 
 type PensionResult = {
@@ -57,6 +58,8 @@ type CommutationInfo =
     };
 
 const MAX_GRATUITY = 2500000; // Rs. 25,00,000 (w.e.f. 01-04-2024, Order F.12(4)FD/Rules/2024)
+const MAX_GRATUITY_BEFORE_01042024 = 2000000; // Rs. 20,00,000 — applicable cap for retirement/death before 01-04-2024 (Order F.12(6)FD(Rules)/2017)
+const GRATUITY_CAP_2024_EFFECTIVE_DATE = new Date(2024, 3, 1); // 01-04-2024 — date from which the enhanced cap applies
 const MAX_SIX_MONTHLY_PERIODS_FOR_GRATUITY = 66; // Max 16.5 × Emoluments = (Emoluments ÷ 4) × 66 six-monthly periods
 const FULL_PENSION_SERVICE_YEARS = 25; // w.e.f. 01-04-2023
 const MIN_MONTHLY_PENSION = 8850; // latest reference in available 7th PC framework
@@ -115,13 +118,31 @@ function getCommutationFactor(ageNextBirthday: number): number | undefined {
   return COMMUTATION_VALUES.get(clamped);
 }
 
+/**
+ * Overall gratuity ceiling applicable for the given retirement/death date:
+ * ₹25,00,000 on or after 01-04-2024, ₹20,00,000 before that date.
+ */
+function getGratuityCap(retirementDate: Date): number {
+  return retirementDate >= GRATUITY_CAP_2024_EFFECTIVE_DATE ? MAX_GRATUITY : MAX_GRATUITY_BEFORE_01042024;
+}
+
+/** Strict DD/MM/YYYY shape check (2/2/4 digits) — the date's validity itself is checked by parseLocalDate. */
+function isValidDateInputFormat(dateStr: string): boolean {
+  if (dateStr.length !== 10) return false;
+  const parts = dateStr.split("/");
+  if (parts.length !== 3) return false;
+  const [day, month, year] = parts;
+  return day.length === 2 && month.length === 2 && year.length === 4;
+}
+
 function calculateGratuity(
   basicPay: number,
   da: number,
   npa: number,
   specialPay: number,
   serviceLength: ServiceLength,
-  isDeathCase: boolean
+  isDeathCase: boolean,
+  maxGratuity: number
 ): GratuityResult {
   // Calculate total emoluments
   const emoluments = basicPay + da + npa + specialPay;
@@ -136,7 +157,7 @@ function calculateGratuity(
   const maxRetirementGratuity = emoluments * 16.5; // Maximum 16.5 times emoluments
 
   let retirementGratuity = Math.min(retirementGratuityBeforeCap, maxRetirementGratuity);
-  retirementGratuity = Math.min(retirementGratuity, MAX_GRATUITY); // Apply overall cap
+  retirementGratuity = Math.min(retirementGratuity, maxGratuity); // Apply overall cap (chosen by retirement/death date)
 
   // Calculate death gratuity based on service length
   let deathGratuityMultiplier = 0;
@@ -156,11 +177,11 @@ function calculateGratuity(
   }
 
   let deathGratuity = emoluments * deathGratuityMultiplier;
-  deathGratuity = Math.min(deathGratuity, MAX_GRATUITY); // Apply overall cap
+  deathGratuity = Math.min(deathGratuity, maxGratuity); // Apply overall cap (chosen by retirement/death date)
 
   const beforeCap = isDeathCase ? (emoluments * deathGratuityMultiplier) : retirementGratuityBeforeCap;
   const cappedAmount = isDeathCase ? deathGratuity : retirementGratuity;
-  const isCapped = beforeCap > MAX_GRATUITY;
+  const isCapped = beforeCap > maxGratuity;
 
   return {
     retirementGratuity,
@@ -171,7 +192,8 @@ function calculateGratuity(
     remainingMonths,
     beforeCap,
     cappedAmount,
-    isCapped
+    isCapped,
+    appliedCap: maxGratuity
   };
 }
 
@@ -263,6 +285,7 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
     }
 
     let serviceLength: ServiceLength;
+    let retirementDate: Date;
 
     if (inputMode === "service") {
       const y = parseInt(serviceYears) || 0;
@@ -278,27 +301,31 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
         return { error: "Days must be between 0 and 30.", result: null };
       }
       serviceLength = { years: y, months: m, days: d };
-    } else {
-      const isValidFormat = (dateStr: string) => {
-        if (dateStr.length !== 10) return false;
-        const parts = dateStr.split("/");
-        if (parts.length !== 3) return false;
-        const [day, month, year] = parts;
-        return day.length === 2 && month.length === 2 && year.length === 4;
-      };
 
-      if (!isValidFormat(joiningDateInput) || !isValidFormat(retirementDateInput)) {
+      // Retirement/death date is required in service-length mode as well — it
+      // selects the applicable gratuity cap (₹25,00,000 on/after 01-04-2024,
+      // ₹20,00,000 before) and is used for commutation of pension.
+      if (!isValidDateInputFormat(retirementDateInput)) {
+        return { error: "Please enter the retirement/death date in DD/MM/YYYY format.", result: null };
+      }
+      const serviceRetirementDate = parseLocalDate(retirementDateInput);
+      if (!serviceRetirementDate) {
+        return { error: "Please enter a valid retirement/death date.", result: null };
+      }
+      retirementDate = serviceRetirementDate;
+    } else {
+      if (!isValidDateInputFormat(joiningDateInput) || !isValidDateInputFormat(retirementDateInput)) {
         return { error: "Please enter both dates in DD/MM/YYYY format.", result: null };
       }
 
       const joiningDate = parseLocalDate(joiningDateInput);
-      const retirementDate = parseLocalDate(retirementDateInput);
+      const parsedRetirementDate = parseLocalDate(retirementDateInput);
 
-      if (!joiningDate || !retirementDate) {
+      if (!joiningDate || !parsedRetirementDate) {
         return { error: "Please enter valid dates.", result: null };
       }
 
-      if (retirementDate < joiningDate) {
+      if (parsedRetirementDate < joiningDate) {
         return { error: "Retirement date cannot be earlier than joining date.", result: null };
       }
 
@@ -307,27 +334,33 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
         effectiveJoiningDate.setDate(effectiveJoiningDate.getDate() + 1);
       }
 
-      if (retirementDate < effectiveJoiningDate) {
+      if (parsedRetirementDate < effectiveJoiningDate) {
         return {
           error: "With 'After Noon' joining, retirement/death date must be on or after the next day.",
           result: null,
         };
       }
 
-      serviceLength = getServiceLength(effectiveJoiningDate, retirementDate);
+      serviceLength = getServiceLength(effectiveJoiningDate, parsedRetirementDate);
+      retirementDate = parsedRetirementDate;
     }
 
-    const result = calculateGratuity(basicPayNum, daNum, npaNum, specialPayNum, serviceLength, gratuityType === "death");
+    // Overall gratuity cap depends on the retirement/death date
+    // (₹25,00,000 on/after 01-04-2024, ₹20,00,000 before that).
+    const applicableCap = getGratuityCap(retirementDate);
+
+    const result = calculateGratuity(basicPayNum, daNum, npaNum, specialPayNum, serviceLength, gratuityType === "death", applicableCap);
     // DA is excluded from the pension base (it is added separately on top of the pension).
     const pensionEmoluments = basicPayNum + npaNum + specialPayNum;
     const pensionEstimate = calculatePensionEstimate(pensionEmoluments, serviceLength);
-    return { error: "", result, serviceLength, pensionEstimate };
+    return { error: "", result, serviceLength, pensionEstimate, applicableCap };
   }, [inputMode, joiningDateInput, joiningTime, retirementDateInput, serviceYears, serviceMonths, serviceDays, basicPay, daPercentage, npa, specialPay, gratuityType]);
 
-  // Commutation of pension — only for the retirement case in Dates mode.
+  // Commutation of pension — for the retirement case in both input modes
+  // (needs the date of birth and the retirement/death date).
   // Lump sum = round(monthly pension ÷ 3) × 12 × commutation factor (age next birthday).
   const commutationInfo = useMemo<CommutationInfo>(() => {
-    if (!commuteEnabled || inputMode !== "dates" || gratuityType !== "retirement") {
+    if (!commuteEnabled || gratuityType !== "retirement") {
       return { status: "off" };
     }
     if (calculation.error || !calculation.result || !calculation.serviceLength) {
@@ -357,7 +390,7 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
     const lumpSum = Math.round(commutedMonthly * 12 * factor);
     const reducedMonthly = monthlyPension - commutedMonthly;
     return { status: "ok", ageNextBirthday, factor, commutedMonthly, lumpSum, reducedMonthly };
-  }, [commuteEnabled, inputMode, gratuityType, calculation, dobInput, retirementDateInput]);
+  }, [commuteEnabled, gratuityType, calculation, dobInput, retirementDateInput]);
 
   return (
     <article className="max-w-6xl mx-auto px-3 sm:px-6 xl:px-0">
@@ -567,7 +600,7 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
       {/* Service Length Inputs */}
       {inputMode === "service" && (
       <div className="not-prose mb-4">
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           <div className="relative">
             <label htmlFor="service-years" className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-1 block">
               Years
@@ -616,8 +649,55 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
               className="w-full px-3 py-2 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-base focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 transition-colors"
             />
           </div>
+
+          <div className="relative">
+            <label htmlFor="service-retirement-date" className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-1 block">
+              {gratuityType === "retirement" ? "Retirement Date" : "Date of Death"} <span className="text-red-500">*</span>
+            </label>
+            <div className="relative">
+              <input
+                ref={retirementInputRef}
+                id="service-retirement-date"
+                type="text"
+                value={retirementDateInput}
+                onChange={(event) => setRetirementDateInput(handleDateChange(event.target.value, retirementDateInput, retirementInputRef))}
+                onBlur={() => setRetirementDateError(validateDateInput(retirementDateInput))}
+                onFocus={() => setRetirementDateError("")}
+                placeholder="DD/MM/YYYY"
+                maxLength={10}
+                className="w-full px-3 py-2 pr-10 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-base focus:outline-none focus:border-indigo-600 dark:focus:border-indigo-400 transition-colors [&:-webkit-autofill]:!bg-white [&:-webkit-autofill]:dark:!bg-gray-800 [&:-webkit-autofill]:shadow-[inset_0_0_0_1000px_white] dark:[&:-webkit-autofill]:shadow-[inset_0_0_0_1000px_rgb(31,41,55)]"
+              />
+              <input
+                ref={retirementDatePickerRef}
+                type="date"
+                className="absolute opacity-0 w-0 h-0 pointer-events-none"
+                onChange={(event) => {
+                  if (event.target.value) {
+                    const [year, month, day] = event.target.value.split("-");
+                    setRetirementDateInput(`${day}/${month}/${year}`);
+                  }
+                }}
+                style={{ colorScheme: "light dark" }}
+              />
+              <button
+                type="button"
+                onClick={() => retirementDatePickerRef.current?.showPicker?.()}
+                className="absolute inset-y-0 right-2 flex items-center text-gray-500 dark:text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
+                aria-label="Open calendar"
+              >
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+              </button>
+            </div>
+            {retirementDateError ? (
+              <p className="text-xs text-red-600 dark:text-red-400 mt-1 font-medium">⚠️ {retirementDateError}</p>
+            ) : null}
+          </div>
         </div>
-        <p className="text-xs text-gray-500 dark:text-gray-500 mt-2">Total qualifying service length</p>
+        <p className="text-xs text-gray-500 dark:text-gray-500 mt-2">
+          Total qualifying service length · {gratuityType === "retirement" ? "Retirement" : "Death"} date selects the applicable gratuity cap (₹25,00,000 on/after 01-04-2024, ₹20,00,000 before) and is used for commutation of pension
+        </p>
       </div>
       )}
 
@@ -724,8 +804,8 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
         </p>
       </div>
 
-      {/* Commutation of Pension (retirement case only) */}
-      {inputMode === "dates" && gratuityType === "retirement" && (
+      {/* Commutation of Pension (retirement case, both input modes) */}
+      {gratuityType === "retirement" && (
         <div className="not-prose mb-4 rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 px-4 py-2.5 shadow-sm">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2">
             <div>
@@ -834,10 +914,10 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
                           ({formatCurrency(calculation.result.emoluments)} ÷ 4) × {Math.min(calculation.result.sixMonthlyPeriods, MAX_SIX_MONTHLY_PERIODS_FOR_GRATUITY)} ={" "}
                           <span className="font-bold">{formatCurrency(Math.min(calculation.result.beforeCap, calculation.result.emoluments * 16.5))}</span>
                           <span className="text-gray-500 dark:text-gray-400 mx-1">|</span>
-                          <span className="text-xs">max {formatCurrency(calculation.result.emoluments * 16.5)} · cap {formatCurrency(MAX_GRATUITY)}</span>
+                          <span className="text-xs">max {formatCurrency(calculation.result.emoluments * 16.5)} · cap {formatCurrency(calculation.result.appliedCap)}</span>
                         </p>
                         <p className="text-xs text-gray-600 dark:text-gray-400 mt-0.5">
-                          ¼ of emoluments for each completed 6-monthly period (remainder over 3 months rounds up) · maximum 16.5× emoluments (66 periods) · overall cap {formatCurrency(MAX_GRATUITY)}.
+                          ¼ of emoluments for each completed 6-monthly period (remainder over 3 months rounds up) · maximum 16.5× emoluments (66 periods) · overall cap {formatCurrency(calculation.result.appliedCap)}.
                         </p>
                       </>
                     ) : (
@@ -846,17 +926,18 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
                           {formatCurrency(calculation.result.emoluments)} × {getDeathGratuityMultiplier(calculation.serviceLength)} ={" "}
                           <span className="font-bold">{formatCurrency(calculation.result.beforeCap)}</span>
                           <span className="text-gray-500 dark:text-gray-400 mx-1">|</span>
-                          <span className="text-xs">cap {formatCurrency(MAX_GRATUITY)}</span>
+                          <span className="text-xs">cap {formatCurrency(calculation.result.appliedCap)}</span>
                         </p>
                         <p className="text-xs text-gray-600 dark:text-gray-400 mt-0.5">
-                          Multiplier by length of service: 2× (&lt;1 yr) · 6× (&lt;5 yrs) · 12× (&lt;11 yrs) · 20× (&lt;20 yrs) · ½ month per 6-monthly period, max 33× (≥20 yrs) · overall cap {formatCurrency(MAX_GRATUITY)}.
+                          Multiplier by length of service: 2× (&lt;1 yr) · 6× (&lt;5 yrs) · 12× (&lt;11 yrs) · 20× (&lt;20 yrs) · ½ month per 6-monthly period, max 33× (≥20 yrs) · overall cap {formatCurrency(calculation.result.appliedCap)}.
                         </p>
                       </>
                     )}
                   </div>
                   {calculation.result.isCapped && (
                     <p className="text-sm text-orange-600 dark:text-orange-400 mt-1 font-medium">
-                      ⓘ Capped at maximum limit of {formatCurrency(MAX_GRATUITY)}
+                      ⓘ Capped at maximum limit of {formatCurrency(calculation.result.appliedCap)}
+                      {calculation.result.appliedCap === MAX_GRATUITY_BEFORE_01042024 ? " (pre-01-04-2024 ceiling)" : ""}
                     </p>
                   )}
                 </div>
@@ -1051,7 +1132,12 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
                         </p>
                       )}
                       <p>Maximum: <span className="font-bold">16.5 × Emoluments</span> = {formatCurrency(calculation.result.emoluments * 16.5)} <span className="text-xs text-gray-500 dark:text-gray-400">(= {MAX_SIX_MONTHLY_PERIODS_FOR_GRATUITY} six-monthly periods × ¼ Emoluments)</span></p>
-                      <p>Overall cap: <span className="font-bold">{formatCurrency(MAX_GRATUITY)}</span></p>
+                      <p>
+                        Overall cap: <span className="font-bold">{formatCurrency(calculation.result.appliedCap)}</span>
+                        {calculation.result.appliedCap === MAX_GRATUITY_BEFORE_01042024 && (
+                          <span className="text-xs text-gray-500 dark:text-gray-400"> (pre-01-04-2024 ceiling)</span>
+                        )}
+                      </p>
                       <p className="pt-2 border-t border-gray-200 dark:border-gray-700 mt-2">
                         ({formatCurrency(calculation.result.emoluments)} ÷ 4) × {Math.min(calculation.result.sixMonthlyPeriods, MAX_SIX_MONTHLY_PERIODS_FOR_GRATUITY)} =
                         <span className="font-bold text-green-600 dark:text-green-300"> {formatCurrency(Math.min(calculation.result.beforeCap, calculation.result.emoluments * 16.5))}</span>
@@ -1167,7 +1253,7 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
               <li className="text-sm">सूत्र: <span className="font-mono bg-amber-100 dark:bg-amber-800 px-2 py-1 rounded">Emoluments ÷ 4 × छह माह की अवधि</span></li>
               <li className="text-sm">six-monthly periods की गणना: शेष माह 3 से अधिक हों तो 6 मान की गिनती होती है, 3 से कम हों तो नहीं गिनती (Remaining months more than 3 count as a full 6-month period; less than 3 are not counted)</li>
               <li className="text-sm">अधिकतम: 16.5 × Emoluments</li>
-              <li className="text-sm">समग्र सीमा: ₹25,00,000 <span className="text-xs text-amber-600 dark:text-amber-400">(w.e.f. 01-04-2024)</span></li>
+              <li className="text-sm">समग्र सीमा: ₹25,00,000 <span className="text-xs text-amber-600 dark:text-amber-400">(w.e.f. 01-04-2024)</span>; इससे पहले की सेवानिवृत्ति/मृत्यु दिनांक पर ₹20,00,000 <span className="text-xs text-amber-600 dark:text-amber-400">(Cap: ₹25,00,000 on/after 01-04-2024, ₹20,00,000 before that — chosen by retirement/death date)</span></li>
             </ul>
           </div>
 
@@ -1179,7 +1265,7 @@ export default function GratuityCalculatorClient({ daRateOptions = EMPTY_DA_RATE
               <li>• 5 से 11 साल: <span className="font-bold">12 × Emoluments</span></li>
               <li>• 11 से 20 साल: <span className="font-bold">20 × Emoluments</span></li>
               <li>• 20 साल या अधिक: <span className="font-bold">0.5 × Emoluments × छह माह की अवधि (अधिकतम 33)</span></li>
-              <li className="pt-1 border-t border-amber-200 dark:border-amber-700 font-bold">• समग्र सीमा: ₹25,00,000 <span className="text-xs font-normal text-amber-600 dark:text-amber-400">(w.e.f. 01-04-2024)</span></li>
+              <li className="pt-1 border-t border-amber-200 dark:border-amber-700 font-bold">• समग्र सीमा: ₹25,00,000 <span className="text-xs font-normal text-amber-600 dark:text-amber-400">(w.e.f. 01-04-2024)</span>; इससे पहले ₹20,00,000 <span className="text-xs font-normal text-amber-600 dark:text-amber-400">(₹20,00,000 before 01-04-2024)</span></li>
             </ul>
           </div>
 
