@@ -136,9 +136,18 @@ function isValidDateInputFormat(dateStr: string): boolean {
 }
 
 /** Link to an amended/updated order PDF (pension-rules files) used in the calculation breakdown references. */
-function OrderLink({ href, children }: { href: string; children: React.ReactNode }) {
+function OrderLink({ href, children, amber }: { href: string; children: React.ReactNode; amber?: boolean }) {
   return (
-    <a href={href} target="_blank" rel="noopener noreferrer" className="underline text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300">
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={
+        amber
+          ? "font-bold underline text-amber-700 dark:text-amber-300 hover:text-amber-900 dark:hover:text-amber-100"
+          : "underline text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300"
+      }
+    >
       {children}
     </a>
   );
@@ -1291,7 +1300,7 @@ export default function GratuityAndPensionCalculatorClient({ daRateOptions = EMP
       <div className="not-prose mt-6 rounded-xl bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 p-4 sm:p-5">
         <h3 className="text-lg font-bold mb-3 text-amber-900 dark:text-amber-100 flex items-center gap-2">
           <span className="text-lg">📚</span>
-          ग्रेच्युटी की गणना कैसे होती है?
+          ग्रेच्युटी एवं पेंशन की गणना कैसे होती है? (How are Gratuity and Pension calculated?)
         </h3>
 
         <div className="space-y-2 text-amber-900 dark:text-amber-100">
@@ -1304,6 +1313,9 @@ export default function GratuityAndPensionCalculatorClient({ daRateOptions = EMP
               <li className="text-sm">अधिकतम: 16.5 × Emoluments</li>
               <li className="text-sm">समग्र सीमा: ₹25,00,000 <span className="text-xs text-amber-600 dark:text-amber-400">(w.e.f. 01-04-2024)</span>; इससे पहले की सेवानिवृत्ति/मृत्यु दिनांक पर ₹20,00,000 <span className="text-xs text-amber-600 dark:text-amber-400">(Cap: ₹25,00,000 on/after 01-04-2024, ₹20,00,000 before that — chosen by retirement/death date)</span></li>
             </ul>
+            <p className="text-xs text-amber-800 dark:text-amber-200 mt-2 pt-2 border-t border-amber-200 dark:border-amber-700">
+              📖 संबंधित आदेश: Ceiling ₹25,00,000 w.e.f. 01-04-2024 — <OrderLink amber href="/files/rules/pension-rules/20240401_14032.pdf">Notification F.12(4)FD/Rules/2024 dt. 01-04-2024</OrderLink> (शुद्धिपत्र <OrderLink amber href="/files/rules/pension-rules/20250401_14394.pdf">dt. 03-04-2025</OrderLink>) · Ceiling ₹20,00,000 — <OrderLink amber href="/files/rules/pension-rules/20171030_F-RULES-7065-30102017.pdf">Order F.12(6)FD(Rules)/2017 dt. 30-10-2017</OrderLink> (w.e.f. 01-10-2017)
+            </p>
           </div>
 
           <div className="rounded-lg bg-white dark:bg-amber-900 p-3 border border-amber-200 dark:border-amber-700">
@@ -1316,6 +1328,9 @@ export default function GratuityAndPensionCalculatorClient({ daRateOptions = EMP
               <li>• 20 साल या अधिक: <span className="font-bold">0.5 × Emoluments × छह माह की अवधि (अधिकतम 33)</span></li>
               <li className="pt-1 border-t border-amber-200 dark:border-amber-700 font-bold">• समग्र सीमा: ₹25,00,000 <span className="text-xs font-normal text-amber-600 dark:text-amber-400">(w.e.f. 01-04-2024)</span>; इससे पहले ₹20,00,000 <span className="text-xs font-normal text-amber-600 dark:text-amber-400">(₹20,00,000 before 01-04-2024)</span></li>
             </ul>
+            <p className="text-xs text-amber-800 dark:text-amber-200 mt-2 pt-2 border-t border-amber-200 dark:border-amber-700">
+              📖 संबंधित आदेश: Ceiling ₹25,00,000 w.e.f. 01-04-2024 — <OrderLink amber href="/files/rules/pension-rules/20240401_14032.pdf">Notification F.12(4)FD/Rules/2024 dt. 01-04-2024</OrderLink> (शुद्धिपत्र <OrderLink amber href="/files/rules/pension-rules/20250401_14394.pdf">dt. 03-04-2025</OrderLink>) · Ceiling ₹20,00,000 — <OrderLink amber href="/files/rules/pension-rules/20171030_F-RULES-7065-30102017.pdf">Order F.12(6)FD(Rules)/2017 dt. 30-10-2017</OrderLink> (w.e.f. 01-10-2017)
+            </p>
           </div>
 
           <div className="rounded-lg bg-white dark:bg-amber-900 p-3 border border-amber-200 dark:border-amber-700">
@@ -1330,6 +1345,9 @@ export default function GratuityAndPensionCalculatorClient({ daRateOptions = EMP
               <li className="text-sm">परिवारिक पेंशन (Family Pension): Emoluments का 30%</li>
               <li className="text-sm">न्यूनतम मासिक पेंशन: {formatCurrency(MIN_MONTHLY_PENSION)}</li>
             </ul>
+            <p className="text-xs text-amber-800 dark:text-amber-200 mt-2 pt-2 border-t border-amber-200 dark:border-amber-700">
+              📖 संबंधित आदेश: पूर्ण पेंशन हेतु 25 वर्ष (पहले 28 वर्ष) w.e.f. 01-04-2023 — <OrderLink amber href="/files/rules/pension-rules/20230401_12731.pdf">Notification F.12(3)FD/Rules/2023 dt. 25-07-2023</OrderLink> · 28 वर्ष w.e.f. 01-07-2013 — <OrderLink amber href="/files/rules/pension-rules/20130406_F12(3)08-I-06.04.2013.pdf">Order F.12(3)FD(Rules)/08 dt. 06-04-2013</OrderLink> · न्यूनतम पेंशन ₹8,850 w.e.f. 01-10-2017 — <OrderLink amber href="/files/rules/pension-rules/20171001_F-RULES-7098-30102017.pdf">Order F.12(6)FD(Rules)/2017 dt. 30-10-2017</OrderLink> · कम्यूटेशन नियम संशोधन — <OrderLink amber href="/files/rules/pension-rules/20171001_F-RULES-7099-30102017.pdf">Order F.12(7)FD(Rules)/2017 dt. 30-10-2017</OrderLink> · फैमिली पेंशन अवधि (मृत्यु on/after 01-04-2024) — <OrderLink amber href="/files/rules/pension-rules/20240401_14032.pdf">Notification F.12(4)FD/Rules/2024 dt. 01-04-2024</OrderLink>
+            </p>
           </div>
 
           <div className="rounded-lg bg-white dark:bg-amber-900 p-3 border border-amber-200 dark:border-amber-700">
@@ -1345,12 +1363,15 @@ export default function GratuityAndPensionCalculatorClient({ daRateOptions = EMP
               • DR को <span className="font-bold">Pension</span> से हटाया जाता है — DR पेंशन के ऊपर अलग से जोड़ा जाता है<br/>
               (DR is included for gratuity calculation; DR is excluded from pension calculation and added separately on top of the pension)
             </p>
+            <p className="text-xs text-amber-800 dark:text-amber-200 mt-2 pt-2 border-t border-amber-200 dark:border-amber-700">
+              📖 Rule 45 (Emoluments) 7वें वेतन आयोग के अनुसार संशोधित — <OrderLink amber href="/files/rules/pension-rules/20171001_F-RULES-7098-30102017.pdf">Order F.12(6)FD(Rules)/2017 dt. 30-10-2017</OrderLink> (w.e.f. 01-10-2017)
+            </p>
           </div>
 
           <div className="rounded-lg bg-white dark:bg-amber-900 p-3 border border-amber-200 dark:border-amber-700">
             <h4 className="font-bold text-base mb-2">📖 नियम संदर्भ:</h4>
             <p className="text-sm mb-2">
-              यह कैलकुलेटर <span className="font-bold">Rajasthan Civil Services (Pension) Rules, 1996</span> के अनुसार बनाया गया है। Gratuity के नियम मुख्यतः इन आदेशों पर आधारित हैं:
+              यह कैलकुलेटर <span className="font-bold">Rajasthan Civil Services (Pension) Rules, 1996</span> के अनुसार बनाया गया है। Gratuity एवं Pension के नियम मुख्यतः इन आदेशों/संशोधनों पर आधारित हैं:
             </p>
             <ul className="text-sm space-y-1.5 list-none">
               <li>
@@ -1372,6 +1393,26 @@ export default function GratuityAndPensionCalculatorClient({ daRateOptions = EMP
                 •{" "}
                 <a href="/files/rules/pension-rules/20171030_F-RULES-7065-30102017.pdf" target="_blank" rel="noopener noreferrer" className="font-bold underline text-amber-700 dark:text-amber-300 hover:text-amber-900 dark:hover:text-amber-100">Order No. F.12(6)FD(Rules)/2017</a>
                 {" "}(दिनांक 30-10-2017) — Gratuity की सीमा ₹20,00,000 निर्धारित
+              </li>
+              <li>
+                •{" "}
+                <a href="/files/rules/pension-rules/20230401_12731.pdf" target="_blank" rel="noopener noreferrer" className="font-bold underline text-amber-700 dark:text-amber-300 hover:text-amber-900 dark:hover:text-amber-100">Notification No. F.12(3)FD/Rules/2023</a>
+                {" "}(दिनांक 25-07-2023) — Full pension हेतु qualifying service 28 से घटाकर 25 वर्ष (Rule 54 में संशोधन), w.e.f. 01-04-2023
+              </li>
+              <li>
+                •{" "}
+                <a href="/files/rules/pension-rules/20130406_F12(3)08-I-06.04.2013.pdf" target="_blank" rel="noopener noreferrer" className="font-bold underline text-amber-700 dark:text-amber-300 hover:text-amber-900 dark:hover:text-amber-100">Order No. F.12(3)FD(Rules)/08</a>
+                {" "}(दिनांक 06-04-2013) — Full pension हेतु qualifying service 28 वर्ष निर्धारित, w.e.f. 01-07-2013
+              </li>
+              <li>
+                •{" "}
+                <a href="/files/rules/pension-rules/20171001_F-RULES-7098-30102017.pdf" target="_blank" rel="noopener noreferrer" className="font-bold underline text-amber-700 dark:text-amber-300 hover:text-amber-900 dark:hover:text-amber-100">Order No. F.12(6)FD(Rules)/2017</a>
+                {" "}(दिनांक 30-10-2017) — 7वां वेतन आयोग: न्यूनतम पेंशन ₹8,850 एवं Rule 45 (Emoluments) में संशोधन, w.e.f. 01-10-2017
+              </li>
+              <li>
+                •{" "}
+                <a href="/files/rules/pension-rules/20171001_F-RULES-7099-30102017.pdf" target="_blank" rel="noopener noreferrer" className="font-bold underline text-amber-700 dark:text-amber-300 hover:text-amber-900 dark:hover:text-amber-100">Order No. F.12(7)FD(Rules)/2017</a>
+                {" "}(दिनांक 30-10-2017) — Commutation of Pension Rules, 1996 में संशोधन (न्यूनतम पेंशन ₹8,850 पर commutation), w.e.f. 01-10-2017
               </li>
             </ul>
           </div>
