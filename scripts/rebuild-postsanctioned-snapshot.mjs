@@ -7,7 +7,6 @@ import path from "node:path";
 import XLSX from "xlsx";
 
 const excelPath = path.join(process.cwd(), "public", "files", "postsanctioned", "03302026215855PMcardre sanction post.xlsx");
-const dataPath = path.join(process.cwd(), "data", "postsanctioned-snapshot.json");
 const publicPath = path.join(process.cwd(), "public", "postsanctioned", "postsanctioned-snapshot.json");
 
 const headerMapping = {
@@ -122,7 +121,7 @@ async function main() {
 
   const serialized = JSON.stringify(snapshot, null, 2) + "\n";
   await mkdir(path.dirname(publicPath), { recursive: true });
-  await Promise.all([writeFile(dataPath, serialized), writeFile(publicPath, serialized)]);
+  await writeFile(publicPath, serialized);
   console.log(`[rebuild-postsanctioned-snapshot] Rebuilt ${rows.length} rows. Total counts: AAO I=${totalCounts.aao1}, AAO II=${totalCounts.aao2}, JRA=${totalCounts.jra}`);
 }
 
