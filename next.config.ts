@@ -41,6 +41,19 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      {
+        source: "/postsanctioned/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=3600, s-maxage=2592000, stale-while-revalidate=86400",
+          },
+          {
+            key: "Vercel-CDN-Cache-Control",
+            value: "public, s-maxage=2592000, stale-while-revalidate=86400",
+          },
+        ],
+      },
     ];
   },
   outputFileTracingExcludes: {

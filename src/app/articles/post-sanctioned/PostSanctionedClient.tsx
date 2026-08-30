@@ -39,12 +39,11 @@ export default function PostSanctionedClient() {
   const [error, setError] = useState<string | null>(null);
   const [sortColumn, setSortColumn] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
-  const [toast, setToast] = useState<{ message: string; source: "cloudflare" | "info" } | null>(null);
+  const [toast, setToast] = useState<{ message: string; source: "cdn" | "info" } | null>(null);
   const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastLoadTimeRef = useRef(0);
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
   const [cadreFilter, setCadreFilter] = useState<CadreFilter>("all");
-  const [totalCounts, setTotalCounts] = useState<{ aao1: number; aao2: number; jra: number }>({ aao1: 0, aao2: 0, jra: 0 });
 
   const showToast = useCallback((message: string) => {
     if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
@@ -58,8 +57,8 @@ export default function PostSanctionedClient() {
     }
 
     setToast({
-      message: "☁️ Using Cloudflare Worker",
-      source: "cloudflare",
+      message: "⚡ Loaded from static CDN file",
+      source: "cdn",
     });
 
     toastTimeoutRef.current = setTimeout(() => {
@@ -93,7 +92,6 @@ export default function PostSanctionedClient() {
         setDisplayHeaders(data.displayHeaders);
         setAllRows(data.rows);
         setTotalRows(data.rows.length);
-        setTotalCounts(data.totalCounts);
         setDisplayCount(Math.min(DISPLAY_INITIAL, data.rows.length));
         setError(null);
         showSourceToast();
@@ -153,6 +151,25 @@ export default function PostSanctionedClient() {
     }
     return counts;
   }, [filteredRows]);
+
+  // Grand totals shown in the table header, summed across every row of the dataset
+  // (counted from the actual data instead of the fixed values stored in the snapshot)
+  const grandTotals = useMemo(() => {
+    const totals = { sanctionedAao1: 0, sanctionedAao2: 0, sanctionedJra: 0, postedAao1: 0, postedAao2: 0, postedJra: 0 };
+    for (const row of allRows) {
+      totals.sanctionedAao1 += Number(row.sanctioned_aao1) || 0;
+      totals.sanctionedAao2 += Number(row.sanctioned_aao2) || 0;
+      totals.sanctionedJra += Number(row.sanctioned_jra) || 0;
+      totals.postedAao1 += Number(row.posted_aao1) || 0;
+      totals.postedAao2 += Number(row.posted_aao2) || 0;
+      totals.postedJra += Number(row.posted_jra) || 0;
+    }
+    return totals;
+  }, [allRows]);
+
+  // Sum of total posts of AAO I + AAO II + JRA for each section
+  const sanctionedGrandTotal = grandTotals.sanctionedAao1 + grandTotals.sanctionedAao2 + grandTotals.sanctionedJra;
+  const postedGrandTotal = grandTotals.postedAao1 + grandTotals.postedAao2 + grandTotals.postedJra;
 
   const handleSort = useCallback((header: string) => {
     if (sortColumn === header) {
@@ -298,8 +315,8 @@ export default function PostSanctionedClient() {
             <thead className="sticky top-0 z-10">
               <tr className="bg-orange-100/90 backdrop-blur dark:bg-orange-950/80 border-b border-orange-200 dark:border-orange-900/70">
                 <th colSpan={3} className="border-r border-orange-200 px-1.5 py-1 text-center text-xs font-bold text-slate-700 dark:border-orange-900/70 dark:text-slate-200 sm:px-3 sm:py-1.5">Office Details</th>
-                <th colSpan={4} className="border-r border-orange-200 px-1.5 py-1 text-center text-xs font-bold text-orange-700 dark:border-orange-900/70 dark:text-orange-300">Sanctioned</th>
-                <th colSpan={4} className="px-1.5 py-1 text-center text-xs font-bold text-amber-700 dark:text-amber-300">Posted</th>
+                <th colSpan={4} className="border-r border-orange-200 px-1.5 py-1 text-center text-xs font-bold text-orange-700 dark:border-orange-900/70 dark:text-orange-300">Sanctioned{allRows.length > 0 && ` (${sanctionedGrandTotal.toLocaleString("en-IN")})`}</th>
+                <th colSpan={4} className="px-1.5 py-1 text-center text-xs font-bold text-amber-700 dark:text-amber-300">Posted{allRows.length > 0 && ` (${postedGrandTotal.toLocaleString("en-IN")})`}</th>
               </tr>
               <tr className="bg-orange-50/90 backdrop-blur dark:bg-orange-950/60 border-b border-orange-200 dark:border-orange-900/70">
                 {headers.map((header, idx) => {
