@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 type PostSanctionedRow = Record<string, string>;
@@ -44,6 +45,29 @@ export default function PostSanctionedClient() {
   const lastLoadTimeRef = useRef(0);
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
   const [cadreFilter, setCadreFilter] = useState<CadreFilter>("all");
+
+  // Internal linking support (used by the SAS list page):
+  //   /articles/post-sanctioned?oi=<office id> -> shows that exact office from the snapshot
+  //   /articles/post-sanctioned?q=<text>       -> simply prefills the search box
+  const searchParams = useSearchParams();
+  const [oiFilter, setOiFilter] = useState("");
+  const appliedParamsRef = useRef("");
+  useEffect(() => {
+    const oi = (searchParams.get("oi") ?? "").trim();
+    const q = (searchParams.get("q") ?? "").trim();
+    const paramKey = `${oi}::${q}`;
+    if (appliedParamsRef.current === paramKey) return;
+    appliedParamsRef.current = paramKey;
+    if (oi) {
+      setOiFilter(oi);
+      setSearchInput(oi);
+      setSearchQuery("");
+    } else if (q) {
+      setOiFilter("");
+      setSearchInput(q);
+      setSearchQuery(q.toLowerCase());
+    }
+  }, [searchParams]);
 
   const showToast = useCallback((message: string) => {
     if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
@@ -106,6 +130,10 @@ export default function PostSanctionedClient() {
 
   // Local filtering
   const filteredRows = useMemo(() => {
+    // An ?oi= link filters to that exact office_id, taking precedence over text search
+    if (oiFilter) {
+      return allRows.filter((row) => (row.office_id ?? "").trim() === oiFilter);
+    }
     if (!searchQuery) return allRows;
     const tokens = searchQuery.split(/\s+/).filter(Boolean);
     if (tokens.length === 0) return allRows;
@@ -113,7 +141,7 @@ export default function PostSanctionedClient() {
       const searchable = Object.values(row).join(" ").toLowerCase();
       return tokens.every((token) => searchable.includes(token));
     });
-  }, [allRows, searchQuery]);
+  }, [oiFilter, allRows, searchQuery]);
 
   // Cadre filter
   const cadreFilteredRows = useMemo(() => {
@@ -292,7 +320,11 @@ export default function PostSanctionedClient() {
           type="text"
           placeholder="Search by office ID, department, place, district..."
           value={searchInput}
-          onChange={(e) => setSearchInput(e.target.value)}
+          onChange={(e) => {
+            // Typing manually cancels the exact-office filter from an ?oi= link
+            setOiFilter("");
+            setSearchInput(e.target.value);
+          }}
           className="w-full rounded-xl border border-orange-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-500 shadow-sm transition-colors focus:outline-none focus:ring-2 focus:ring-orange-500 dark:border-orange-900/70 dark:bg-slate-900 dark:text-slate-100 dark:placeholder-slate-400 sm:px-4 sm:py-2.5 sm:text-base"
         />
         <div className="grid grid-cols-3 gap-1.5 text-center text-xs text-slate-600 dark:text-slate-300 sm:grid-cols-4 sm:gap-2">

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { RsacsInitialData } from "@/lib/rsacs-data";
 import { buildRsacsRowsApiUrl, fetchRsacsAllRows, setRsacsClientCache } from "@/lib/rsacs-client";
@@ -620,7 +621,17 @@ export default function SearchableTable({
   const effectiveRows = fullRows ?? cadreRows ?? rows;
   const effectiveMatched = fullRows ? fullRows.length : (cadreRows ? cadreRows.length : matchedRows);
 
-  const visibleHeaders = useMemo(() => headers, [headers]);
+  // The OI (office id) column is intentionally hidden from the table and downloads;
+  // it is only used for internal linking to the Post Sanctioned Cadre List.
+  const visibleHeaders = useMemo(
+    () => headers.filter((header) => header.toLowerCase().replace(/[^a-z0-9]/g, "") !== "oi"),
+    [headers]
+  );
+
+  const oiHeader = useMemo(
+    () => headers.find((header) => header.toLowerCase().replace(/[^a-z0-9]/g, "") === "oi") ?? null,
+    [headers]
+  );
 
   const sortedRows = useMemo(() => {
     if (!sortColumn) {
@@ -1050,6 +1061,11 @@ export default function SearchableTable({
             const normalizedHeader = header.toLowerCase().replace(/[^a-z0-9]/g, "");
             const raw = row[header] ?? "-";
             const displayValue: string | number = raw;
+            const oiValue = oiHeader ? String(row[oiHeader] ?? "").trim() : "";
+            const officeHref =
+              normalizedHeader === "presentposting" && oiValue
+                ? `/articles/post-sanctioned?oi=${encodeURIComponent(oiValue)}`
+                : null;
 
             return (
               <td
@@ -1057,7 +1073,15 @@ export default function SearchableTable({
                 className="border-r border-orange-100 px-1.5 py-1 align-top overflow-hidden text-slate-900 last:border-r-0 dark:border-orange-900/60 dark:text-slate-100 sm:px-3 sm:py-1.5"
                 style={{ minWidth: `${columnWidths[idx]?.minWidth}px`, width: `${columnWidths[idx]?.percentage}%` }}
               >
-                {normalizedHeader === "post" ? (
+                {officeHref ? (
+                  <Link
+                    href={officeHref}
+                    title="View this office in the Post Sanctioned Cadre List"
+                    className="underline-offset-2 hover:underline"
+                  >
+                    {displayValue as string}
+                  </Link>
+                ) : normalizedHeader === "post" ? (
                   <span className="whitespace-nowrap">{displayValue as string}</span>
                 ) : (
                   (displayValue as string)
@@ -1067,7 +1091,7 @@ export default function SearchableTable({
           })}
         </tr>
       )),
-    [columnWidths, visibleHeaders, visibleRows]
+    [columnWidths, oiHeader, visibleHeaders, visibleRows]
   );
 
   return (
