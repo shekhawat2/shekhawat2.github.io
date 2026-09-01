@@ -582,14 +582,26 @@ export default function SearchableTable({
   const rows = isServerSearchMode && serverSearchRows ? serverSearchRows : displayLocalRows;
   const matchedRows = isServerSearchMode && serverSearchRows ? serverSearchMatchedRows : (displayLocalRows.length === 0 && hasFallback ? lastNonEmptyIndicesRef.current.length : localFilteredIndices.length);
 
-  // When a sort is active, fetch the COMPLETE dataset (all rows, or all matched
-  // rows for the current search) so the sort applies to the whole list rather
-  // than just the incrementally-loaded/visible rows. `fullRows` overrides
-  // `rows` for display while sorting is active.
+  // Fetch the COMPLETE dataset when a sort is active (so sorting applies to the
+  // whole list) or when a cadre filter is combined with a search (so the search
+  // runs inside that cadre with exact counts, instead of being ignored).
+  // `fullRows` overrides `rows` for display while it is set.
+  const needsCompleteSet = Boolean(sortColumn) || (cadreFilter !== "all" && isServerSearchMode);
+  const completeSetInputsRef = useRef("");
+
   useEffect(() => {
-    if (!sortColumn) {
+    if (!needsCompleteSet) {
+      completeSetInputsRef.current = "";
       setFullRows(null);
       return;
+    }
+
+    // Drop stale results when the data-defining inputs change (search text or
+    // cadre). Pure sorting changes reuse the already-fetched set.
+    const dataInputs = `${isServerSearchMode ? "server" : "local"}::${searchQuery}::${cadreFilter}`;
+    if (completeSetInputsRef.current !== dataInputs) {
+      completeSetInputsRef.current = dataInputs;
+      setFullRows(null);
     }
 
     let cancelled = false;
@@ -601,7 +613,25 @@ export default function SearchableTable({
           ? await fetchRsacsRows(searchQuery, 0, Number.MAX_SAFE_INTEGER, controller.signal, onSourceDetected, true)
           : await fetchRsacsAllRows(controller.signal);
         if (cancelled) return;
-        setFullRows(cadreFilter === "all" ? data.rows : data.rows.filter((row) => getCadreFilterKey(row, data.headers) === cadreFilter));
+
+        let completeRows = data.rows;
+        // When the server isn't doing the searching (e.g. 1-character searches),
+        // apply the search text over the complete set here.
+        if (!isServerSearchMode && searchQuery) {
+          const tokens = searchQuery.toLowerCase().split(/\s+/).filter(Boolean);
+          if (tokens.length > 0) {
+            completeRows = completeRows.filter((row) => {
+              const searchable = data.headers.map((h) => (row[h] || "").toLowerCase()).join(" ");
+              return tokens.every((t) => searchable.includes(t));
+            });
+          }
+        }
+
+        setFullRows(
+          cadreFilter === "all"
+            ? completeRows
+            : completeRows.filter((row) => getCadreFilterKey(row, data.headers) === cadreFilter)
+        );
       } catch {
         if (!cancelled) {
           setFullRows(null);
@@ -614,12 +644,38 @@ export default function SearchableTable({
       controller.abort();
       inFlightAbortControllers.delete("sort-full");
     };
-  }, [sortColumn, isServerSearchMode, searchQuery, onSourceDetected, cadreFilter]);
+  }, [needsCompleteSet, sortColumn, isServerSearchMode, searchQuery, onSourceDetected, cadreFilter]);
 
-  // The dataset that sorting/display should operate on: the full fetched set
-  // when sorting, otherwise the incrementally-loaded `rows`.
-  const effectiveRows = fullRows ?? cadreRows ?? rows;
-  const effectiveMatched = fullRows ? fullRows.length : (cadreRows ? cadreRows.length : matchedRows);
+  // The dataset that sorting/display should operate on: the complete fetched set
+  // when sorting or when a cadre filter is combined with a search; otherwise the
+  // incrementally-loaded `rows`, refined by the cadre filter.
+  const effectiveRows = useMemo(() => {
+    if (fullRows) return fullRows;
+    if (cadreFilter === "all") return rows;
+
+    // Cadre filter active: prefer the complete cadre set, refined by the search.
+    if (cadreRows) {
+      if (!searchQuery) return cadreRows;
+      if (isServerSearchMode && serverSearchRows) {
+        // Instant (partial) intersection while the complete fetch is in flight
+        return serverSearchRows.filter((row) => getCadreFilterKey(row, headers) === cadreFilter);
+      }
+      const tokens = searchQuery.toLowerCase().split(/\s+/).filter(Boolean);
+      if (tokens.length === 0) return cadreRows;
+      return cadreRows.filter((row) => {
+        const searchable = headers.map((h) => (row[h] || "").toLowerCase()).join(" ");
+        return tokens.every((t) => searchable.includes(t));
+      });
+    }
+
+    return rows;
+  }, [fullRows, cadreFilter, cadreRows, rows, searchQuery, isServerSearchMode, serverSearchRows, headers]);
+
+  const effectiveMatched = fullRows
+    ? fullRows.length
+    : cadreFilter !== "all" && cadreRows
+      ? effectiveRows.length
+      : matchedRows;
 
   // The OI (office id) column is intentionally hidden from the table and downloads;
   // it is only used for internal linking to the Post Sanctioned Cadre List.
@@ -1272,7 +1328,7 @@ export default function SearchableTable({
           </div>
           <div className="mt-3 text-xs text-slate-500 dark:text-slate-400 animate-in fade-in-0 duration-300">
             <p>
-              Showing {displayCount} / {effectiveMatched} rows
+              Showing {Math.min(displayCount, effectiveMatched)} / {effectiveMatched} rows
             </p>
             <div ref={loadMoreRef} className="h-4" aria-hidden="true" />
             {(displayCount < effectiveRows.length || (isServerSearchMode ? effectiveRows.length < effectiveMatched : effectiveRows.length < totalRows)) && (
