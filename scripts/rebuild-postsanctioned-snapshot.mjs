@@ -33,11 +33,30 @@ async function main() {
   const rawRows = XLSX.utils.sheet_to_json(worksheet, { header: 1, defval: "", raw: false });
 
   if (rawRows.length < 2) {
-    throw new Error("Excel file has fewer than 2 rows (need group + column headers).");
+    throw new Error("Excel file has fewer than 2 rows (need a header row and data).");
   }
 
-  const groupHeaders = rawRows[0];
-  const rawHeaders = rawRows[1];
+  // Locate the column-header row automatically: it is the first row whose cells match
+  // several known header names. This keeps parsing working whether the sheet starts
+  // with a group-header row above it (older layout) or directly with the column
+  // headers (newer layout).
+  const knownHeaderNames = new Set([...Object.keys(headerMapping), "total"]);
+  const countHeaderMatches = (row) =>
+    (row ?? []).filter((cell) => knownHeaderNames.has(String(cell ?? "").trim().toLowerCase())).length;
+
+  let headerRowIndex = -1;
+  for (let i = 0; i < Math.min(rawRows.length, 10); i++) {
+    if (countHeaderMatches(rawRows[i]) >= 3) {
+      headerRowIndex = i;
+      break;
+    }
+  }
+  if (headerRowIndex === -1) {
+    throw new Error("Could not locate the column header row in the Excel file (no row matched known header names).");
+  }
+
+  const groupHeaders = headerRowIndex > 0 ? rawRows[headerRowIndex - 1] : [];
+  const rawHeaders = rawRows[headerRowIndex];
 
   // Build display headers
   const displayHeaders = [];
@@ -80,7 +99,7 @@ async function main() {
   const rows = [];
   let totalCounts = { aao1: 0, aao2: 0, jra: 0 };
 
-  for (let r = 2; r < rawRows.length; r++) {
+  for (let r = headerRowIndex + 1; r < rawRows.length; r++) {
     const rawRow = rawRows[r];
     if (!rawRow || rawRow.every((cell) => cell === "" || cell === null || cell === undefined)) {
       continue;

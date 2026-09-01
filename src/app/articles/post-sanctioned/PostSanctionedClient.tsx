@@ -171,6 +171,12 @@ export default function PostSanctionedClient() {
   const sanctionedGrandTotal = grandTotals.sanctionedAao1 + grandTotals.sanctionedAao2 + grandTotals.sanctionedJra;
   const postedGrandTotal = grandTotals.postedAao1 + grandTotals.postedAao2 + grandTotals.postedJra;
 
+  // Column group sizes for the header row, derived from the actual data headers
+  // (fall back to the original 3/4/4 layout while data is still loading)
+  const officeColumnCount = headers.filter((h) => !h.startsWith("sanctioned_") && !h.startsWith("posted_")).length || 3;
+  const sanctionedColumnCount = headers.filter((h) => h.startsWith("sanctioned_")).length || 4;
+  const postedColumnCount = headers.filter((h) => h.startsWith("posted_")).length || 3;
+
   const handleSort = useCallback((header: string) => {
     if (sortColumn === header) {
       setSortDirection((prev) => (prev === "asc" ? "desc" : "asc"));
@@ -314,9 +320,9 @@ export default function PostSanctionedClient() {
           <table className="w-full border-collapse text-[11px] sm:text-sm" style={{ tableLayout: "auto" }}>
             <thead className="sticky top-0 z-10">
               <tr className="bg-orange-100/90 backdrop-blur dark:bg-orange-950/80 border-b border-orange-200 dark:border-orange-900/70">
-                <th colSpan={3} className="border-r border-orange-200 px-1.5 py-1 text-center text-xs font-bold text-slate-700 dark:border-orange-900/70 dark:text-slate-200 sm:px-3 sm:py-1.5">Office Details</th>
-                <th colSpan={4} className="border-r border-orange-200 px-1.5 py-1 text-center text-xs font-bold text-orange-700 dark:border-orange-900/70 dark:text-orange-300">Sanctioned{allRows.length > 0 && ` (${sanctionedGrandTotal.toLocaleString("en-IN")})`}</th>
-                <th colSpan={4} className="px-1.5 py-1 text-center text-xs font-bold text-amber-700 dark:text-amber-300">Posted{allRows.length > 0 && ` (${postedGrandTotal.toLocaleString("en-IN")})`}</th>
+                <th colSpan={officeColumnCount} className="border-r border-orange-200 px-1.5 py-1 text-center text-xs font-bold text-slate-700 dark:border-orange-900/70 dark:text-slate-200 sm:px-3 sm:py-1.5">Office Details</th>
+                <th colSpan={sanctionedColumnCount} className="border-r border-orange-200 px-1.5 py-1 text-center text-xs font-bold text-orange-700 dark:border-orange-900/70 dark:text-orange-300">Sanctioned{allRows.length > 0 && ` (${sanctionedGrandTotal.toLocaleString("en-IN")})`}</th>
+                <th colSpan={postedColumnCount} className="px-1.5 py-1 text-center text-xs font-bold text-amber-700 dark:text-amber-300">Posted{allRows.length > 0 && ` (${postedGrandTotal.toLocaleString("en-IN")})`}</th>
               </tr>
               <tr className="bg-orange-50/90 backdrop-blur dark:bg-orange-950/60 border-b border-orange-200 dark:border-orange-900/70">
                 {headers.map((header, idx) => {
