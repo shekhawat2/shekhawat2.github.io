@@ -466,7 +466,7 @@ export default function PostSanctionedClient() {
                       const displayValue = raw !== undefined && raw !== null && raw !== "" ? raw : "-";
                       const isNumeric = header.startsWith("sanctioned_") || header.startsWith("posted_");
                       const isJraCountButton =
-                        (header === "sanctioned_jra" || header === "posted_jra") &&
+                        header === "posted_jra" &&
                         Number(raw) > 0 &&
                         Boolean(String(row.office_id ?? "").trim());
                       return (

@@ -8,6 +8,7 @@ import XLSX from "xlsx";
 
 const excelPath = path.join(process.cwd(), "public", "files", "postsanctioned", "03302026215855PMcardre sanction post.xlsx");
 const publicPath = path.join(process.cwd(), "public", "postsanctioned", "postsanctioned-snapshot.json");
+const rsacsSnapshotPath = path.join(process.cwd(), "public", "rsacs", "rsacs-base-snapshot.json");
 
 const headerMapping = {
   "s.no.": "sno",
@@ -125,6 +126,38 @@ async function main() {
     rows.push(row);
   }
 
+  // Fill the posted JRA column with the number of JRAs actually posted at each
+  // office, derived from the RSACS cadre list (each JRA row carries its office
+  // id in the OI column). Values already provided by the Excel are kept as-is.
+  const jraPostedCounts = {};
+  try {
+    const rsacsBuffer = await readFile(rsacsSnapshotPath);
+    versionHash.update(rsacsBuffer);
+    const rsacsSnapshot = JSON.parse(rsacsBuffer.toString("utf-8"));
+    const norm = (value) => String(value ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    const oiHeader = (rsacsSnapshot.headers ?? []).find((header) => norm(header) === "oi");
+    const postHeader = (rsacsSnapshot.headers ?? []).find((header) => norm(header) === "post");
+    if (oiHeader && postHeader) {
+      for (const row of rsacsSnapshot.rows ?? []) {
+        const oi = String(row[oiHeader] ?? "").trim();
+        if (!oi) continue;
+        if (!/\bjra\b|junior accountant/i.test(String(row[postHeader] ?? ""))) continue;
+        jraPostedCounts[oi] = (jraPostedCounts[oi] ?? 0) + 1;
+      }
+    }
+  } catch (error) {
+    console.warn(`[rebuild-postsanctioned-snapshot] Could not compute posted JRA counts: ${error instanceof Error ? error.message : String(error)}`);
+  }
+
+  if (colIndexToKey.includes("posted_jra")) {
+    for (const row of rows) {
+      const existing = String(row.posted_jra ?? "").trim();
+      if (existing) continue;
+      const oi = String(row.office_id ?? "").trim();
+      row.posted_jra = String(jraPostedCounts[oi] ?? 0);
+    }
+  }
+
   // Build searchable rows
   const searchableRows = rows.map((row) => normalizedHeaders.map((h) => (row[h] || "").toLowerCase()).join(" "));
 
@@ -141,7 +174,8 @@ async function main() {
   const serialized = JSON.stringify(snapshot, null, 2) + "\n";
   await mkdir(path.dirname(publicPath), { recursive: true });
   await writeFile(publicPath, serialized);
-  console.log(`[rebuild-postsanctioned-snapshot] Rebuilt ${rows.length} rows. Total counts: AAO I=${totalCounts.aao1}, AAO II=${totalCounts.aao2}, JRA=${totalCounts.jra}`);
+  const totalPostedJra = Object.values(jraPostedCounts).reduce((sum, count) => sum + count, 0);
+  console.log(`[rebuild-postsanctioned-snapshot] Rebuilt ${rows.length} rows. Total counts: AAO I=${totalCounts.aao1}, AAO II=${totalCounts.aao2}, JRA=${totalCounts.jra}. Posted JRA (from RSACS cadre list): ${totalPostedJra} across ${Object.keys(jraPostedCounts).length} offices.`);
 }
 
 main().catch((error) => {

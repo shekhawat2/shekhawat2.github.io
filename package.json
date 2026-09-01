@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "concurrently -k -n sync,next \"npm:watch:public-files-search\" \"next dev --turbopack\"",
-    "prebuild": "npm run rebuild:postsanctioned-snapshot && npm run rebuild:rsacs-base-snapshot && npm run sync:public-files-search && npm run sync:rsacs-base-snapshot-public",
+    "prebuild": "npm run rebuild:rsacs-base-snapshot && npm run rebuild:postsanctioned-snapshot && npm run sync:public-files-search && npm run sync:rsacs-base-snapshot-public",
     "build": "npm run prebuild && next build",
     "rebuild:postsanctioned-snapshot": "node scripts/rebuild-postsanctioned-snapshot.mjs",
     "rebuild:rsacs-base-snapshot": "node scripts/rebuild-rsacs-base-snapshot.mjs",
