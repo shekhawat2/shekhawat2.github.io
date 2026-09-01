@@ -328,13 +328,17 @@ export default function PostSanctionedClient() {
                 {headers.map((header, idx) => {
                   const isSorted = sortColumn === header;
                   const si = isSorted ? (sortDirection === "asc" ? " ▲" : " ▼") : "";
+                  const headerLabel = displayHeaders[idx] || header;
+                  // Short headings like "AAO I" / "AAO II" / "Jr Acct" stay on one line
+                  // (matching AAOI / AAOII / JRA on the Posted side); long labels still wrap.
+                  const keepOneLine = headerLabel.length <= 8;
                   return (
                     <th key={header}
                       className="border-r border-orange-200 px-1.5 py-1.5 text-center font-semibold overflow-hidden whitespace-normal break-words text-slate-900 last:border-r-0 dark:border-orange-900/70 dark:text-slate-100 sm:px-3 sm:py-2"
                       style={{ minWidth: `${columnWidths[idx]?.minWidth}px`, width: `${columnWidths[idx]?.percentage}%` }}>
                       <button type="button" onClick={() => handleSort(header)}
                         className="inline-flex w-full items-center justify-center gap-1 text-center font-semibold text-slate-900 transition-colors hover:text-orange-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 dark:text-slate-100 dark:hover:text-orange-300">
-                        <span className="break-words">{displayHeaders[idx] || header}</span>
+                        <span className={keepOneLine ? "whitespace-nowrap" : "break-words"}>{headerLabel}</span>
                         <span aria-hidden="true" className={isSorted ? "text-orange-600 dark:text-orange-300" : "text-slate-400 dark:text-slate-500"}>{isSorted ? si : " ↕"}</span>
                       </button>
                     </th>
