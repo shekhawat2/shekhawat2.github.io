@@ -69,6 +69,73 @@ export default function PostSanctionedClient() {
     }
   }, [searchParams]);
 
+  // JRA drill-down: clicking a JRA count opens a panel listing the JRA staff
+  // (from the RSACS cadre list) whose office id matches that row.
+  const [jraPanel, setJraPanel] = useState<{ officeId: string; officeName: string } | null>(null);
+  const [rsacsHeaders, setRsacsHeaders] = useState<string[]>([]);
+  const [rsacsRows, setRsacsRows] = useState<PostSanctionedRow[]>([]);
+  const [rsacsLoading, setRsacsLoading] = useState(false);
+  const [rsacsError, setRsacsError] = useState<string | null>(null);
+  const rsacsFetchStartedRef = useRef(false);
+
+  const openJraPanel = useCallback((officeId: string, officeName: string) => {
+    setJraPanel({ officeId, officeName });
+    if (rsacsFetchStartedRef.current) return;
+    rsacsFetchStartedRef.current = true;
+    setRsacsLoading(true);
+    void (async () => {
+      try {
+        const res = await fetch("/rsacs/rsacs-base-snapshot.json", { cache: "force-cache" });
+        if (!res.ok) throw new Error("Failed to load RSACS cadre data.");
+        const data = await res.json();
+        setRsacsHeaders(data.headers ?? []);
+        setRsacsRows(data.rows ?? []);
+        setRsacsError(null);
+      } catch (err) {
+        setRsacsError((err as Error)?.message || "Failed to load RSACS cadre data.");
+      } finally {
+        setRsacsLoading(false);
+      }
+    })();
+  }, []);
+
+  // Close the panel with the Escape key and lock background scroll while open
+  useEffect(() => {
+    if (!jraPanel) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setJraPanel(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [jraPanel]);
+
+  const panelPeople = useMemo(() => {
+    if (!jraPanel || rsacsRows.length === 0) return [];
+    const norm = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, "");
+    const oiHeader = rsacsHeaders.find((h) => norm(h) === "oi") ?? "";
+    const postHeader = rsacsHeaders.find((h) => norm(h) === "post") ?? "";
+    if (!oiHeader) return [];
+    return rsacsRows.filter((row) => {
+      if (String(row[oiHeader] ?? "").trim() !== jraPanel.officeId) return false;
+      return /\bjra\b|junior accountant/i.test(String(row[postHeader] ?? ""));
+    });
+  }, [jraPanel, rsacsHeaders, rsacsRows]);
+
+  const panelFieldValue = useCallback(
+    (row: PostSanctionedRow, names: string[]) => {
+      const normalizedNames = names.map((name) => name.toLowerCase().replace(/[^a-z0-9]/g, ""));
+      const header = rsacsHeaders.find((h) => normalizedNames.includes(h.toLowerCase().replace(/[^a-z0-9]/g, "")));
+      const value = header ? String(row[header] ?? "").trim() : "";
+      return value || "-";
+    },
+    [rsacsHeaders]
+  );
+
   const showToast = useCallback((message: string) => {
     if (toastTimeoutRef.current) clearTimeout(toastTimeoutRef.current);
     setToast({ message, source: "info" });
@@ -398,6 +465,10 @@ export default function PostSanctionedClient() {
                       const raw = row[header];
                       const displayValue = raw !== undefined && raw !== null && raw !== "" ? raw : "-";
                       const isNumeric = header.startsWith("sanctioned_") || header.startsWith("posted_");
+                      const isJraCountButton =
+                        (header === "sanctioned_jra" || header === "posted_jra") &&
+                        Number(raw) > 0 &&
+                        Boolean(String(row.office_id ?? "").trim());
                       return (
                         <td
                           key={`${rowIndex}-${header}`}
@@ -405,6 +476,15 @@ export default function PostSanctionedClient() {
                         >
                           {header === "office" ? (
                             <span className="text-xs leading-tight">{displayValue}</span>
+                          ) : isJraCountButton ? (
+                            <button
+                              type="button"
+                              onClick={() => openJraPanel(String(row.office_id ?? "").trim(), String(row.office ?? ""))}
+                              title="Show JRAs posted at this office"
+                              className="w-full cursor-pointer font-semibold text-orange-700 underline decoration-dotted underline-offset-2 transition-colors hover:text-orange-600 hover:decoration-solid dark:text-orange-300 dark:hover:text-orange-200"
+                            >
+                              {displayValue}
+                            </button>
                           ) : (
                             <span className="whitespace-nowrap">{displayValue}</span>
                           )}
@@ -426,6 +506,102 @@ export default function PostSanctionedClient() {
           )}
         </div>
       </section>
+
+      {jraPanel && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-2 backdrop-blur-sm sm:p-4"
+          onClick={() => setJraPanel(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="JRAs posted at this office"
+        >
+          <div
+            className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-orange-200 bg-white shadow-2xl dark:border-orange-900/70 dark:bg-slate-900"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-2 border-b border-orange-200 px-3 py-2.5 dark:border-orange-900/70 sm:px-4">
+              <div className="min-w-0">
+                <h3 className="text-sm font-bold text-orange-700 dark:text-orange-300 sm:text-base">
+                  JRAs posted at this office
+                  <span className="ml-2 rounded-full border border-orange-200 bg-orange-100 px-2 py-0.5 text-[11px] font-semibold text-orange-700 dark:border-orange-900/70 dark:bg-orange-950/70 dark:text-orange-200">
+                    {rsacsLoading ? "…" : panelPeople.length}
+                  </span>
+                </h3>
+                <p className="mt-0.5 truncate text-xs text-slate-600 dark:text-slate-400" title={jraPanel.officeName}>
+                  {jraPanel.officeName} <span className="font-semibold">· OI {jraPanel.officeId}</span>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setJraPanel(null)}
+                aria-label="Close"
+                className="rounded-md border border-orange-200 bg-orange-50 px-2 py-1 text-xs font-semibold text-orange-700 transition hover:bg-orange-100 dark:border-orange-900/70 dark:bg-orange-950/70 dark:text-orange-200 dark:hover:bg-orange-900/70"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="min-h-32 flex-1 overflow-auto">
+              {rsacsLoading ? (
+                <div className="flex items-center justify-center gap-2 p-8 text-sm text-slate-500 dark:text-slate-400">
+                  <div className="h-4 w-4 animate-spin rounded-full border-2 border-orange-500 border-t-transparent" />
+                  Loading RSACS cadre data…
+                </div>
+              ) : rsacsError ? (
+                <p className="p-6 text-center text-sm text-red-600 dark:text-red-400">{rsacsError}</p>
+              ) : panelPeople.length === 0 ? (
+                <p className="p-6 text-center text-sm text-slate-600 dark:text-slate-400">
+                  No JRA records found for this office in the RSACS cadre list.
+                </p>
+              ) : (
+                <table className="w-full border-collapse text-[11px] sm:text-sm">
+                  <thead className="sticky top-0 z-10 bg-orange-100/95 backdrop-blur dark:bg-orange-950/90">
+                    <tr className="border-b border-orange-200 dark:border-orange-900/70">
+                      {["S.No.", "Name", "Link No", "DOB", "Present Posting", "Joining", "Mobile"].map((label) => (
+                        <th
+                          key={label}
+                          className="border-r border-orange-200 px-1.5 py-1.5 text-center font-semibold text-slate-900 last:border-r-0 dark:border-orange-900/70 dark:text-slate-100 sm:px-3"
+                        >
+                          {label}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {panelPeople.map((row, index) => (
+                      <tr
+                        key={index}
+                        className="border-b border-orange-100 last:border-b-0 hover:bg-orange-50/60 dark:border-orange-900/60 dark:hover:bg-orange-950/30"
+                      >
+                        {[
+                          ["sno", "serialno"],
+                          ["name"],
+                          ["linkno", "linknumber", "link"],
+                          ["dob", "dateofbirth"],
+                          ["presentposting"],
+                          ["joiningatpresentposting"],
+                          ["mobile"],
+                        ].map((names, cellIdx) => (
+                          <td
+                            key={cellIdx}
+                            className="border-r border-orange-100 px-1.5 py-1 align-top last:border-r-0 dark:border-orange-900/60 sm:px-3 sm:py-1.5"
+                          >
+                            {panelFieldValue(row, names)}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+
+            <div className="border-t border-orange-200 px-3 py-1.5 text-[11px] text-slate-500 dark:border-orange-900/70 dark:text-slate-400 sm:px-4">
+              Source: RSACS cadre list (files/rsacs) · matched by office ID
+            </div>
+          </div>
+        </div>
+      )}
     </article>
   );
 }
