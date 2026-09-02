@@ -57,6 +57,20 @@ function placeholderFor(header: string) {
     .replace(/\w\S*/g, (w) => w.charAt(0).toUpperCase() + w.substr(1).toLowerCase());
 }
 
+function isPresentPostingHeader(header: string): boolean {
+  const normalized = normalizeHeader(header);
+  return (
+    normalized === "presentposting" ||
+    normalized === "present" ||
+    normalized === "posting" ||
+    normalized === "present_posting"
+  );
+}
+
+function normalizeOfficeValue(value: string): string {
+  return value.toLowerCase().replace(/\s+/g, " ").trim();
+}
+
 export default function RequestEditForm({ initialData }: { initialData?: SheetData }) {
   const [sheet, setSheet] = useState<SheetData | null>(initialData ?? null);
   const [loadingData, setLoadingData] = useState(!initialData);
@@ -76,6 +90,10 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [showPostingSuggestions, setShowPostingSuggestions] = useState(false);
+  const [postingOptions, setPostingOptions] = useState<string[]>([]);
+  const [postingOptionsLoading, setPostingOptionsLoading] = useState(false);
+  const [postingOptionsError, setPostingOptionsError] = useState("");
 
   const pendingCheckAbortControllerRef = useRef<AbortController | null>(null);
   const hasCheckedPendingRef = useRef(false);
@@ -83,6 +101,7 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
   const lastSelectedRowSyncSeqRef = useRef(0);
   const previousPendingEditRef = useRef<PendingEditRequest | null>(null);
   const toastTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const postingFetchStartedRef = useRef(false);
   const [toast, setToast] = useState<{ message: string; type: 'cloudflare' | 'fallback' } | null>(null);
 
   const resetPendingState = useCallback(() => {
@@ -179,6 +198,68 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
     };
   }, [getCurrentRsacsVersion, showToast]);
 
+  // Load the office/department list from the Post Sanctioned Cadre snapshot.
+  useEffect(() => {
+    if (postingFetchStartedRef.current) {
+      return;
+    }
+    postingFetchStartedRef.current = true;
+
+    let cancelled = false;
+    setPostingOptionsLoading(true);
+
+    void (async () => {
+      try {
+        const response = await fetch("/postsanctioned/postsanctioned-snapshot.json", {
+          cache: "force-cache",
+        });
+        if (!response.ok) {
+          throw new Error(`Failed to load post sanctioned offices (${response.status}).`);
+        }
+        const data = (await response.json()) as {
+          rows: Record<string, string>[];
+        };
+        if (cancelled) {
+          return;
+        }
+
+        const seen = new Set<string>();
+        const options: string[] = [];
+
+        for (const row of data.rows ?? []) {
+          const value = (row.office || "").trim();
+          if (!value) {
+            continue;
+          }
+
+          const key = normalizeOfficeValue(value);
+          if (seen.has(key)) {
+            continue;
+          }
+
+          seen.add(key);
+          options.push(value);
+        }
+
+        options.sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+        setPostingOptions(options);
+        setPostingOptionsError("");
+      } catch (error) {
+        if (!cancelled) {
+          setPostingOptionsError(error instanceof Error ? error.message : "Failed to load the post sanctioned office list.");
+        }
+      } finally {
+        if (!cancelled) {
+          setPostingOptionsLoading(false);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const serialHeader = useMemo(() => {
     if (!sheet) return "";
     return (
@@ -196,6 +277,10 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
 
   const linkNoHeader = useMemo(
     () => sheet?.headers.find((header) => normalizeHeader(header) === "linkno") ?? "",
+    [sheet]
+  );
+  const presentPostingHeader = useMemo(
+    () => sheet?.headers.find((header) => isPresentPostingHeader(header)) ?? "",
     [sheet]
   );
 
@@ -225,6 +310,29 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
       sheet.headers.map((header) => String(row[header] || "").toLowerCase()).join(" ")
     );
   }, [sheet]);
+
+  const normalizedPostingOptions = useMemo(() => {
+    const set = new Set<string>();
+    for (const option of postingOptions) {
+      set.add(normalizeOfficeValue(option));
+    }
+
+    return set;
+  }, [postingOptions]);
+
+  const visiblePostingOptions = useMemo(() => {
+    const query = (formValues[presentPostingHeader] ?? "").toLowerCase();
+    const tokens = query.split(/\s+/).filter(Boolean);
+
+    const filtered = tokens.length
+      ? postingOptions.filter((option) => {
+          const optionLower = option.toLowerCase();
+          return tokens.every((token) => optionLower.includes(token));
+        })
+      : postingOptions;
+
+    return filtered.slice(0, 60);
+  }, [postingOptions, formValues, presentPostingHeader]);
 
   const filteredRowOptions = useMemo(() => {
     const query = rowSearchText.trim().toLowerCase();
@@ -530,6 +638,24 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
       return;
     }
 
+    // Present posting must be an office/department listed in the post sanctioned cadre list.
+    if (presentPostingHeader) {
+      const postingValue = (formValues[presentPostingHeader] || "").trim();
+      const currentPosting = (latestSelectedRow[presentPostingHeader] || "").trim();
+      const unchangedPosting = normalizeOfficeValue(postingValue) === normalizeOfficeValue(currentPosting);
+
+      if (postingValue && !unchangedPosting) {
+        if (postingOptionsLoading) {
+          setError("The post sanctioned office list is still loading. Please wait a moment and try again.");
+          return;
+        }
+        if (postingOptionsError || !normalizedPostingOptions.has(normalizeOfficeValue(postingValue))) {
+          setError("Present posting must be an office/department listed in the post sanctioned cadre list. Please pick from the suggestions.");
+          return;
+        }
+      }
+    }
+
     // If there is now a pending edit and the user didn't tick the replace box,
     // block submission.
     if ((latestPending || pendingEditRequest) && !replacePreviousPending) {
@@ -655,7 +781,7 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
     } finally {
       setSubmitting(false);
     }
-  }, [selectedRow, selectedRowKey, reason, sheet, formValues, name, email, serialHeader, rowLabelByKey, replacePreviousPending, pendingEditRequest, refreshPendingRequest]);
+  }, [selectedRow, selectedRowKey, reason, sheet, formValues, name, email, serialHeader, rowLabelByKey, replacePreviousPending, pendingEditRequest, refreshPendingRequest, presentPostingHeader, normalizedPostingOptions, postingOptionsLoading, postingOptionsError]);
 
   const syncSelectedRowWithLatest = useCallback(
     async (
@@ -865,8 +991,74 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {sheet.headers.map((header) => {
               const isSerial = normalizeHeader(header) === normalizeHeader(serialHeader);
+              const isPresentPosting =
+                Boolean(presentPostingHeader) && normalizeHeader(header) === normalizeHeader(presentPostingHeader);
 
               const displayValue = formValues[header] ?? "";
+
+              if (isPresentPosting) {
+                return (
+                  <label key={header} className="space-y-1">
+                    <span className="text-xs font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-300">{header}</span>
+                    <div className="relative">
+                      <input
+                        value={displayValue}
+                        onChange={(e) => {
+                          handleFieldChange(header, e.target.value);
+                          setShowPostingSuggestions(true);
+                        }}
+                        onFocus={() => setShowPostingSuggestions(true)}
+                        onBlur={() => {
+                          setTimeout(() => {
+                            setShowPostingSuggestions(false);
+                          }, 120);
+                        }}
+                        autoComplete="off"
+                        placeholder={placeholderFor(header)}
+                        className="w-full rounded-lg border border-amber-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-500 dark:border-amber-900/70 dark:bg-slate-900 dark:text-slate-100"
+                      />
+                      {showPostingSuggestions && (
+                        <div className="absolute z-20 mt-1 max-h-56 w-full overflow-auto rounded-xl border border-amber-200 bg-white shadow-lg dark:border-amber-900/70 dark:bg-slate-900">
+                          {postingOptionsLoading ? (
+                            <p className="px-3 py-2 text-sm text-slate-500 dark:text-slate-400">
+                              Loading post sanctioned office list...
+                            </p>
+                          ) : postingOptionsError ? (
+                            <p className="px-3 py-2 text-sm text-rose-600 dark:text-rose-300">
+                              Could not load the post sanctioned office list.
+                            </p>
+                          ) : visiblePostingOptions.length > 0 ? (
+                            <ul>
+                              {visiblePostingOptions.map((option) => (
+                                <li key={option}>
+                                  <button
+                                    type="button"
+                                    onMouseDown={(e) => e.preventDefault()}
+                                    onClick={() => {
+                                      setFormValues((prev) => ({ ...prev, [header]: option }));
+                                      setShowPostingSuggestions(false);
+                                    }}
+                                    className="w-full border-b border-amber-100 px-3 py-2 text-left text-sm text-slate-800 hover:bg-amber-50 last:border-b-0 dark:border-amber-900/40 dark:text-slate-100 dark:hover:bg-amber-950/30"
+                                  >
+                                    {option}
+                                  </button>
+                                </li>
+                              ))}
+                            </ul>
+                          ) : (
+                            <p className="px-3 py-2 text-sm text-slate-500 dark:text-slate-400">
+                              No matching office/department found in the post sanctioned cadre list.
+                            </p>
+                          )}
+                        </div>
+                      )}
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                        Type to search, then pick an office/department from the post sanctioned cadre list.
+                      </span>
+                    </div>
+                  </label>
+                );
+              }
 
               return (
                 <label key={header} className="space-y-1">
