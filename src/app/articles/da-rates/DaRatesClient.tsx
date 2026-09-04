@@ -188,9 +188,9 @@ export default function DaRatesClient({ sixthOrders, seventhOrders, defaultMonth
   const selectedMonthLabel = `${MONTH_TITLE[selectedMonthPart as keyof typeof MONTH_TITLE]} / ${selectedYear}`;
 
   return (
-    <div className="space-y-2 sm:space-y-3">
+    <div className="not-prose space-y-2 sm:space-y-3">
       <section className="overflow-hidden rounded-3xl border border-sky-200/80 bg-gradient-to-br from-sky-50 via-white to-cyan-50 shadow-xl dark:border-sky-900/80 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950">
-        <div className="grid gap-2 p-3 sm:p-4 xl:grid-cols-[1.4fr_0.9fr] xl:items-end">
+        <div className="grid gap-2 p-3 sm:p-4">
           <div className="space-y-1">
             <p className="text-xs font-bold uppercase tracking-[0.35em] text-sky-700 dark:text-sky-300">{commissionLabel} DA Rates</p>
             <h1 className="text-xl font-black tracking-tight text-slate-900 dark:text-slate-50 sm:text-2xl">
@@ -201,89 +201,128 @@ export default function DaRatesClient({ sixthOrders, seventhOrders, defaultMonth
             </p>
           </div>
 
-          <div className="rounded-2xl border border-white/70 bg-white/85 p-2 shadow-lg backdrop-blur dark:border-slate-700 dark:bg-slate-900/80">
-            <label className="mb-0.5 block text-xs font-semibold text-slate-700 dark:text-slate-200" htmlFor="da-commission-select">
-              Select pay commission
-            </label>
-            <TextField
-              id="da-commission-select"
-              select
-              value={commission}
-              onChange={(event) => setCommission(event.target.value as Commission)}
-              fullWidth
-              variant="outlined"
-              size="small"
-              sx={{
-                mb: 0.75,
-                "& .MuiOutlinedInput-root": {
-                  borderRadius: "14px",
-                  backgroundColor: "#fff",
-                  fontWeight: 700,
-                  color: "#0f172a",
-                },
-                "& .MuiOutlinedInput-notchedOutline": {
-                  borderColor: "#bae6fd",
-                },
-              }}
-            >
-              <MenuItem value="sixth">Sixth Pay Commission</MenuItem>
-              <MenuItem value="seventh">Seventh Pay Commission</MenuItem>
-            </TextField>
-            <label className="mb-0.5 block text-xs font-semibold text-slate-700 dark:text-slate-200" htmlFor="da-month-select">
-              Select month
-            </label>
-            <TextField
-              id="da-month-select"
-              value={selectedMonthLabel}
-              onClick={(event) => setAnchorEl(event.currentTarget)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" || event.key === " ") {
-                  event.preventDefault();
-                  setAnchorEl(event.currentTarget as HTMLElement);
-                }
-              }}
-              fullWidth
-              variant="outlined"
-              size="small"
-              slotProps={{
-                input: {
-                  readOnly: true,
-                  startAdornment: (
-                    <InputAdornment position="start" sx={{ mr: 0.5 }}>
-                      <CalendarMonthRoundedIcon fontSize="small" />
-                    </InputAdornment>
-                  ),
-                },
-              }}
-              sx={{
-                "& .MuiOutlinedInput-root": {
-                  borderRadius: "14px",
-                  backgroundColor: "#fff",
-                  fontWeight: 700,
-                  fontSize: "1rem",
-                  color: "#0f172a",
-                  paddingLeft: 0.5,
-                },
-                "& .MuiOutlinedInput-notchedOutline": {
-                  borderColor: "#bae6fd",
-                },
-                "& .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline": {
-                  borderColor: "#38bdf8",
-                },
-                "& .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline": {
-                  borderColor: "#0ea5e9",
-                  borderWidth: 2,
-                },
-              }}
-            />
+          <div className="flex flex-wrap items-end gap-2 rounded-2xl border border-slate-200/80 bg-slate-50/70 p-2 dark:border-slate-700/80 dark:bg-slate-900/60">
+            <div className="min-w-[13rem] flex-1">
+              <label className="mb-0.5 block text-xs font-semibold text-slate-600 dark:text-slate-300" htmlFor="da-commission-select">
+                Select pay commission
+              </label>
+              <TextField
+                id="da-commission-select"
+                select
+                value={commission}
+                onChange={(event) => setCommission(event.target.value as Commission)}
+                fullWidth
+                variant="outlined"
+                size="small"
+                slotProps={{
+                  select: {
+                    MenuProps: {
+                      disableScrollLock: true,
+                      sx: {
+                        "& .MuiPaper-root": {
+                          bgcolor: "#ffffff",
+                          borderRadius: "12px",
+                          border: "1px solid rgba(148, 163, 184, 0.35)",
+                          "& .MuiMenuItem-root": {
+                            borderRadius: "8px",
+                            mx: 0.5,
+                            my: 0.5,
+                            color: "#1f2937",
+                            fontSize: "0.875rem",
+                            "&:hover": { bgcolor: "#e5e7eb" },
+                            "&.Mui-selected": {
+                              bgcolor: "#dbeafe",
+                              color: "#1e40af",
+                              "&:hover": { bgcolor: "#bfdbfe" },
+                            },
+                          },
+                        },
+                        "@media (prefers-color-scheme: dark)": {
+                          "& .MuiPaper-root": {
+                            bgcolor: "#1f2937",
+                            borderColor: "rgba(255,255,255,0.1)",
+                            "& .MuiMenuItem-root": {
+                              color: "#ffffff",
+                              "&:hover": { bgcolor: "#374151" },
+                              "&.Mui-selected": {
+                                bgcolor: "#2563eb",
+                                color: "#ffffff",
+                                "&:hover": { bgcolor: "#1e3a8a" },
+                              },
+                            },
+                          },
+                        },
+                      },
+                    },
+                  },
+                }}
+                sx={{
+                  "& .MuiOutlinedInput-root": {
+                    borderRadius: "14px",
+                    backgroundColor: "transparent",
+                    fontWeight: 500,
+                    color: "inherit",
+                    "& fieldset": { borderColor: "rgba(148, 163, 184, 0.6)" },
+                    "&:hover fieldset": { borderColor: "#3b82f6" },
+                    "&.Mui-focused fieldset": { borderColor: "#2563eb", borderWidth: 2 },
+                  },
+                  "& .MuiSelect-select": { color: "inherit" },
+                }}
+              >
+                <MenuItem value="sixth">Sixth Pay Commission</MenuItem>
+                <MenuItem value="seventh">Seventh Pay Commission</MenuItem>
+              </TextField>
+            </div>
+            <div className="min-w-[11rem] flex-1">
+              <label className="mb-0.5 block text-xs font-semibold text-slate-600 dark:text-slate-300" htmlFor="da-month-select">
+                Select month
+              </label>
+              <TextField
+                id="da-month-select"
+                value={selectedMonthLabel}
+                onClick={(event) => setAnchorEl(event.currentTarget)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    setAnchorEl(event.currentTarget as HTMLElement);
+                  }
+                }}
+                fullWidth
+                variant="outlined"
+                size="small"
+                slotProps={{
+                  input: {
+                    readOnly: true,
+                    startAdornment: (
+                      <InputAdornment position="start" sx={{ mr: 0.5 }}>
+                        <CalendarMonthRoundedIcon fontSize="small" />
+                      </InputAdornment>
+                    ),
+                  },
+                }}
+                sx={{
+                  "& .MuiOutlinedInput-root": {
+                    borderRadius: "14px",
+                    backgroundColor: "transparent",
+                    fontWeight: 500,
+                    color: "inherit",
+                    paddingLeft: 0.5,
+                    "& fieldset": { borderColor: "rgba(148, 163, 184, 0.6)" },
+                    "&:hover fieldset": { borderColor: "#3b82f6" },
+                    "&.Mui-focused fieldset": { borderColor: "#2563eb", borderWidth: 2 },
+                  },
+                  "& .MuiInputBase-input": { color: "inherit" },
+                }}
+              />
+            </div>
             <a
               href={workbookHref}
               download
-              className="mt-1 inline-flex text-xs font-semibold text-sky-700 underline decoration-sky-300 underline-offset-2 hover:text-sky-900 dark:text-sky-300 dark:hover:text-sky-200"
+              className="inline-flex h-10 items-center px-1 text-xs font-semibold text-sky-700 underline decoration-sky-300 underline-offset-2 hover:text-sky-900 dark:text-sky-300 dark:hover:text-sky-200"
             >
               Download Excel sheet
             </a>
-            <p className="mt-1 text-[11px] leading-4 text-slate-500 dark:text-slate-400">
+            <p className="basis-full text-[11px] leading-4 text-slate-500 dark:text-slate-400">
               Default month is the current system month. The active order is selected from the effective date range.
             </p>
           </div>
@@ -304,21 +343,45 @@ export default function DaRatesClient({ sixthOrders, seventhOrders, defaultMonth
               borderRadius: 4,
               border: "1px solid",
               borderColor: "rgba(14, 165, 233, 0.18)",
+              bgcolor: "#ffffff",
               boxShadow: "0 24px 80px rgba(15, 23, 42, 0.22)",
               overflow: "hidden",
-              width: 360,
+              width: 340,
               maxWidth: "calc(100vw - 24px)",
+              "@media (prefers-color-scheme: dark)": {
+                bgcolor: "#111827",
+                borderColor: "rgba(148, 163, 184, 0.35)",
+              },
             },
           },
         }}
       >
-        <Box sx={{ p: 2.25, background: "linear-gradient(135deg, rgba(240,249,255,1) 0%, rgba(236,254,255,1) 100%)" }}>
+        <Box
+          sx={{
+            p: 1.5,
+            background: "linear-gradient(135deg, #f0f9ff 0%, #ecfeff 100%)",
+            color: "#0f172a",
+            "@media (prefers-color-scheme: dark)": {
+              background: "linear-gradient(135deg, #111827 0%, #172554 100%)",
+              color: "#f8fafc",
+            },
+          }}
+        >
           <Stack direction="row" spacing={1} sx={{ alignItems: "center", justifyContent: "space-between" }}>
             <IconButton
               onClick={() => changeYear(-1)}
               disabled={Number(selectedYear) <= minYear}
               size="small"
-              sx={{ border: "1px solid rgba(125, 211, 252, 0.7)", bgcolor: "white" }}
+              sx={{
+                border: "1px solid rgba(125, 211, 252, 0.7)",
+                bgcolor: "#ffffff",
+                color: "#0f172a",
+                "@media (prefers-color-scheme: dark)": {
+                  bgcolor: "#1f2937",
+                  color: "#f8fafc",
+                  borderColor: "rgba(148, 163, 184, 0.6)",
+                },
+              }}
             >
               <KeyboardArrowLeftRoundedIcon fontSize="small" />
             </IconButton>
@@ -327,7 +390,7 @@ export default function DaRatesClient({ sixthOrders, seventhOrders, defaultMonth
               sx={{ textAlign: "center", cursor: "pointer" }}
               onClick={() => setShowYearPicker((prev) => !prev)}
             >
-              <Typography variant="overline" sx={{ display: "block", lineHeight: 1.1, color: "#0284c7", fontWeight: 800, letterSpacing: "0.28em" }}>
+              <Typography variant="overline" sx={{ display: "block", lineHeight: 1.1, color: "#0284c7", fontWeight: 800, letterSpacing: "0.28em", "@media (prefers-color-scheme: dark)": { color: "#7dd3fc" } }}>
                 {showYearPicker ? "Select Year" : "Month / Year"}
               </Typography>
               <Typography
@@ -337,6 +400,7 @@ export default function DaRatesClient({ sixthOrders, seventhOrders, defaultMonth
                   color: "#0f172a",
                   textDecoration: "underline dotted rgba(14, 165, 233, 0.4)",
                   textUnderlineOffset: 4,
+                  "@media (prefers-color-scheme: dark)": { color: "#f8fafc" },
                 }}
               >
                 {showYearPicker ? selectedYear : selectedMonthLabel}
@@ -347,20 +411,29 @@ export default function DaRatesClient({ sixthOrders, seventhOrders, defaultMonth
               onClick={() => changeYear(1)}
               disabled={Number(selectedYear) >= maxYear}
               size="small"
-              sx={{ border: "1px solid rgba(125, 211, 252, 0.7)", bgcolor: "white" }}
+              sx={{
+                border: "1px solid rgba(125, 211, 252, 0.7)",
+                bgcolor: "#ffffff",
+                color: "#0f172a",
+                "@media (prefers-color-scheme: dark)": {
+                  bgcolor: "#1f2937",
+                  color: "#f8fafc",
+                  borderColor: "rgba(148, 163, 184, 0.6)",
+                },
+              }}
             >
               <KeyboardArrowRightRoundedIcon fontSize="small" />
             </IconButton>
           </Stack>
 
-          <Divider sx={{ my: 2 }} />
+          <Divider sx={{ my: 1.25, borderColor: "rgba(14, 116, 144, 0.2)", "@media (prefers-color-scheme: dark)": { borderColor: "rgba(148, 163, 184, 0.3)" } }} />
 
           {showYearPicker ? (
             <Box
               sx={{
                 display: "grid",
                 gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
-                gap: 1,
+                gap: 0.75,
               }}
             >
               {availableYears.map((year) => {
@@ -373,11 +446,20 @@ export default function DaRatesClient({ sixthOrders, seventhOrders, defaultMonth
                     disableElevation
                     sx={{
                       borderRadius: 3,
-                      py: 1.1,
+                      py: 0.75,
                       fontWeight: 800,
                       borderColor: active ? "#0284c7" : "rgba(125, 211, 252, 0.7)",
-                      bgcolor: active ? "#0284c7" : "white",
+                      bgcolor: active ? "#0284c7" : "#ffffff",
                       color: active ? "white" : "#0f172a",
+                      "@media (prefers-color-scheme: dark)": {
+                        borderColor: active ? "#2563eb" : "rgba(148, 163, 184, 0.6)",
+                        bgcolor: active ? "#2563eb" : "#1f2937",
+                        color: "#f8fafc",
+                        "&:hover": {
+                          bgcolor: active ? "#1e3a8a" : "#374151",
+                          borderColor: "#60a5fa",
+                        },
+                      },
                       "&:hover": {
                         bgcolor: active ? "#0369a1" : "rgba(224, 242, 254, 0.8)",
                         borderColor: "#38bdf8",
@@ -394,7 +476,7 @@ export default function DaRatesClient({ sixthOrders, seventhOrders, defaultMonth
               sx={{
                 display: "grid",
                 gridTemplateColumns: "repeat(3, minmax(0, 1fr))",
-                gap: 1,
+                gap: 0.75,
               }}
             >
               {MONTH_OPTIONS.map((month) => {
@@ -410,11 +492,20 @@ export default function DaRatesClient({ sixthOrders, seventhOrders, defaultMonth
                     disableElevation
                     sx={{
                       borderRadius: 3,
-                      py: 1.1,
+                      py: 0.75,
                       fontWeight: 800,
                       borderColor: active ? "#0284c7" : "rgba(125, 211, 252, 0.7)",
-                      bgcolor: active ? "#0284c7" : "white",
+                      bgcolor: active ? "#0284c7" : "#ffffff",
                       color: active ? "white" : "#0f172a",
+                      "@media (prefers-color-scheme: dark)": {
+                        borderColor: active ? "#2563eb" : "rgba(148, 163, 184, 0.6)",
+                        bgcolor: active ? "#2563eb" : "#1f2937",
+                        color: "#f8fafc",
+                        "&:hover": {
+                          bgcolor: active ? "#1e3a8a" : "#374151",
+                          borderColor: "#60a5fa",
+                        },
+                      },
                       "&:hover": {
                         bgcolor: active ? "#0369a1" : "rgba(224, 242, 254, 0.8)",
                         borderColor: "#38bdf8",
