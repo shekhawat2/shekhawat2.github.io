@@ -8,7 +8,6 @@ import XLSX from "xlsx";
 const SOURCE_DIR = path.join(process.cwd(), "public/files/data/da-rates");
 const OUTPUT_FILE = path.join(process.cwd(), "public/files/data/da-rates/da-rates-seventh.xlsx");
 const SIXTH_OUTPUT_FILE = path.join(process.cwd(), "public/files/data/da-rates/da-rates-sixth.xlsx");
-const REVISED_PAY_RULES_2017_FROM = new Date(Date.UTC(2017, 9, 1));
 const SIXTH_PAY_START = new Date(Date.UTC(2008, 0, 1));
 
 function runPdfText(pdfPath) {
@@ -52,6 +51,7 @@ function normalizeForDateScan(value) {
   return normalizeSpaces(value)
     .replace(/\s*([.\-/])\s*/g, "$1")
     .replace(/20023/g, "2023")
+    .replace(/(\d{1,2})-0(\d{1,2})-(\d{4})/g, "$1-$2-$3")
     .replace(/(\d{1,2}[.\-/]\d{1,2}[.\-/])20(\d{3})\b/g, "$120$2");
 }
 
@@ -234,6 +234,7 @@ function parsePeriod(text, labelPattern) {
 function parseCash(text) {
   const startPatterns = [
     /cash\s+payment(?:\s+of\s+increase\s+in\s+dearness\s+allowance\s+under\s+this\s+order)?\s+shall\s+be\s+admissible\s+(?:from|trom)\s*:?\s*([0-9]{1,2}[.\-/][0-9]{1,2}[.\-/][0-9]{2,4})/i,
+    /cash\s+paym\s*ent(?:\s+of\s+increase\s+in\s+dearness\s+allowance\s+under\s+this\s+order)?\s+shall\s+be\s+adm\s*issible\s+(?:from|trom)\s*:?\s*([0-9]{1,2}[.\-/][0-9]{1,2}[.\-/][0-9]{2,4})/i,
     /admissible\s+(?:from|trom)\s*:?\s*([0-9]{1,2}[.\-/][0-9]{1,2}[.\-/][0-9]{2,4})/i,
   ];
 
@@ -312,6 +313,11 @@ function extractRateEntries(text, fallbackRate, fallbackEffectiveFrom) {
     },
     {
       regex: /revised\s+from\s+([\d.]+)\s*%?\s*(?:to|into)\s+([\d.]+)\s*%?.{0,80}?w\.e\.[a-z]\.?\s*([0-9]{1,2}[.\-/][0-9]{1,2}[.\-/][0-9]{2,4})/gi,
+      rateIndex: 2,
+      dateIndex: 3,
+    },
+    {
+      regex: /revised\s+from\s+([\d.]+)\s*%?\s*(?:to|into)\s+([\d.]+)\s*%?.{0,80}?with\s+effect\s+from\s*:?\s*([0-9]{1,2}[.\-/][0-9]{1,2}[.\-/][0-9]{2,4})/gi,
       rateIndex: 2,
       dateIndex: 3,
     },
@@ -409,7 +415,10 @@ async function buildRows(files) {
     const fallbackRate = parseNewRate(compactText);
     const gpfPeriod = parsePeriod(
       compactText,
-      /(?:amount\s+of\s+increase\s+in\s+dearness\s+allowance\s+for\s+the\s+period\s+from|arrear(?:s)?\s+for\s+the\s+period\s+from|the\s+period\s+from)\s*([0-9]{1,2}[.\-/][0-9]{1,2}[.\-/][0-9]{2,4})\s*to\s*([0-9]{1,2}[.\-/][0-9]{1,2}[.\-/][0-9]{2,4})\s*shall\s+be\s+credited\s+to\s+the\s+(?:general\s+provident\s+fund|gpf)/i,
+      /(?:amount\s+of\s+increase\s+in\s+dearness\s+allowance\s+(?:for|f\s*o\s*r)\s+the\s+period\s+(?:from|fr\s*om)|arrear(?:s)?\s+for\s+the\s+period\s+from|the\s+period\s+from)\s*([0-9]{1,2}[.\-/][0-9]{1,2}[.\-/][0-9]{2,4})\s*to\s*([0-9]{1,2}[.\-/][0-9]{1,2}[.\-/][0-9]{2,4})\s*shall\s+be\s+credited\s+to\s+(?:the\s+)?(?:general\s+provide\s*nt\s+fund|gpf)(?:\s+account)?/i,
+    ) || parsePeriod(
+      compactText,
+      /period\s+(?:from|fr\s*om)\s*([0-9]{1,2}[.\-/][0-9]{1,2}[.\-/][0-9]{2,4})\s*to\s*([0-9]{1,2}[.\-/][0-9]{1,2}[.\-/][0-9]{2,4})[\s\S]{0,120}?credited\s+to\s+(?:the\s+)?(?:general\s+provident\s+fund|gpf)/i,
     );
     const effectiveFrom = parsedEffectiveFrom && orderDate && Math.abs(parsedEffectiveFrom.getUTCFullYear() - orderDate.getUTCFullYear()) <= 1
       ? parsedEffectiveFrom
@@ -522,9 +531,9 @@ async function main() {
     .filter((row) => row.isRevisedPayRules2017)
     .filter((row) => typeof row.rate === "number" && row.rate > 0 && row.rate <= 100);
   const sixthRows = rows
-    .filter((row) => row.effectiveFrom >= SIXTH_PAY_START && row.effectiveFrom < REVISED_PAY_RULES_2017_FROM)
+    .filter((row) => row.effectiveFrom >= SIXTH_PAY_START)
     .filter((row) => row.isRevisedPayRules2008)
-    .filter((row) => typeof row.rate === "number" && row.rate > 0 && row.rate <= 200);
+    .filter((row) => typeof row.rate === "number" && row.rate > 0 && row.rate <= 300);
 
   writeWorkbook(seventhRows, OUTPUT_FILE);
   writeWorkbook(sixthRows, SIXTH_OUTPUT_FILE);
