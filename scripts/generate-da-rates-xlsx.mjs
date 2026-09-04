@@ -49,6 +49,12 @@ function normalizeSpaces(value) {
 
 function normalizeForDateScan(value) {
   return normalizeSpaces(value)
+    .replace(/\bper\s+iod\b/gi, "period")
+    .replace(/\bpaym\s+ent\b/gi, "payment")
+    .replace(/\badm\s+issible\b/gi, "admissible")
+    .replace(/\bcredi\s+ted\b/gi, "credited")
+    .replace(/\bdearness\s+allow\s+ance\b/gi, "dearness allowance")
+    .replace(/-010-(?=\d{4}\b)/g, "-10-")
     .replace(/\s*([.\-/])\s*/g, "$1")
     .replace(/20023/g, "2023")
     .replace(/(\d{1,2})-0(\d{1,2})-(\d{4})/g, "$1-$2-$3")
@@ -383,7 +389,7 @@ async function buildRows(files) {
     const pdfText = runPdfText(filePath);
     textCandidates.push(pdfText);
 
-    const pdfCompactText = normalizeSpaces(pdfText);
+    const pdfCompactText = normalizeForDateScan(pdfText);
     const pdfOrderDate = parseFilenameOrderDate(filePath) || parseOrderDate(pdfCompactText, filePath);
     const pdfEffectiveFrom = parseEffectiveFrom(pdfCompactText) || pdfOrderDate;
     const pdfFallbackRate = parseNewRate(pdfCompactText);
@@ -396,7 +402,7 @@ async function buildRows(files) {
     if (pdfRateEntries.length < 2) {
       const ocrText = await runPdfOcrText(filePath);
       if (ocrText) {
-        const ocrCompactText = normalizeSpaces(ocrText);
+        const ocrCompactText = normalizeForDateScan(ocrText);
         const ocrOrderDate = parseFilenameOrderDate(filePath) || parseOrderDate(ocrCompactText, filePath);
         const ocrEffectiveFrom = parseEffectiveFrom(ocrCompactText) || ocrOrderDate;
         const ocrFallbackRate = parseNewRate(ocrCompactText);
