@@ -6,8 +6,8 @@ import { execFileSync } from "node:child_process";
 import XLSX from "xlsx";
 
 const SOURCE_DIR = path.join(process.cwd(), "public/files/data/da-rates");
-const OUTPUT_FILE = path.join(process.cwd(), "public/files/data/da-rates.xlsx");
-const SIXTH_OUTPUT_FILE = path.join(process.cwd(), "public/files/data/da-rates-sixth.xlsx");
+const OUTPUT_FILE = path.join(process.cwd(), "public/files/data/da-rates/da-rates-seventh.xlsx");
+const SIXTH_OUTPUT_FILE = path.join(process.cwd(), "public/files/data/da-rates/da-rates-sixth.xlsx");
 const REVISED_PAY_RULES_2017_FROM = new Date(Date.UTC(2017, 9, 1));
 const SIXTH_PAY_START = new Date(Date.UTC(2008, 0, 1));
 
@@ -494,12 +494,24 @@ function writeWorkbook(rows, outputFile) {
   console.log(`Wrote ${rows.length} rows to ${outputFile}`);
 }
 
+async function findPdfFiles(directory) {
+  const entries = await fs.readdir(directory, { withFileTypes: true });
+  const files = [];
+
+  for (const entry of entries) {
+    const entryPath = path.join(directory, entry.name);
+    if (entry.isDirectory()) {
+      files.push(...await findPdfFiles(entryPath));
+    } else if (entry.isFile() && entry.name.toLowerCase().endsWith(".pdf")) {
+      files.push(entryPath);
+    }
+  }
+
+  return files;
+}
+
 async function main() {
-  const entries = await fs.readdir(SOURCE_DIR, { withFileTypes: true });
-  const files = entries
-    .filter((entry) => entry.isFile() && entry.name.toLowerCase().endsWith(".pdf"))
-    .map((entry) => path.join(SOURCE_DIR, entry.name))
-    .sort();
+  const files = (await findPdfFiles(SOURCE_DIR)).sort();
 
   if (files.length === 0) {
     throw new Error(`No PDFs found in ${SOURCE_DIR}`);

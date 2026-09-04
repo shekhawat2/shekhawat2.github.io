@@ -9,8 +9,8 @@ export const metadata = {
 export const runtime = "nodejs";
 
 export default function DaRatesPage() {
-  const sixthOrders = getDaRateOrders("da-rates-sixth.xlsx");
-  const seventhOrders = getDaRateOrders();
+  const sixthOrders = getDaRateOrders("da-rates/da-rates-sixth.xlsx", "sixth");
+  const seventhOrders = getDaRateOrders("da-rates/da-rates-seventh.xlsx", "seventh");
   const defaultMonth = new Date().toISOString().slice(0, 7);
 
   return (

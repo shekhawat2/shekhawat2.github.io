@@ -122,7 +122,7 @@ export default function DaRatesClient({ sixthOrders, seventhOrders, defaultMonth
   const selectedParts = useMemo(() => splitMonthInput(selectedMonth), [selectedMonth]);
   const orders = commission === "sixth" ? sixthOrders : seventhOrders;
   const commissionLabel = commission === "sixth" ? "Sixth Pay Commission" : "Seventh Pay Commission";
-  const workbookHref = commission === "sixth" ? "/files/data/da-rates-sixth.xlsx" : "/files/data/da-rates.xlsx";
+  const workbookHref = commission === "sixth" ? "/files/data/da-rates/da-rates-sixth.xlsx" : "/files/data/da-rates/da-rates-seventh.xlsx";
 
   const availableYears = useMemo(() => {
     const years = new Set<string>();

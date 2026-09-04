@@ -85,7 +85,7 @@ function formatSummary(orderDate: string, effectiveFrom: string, rate: number, p
   return parts.join("; ");
 }
 
-export function getDaRateOrders(workbookFile = "da-rates.xlsx"): DaRateOrder[] {
+export function getDaRateOrders(workbookFile = "da-rates/da-rates-seventh.xlsx", sourceFolder = "seventh"): DaRateOrder[] {
   const workbookPath = path.join(WORKBOOK_DIR, workbookFile);
   if (!fs.existsSync(workbookPath)) {
     return [];
@@ -116,7 +116,7 @@ export function getDaRateOrders(workbookFile = "da-rates.xlsx"): DaRateOrder[] {
         gpfUpTo,
         cashPayableOn,
         sourcePdf,
-        sourceHref: `/files/data/da-rates/${encodeURIComponent(sourcePdf)}`,
+        sourceHref: `/files/data/da-rates/${sourceFolder ? `${encodeURIComponent(sourceFolder)}/` : ""}${encodeURIComponent(sourcePdf)}`,
         effectiveSort: parseIsoDate(effectiveFrom)?.getTime() ?? 0,
       };
     })
