@@ -9,12 +9,17 @@ export const metadata = {
 export const runtime = "nodejs";
 
 export default function DaRatesPage() {
-  const orders = getDaRateOrders();
+  const sixthOrders = getDaRateOrders("da-rates-sixth.xlsx");
+  const seventhOrders = getDaRateOrders();
   const defaultMonth = new Date().toISOString().slice(0, 7);
 
   return (
     <article className="max-w-none w-full">
-      <DaRatesClient orders={orders} defaultMonth={defaultMonth} />
+      <DaRatesClient
+        sixthOrders={sixthOrders}
+        seventhOrders={seventhOrders}
+        defaultMonth={defaultMonth}
+      />
     </article>
   );
 }

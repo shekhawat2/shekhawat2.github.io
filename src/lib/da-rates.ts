@@ -18,7 +18,7 @@ export type DaRateOrder = {
   year: number;
 };
 
-const WORKBOOK_PATH = path.join(process.cwd(), "public/files/data/da-rates.xlsx");
+const WORKBOOK_DIR = path.join(process.cwd(), "public/files/data");
 
 function parseIsoDate(value: string): Date | null {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
@@ -85,12 +85,13 @@ function formatSummary(orderDate: string, effectiveFrom: string, rate: number, p
   return parts.join("; ");
 }
 
-export function getDaRateOrders(): DaRateOrder[] {
-  if (!fs.existsSync(WORKBOOK_PATH)) {
+export function getDaRateOrders(workbookFile = "da-rates.xlsx"): DaRateOrder[] {
+  const workbookPath = path.join(WORKBOOK_DIR, workbookFile);
+  if (!fs.existsSync(workbookPath)) {
     return [];
   }
 
-  const workbook = XLSX.read(fs.readFileSync(WORKBOOK_PATH), { type: "buffer" });
+  const workbook = XLSX.read(fs.readFileSync(workbookPath), { type: "buffer" });
   const sheet = workbook.Sheets[workbook.SheetNames[0]];
   // Read with raw: true to get numeric values unsderneath date-formatted cells
   const rows = XLSX.utils.sheet_to_json<Record<string, string | number>>(sheet, { defval: "", raw: true });

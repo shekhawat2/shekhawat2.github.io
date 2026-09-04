@@ -10,6 +10,7 @@ import {
   Divider,
   IconButton,
   InputAdornment,
+  MenuItem,
   Popover,
   Stack,
   TextField,
@@ -18,9 +19,12 @@ import {
 import type { DaRateOrder } from "@/lib/da-rates";
 
 type DaRatesClientProps = {
-  orders: DaRateOrder[];
+  sixthOrders: DaRateOrder[];
+  seventhOrders: DaRateOrder[];
   defaultMonth: string;
 };
+
+type Commission = "sixth" | "seventh";
 
 const MONTH_OPTIONS = [
   { value: "01", label: "Jan" },
@@ -100,16 +104,25 @@ function groupByYear(orders: DaRateOrder[]): Array<{ year: string; items: DaRate
 
   return Array.from(groups.entries())
     .sort(([left], [right]) => Number(right) - Number(left))
-    .map(([year, items]) => ({ year, items }));
+    .map(([year, items]) => ({
+      year,
+      items: items.slice().sort((left, right) => (
+        right.effectiveFrom.localeCompare(left.effectiveFrom) || right.orderDate.localeCompare(left.orderDate)
+      )),
+    }));
 }
 
-export default function DaRatesClient({ orders, defaultMonth }: DaRatesClientProps) {
+export default function DaRatesClient({ sixthOrders, seventhOrders, defaultMonth }: DaRatesClientProps) {
+  const [commission, setCommission] = useState<Commission>("seventh");
   const [selectedMonth, setSelectedMonth] = useState(defaultMonth);
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
   const [showYearPicker, setShowYearPicker] = useState(false);
   const initialParts = useMemo(() => splitMonthInput(defaultMonth), [defaultMonth]);
 
   const selectedParts = useMemo(() => splitMonthInput(selectedMonth), [selectedMonth]);
+  const orders = commission === "sixth" ? sixthOrders : seventhOrders;
+  const commissionLabel = commission === "sixth" ? "Sixth Pay Commission" : "Seventh Pay Commission";
+  const workbookHref = commission === "sixth" ? "/files/data/da-rates-sixth.xlsx" : "/files/data/da-rates.xlsx";
 
   const availableYears = useMemo(() => {
     const years = new Set<string>();
@@ -175,21 +188,48 @@ export default function DaRatesClient({ orders, defaultMonth }: DaRatesClientPro
   const selectedMonthLabel = `${MONTH_TITLE[selectedMonthPart as keyof typeof MONTH_TITLE]} / ${selectedYear}`;
 
   return (
-    <div className="space-y-6 sm:space-y-8">
+    <div className="space-y-4 sm:space-y-6">
       <section className="overflow-hidden rounded-3xl border border-sky-200/80 bg-gradient-to-br from-sky-50 via-white to-cyan-50 shadow-xl dark:border-sky-900/80 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950">
-        <div className="grid gap-6 p-5 sm:p-8 xl:grid-cols-[1.4fr_0.9fr] xl:items-end">
-          <div className="space-y-3">
-            <p className="text-xs font-bold uppercase tracking-[0.35em] text-sky-700 dark:text-sky-300">DA Rates</p>
-            <h1 className="text-3xl font-black tracking-tight text-slate-900 dark:text-slate-50 sm:text-4xl">
-              Current DA rate by month
+        <div className="grid gap-4 p-4 sm:p-6 xl:grid-cols-[1.4fr_0.9fr] xl:items-end">
+          <div className="space-y-2">
+            <p className="text-xs font-bold uppercase tracking-[0.35em] text-sky-700 dark:text-sky-300">{commissionLabel} DA Rates</p>
+            <h1 className="text-2xl font-black tracking-tight text-slate-900 dark:text-slate-50 sm:text-3xl">
+              Current {commissionLabel} DA rate by month
             </h1>
             <p className="max-w-3xl text-sm leading-6 text-slate-700 dark:text-slate-300 sm:text-base">
               Pick any month to see the active DA order, the rate in force, the GPF up-to date for arrears, and the cash payable date. The order list below includes view and download links for every DA notification in the workbook.
             </p>
           </div>
 
-          <div className="rounded-2xl border border-white/70 bg-white/85 p-4 shadow-lg backdrop-blur dark:border-slate-700 dark:bg-slate-900/80">
-            <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200" htmlFor="da-month-select">
+          <div className="rounded-2xl border border-white/70 bg-white/85 p-3 shadow-lg backdrop-blur dark:border-slate-700 dark:bg-slate-900/80">
+            <label className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-200" htmlFor="da-commission-select">
+              Select pay commission
+            </label>
+            <TextField
+              id="da-commission-select"
+              select
+              value={commission}
+              onChange={(event) => setCommission(event.target.value as Commission)}
+              fullWidth
+              variant="outlined"
+              size="small"
+              sx={{
+                mb: 1.5,
+                "& .MuiOutlinedInput-root": {
+                  borderRadius: "14px",
+                  backgroundColor: "#fff",
+                  fontWeight: 700,
+                  color: "#0f172a",
+                },
+                "& .MuiOutlinedInput-notchedOutline": {
+                  borderColor: "#bae6fd",
+                },
+              }}
+            >
+              <MenuItem value="sixth">Sixth Pay Commission</MenuItem>
+              <MenuItem value="seventh">Seventh Pay Commission</MenuItem>
+            </TextField>
+            <label className="mb-1 block text-sm font-semibold text-slate-700 dark:text-slate-200" htmlFor="da-month-select">
               Select month
             </label>
             <TextField
@@ -236,7 +276,14 @@ export default function DaRatesClient({ orders, defaultMonth }: DaRatesClientPro
                 },
               }}
             />
-            <p className="mt-3 text-xs leading-5 text-slate-500 dark:text-slate-400">
+            <a
+              href={workbookHref}
+              download
+              className="mt-2 inline-flex text-xs font-semibold text-sky-700 underline decoration-sky-300 underline-offset-2 hover:text-sky-900 dark:text-sky-300 dark:hover:text-sky-200"
+            >
+              Download Excel sheet
+            </a>
+            <p className="mt-2 text-xs leading-5 text-slate-500 dark:text-slate-400">
               Default month is the current system month. The active order is selected from the effective date range.
             </p>
           </div>
@@ -383,40 +430,40 @@ export default function DaRatesClient({ orders, defaultMonth }: DaRatesClientPro
         </Box>
       </Popover>
 
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-        <div className="rounded-2xl border border-sky-200 bg-sky-50 p-4 shadow-sm dark:border-sky-900 dark:bg-sky-950/40">
+      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+        <div className="rounded-2xl border border-sky-200 bg-sky-50 p-3 shadow-sm dark:border-sky-900 dark:bg-sky-950/40">
           <p className="text-sm font-semibold text-sky-700 dark:text-sky-300">Current DA Rate</p>
-          <p className="mt-2 text-3xl font-black text-slate-900 dark:text-slate-50">{currentRate}</p>
+          <p className="mt-1 text-2xl font-black text-slate-900 dark:text-slate-50">{currentRate}</p>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">For the selected month {selectedMonth}</p>
         </div>
-        <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 shadow-sm dark:border-emerald-900 dark:bg-emerald-950/40">
+        <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-3 shadow-sm dark:border-emerald-900 dark:bg-emerald-950/40">
           <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">Effective From</p>
-          <p className="mt-2 text-2xl font-black text-slate-900 dark:text-slate-50">{displayDate(activeOrder?.effectiveFrom || "")}</p>
+          <p className="mt-1 text-xl font-black text-slate-900 dark:text-slate-50">{displayDate(activeOrder?.effectiveFrom || "")}</p>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">After this date the active rate changes</p>
         </div>
-        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 shadow-sm dark:border-amber-900 dark:bg-amber-950/40">
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-3 shadow-sm dark:border-amber-900 dark:bg-amber-950/40">
           <p className="text-sm font-semibold text-amber-700 dark:text-amber-300">GPF UpTo</p>
-          <p className="mt-2 text-2xl font-black text-slate-900 dark:text-slate-50">{displayDate(activeOrder?.gpfUpTo || "")}</p>
+          <p className="mt-1 text-xl font-black text-slate-900 dark:text-slate-50">{displayDate(activeOrder?.gpfUpTo || "")}</p>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">DA Arrear credited up to this date</p>
         </div>
-        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 shadow-sm dark:border-rose-900 dark:bg-rose-950/40">
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-3 shadow-sm dark:border-rose-900 dark:bg-rose-950/40">
           <p className="text-sm font-semibold text-rose-700 dark:text-rose-300">Cash Payable On</p>
-          <p className="mt-2 text-2xl font-black text-slate-900 dark:text-slate-50">{displayDate(activeOrder?.cashPayableOn || "")}</p>
+          <p className="mt-1 text-xl font-black text-slate-900 dark:text-slate-50">{displayDate(activeOrder?.cashPayableOn || "")}</p>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">DA Rate becomes cash payable on this date</p>
         </div>
-        <div className="rounded-2xl border border-violet-200 bg-violet-50 p-4 shadow-sm dark:border-violet-900 dark:bg-violet-950/40 sm:col-span-2 xl:col-span-1">
+        <div className="rounded-2xl border border-violet-200 bg-violet-50 p-3 shadow-sm dark:border-violet-900 dark:bg-violet-950/40 sm:col-span-2 xl:col-span-1">
           <p className="text-sm font-semibold text-violet-700 dark:text-violet-300">Change from previous</p>
-          <p className="mt-2 text-2xl font-black text-slate-900 dark:text-slate-50">{activeOrder ? formatIncrease(activeOrder.increase) : "--"}</p>
+          <p className="mt-1 text-xl font-black text-slate-900 dark:text-slate-50">{activeOrder ? formatIncrease(activeOrder.increase) : "--"}</p>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Compared with the previous order in the sheet</p>
         </div>
       </section>
 
       {activeOrder ? (
-        <section className="rounded-3xl border border-slate-200 bg-white p-5 shadow-lg dark:border-slate-800 dark:bg-slate-950/70 sm:p-6">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
-            <div className="space-y-2">
+        <section className="rounded-3xl border border-slate-200 bg-white p-4 shadow-lg dark:border-slate-800 dark:bg-slate-950/70 sm:p-5">
+          <div className="flex flex-col gap-2 lg:flex-row lg:items-start lg:justify-between">
+            <div className="space-y-1">
               <p className="text-xs font-bold uppercase tracking-[0.3em] text-slate-500 dark:text-slate-400">Selected month result</p>
-              <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-50">{activeOrder.rate}% DA in force</h2>
+              <h2 className="text-xl font-bold text-slate-900 dark:text-slate-50">{activeOrder.rate}% DA in force</h2>
               <p className="max-w-4xl text-sm leading-6 text-slate-600 dark:text-slate-300">{activeOrder.summary}</p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -424,14 +471,14 @@ export default function DaRatesClient({ orders, defaultMonth }: DaRatesClientPro
                 href={activeOrder.sourceHref}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex items-center justify-center rounded-xl bg-sky-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-sky-700"
+                className="inline-flex items-center justify-center rounded-xl bg-sky-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-sky-700"
               >
                 View PDF
               </a>
               <a
                 href={activeOrder.sourceHref}
                 download
-                className="inline-flex items-center justify-center rounded-xl border border-sky-600 px-4 py-2 text-sm font-semibold text-sky-700 transition hover:bg-sky-50 dark:border-sky-400 dark:text-sky-300 dark:hover:bg-sky-950/50"
+                className="inline-flex items-center justify-center rounded-xl border border-sky-600 px-3 py-1.5 text-sm font-semibold text-sky-700 transition hover:bg-sky-50 dark:border-sky-400 dark:text-sky-300 dark:hover:bg-sky-950/50"
               >
                 Download PDF
               </a>
@@ -440,9 +487,9 @@ export default function DaRatesClient({ orders, defaultMonth }: DaRatesClientPro
         </section>
       ) : null}
 
-      <section className="space-y-6">
+      <section className="space-y-4">
         <div className="flex flex-col gap-2">
-          <h2 className="text-2xl font-black text-slate-900 dark:text-slate-50">All DA Orders</h2>
+          <h2 className="text-2xl font-black text-slate-900 dark:text-slate-50">All {commissionLabel} DA Orders</h2>
           <p className="text-sm leading-6 text-slate-600 dark:text-slate-300">
             Each card below shows the DA increase order summary with view/download links to the original PDF.
           </p>
@@ -450,56 +497,56 @@ export default function DaRatesClient({ orders, defaultMonth }: DaRatesClientPro
 
         {groupedOrders.map((group) => (
           <section key={group.year} className="overflow-hidden rounded-3xl border border-slate-200 bg-slate-50/80 shadow-sm dark:border-slate-800 dark:bg-slate-950/50">
-            <div className="border-b border-slate-200 bg-gradient-to-r from-sky-100 to-cyan-100 px-5 py-4 dark:border-slate-800 dark:from-sky-950/80 dark:to-cyan-950/60 sm:px-6">
-              <h3 className="text-xl font-bold text-sky-900 dark:text-sky-200">{group.year}</h3>
+            <div className="border-b border-slate-200 bg-gradient-to-r from-sky-100 to-cyan-100 px-4 py-3 dark:border-slate-800 dark:from-sky-950/80 dark:to-cyan-950/60 sm:px-5">
+              <h3 className="text-lg font-bold text-sky-900 dark:text-sky-200">{group.year}</h3>
             </div>
-            <div className="grid gap-4 p-5 sm:p-6 lg:grid-cols-2">
+            <div className="grid gap-3 p-4 sm:p-5 lg:grid-cols-2">
               {group.items.map((order) => (
-                <article key={`${order.sourcePdf}-${order.effectiveFrom}`} className="rounded-2xl border border-white bg-white p-4 shadow-sm ring-1 ring-slate-200/60 dark:border-slate-800 dark:bg-slate-950 dark:ring-slate-700/60">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
+                <article key={`${order.sourcePdf}-${order.effectiveFrom}`} className="rounded-2xl border border-white bg-white p-3 shadow-sm ring-1 ring-slate-200/60 dark:border-slate-800 dark:bg-slate-950 dark:ring-slate-700/60">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
                       <p className="text-xs font-bold uppercase tracking-[0.28em] text-slate-500 dark:text-slate-400">{order.orderDate}</p>
-                      <h4 className="mt-1 text-lg font-bold text-slate-900 dark:text-slate-50">{order.rate}% effective from {order.effectiveFrom}</h4>
+                      <h4 className="mt-0.5 text-base font-bold text-slate-900 dark:text-slate-50">{order.rate}% effective from {order.effectiveFrom}</h4>
                     </div>
-                    <span className="rounded-full bg-sky-100 px-3 py-1 text-xs font-semibold text-sky-800 dark:bg-sky-950 dark:text-sky-200">
+                    <span className="rounded-full bg-sky-100 px-2.5 py-0.5 text-xs font-semibold text-sky-800 dark:bg-sky-950 dark:text-sky-200">
                       {formatIncrease(order.increase)}
                     </span>
                   </div>
 
-                  <p className="mt-3 text-sm leading-6 text-slate-600 dark:text-slate-300">{order.summary}</p>
+                  <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">{order.summary}</p>
 
-                  <dl className="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
-                    <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-900/80">
+                  <dl className="mt-3 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
+                    <div className="rounded-xl bg-slate-50 p-2 dark:bg-slate-900/80">
                       <dt className="text-xs font-semibold text-slate-500 dark:text-slate-400">Effective To</dt>
-                      <dd className="mt-1 font-semibold text-slate-900 dark:text-slate-100">{displayDate(order.effectiveTo)}</dd>
+                      <dd className="mt-0.5 font-semibold text-slate-900 dark:text-slate-100">{displayDate(order.effectiveTo)}</dd>
                     </div>
-                    <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-900/80">
+                    <div className="rounded-xl bg-slate-50 p-2 dark:bg-slate-900/80">
                       <dt className="text-xs font-semibold text-slate-500 dark:text-slate-400">GPF UpTo</dt>
-                      <dd className="mt-1 font-semibold text-slate-900 dark:text-slate-100">{displayDate(order.gpfUpTo)}</dd>
+                      <dd className="mt-0.5 font-semibold text-slate-900 dark:text-slate-100">{displayDate(order.gpfUpTo)}</dd>
                     </div>
-                    <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-900/80">
+                    <div className="rounded-xl bg-slate-50 p-2 dark:bg-slate-900/80">
                       <dt className="text-xs font-semibold text-slate-500 dark:text-slate-400">Cash Payable</dt>
-                      <dd className="mt-1 font-semibold text-slate-900 dark:text-slate-100">{displayDate(order.cashPayableOn)}</dd>
+                      <dd className="mt-0.5 font-semibold text-slate-900 dark:text-slate-100">{displayDate(order.cashPayableOn)}</dd>
                     </div>
-                    <div className="rounded-xl bg-slate-50 p-3 dark:bg-slate-900/80">
+                    <div className="rounded-xl bg-slate-50 p-2 dark:bg-slate-900/80">
                       <dt className="text-xs font-semibold text-slate-500 dark:text-slate-400">Source</dt>
-                      <dd className="mt-1 break-all font-semibold text-slate-900 dark:text-slate-100">{order.sourcePdf}</dd>
+                      <dd className="mt-0.5 break-all font-semibold text-slate-900 dark:text-slate-100">{order.sourcePdf}</dd>
                     </div>
                   </dl>
 
-                  <div className="mt-4 flex flex-wrap gap-2">
+                  <div className="mt-3 flex flex-wrap gap-2">
                     <a
                       href={order.sourceHref}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center justify-center rounded-xl bg-sky-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-sky-700"
+                      className="inline-flex items-center justify-center rounded-xl bg-sky-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-sky-700"
                     >
                       View PDF
                     </a>
                     <a
                       href={order.sourceHref}
                       download
-                      className="inline-flex items-center justify-center rounded-xl border border-sky-600 px-4 py-2 text-sm font-semibold text-sky-700 transition hover:bg-sky-50 dark:border-sky-400 dark:text-sky-300 dark:hover:bg-sky-950/50"
+                      className="inline-flex items-center justify-center rounded-xl border border-sky-600 px-3 py-1.5 text-sm font-semibold text-sky-700 transition hover:bg-sky-50 dark:border-sky-400 dark:text-sky-300 dark:hover:bg-sky-950/50"
                     >
                       Download PDF
                     </a>

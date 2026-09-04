@@ -7,7 +7,9 @@ import XLSX from "xlsx";
 
 const SOURCE_DIR = path.join(process.cwd(), "public/files/data/da-rates");
 const OUTPUT_FILE = path.join(process.cwd(), "public/files/data/da-rates.xlsx");
+const SIXTH_OUTPUT_FILE = path.join(process.cwd(), "public/files/data/da-rates-sixth.xlsx");
 const REVISED_PAY_RULES_2017_FROM = new Date(Date.UTC(2017, 9, 1));
+const SIXTH_PAY_START = new Date(Date.UTC(2008, 0, 1));
 
 function runPdfText(pdfPath) {
   try {
@@ -130,6 +132,10 @@ function monthLabelToDate(label) {
 
 function isRevisedPayRules2017(text) {
   return /Revised Pay(?: Scales)?\) Rules,\s*2017|Revised Pay\) Rules,\s*2017/i.test(String(text || ""));
+}
+
+function isRevisedPayRules2008(text) {
+  return /Revised Pay(?: Scales)?\)? Rules,?\s*2008/i.test(String(text || ""));
 }
 
 function previousMonthEnd(date) {
@@ -434,6 +440,7 @@ async function buildRows(files) {
         cashMonth: correctedCashMonth,
         cashPayableOn: rowCashPayableOn,
         sourceFile: path.basename(filePath),
+        isRevisedPayRules2008: isRevisedPayRules2008(compactText),
         isRevisedPayRules2017: isRevisedPayRules2017(compactText),
         notes: rateEntries.length > 1 ? `installment ${index + 1} of ${rateEntries.length}` : "",
       });
@@ -458,29 +465,14 @@ async function buildRows(files) {
   return parsed;
 }
 
-async function main() {
-  const entries = await fs.readdir(SOURCE_DIR, { withFileTypes: true });
-  const files = entries
-    .filter((entry) => entry.isFile() && entry.name.toLowerCase().endsWith(".pdf"))
-    .map((entry) => path.join(SOURCE_DIR, entry.name))
-    .sort();
-
-  if (files.length === 0) {
-    throw new Error(`No PDFs found in ${SOURCE_DIR}`);
-  }
-
-  const rows = await buildRows(files);
-  const filteredRows = rows
-    .filter((row) => row.isRevisedPayRules2017)
-    .filter((row) => typeof row.rate === "number" && row.rate > 0 && row.rate <= 100);
-
+function writeWorkbook(rows, outputFile) {
   const workbook = XLSX.utils.book_new();
-  const sheetRows = filteredRows.map((row) => ({
+  const sheetRows = rows.map((row) => ({
     "Order Date": formatDate(row.orderDate),
     "Effective From": formatDate(row.effectiveFrom),
     "DA Rate (%)": formatPercent(row.rate),
-    "GPF UpTo Month": formatDate(row.gpfEnd),
-    "Cash Payable On": formatDate(row.cashPayableOn),
+    "GPF UpTo": formatDate(row.gpfEnd),
+    "Cash Payable On": formatDate(row.cashStart),
     "Source PDF": row.sourceFile,
   }));
 
@@ -498,9 +490,32 @@ async function main() {
   worksheet["!cols"] = widths;
 
   XLSX.utils.book_append_sheet(workbook, worksheet, "DA Rates");
-  XLSX.writeFile(workbook, OUTPUT_FILE);
+  XLSX.writeFile(workbook, outputFile);
+  console.log(`Wrote ${rows.length} rows to ${outputFile}`);
+}
 
-  console.log(`Wrote ${filteredRows.length} rows to ${OUTPUT_FILE}`);
+async function main() {
+  const entries = await fs.readdir(SOURCE_DIR, { withFileTypes: true });
+  const files = entries
+    .filter((entry) => entry.isFile() && entry.name.toLowerCase().endsWith(".pdf"))
+    .map((entry) => path.join(SOURCE_DIR, entry.name))
+    .sort();
+
+  if (files.length === 0) {
+    throw new Error(`No PDFs found in ${SOURCE_DIR}`);
+  }
+
+  const rows = await buildRows(files);
+  const seventhRows = rows
+    .filter((row) => row.isRevisedPayRules2017)
+    .filter((row) => typeof row.rate === "number" && row.rate > 0 && row.rate <= 100);
+  const sixthRows = rows
+    .filter((row) => row.effectiveFrom >= SIXTH_PAY_START && row.effectiveFrom < REVISED_PAY_RULES_2017_FROM)
+    .filter((row) => row.isRevisedPayRules2008)
+    .filter((row) => typeof row.rate === "number" && row.rate > 0 && row.rate <= 200);
+
+  writeWorkbook(seventhRows, OUTPUT_FILE);
+  writeWorkbook(sixthRows, SIXTH_OUTPUT_FILE);
 }
 
 main().catch((error) => {
