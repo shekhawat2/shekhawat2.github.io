@@ -275,9 +275,9 @@ export default function SeventhPayCommissionCalculator() {
   };
 
   return (
-    <article className="prose prose-sm sm:prose-base prose-slate dark:prose-invert max-w-4xl mx-auto">
+    <article className="w-full max-w-7xl mx-auto px-2 pt-2 sm:px-3 lg:px-4">
       <ThemeProvider theme={theme}>
-      <div className="space-y-4">
+      <div className="space-y-2">
         <div>
           <h1>Seventh Pay Commission Pay Fixation Calculator</h1>
           <p className="text-gray-600 dark:text-gray-400">
@@ -285,18 +285,18 @@ export default function SeventhPayCommissionCalculator() {
           </p>
         </div>
 
-        <div className="not-prose rounded-xl bg-blue-50 dark:bg-blue-950 border-l-4 border-blue-500 p-3 shadow-md">
+        <div className="not-prose rounded-2xl bg-blue-50 dark:bg-blue-950 border-l-4 border-blue-500 p-2.5 shadow-sm">
           <p className="text-blue-900 dark:text-blue-100 font-medium text-base">
             ℹ️ This calculator is based on the{" "}
-            <a href="/files/rules/pay-scale-rules/seventh/F-RULES-7063-30102017.pdf" className="font-bold underline">
+            <a href="/files/rules/pay-scale-rules/seventh/20260701_15054.pdf" className="font-bold underline">
               Rajasthan Civil Services (Revised Pay) Rules, 2017
             </a>
-            {" "}— Notification No. F. 15(1)FD/Rules/2017 dated 30th October, 2017
+            {" "}— updated Seventh Pay rules PDF for the official revision schedule and fixation framework.
           </p>
         </div>
 
-        <div className="not-prose space-y-3">
-          <h3 className="text-xl font-bold mb-2 text-gray-900 dark:text-gray-50">Pay Details as on 01.01.2016</h3>
+        <div className="not-prose space-y-2">
+          <h3 className="text-xl font-bold mb-1 text-gray-900 dark:text-gray-50">Pay Details as on 01.01.2016</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-2 block">
@@ -376,9 +376,9 @@ export default function SeventhPayCommissionCalculator() {
           </div>
         ) : calculation.result && (
           <section className="not-prose space-y-3">
-            <div className="rounded-xl bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-950 dark:to-emerald-950 border-2 border-green-500 p-4 sm:p-5 shadow-lg">
+            <div className="rounded-2xl bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-950 dark:to-emerald-950 border-2 border-green-500 p-3 sm:p-4 shadow-sm">
               <p className="text-gray-600 dark:text-gray-300 font-medium mb-1">REVISED BASIC PAY (Pay Matrix Cell)</p>
-              <h2 className="text-4xl sm:text-5xl font-bold text-green-700 dark:text-green-300">
+              <h2 className="text-3xl sm:text-4xl font-bold text-green-700 dark:text-green-300">
                 {formatCurrency(calculation.result.matrixPay)}
               </h2>
               <p className="text-gray-600 dark:text-gray-300 mt-2">
@@ -411,7 +411,7 @@ export default function SeventhPayCommissionCalculator() {
                 <span className="text-xl">{showFormula ? "−" : "+"}</span> View Calculation Formula
               </button>
               {showFormula && (
-                <div className="mt-2 p-3 bg-amber-50 dark:bg-amber-950 rounded-lg border border-amber-200 dark:border-amber-700">
+                <div className="mt-2 p-3 bg-amber-50 dark:bg-amber-950 rounded-xl border border-amber-200 dark:border-amber-700">
                   <div className="space-y-2">
                     <div className="bg-white dark:bg-gray-800 p-3 rounded font-mono text-sm space-y-1">
                       <div><span className="text-gray-600 dark:text-gray-400">Existing Basic Pay (01.01.2016):</span><span className="ml-2 font-bold text-gray-900 dark:text-gray-50">{formatCurrency(calculation.result.existingBasicPay)}</span></div>
@@ -431,14 +431,14 @@ export default function SeventhPayCommissionCalculator() {
           </section>
         )}
 
-        <div className="not-prose grid grid-cols-2 gap-3">
-          <div className="rounded-xl bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-950 dark:to-orange-950 p-4 border-2 border-amber-300 dark:border-amber-700">
+        <div className="not-prose grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="rounded-2xl bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-950 dark:to-orange-950 p-3 border-2 border-amber-300 dark:border-amber-700">
             <h3 className="text-sm font-bold text-gray-900 dark:text-gray-50 mb-2">📋 About Seventh Pay Commission</h3>
             <p className="text-xs text-gray-700 dark:text-gray-300">
               The Seventh Pay Commission framework was implemented with effect from <strong>01.01.2016</strong> through the Rajasthan Civil Services (Revised Pay) Rules, 2017. Cash benefits were paid from <strong>01.10.2017</strong>. It introduced a <strong>Pay Matrix system with 24 Levels (L-1 to L-24)</strong>, replacing the Running Pay Band + Grade Pay system used in the Sixth Pay Commission.
             </p>
           </div>
-          <div className="rounded-xl bg-gradient-to-br from-cyan-50 to-blue-50 dark:from-cyan-950 dark:to-blue-950 p-4 border-2 border-cyan-300 dark:border-cyan-700">
+          <div className="rounded-2xl bg-gradient-to-br from-cyan-50 to-blue-50 dark:from-cyan-950 dark:to-blue-950 p-3 border-2 border-cyan-300 dark:border-cyan-700">
             <h3 className="text-sm font-bold text-gray-900 dark:text-gray-50 mb-2">🔄 Key Changes</h3>
             <ul className="text-xs text-gray-700 dark:text-gray-300 space-y-0.5">
               <li>• Fitment Factor: 2.57 × Basic Pay only</li>
@@ -447,33 +447,45 @@ export default function SeventhPayCommissionCalculator() {
               <li>• Effective from 01.01.2016</li>
             </ul>
           </div>
-          <div className="rounded-xl bg-gradient-to-br from-purple-50 to-pink-50 dark:from-purple-950 dark:to-pink-950 p-4 border-2 border-purple-300 dark:border-purple-700">
+          <div className="rounded-2xl bg-gradient-to-br from-purple-50 to-pink-50 dark:from-purple-950 dark:to-pink-950 p-3 border-2 border-purple-300 dark:border-purple-700">
             <h3 className="text-sm font-bold text-gray-900 dark:text-gray-50 mb-2">💡 How to Use</h3>
             <p className="text-xs text-gray-700 dark:text-gray-300">
               Enter your existing basic pay as on 01.01.2016 from your pay slip or service records. The calculator will show your revised basic pay by applying the fitment factor of 2.57. This amount should then be matched with the appropriate Level cell in the Pay Matrix.
             </p>
           </div>
-          <div className="rounded-xl bg-gradient-to-br from-rose-50 to-red-50 dark:from-rose-950 dark:to-red-950 p-4 border-2 border-rose-300 dark:border-rose-700">
+          <div className="rounded-2xl bg-gradient-to-br from-rose-50 to-red-50 dark:from-rose-950 dark:to-red-950 p-3 border-2 border-rose-300 dark:border-rose-700">
             <h3 className="text-sm font-bold text-gray-900 dark:text-gray-50 mb-2">⚠️ Next Steps</h3>
             <ul className="text-xs text-gray-700 dark:text-gray-300 space-y-0.5">
               <li>• Calculate revised basic pay (using this calculator)</li>
-              <li>• Refer to Pay Matrix Schedule-I Part {"'"}B{"'"}</li>
-              <li>• Match amount with appropriate Level cell</li>
-              <li>• Consult Pay Fixation Authority if needed</li>
+              <li>• Refer to the updated Pay Matrix PDF and Schedule-I Part {"'"}B{"'"}</li>
+              <li>• Match amount with the appropriate Level cell</li>
+              <li>• Consult the Pay Fixation Authority if needed</li>
             </ul>
           </div>
         </div>
 
         {dataLoaded && fixationData && (
           <div className="not-prose mt-4" ref={matrixTableRef}>
-            <h2 className="text-xl font-bold mb-1 text-gray-900 dark:text-gray-50">Pay Matrix (Schedule-I Part B)</h2>
-            <p className="text-xs text-gray-600 dark:text-gray-400 mb-2">Amounts in ₹ (Indian Rupees)</p>
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-2">
+              <div>
+                <h2 className="text-xl font-bold mb-1 text-gray-900 dark:text-gray-50">Pay Matrix (Schedule-I Part B)</h2>
+                <p className="text-xs text-gray-600 dark:text-gray-400">Amounts in ₹ (Indian Rupees)</p>
+              </div>
+              <a
+                href="/files/rules/pay-scale-rules/seventh/paymatrix.pdf"
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center justify-center rounded-md bg-violet-600 px-3 py-2 text-xs font-semibold text-white hover:bg-violet-700 transition-colors"
+              >
+                Open Official Pay Matrix PDF
+              </a>
+            </div>
             {matrixTableVisible ? (
-              <div className="overflow-x-auto rounded-lg border border-gray-300 dark:border-gray-600" style={{ contain: 'layout' }}>
-                <table className="border-collapse text-xs" style={{ width: 'auto' }}>
+              <div className="w-full overflow-x-auto rounded-lg border border-gray-300 dark:border-gray-600" style={{ contain: 'layout' }}>
+                <table className="border-collapse text-xs" style={{ width: '100%', minWidth: 1100 }}>
                   <thead style={{ backgroundColor: tableHeaderBg, color: tableHeaderText }} className="sticky top-0 z-10">
                     <tr>
-                      <th className="border border-gray-300 dark:border-gray-600 px-0.5 py-1 text-center font-semibold text-[9px] w-8" style={{ backgroundColor: tableHeaderBg }} rowSpan={2}>C</th>
+                      <th className="border border-gray-300 dark:border-gray-600 px-0.5 py-1 text-center font-semibold text-[10px] w-10" style={{ backgroundColor: tableHeaderBg }} rowSpan={2}>C</th>
                       {pbGroups.map((g, idx) => (
                         <th key={`pb-${idx}`} colSpan={g.count} className="border border-gray-300 dark:border-gray-600 px-0.5 py-1 text-center font-semibold text-[10px]" style={{ backgroundColor: tableHeaderBg }}>{g.pb ?? ''}</th>
                       ))}
@@ -484,21 +496,21 @@ export default function SeventhPayCommissionCalculator() {
                       ))}
                     </tr>
                     <tr>
-                      <th className="border border-gray-300 dark:border-gray-600 px-0.5 py-1 text-center font-semibold text-[9px] w-8" style={{ backgroundColor: tableHeaderBg }}>Existing<br/>Grade<br/>Pay</th>
+                      <th className="border border-gray-300 dark:border-gray-600 px-0.5 py-1 text-center font-semibold text-[10px] w-10" style={{ backgroundColor: tableHeaderBg }}>Existing<br/>Grade<br/>Pay</th>
                       {matrixLevels.map((l) => {
                         const info = GP_MAP[l.level];
                         return <th key={`gp-${l.level}`} className="border border-gray-300 dark:border-gray-600 px-0.5 py-1 text-center font-medium text-[9px] w-10" style={{ backgroundColor: tableHeaderBg }}>{info ? info.gp : '-'}</th>;
                       })}
                     </tr>
                     <tr>
-                      <th className="border border-gray-300 dark:border-gray-600 px-0.5 py-1 text-center font-semibold text-[9px] w-8" style={{ backgroundColor: tableHeaderBg }}>GP<br/>No.</th>
+                      <th className="border border-gray-300 dark:border-gray-600 px-0.5 py-1 text-center font-semibold text-[10px] w-10" style={{ backgroundColor: tableHeaderBg }}>GP<br/>No.</th>
                       {matrixLevels.map((l) => {
                         const info = GP_MAP[l.level];
                         return <th key={`gpno-${l.level}`} className="border border-gray-300 dark:border-gray-600 px-0.5 py-1 text-center font-medium text-[9px] w-10" style={{ backgroundColor: tableHeaderBg }}>{info ? info.no : '-'}</th>;
                       })}
                     </tr>
                     <tr>
-                      <th className="border border-gray-300 dark:border-gray-600 px-0.5 py-1 text-center font-semibold text-[9px] w-8" style={{ backgroundColor: tableHeaderBg }}>Levels</th>
+                      <th className="border border-gray-300 dark:border-gray-600 px-0.5 py-1 text-center font-semibold text-[10px] w-10" style={{ backgroundColor: tableHeaderBg }}>Levels</th>
                       {matrixLevels.map((l) => (
                         <th key={l.level} className="border border-gray-300 dark:border-gray-600 px-0.5 py-1 text-center font-semibold text-[9px] w-10" style={{ backgroundColor: tableHeaderBg }}>{l.level}</th>
                       ))}
@@ -507,9 +519,9 @@ export default function SeventhPayCommissionCalculator() {
                   <tbody>
                     {Array.from({ length: Math.max(0, ...matrixLevels.map((l) => (l.steps ?? []).length)) }).map((_, cellIndex) => (
                       <tr key={cellIndex} className={cellIndex % 2 === 0 ? 'bg-white dark:bg-gray-950' : 'bg-gray-50 dark:bg-gray-900'}>
-                        <td className="border border-gray-300 dark:border-gray-600 px-0.5 py-0.5 font-bold text-gray-900 dark:text-gray-100 text-center bg-gray-100 dark:bg-gray-800 text-[9px] w-8">{cellIndex + 1}</td>
+                        <td className="border border-gray-300 dark:border-gray-600 px-0.5 py-0.5 font-bold text-gray-900 dark:text-gray-100 text-center bg-gray-100 dark:bg-gray-800 text-[10px] w-10">{cellIndex + 1}</td>
                         {matrixLevels.map((lvlObj) => (
-                          <td key={`${lvlObj.level}-${cellIndex}`} className="border border-gray-300 dark:border-gray-600 px-0.5 py-0.5 text-right font-mono text-[9px] text-gray-900 dark:text-gray-200 whitespace-nowrap w-10">
+                          <td key={`${lvlObj.level}-${cellIndex}`} className="border border-gray-300 dark:border-gray-600 px-0.5 py-0.5 text-right font-mono text-[10px] text-gray-900 dark:text-gray-200 whitespace-nowrap w-12">
                             {lvlObj.steps && lvlObj.steps[cellIndex] ? lvlObj.steps[cellIndex].toLocaleString('en-IN') : '-'}
                           </td>
                         ))}
@@ -529,7 +541,7 @@ export default function SeventhPayCommissionCalculator() {
           </div>
         )}
 
-        <div className="not-prose rounded-xl bg-gray-50 dark:bg-gray-900 p-4 border border-gray-200 dark:border-gray-700">
+        <div className="not-prose rounded-2xl bg-gray-50 dark:bg-gray-900 p-3 border border-gray-200 dark:border-gray-700">
           <h3 className="text-sm font-bold text-gray-900 dark:text-gray-50 mb-2">⚠️ Disclaimer</h3>
           <p className="text-xs text-gray-700 dark:text-gray-300">
             This calculator is provided for informational purposes only. It shows the basic calculation of revised basic pay using the fitment factor of 2.57 as per the Rajasthan Civil Services (Revised Pay) Rules, 2017. The actual pay fixation requires matching the calculated amount with the appropriate Level in the Pay Matrix as specified in Schedule-I of the Rules. For official verification and final pay fixation, please refer to the actual government orders and consult your pay fixation authority or HR department.
