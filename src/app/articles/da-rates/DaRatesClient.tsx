@@ -261,12 +261,18 @@ export default function DaRatesClient({ sixthOrders, seventhOrders, defaultMonth
                     borderRadius: "14px",
                     backgroundColor: "transparent",
                     fontWeight: 500,
-                    color: "inherit",
+                    color: "#1f2937",
                     "& fieldset": { borderColor: "rgba(148, 163, 184, 0.6)" },
                     "&:hover fieldset": { borderColor: "#3b82f6" },
                     "&.Mui-focused fieldset": { borderColor: "#2563eb", borderWidth: 2 },
                   },
-                  "& .MuiSelect-select": { color: "inherit" },
+                  "& .MuiSelect-select": { color: "#1f2937" },
+                  "& .MuiSelect-icon": { color: "#475569" },
+                  "@media (prefers-color-scheme: dark)": {
+                    "& .MuiOutlinedInput-root": { color: "#f8fafc" },
+                    "& .MuiSelect-select": { color: "#f8fafc" },
+                    "& .MuiSelect-icon": { color: "#bae6fd" },
+                  },
                 }}
               >
                 <MenuItem value="sixth">Sixth Pay Commission</MenuItem>
@@ -295,7 +301,7 @@ export default function DaRatesClient({ sixthOrders, seventhOrders, defaultMonth
                     readOnly: true,
                     startAdornment: (
                       <InputAdornment position="start" sx={{ mr: 0.5 }}>
-                        <CalendarMonthRoundedIcon fontSize="small" />
+                        <CalendarMonthRoundedIcon sx={{ color: "#475569", "@media (prefers-color-scheme: dark)": { color: "#bae6fd" } }} fontSize="small" />
                       </InputAdornment>
                     ),
                   },
@@ -305,13 +311,19 @@ export default function DaRatesClient({ sixthOrders, seventhOrders, defaultMonth
                     borderRadius: "14px",
                     backgroundColor: "transparent",
                     fontWeight: 500,
-                    color: "inherit",
+                    color: "#1f2937",
                     paddingLeft: 0.5,
                     "& fieldset": { borderColor: "rgba(148, 163, 184, 0.6)" },
                     "&:hover fieldset": { borderColor: "#3b82f6" },
                     "&.Mui-focused fieldset": { borderColor: "#2563eb", borderWidth: 2 },
                   },
-                  "& .MuiInputBase-input": { color: "inherit" },
+                  "& .MuiInputBase-input": { color: "#1f2937" },
+                  "& .MuiInputAdornment-root": { color: "#475569" },
+                  "@media (prefers-color-scheme: dark)": {
+                    "& .MuiOutlinedInput-root": { color: "#f8fafc" },
+                    "& .MuiInputBase-input": { color: "#f8fafc" },
+                    "& .MuiInputAdornment-root": { color: "#bae6fd" },
+                  },
                 }}
               />
             </div>
