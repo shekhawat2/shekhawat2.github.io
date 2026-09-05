@@ -545,14 +545,14 @@ export default function DaRatesClient({ sixthOrders, seventhOrders, defaultMonth
           <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">After this date the active rate changes</p>
         </div>
         <div className="rounded-2xl border border-amber-200 bg-amber-50 p-2 shadow-sm dark:border-amber-900 dark:bg-amber-950/40">
-          <p className="text-sm font-semibold text-amber-700 dark:text-amber-300">GPF Up To</p>
+          <p className="text-sm font-semibold text-amber-700 dark:text-amber-300">GPF UpTo</p>
           <p className="mt-0.5 text-lg font-black text-slate-900 dark:text-slate-50">{displayDate(activeOrder?.gpfUpTo || "")}</p>
-          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">DA Arrear credited to GPF (For NON Contributory Pension Scheme)</p>
+          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">DA Arrear credited up to this date</p>
         </div>
         <div className="rounded-2xl border border-rose-200 bg-rose-50 p-2 shadow-sm dark:border-rose-900 dark:bg-rose-950/40">
-          <p className="text-sm font-semibold text-rose-700 dark:text-rose-300">Cash Payable From</p>
+          <p className="text-sm font-semibold text-rose-700 dark:text-rose-300">Cash Payable On</p>
           <p className="mt-0.5 text-lg font-black text-slate-900 dark:text-slate-50">{displayDate(activeOrder?.cashPayableOn || "")}</p>
-          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">DA Rate becomes cash payable on this date (For NON Contributory Pension Scheme)</p>
+          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">DA Rate becomes cash payable on this date</p>
         </div>
         <div className="rounded-2xl border border-violet-200 bg-violet-50 p-2 shadow-sm dark:border-violet-900 dark:bg-violet-950/40 sm:col-span-2 xl:col-span-1">
           <p className="text-sm font-semibold text-violet-700 dark:text-violet-300">Change from previous</p>
