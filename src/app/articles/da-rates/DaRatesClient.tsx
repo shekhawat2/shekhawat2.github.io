@@ -196,7 +196,7 @@ export default function DaRatesClient({ sixthOrders, seventhOrders, defaultMonth
             <h1 className="text-xl font-black tracking-tight text-slate-900 dark:text-slate-50 sm:text-2xl">
               Current {commissionLabel} DA rate by month
             </h1>
-            <p className="max-w-3xl text-xs leading-5 text-slate-700 dark:text-slate-300 sm:text-sm">
+            <p className="max-w-none text-xs leading-5 text-slate-700 dark:text-slate-300 sm:text-sm">
               Pick any month to see the active DA order, the rate in force, the GPF up-to date for arrears, and the cash payable date. The order list below includes view and download links for every DA notification in the workbook.
             </p>
           </div>
