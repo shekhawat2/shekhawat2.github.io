@@ -8,7 +8,7 @@ import XLSX from "xlsx";
 const SOURCE_DIR = path.join(process.cwd(), "public/files/data/da-rates");
 const OUTPUT_FILE = path.join(process.cwd(), "public/files/data/da-rates/da-rates-seventh.xlsx");
 const SIXTH_OUTPUT_FILE = path.join(process.cwd(), "public/files/data/da-rates/da-rates-sixth.xlsx");
-const SIXTH_PAY_START = new Date(Date.UTC(2008, 0, 1));
+const SIXTH_PAY_START = new Date(Date.UTC(2006, 0, 1));
 
 function runPdfText(pdfPath) {
   try {
@@ -55,6 +55,8 @@ function normalizeForDateScan(value) {
     .replace(/\bcredi\s+ted\b/gi, "credited")
     .replace(/\bdearness\s+allow\s+ance\b/gi, "dearness allowance")
     .replace(/-010-(?=\d{4}\b)/g, "-10-")
+    .replace(/(\d{1,2})\s*,\s*(\d{1,2})\s*,\s*(\d{2,4})/g, "$1.$2.$3")
+    .replace(/(\d)\s*,\s*(?=\d)/g, "$1.")
     .replace(/\s*([.\-/])\s*/g, "$1")
     .replace(/20023/g, "2023")
     .replace(/(\d{1,2})-0(\d{1,2})-(\d{4})/g, "$1-$2-$3")
@@ -313,7 +315,7 @@ function extractRateEntries(text, fallbackRate, fallbackEffectiveFrom) {
 
   const patterns = [
     {
-      regex: /\bFrom\s+([0-9]{1,2}[.\-/][0-9]{1,2}[.\-/][0-9]{4})\s+([0-9]{1,3})%/gi,
+      regex: /\bFrom\s+([0-9]{1,2}[.\-/][0-9]{1,2}[.\-/][0-9]{4})\s+([0-9]{1,3})\s*%/gi,
       rateIndex: 2,
       dateIndex: 1,
     },
@@ -430,6 +432,13 @@ async function buildRows(files) {
       ? parsedEffectiveFrom
       : (gpfPeriod?.start || parsedEffectiveFrom || orderDate);
     const rateEntries = chosenRateEntries.length > 0 ? chosenRateEntries : extractRateEntries(compactText, fallbackRate, effectiveFrom);
+    const sourceFile = path.basename(filePath);
+    if (sourceFile === "20080912_InitialDARates.pdf") {
+      const initialRate = rateEntries.find((entry) => entry.rate === 12 && entry.effectiveFrom.getUTCFullYear() === 2006);
+      if (initialRate) {
+        initialRate.effectiveFrom = new Date(Date.UTC(2008, 0, 1));
+      }
+    }
     const cash = parseCash(compactText);
     const benefitBlocks = extractBenefitBlocks(compactText);
 
@@ -454,7 +463,7 @@ async function buildRows(files) {
         cashEnd: null,
         cashMonth: correctedCashMonth,
         cashPayableOn: rowCashPayableOn,
-        sourceFile: path.basename(filePath),
+        sourceFile,
         isRevisedPayRules2008: isRevisedPayRules2008(compactText),
         isRevisedPayRules2017: isRevisedPayRules2017(compactText),
         notes: rateEntries.length > 1 ? `installment ${index + 1} of ${rateEntries.length}` : "",
