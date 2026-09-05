@@ -542,7 +542,7 @@ export default function DaRatesClient({ sixthOrders, seventhOrders, defaultMonth
         <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-2 shadow-sm dark:border-emerald-900 dark:bg-emerald-950/40">
           <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">Effective From</p>
           <p className="mt-0.5 text-lg font-black text-slate-900 dark:text-slate-50">{displayDate(activeOrder?.effectiveFrom || "")}</p>
-          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">After this date the active rate changes</p>
+          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">After this date the active rate changes (Cash Payable from this date for Contributory Pension Scheme)</p>
         </div>
         <div className="rounded-2xl border border-amber-200 bg-amber-50 p-2 shadow-sm dark:border-amber-900 dark:bg-amber-950/40">
           <p className="text-sm font-semibold text-amber-700 dark:text-amber-300">GPF Up To</p>
