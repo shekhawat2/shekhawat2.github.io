@@ -328,23 +328,40 @@ export default function PostSanctionedClient() {
     return sortedRows;
   }, [isLoading, showToast, sortedRows]);
 
+  const prepareExportData = useCallback((rows: PostSanctionedRow[]) => {
+    const labels = exportColumns.map(({ label }) => label);
+    const values = rows.map((row) => exportColumns.map(({ key }) => row[key] ?? ""));
+    const totals = exportColumns
+      .filter(({ key }) => /^(sanctioned|posted)_/.test(key))
+      .map(({ key, label }) => [label, rows.reduce((total, row) => total + (Number(row[key]) || 0), 0)] as [string, number]);
+    const longestValues = exportColumns.map(({ label }) => label.length);
+
+    for (const row of values) {
+      row.forEach((value, index) => {
+        longestValues[index] = Math.max(longestValues[index], String(value).length);
+      });
+    }
+
+    const pdfColumnStyles = Object.fromEntries(exportColumns.map(({ key }, index) => {
+      const maxWidth = key === "office" ? 260 : key === "office_id" ? 60 : 70;
+      const minWidth = /^(sanctioned|posted)_/.test(key) ? 48 : 36;
+      return [index, { cellWidth: Math.min(maxWidth, Math.max(minWidth, longestValues[index] * 3.5 + 12)) }];
+    }));
+
+    return { labels, values, totals, pdfColumnStyles };
+  }, [exportColumns]);
+
   const downloadExcel = useCallback(() => {
     const rowsToDownload = downloadRows();
     if (!rowsToDownload) return;
 
-    const exportRows = rowsToDownload.map((row) =>
-      Object.fromEntries(exportColumns.map(({ key, label }) => [label, row[key] ?? ""]))
-    );
-    const worksheet = XLSX.utils.json_to_sheet(exportRows, { header: exportColumns.map(({ label }) => label) });
+    const { labels, values, totals } = prepareExportData(rowsToDownload);
+    const worksheet = XLSX.utils.aoa_to_sheet([labels, ...values]);
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, worksheet, "Post Sanctioned");
-    const totalColumns = exportColumns.filter(({ key }) => /^(sanctioned|posted)_/.test(key));
     const summaryWorksheet = XLSX.utils.aoa_to_sheet([
       ["Column", "Total"],
-      ...totalColumns.map(({ key, label }) => [
-        label,
-        rowsToDownload.reduce((total, row) => total + (Number(row[key]) || 0), 0),
-      ]),
+      ...totals,
     ]);
     XLSX.utils.book_append_sheet(workbook, summaryWorksheet, "Totals");
     const workbookOutput = XLSX.write(workbook, { bookType: "xlsx", type: "array" });
@@ -356,13 +373,14 @@ export default function PostSanctionedClient() {
     link.click();
     URL.revokeObjectURL(url);
     showToast("Excel file downloaded");
-  }, [downloadRows, exportColumns, showToast]);
+  }, [downloadRows, prepareExportData, showToast]);
 
   const downloadPdf = useCallback(() => {
     const rowsToDownload = downloadRows();
     if (!rowsToDownload) return;
 
     try {
+      const { values, totals, pdfColumnStyles } = prepareExportData(rowsToDownload);
       const doc = new jsPDF({ orientation: "landscape", unit: "pt", format: "a4" });
       doc.setFontSize(16);
       doc.setTextColor("#ea580c");
@@ -370,21 +388,11 @@ export default function PostSanctionedClient() {
       doc.setFontSize(10);
       doc.setTextColor("#000000");
       doc.text(`Total: ${rowsToDownload.length} rows`, 40, 60);
-      const totalColumns = exportColumns.filter(({ key }) => /^(sanctioned|posted)_/.test(key));
-      const totalsText = totalColumns.map(({ key, label }) => `${label}: ${rowsToDownload.reduce((total, row) => total + (Number(row[key]) || 0), 0)}`);
+      const totalsText = totals.map(([label, total]) => `${label}: ${total}`);
       doc.text(totalsText, 180, 60);
-      const pdfColumnStyles = Object.fromEntries(exportColumns.map(({ key, label }, index) => {
-        const longestValue = rowsToDownload.reduce(
-          (longest, row) => Math.max(longest, String(row[key] ?? "").length),
-          label.length
-        );
-        const maxWidth = key === "office" ? 260 : key === "office_id" ? 60 : 70;
-        const minWidth = /^(sanctioned|posted)_/.test(key) ? 48 : 36;
-        return [index, { cellWidth: Math.min(maxWidth, Math.max(minWidth, longestValue * 3.5 + 12)) }];
-      }));
       autoTable(doc, {
         head: pdfHead,
-        body: rowsToDownload.map((row) => exportColumns.map(({ key }) => String(row[key] ?? "-"))),
+        body: values.map((row) => row.map((value) => String(value === "" ? "-" : value))),
         startY: 95,
         theme: "grid",
         styles: { fontSize: 7, cellPadding: 3, overflow: "linebreak" },
@@ -397,7 +405,7 @@ export default function PostSanctionedClient() {
     } catch {
       showToast("Failed to generate PDF");
     }
-  }, [downloadRows, exportColumns, pdfHead, showToast]);
+  }, [downloadRows, pdfHead, prepareExportData, showToast]);
 
   const loadMoreRows = useCallback(() => {
     if (isLoading) return;
