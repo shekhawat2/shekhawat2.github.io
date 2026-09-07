@@ -2,6 +2,9 @@
 
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import * as XLSX from "xlsx";
+import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
 
 type PostSanctionedRow = Record<string, string>;
 
@@ -290,6 +293,112 @@ export default function PostSanctionedClient() {
 
   const effectiveMatched = sortedRows.length;
 
+  const exportColumns = useMemo(
+    () => headers.map((key, index) => ({ key, label: displayHeaders[index] || key })),
+    [displayHeaders, headers]
+  );
+
+  const pdfHead = useMemo(() => {
+    const groupCells: { content: string; colSpan: number }[] = [];
+    for (const column of exportColumns) {
+      const content = column.key.startsWith("sanctioned_")
+        ? "Sanctioned"
+        : column.key.startsWith("posted_")
+          ? "Posted"
+          : "Office Details";
+      const previous = groupCells[groupCells.length - 1];
+      if (previous?.content === content) {
+        previous.colSpan += 1;
+      } else {
+        groupCells.push({ content, colSpan: 1 });
+      }
+    }
+    return [groupCells, exportColumns.map(({ label }) => label)];
+  }, [exportColumns]);
+
+  const downloadRows = useCallback(() => {
+    if (isLoading) {
+      showToast("Data is still loading");
+      return null;
+    }
+    if (sortedRows.length === 0) {
+      showToast("No data to download");
+      return null;
+    }
+    return sortedRows;
+  }, [isLoading, showToast, sortedRows]);
+
+  const downloadExcel = useCallback(() => {
+    const rowsToDownload = downloadRows();
+    if (!rowsToDownload) return;
+
+    const exportRows = rowsToDownload.map((row) =>
+      Object.fromEntries(exportColumns.map(({ key, label }) => [label, row[key] ?? ""]))
+    );
+    const worksheet = XLSX.utils.json_to_sheet(exportRows, { header: exportColumns.map(({ label }) => label) });
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, worksheet, "Post Sanctioned");
+    const totalColumns = exportColumns.filter(({ key }) => /^(sanctioned|posted)_/.test(key));
+    const summaryWorksheet = XLSX.utils.aoa_to_sheet([
+      ["Column", "Total"],
+      ...totalColumns.map(({ key, label }) => [
+        label,
+        rowsToDownload.reduce((total, row) => total + (Number(row[key]) || 0), 0),
+      ]),
+    ]);
+    XLSX.utils.book_append_sheet(workbook, summaryWorksheet, "Totals");
+    const workbookOutput = XLSX.write(workbook, { bookType: "xlsx", type: "array" });
+    const blob = new Blob([workbookOutput], { type: "application/octet-stream" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `post-sanctioned-${new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19)}.xlsx`;
+    link.click();
+    URL.revokeObjectURL(url);
+    showToast("Excel file downloaded");
+  }, [downloadRows, exportColumns, showToast]);
+
+  const downloadPdf = useCallback(() => {
+    const rowsToDownload = downloadRows();
+    if (!rowsToDownload) return;
+
+    try {
+      const doc = new jsPDF({ orientation: "landscape", unit: "pt", format: "a4" });
+      doc.setFontSize(16);
+      doc.setTextColor("#ea580c");
+      doc.text("Post Sanctioned Cadre List", 40, 40);
+      doc.setFontSize(10);
+      doc.setTextColor("#000000");
+      doc.text(`Total: ${rowsToDownload.length} rows`, 40, 60);
+      const totalColumns = exportColumns.filter(({ key }) => /^(sanctioned|posted)_/.test(key));
+      const totalsText = totalColumns.map(({ key, label }) => `${label}: ${rowsToDownload.reduce((total, row) => total + (Number(row[key]) || 0), 0)}`);
+      doc.text(totalsText, 180, 60);
+      const pdfColumnStyles = Object.fromEntries(exportColumns.map(({ key, label }, index) => {
+        const longestValue = rowsToDownload.reduce(
+          (longest, row) => Math.max(longest, String(row[key] ?? "").length),
+          label.length
+        );
+        const maxWidth = key === "office" ? 260 : key === "office_id" ? 60 : 70;
+        const minWidth = /^(sanctioned|posted)_/.test(key) ? 48 : 36;
+        return [index, { cellWidth: Math.min(maxWidth, Math.max(minWidth, longestValue * 3.5 + 12)) }];
+      }));
+      autoTable(doc, {
+        head: pdfHead,
+        body: rowsToDownload.map((row) => exportColumns.map(({ key }) => String(row[key] ?? "-"))),
+        startY: 95,
+        theme: "grid",
+        styles: { fontSize: 7, cellPadding: 3, overflow: "linebreak" },
+        headStyles: { fillColor: [255, 247, 237], textColor: [0, 0, 0], overflow: "linebreak", halign: "center", valign: "middle" },
+        columnStyles: pdfColumnStyles,
+        margin: { left: 40, right: 40 },
+      });
+      doc.save(`post-sanctioned-${new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19)}.pdf`);
+      showToast("PDF file downloaded");
+    } catch {
+      showToast("Failed to generate PDF");
+    }
+  }, [downloadRows, exportColumns, pdfHead, showToast]);
+
   const loadMoreRows = useCallback(() => {
     if (isLoading) return;
     const now = Date.now();
@@ -371,11 +480,11 @@ export default function PostSanctionedClient() {
         )}
         <div className="flex-1" />
         <div className="flex flex-row flex-nowrap gap-1 overflow-x-auto justify-end">
-          <button type="button" onClick={() => showToast("Excel download")} className="inline-flex items-center justify-center rounded-md border border-emerald-300 bg-emerald-100 px-1.5 py-0.5 text-[10px] font-medium text-emerald-800 transition hover:bg-emerald-200 dark:border-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-200 dark:hover:bg-emerald-900/70 sm:px-3 sm:py-1 sm:text-xs lg:px-4 lg:py-1.5 lg:text-sm" aria-label="Download Excel" title="Download Excel">
+          <button type="button" onClick={downloadExcel} className="inline-flex items-center justify-center rounded-md border border-emerald-300 bg-emerald-100 px-1.5 py-0.5 text-[10px] font-medium text-emerald-800 transition hover:bg-emerald-200 dark:border-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-200 dark:hover:bg-emerald-900/70 sm:px-3 sm:py-1 sm:text-xs lg:px-4 lg:py-1.5 lg:text-sm" aria-label="Download Excel" title="Download Excel">
             <svg className="h-3 w-3 sm:h-3.5 sm:w-3.5 lg:h-4 lg:w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5l2 2h5a2 2 0 012 2v11a2 2 0 01-2 2z" /></svg>
             <span className="ml-0.5">Excel</span>
           </button>
-          <button type="button" onClick={() => showToast("PDF download")} className="inline-flex items-center justify-center rounded-md border border-indigo-300 bg-indigo-100 px-1.5 py-0.5 text-[10px] font-medium text-indigo-800 transition hover:bg-indigo-200 dark:border-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-200 dark:hover:bg-indigo-900/70 sm:px-3 sm:py-1 sm:text-xs lg:px-4 lg:py-1.5 lg:text-sm" aria-label="Download PDF" title="Download PDF">
+          <button type="button" onClick={downloadPdf} className="inline-flex items-center justify-center rounded-md border border-indigo-300 bg-indigo-100 px-1.5 py-0.5 text-[10px] font-medium text-indigo-800 transition hover:bg-indigo-200 dark:border-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-200 dark:hover:bg-indigo-900/70 sm:px-3 sm:py-1 sm:text-xs lg:px-4 lg:py-1.5 lg:text-sm" aria-label="Download PDF" title="Download PDF">
             <svg className="h-3 w-3 sm:h-3.5 sm:w-3.5 lg:h-4 lg:w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 21h10a2 2 0 002-2V9.828a2 2 0 00-.586-1.414l-4.828-4.828A2 2 0 0012.172 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>
             <span className="ml-0.5">PDF</span>
           </button>
