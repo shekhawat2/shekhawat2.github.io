@@ -10,12 +10,36 @@ type ServiceLength = {
   totalDays: number;
 };
 
+const SERVICE_DAYS_PER_MONTH = 30;
+const SERVICE_MONTHS_PER_YEAR = 12;
+
+function serviceLengthToPensionDays(serviceLength: Pick<ServiceLength, "years" | "months" | "days">) {
+  return (
+    serviceLength.years * SERVICE_MONTHS_PER_YEAR * SERVICE_DAYS_PER_MONTH +
+    serviceLength.months * SERVICE_DAYS_PER_MONTH +
+    serviceLength.days
+  );
+}
+
+function pensionDaysToServiceLength(totalDays: number): ServiceLength {
+  const years = Math.floor(totalDays / (SERVICE_MONTHS_PER_YEAR * SERVICE_DAYS_PER_MONTH));
+  const remainingAfterYears = totalDays % (SERVICE_MONTHS_PER_YEAR * SERVICE_DAYS_PER_MONTH);
+  const months = Math.floor(remainingAfterYears / SERVICE_DAYS_PER_MONTH);
+  const days = remainingAfterYears % SERVICE_DAYS_PER_MONTH;
+
+  return { years, months, days, totalDays };
+}
+
 export default function LengthOfServicePage() {
   const [joiningDateInput, setJoiningDateInput] = useState("");
   const [joiningTime, setJoiningTime] = useState<"before-noon" | "after-noon">("before-noon");
   const [retirementDateInput, setRetirementDateInput] = useState(getTodayInInputFormat());
   const [joiningDateError, setJoiningDateError] = useState("");
   const [retirementDateError, setRetirementDateError] = useState("");
+  const [subtractNonQualifying, setSubtractNonQualifying] = useState(false);
+  const [nonQualifyingYears, setNonQualifyingYears] = useState("");
+  const [nonQualifyingMonths, setNonQualifyingMonths] = useState("");
+  const [nonQualifyingDays, setNonQualifyingDays] = useState("");
 
   const joiningDatePickerRef = useRef<HTMLInputElement>(null);
   const retirementDatePickerRef = useRef<HTMLInputElement>(null);
@@ -80,7 +104,32 @@ export default function LengthOfServicePage() {
       };
     }
 
-    const result = getServiceLength(effectiveJoiningDate, retirementDate);
+    const grossService = getServiceLength(effectiveJoiningDate, retirementDate);
+    const excludedService = {
+      years: Number.parseInt(nonQualifyingYears, 10) || 0,
+      months: Number.parseInt(nonQualifyingMonths, 10) || 0,
+      days: Number.parseInt(nonQualifyingDays, 10) || 0,
+    };
+
+    if (excludedService.years < 0 || excludedService.months < 0 || excludedService.days < 0) {
+      return { error: "Non-qualifying service cannot contain negative values.", result: null, breakdown: null };
+    }
+
+    if (excludedService.months > 11) {
+      return { error: "Non-qualifying months must be between 0 and 11.", result: null, breakdown: null };
+    }
+
+    const grossPensionDays = serviceLengthToPensionDays(grossService);
+    const excludedPensionDays = subtractNonQualifying ? serviceLengthToPensionDays(excludedService) : 0;
+    if (excludedPensionDays > grossPensionDays) {
+      return {
+        error: "Non-qualifying service cannot be longer than the total service.",
+        result: null,
+        breakdown: null,
+      };
+    }
+
+    const result = pensionDaysToServiceLength(grossPensionDays - excludedPensionDays);
 
     // Generate breakdown
     const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -114,25 +163,28 @@ export default function LengthOfServicePage() {
       isEndMonthComplete,
       rawLeftoverDays,
       convertedMonthFromDays,
+      grossService,
+      excludedService: subtractNonQualifying ? excludedService : null,
+      excludedPensionDays,
     };
 
     return { error: "", result, breakdown };
-  }, [joiningDateInput, joiningTime, retirementDateInput]);
+  }, [joiningDateInput, joiningTime, retirementDateInput, subtractNonQualifying, nonQualifyingYears, nonQualifyingMonths, nonQualifyingDays]);
 
   return (
-    <article className="max-w-4xl mx-auto px-2 sm:px-0">
-      <div className="mb-8">
-        <h1 className="text-4xl font-bold mb-3">Service Length Calculator</h1>
-        <p className="text-lg text-gray-600 dark:text-gray-400">
+    <article className="max-w-6xl mx-auto px-3 sm:px-6 xl:px-0">
+      <div className="mb-4">
+        <h1 className="text-3xl font-bold mb-1">Service Length Calculator</h1>
+        <p className="text-base text-gray-600 dark:text-gray-400">
           Calculate the total service length by entering an employee&apos;s joining date and retirement or end date.
         </p>
       </div>
 
-      <div className="not-prose mb-8">
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-8">
+      <div className="not-prose mb-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           {/* Date of Joining Input */}
           <div className="relative">
-            <div className="relative group">
+            <div className="relative group pt-5">
               <input
                 ref={joiningInputRef}
                 id="joining-date"
@@ -143,7 +195,7 @@ export default function LengthOfServicePage() {
                 onFocus={() => setJoiningDateError("")}
                 placeholder="DD/MM/YYYY"
                 maxLength={10}
-                className="w-full px-0 py-4 pr-10 bg-transparent border-b-2 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 font-medium text-lg focus:outline-none transition-[border-color,border-width] duration-300 focus:border-blue-600 dark:focus:border-blue-400 focus:border-b-4 appearance-none [&:-webkit-autofill]:[-webkit-text-fill-color:rgb(17_24_39)] dark:[&:-webkit-autofill]:[-webkit-text-fill-color:rgb(243_244_246)] [&:-webkit-autofill]:shadow-[0_0_0_1000px_white_inset] dark:[&:-webkit-autofill]:shadow-[0_0_0_1000px_rgb(17_24_39)_inset] [&:-webkit-autofill]:bg-transparent"
+                className="w-full px-0 py-2 pr-10 bg-transparent border-b-2 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 font-medium text-base focus:outline-none transition-[border-color,border-width] duration-300 focus:border-blue-600 dark:focus:border-blue-400 focus:border-b-4 appearance-none [&:-webkit-autofill]:[-webkit-text-fill-color:rgb(17_24_39)] dark:[&:-webkit-autofill]:[-webkit-text-fill-color:rgb(243_244_246)] [&:-webkit-autofill]:shadow-[0_0_0_1000px_white_inset] dark:[&:-webkit-autofill]:shadow-[0_0_0_1000px_rgb(17_24_39)_inset] [&:-webkit-autofill]:bg-transparent"
               />
               <input
                 ref={joiningDatePickerRef}
@@ -160,7 +212,7 @@ export default function LengthOfServicePage() {
               <button
                 type="button"
                 onClick={() => joiningDatePickerRef.current?.showPicker?.()}
-                className="absolute right-0 bottom-4 text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer"
+                className="absolute right-0 bottom-2 text-gray-500 dark:text-gray-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors cursor-pointer"
                 aria-label="Open calendar"
               >
                 <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -169,25 +221,25 @@ export default function LengthOfServicePage() {
               </button>
               <label
                 htmlFor="joining-date"
-                className="absolute left-0 -top-6 text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400"
+                className="absolute left-0 top-0 text-sm font-semibold uppercase tracking-wider leading-tight text-gray-600 dark:text-gray-400"
               >
                 Date of Joining
               </label>
               <div className="absolute bottom-0 left-0 h-0.5 bg-gradient-to-r from-blue-600 to-blue-400 dark:from-blue-400 dark:to-blue-300 w-0 group-focus-within:w-full transition-[width] duration-300"></div>
             </div>
             {joiningDateError ? (
-              <p className="text-xs text-red-600 dark:text-red-400 mt-2 font-medium">⚠️ {joiningDateError}</p>
+              <p className="text-xs text-red-600 dark:text-red-400 mt-1 font-medium">⚠️ {joiningDateError}</p>
             ) : (
-              <p className="text-xs text-gray-500 dark:text-gray-500 mt-2">When the employee joined the organization</p>
+              <p className="text-xs text-gray-500 dark:text-gray-500 mt-1">When the employee joined the organization</p>
             )}
           </div>
 
           {/* Joining Time Input */}
           <div className="relative">
-            <div className="relative group">
+            <div className="relative group pt-5">
               <label
                 htmlFor="joining-time"
-                className="absolute left-0 -top-6 text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400"
+                className="absolute left-0 top-0 text-sm font-semibold uppercase tracking-wider leading-tight text-gray-600 dark:text-gray-400"
               >
                 Joining Time
               </label>
@@ -195,27 +247,27 @@ export default function LengthOfServicePage() {
                 id="joining-time"
                 value={joiningTime}
                 onChange={(event) => setJoiningTime(event.target.value as "before-noon" | "after-noon")}
-                className="w-full px-3 py-3 pr-8 bg-white dark:bg-gray-900 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-lg focus:outline-none transition-colors duration-300 focus:border-cyan-600 dark:focus:border-cyan-400 appearance-none"
+                className="w-full px-3 py-2 pr-8 bg-white dark:bg-gray-900 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-base focus:outline-none transition-colors duration-300 focus:border-cyan-600 dark:focus:border-cyan-400 appearance-none"
                 style={{ colorScheme: "light dark" }}
               >
                 <option value="before-noon" className="bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100">Before Noon</option>
                 <option value="after-noon" className="bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100">After Noon</option>
               </select>
-              <div className="pointer-events-none absolute right-0 bottom-4 text-gray-500 dark:text-gray-400">
+              <div className="pointer-events-none absolute right-0 bottom-2 text-gray-500 dark:text-gray-400">
                 <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                 </svg>
               </div>
               <div className="absolute bottom-0 left-0 h-0.5 bg-gradient-to-r from-cyan-600 to-cyan-400 dark:from-cyan-400 dark:to-cyan-300 w-0 group-focus-within:w-full transition-[width] duration-300"></div>
             </div>
-            <p className="text-xs text-gray-500 dark:text-gray-500 mt-2">
+            <p className="text-xs text-gray-500 dark:text-gray-500 mt-1">
               If after noon is selected, joining date is excluded from service length
             </p>
           </div>
 
           {/* Retirement / End Date Input */}
           <div className="relative">
-            <div className="relative group">
+            <div className="relative group pt-5">
               <input
                 ref={retirementInputRef}
                 id="retirement-date"
@@ -226,7 +278,7 @@ export default function LengthOfServicePage() {
                 onFocus={() => setRetirementDateError("")}
                 placeholder="DD/MM/YYYY"
                 maxLength={10}
-                className="w-full px-0 py-4 pr-10 bg-transparent border-b-2 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 font-medium text-lg focus:outline-none transition-[border-color,border-width] duration-300 focus:border-indigo-600 dark:focus:border-indigo-400 focus:border-b-4 appearance-none [&:-webkit-autofill]:[-webkit-text-fill-color:rgb(17_24_39)] dark:[&:-webkit-autofill]:[-webkit-text-fill-color:rgb(243_244_246)] [&:-webkit-autofill]:shadow-[0_0_0_1000px_white_inset] dark:[&:-webkit-autofill]:shadow-[0_0_0_1000px_rgb(17_24_39)_inset] [&:-webkit-autofill]:bg-transparent"
+                className="w-full px-0 py-2 pr-10 bg-transparent border-b-2 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 font-medium text-base focus:outline-none transition-[border-color,border-width] duration-300 focus:border-indigo-600 dark:focus:border-indigo-400 focus:border-b-4 appearance-none [&:-webkit-autofill]:[-webkit-text-fill-color:rgb(17_24_39)] dark:[&:-webkit-autofill]:[-webkit-text-fill-color:rgb(243_244_246)] [&:-webkit-autofill]:shadow-[0_0_0_1000px_white_inset] dark:[&:-webkit-autofill]:shadow-[0_0_0_1000px_rgb(17_24_39)_inset] [&:-webkit-autofill]:bg-transparent"
               />
               <input
                 ref={retirementDatePickerRef}
@@ -243,7 +295,7 @@ export default function LengthOfServicePage() {
               <button
                 type="button"
                 onClick={() => retirementDatePickerRef.current?.showPicker?.()}
-                className="absolute right-0 bottom-4 text-gray-500 dark:text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
+                className="absolute right-0 bottom-2 text-gray-500 dark:text-gray-400 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors cursor-pointer"
                 aria-label="Open calendar"
               >
                 <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -252,18 +304,58 @@ export default function LengthOfServicePage() {
               </button>
               <label
                 htmlFor="retirement-date"
-                className="absolute left-0 -top-6 text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400"
+                className="absolute left-0 top-0 text-sm font-semibold uppercase tracking-wider leading-tight text-gray-600 dark:text-gray-400"
               >
                 Retirement / End Date
               </label>
               <div className="absolute bottom-0 left-0 h-0.5 bg-gradient-to-r from-indigo-600 to-indigo-400 dark:from-indigo-400 dark:to-indigo-300 w-0 group-focus-within:w-full transition-[width] duration-300"></div>
             </div>
             {retirementDateError ? (
-              <p className="text-xs text-red-600 dark:text-red-400 mt-2 font-medium">⚠️ {retirementDateError}</p>
+              <p className="text-xs text-red-600 dark:text-red-400 mt-1 font-medium">⚠️ {retirementDateError}</p>
             ) : (
-              <p className="text-xs text-gray-500 dark:text-gray-500 mt-2">When the employee retired or ended service</p>
+              <p className="text-xs text-gray-500 dark:text-gray-500 mt-1">When the employee retired or ended service</p>
             )}
           </div>
+        </div>
+
+        <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3 dark:border-slate-700 dark:bg-slate-900/60">
+          <label className="flex cursor-pointer items-start gap-3">
+            <input
+              type="checkbox"
+              checked={subtractNonQualifying}
+              onChange={(event) => setSubtractNonQualifying(event.target.checked)}
+              className="mt-1 h-5 w-5 accent-cyan-600"
+            />
+            <span>
+              <span className="block font-semibold text-gray-900 dark:text-gray-100">Subtract non-qualifying service</span>
+              <span className="mt-0.5 block text-sm text-gray-600 dark:text-gray-400">
+                Enter only a period formally excluded under the applicable pension rules, such as non-qualifying leave or dies-non.
+              </span>
+            </span>
+          </label>
+
+          {subtractNonQualifying && (
+            <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+              {[
+                { id: "non-qualifying-years", label: "Years", value: nonQualifyingYears, setValue: setNonQualifyingYears, max: undefined },
+                { id: "non-qualifying-months", label: "Months", value: nonQualifyingMonths, setValue: setNonQualifyingMonths, max: 11 },
+                { id: "non-qualifying-days", label: "Days", value: nonQualifyingDays, setValue: setNonQualifyingDays, max: undefined },
+              ].map((field) => (
+                <label key={field.id} htmlFor={field.id} className="text-sm font-semibold text-gray-700 dark:text-gray-300">
+                  {field.label}
+                  <input
+                    id={field.id}
+                    type="number"
+                    min="0"
+                    max={field.max}
+                    value={field.value}
+                    onChange={(event) => field.setValue(event.target.value)}
+                    className="mt-1 w-full appearance-none rounded-lg border-2 border-gray-300 bg-white px-3 py-1.5 text-base font-medium text-gray-900 focus:border-cyan-600 focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100"
+                  />
+                </label>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
@@ -276,22 +368,29 @@ export default function LengthOfServicePage() {
         </div>
       ) : (
         calculation.result && (
-          <section className="not-prose rounded-xl bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 dark:from-blue-950 dark:via-indigo-950 dark:to-purple-950 border border-blue-200 dark:border-blue-800 px-6 sm:px-8 py-8 shadow-lg">
-            <h2 className="text-2xl font-bold mb-8 text-gray-900 dark:text-gray-50 flex items-center gap-2">
+          <section className="not-prose rounded-xl bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 dark:from-blue-950 dark:via-indigo-950 dark:to-purple-950 border border-blue-200 dark:border-blue-800 px-4 sm:px-5 py-4 shadow-lg">
+            <h2 className="text-xl font-bold mb-2 text-gray-900 dark:text-gray-50 flex items-center gap-2">
               <span className="text-2xl">📊</span>
               Service Length Details
             </h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div className="rounded-xl bg-white dark:bg-gray-900 p-6 border border-blue-200 dark:border-blue-800 shadow-md hover:shadow-lg transition-shadow duration-300">
-                <p className="text-xs font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400 mb-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div className="rounded-xl bg-white dark:bg-gray-900 p-4 border border-blue-200 dark:border-blue-800 shadow-md hover:shadow-lg transition-shadow duration-300">
+                <p className="text-xs font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400 mb-2">
                   Service Duration
                 </p>
                 <p className="text-3xl font-bold text-blue-600 dark:text-blue-300 font-mono">
                   {calculation.result.years}y {calculation.result.months}m {calculation.result.days}d
                 </p>
+                {calculation.breakdown?.excludedService && (
+                  <p className="mt-3 text-sm text-gray-600 dark:text-gray-400">
+                    Gross service: {calculation.breakdown.grossService.years}y {calculation.breakdown.grossService.months}m {calculation.breakdown.grossService.days}d
+                    <br />
+                    Less non-qualifying: {calculation.breakdown.excludedService.years}y {calculation.breakdown.excludedService.months}m {calculation.breakdown.excludedService.days}d
+                  </p>
+                )}
               </div>
-              <div className="rounded-xl bg-white dark:bg-gray-900 p-6 border border-blue-200 dark:border-blue-800 shadow-md">
-                <p className="text-xs font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400 mb-3">
+              <div className="rounded-xl bg-white dark:bg-gray-900 p-4 border border-blue-200 dark:border-blue-800 shadow-md">
+                <p className="text-xs font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400 mb-2">
                   Calculation Breakdown
                 </p>
                 {calculation.breakdown && (
@@ -310,7 +409,7 @@ export default function LengthOfServicePage() {
                     <p>
                       <span className="font-medium">Full years and months in between:</span>
                       <br />
-                      <span className="font-bold text-blue-600 dark:text-blue-300">{calculation.result.years} {calculation.result.years === 1 ? 'year' : 'years'} {calculation.result.months} {calculation.result.months === 1 ? 'month' : 'months'}</span>
+                      <span className="font-bold text-blue-600 dark:text-blue-300">{calculation.breakdown.grossService.years} {calculation.breakdown.grossService.years === 1 ? 'year' : 'years'} {calculation.breakdown.grossService.months} {calculation.breakdown.grossService.months === 1 ? 'month' : 'months'}</span>
                     </p>
                     <p>
                       <span className="font-medium">Days in {calculation.breakdown.endMonth} {calculation.breakdown.endYear}:</span>
@@ -327,16 +426,24 @@ export default function LengthOfServicePage() {
                       <br />
                       {calculation.breakdown.convertedMonthFromDays ? (
                         <>
-                          {calculation.breakdown.rawLeftoverDays} days = 30 days + {calculation.result.days} {calculation.result.days === 1 ? 'day' : 'days'} (1 month counted above)
+                          {calculation.breakdown.rawLeftoverDays} days = 30 days + {calculation.breakdown.grossService.days} {calculation.breakdown.grossService.days === 1 ? 'day' : 'days'} (1 month counted above)
                         </>
                       ) : calculation.breakdown.isEndMonthComplete ? (
-                        <span className="font-bold text-blue-600 dark:text-blue-300">{calculation.result.days} {calculation.result.days === 1 ? 'day' : 'days'}</span>
+                        <span className="font-bold text-blue-600 dark:text-blue-300">{calculation.breakdown.grossService.days} {calculation.breakdown.grossService.days === 1 ? 'day' : 'days'}</span>
                       ) : (
                         <>
-                          {calculation.breakdown.remainingDaysInStartMonth} + {calculation.breakdown.endMonthDays} = <span className="font-bold text-blue-600 dark:text-blue-300">{calculation.result.days} {calculation.result.days === 1 ? 'day' : 'days'}</span>
+                          {calculation.breakdown.remainingDaysInStartMonth} + {calculation.breakdown.endMonthDays} = <span className="font-bold text-blue-600 dark:text-blue-300">{calculation.breakdown.grossService.days} {calculation.breakdown.grossService.days === 1 ? 'day' : 'days'}</span>
                         </>
                       )}
                     </p>
+                    {calculation.breakdown.excludedService && (
+                      <p className="border-t border-gray-200 pt-2 dark:border-gray-700">
+                        <span className="font-medium">Qualifying service after deduction:</span>
+                        <br />
+                        <span className="font-bold text-blue-600 dark:text-blue-300">{calculation.result.years} years {calculation.result.months} months {calculation.result.days} days</span>
+                        <span className="block text-xs text-gray-500 dark:text-gray-400">Using 30 days = 1 month and 12 months = 1 year for the deduction.</span>
+                      </p>
+                    )}
                   </div>
                 )}
               </div>
@@ -346,16 +453,16 @@ export default function LengthOfServicePage() {
       )}
 
       {/* Hindi Information Section */}
-      <div className="not-prose mt-12 rounded-xl bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 p-6 sm:p-8">
-        <h3 className="text-2xl font-bold mb-6 text-amber-900 dark:text-amber-100 flex items-center gap-2">
+      <div className="not-prose mt-6 rounded-xl bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 p-4">
+        <h3 className="text-xl font-bold mb-3 text-amber-900 dark:text-amber-100 flex items-center gap-2">
           <span className="text-2xl">📚</span>
           सेवा अवधि की गणना कैसे होती है?
         </h3>
 
-        <div className="space-y-4 text-amber-900 dark:text-amber-100">
+        <div className="space-y-3 text-amber-900 dark:text-amber-100">
           <div className="rounded-lg bg-white dark:bg-amber-900 p-4 border border-amber-200 dark:border-amber-700">
-            <h4 className="font-bold text-lg mb-3">✓ गणना की विधि:</h4>
-            <p className="text-base mb-4 leading-relaxed">
+            <h4 className="font-bold text-lg mb-2">✓ गणना की विधि:</h4>
+            <p className="text-base mb-2 leading-relaxed">
               सेवा की अवधि को <span className="font-semibold">साल, महीने और दिन</span> के रूप में मापा जाता है। इसकी गणना इस प्रकार होती है:
             </p>
             <ol className="space-y-2 list-decimal list-inside">
@@ -366,8 +473,8 @@ export default function LengthOfServicePage() {
           </div>
 
           <div className="rounded-lg bg-white dark:bg-amber-900 p-4 border border-amber-200 dark:border-amber-700">
-            <h4 className="font-bold text-lg mb-3">📌 उदाहरण के साथ समझें:</h4>
-            <div className="space-y-3 mb-4 bg-blue-50 dark:bg-blue-900 p-3 rounded">
+            <h4 className="font-bold text-lg mb-2">📌 उदाहरण के साथ समझें:</h4>
+            <div className="space-y-2 mb-3 bg-blue-50 dark:bg-blue-900 p-3 rounded">
               <p className="text-base">
                 <span className="font-semibold">नियुक्ति की तारीख:</span> 15 जनवरी 2015
               </p>
@@ -390,8 +497,8 @@ export default function LengthOfServicePage() {
           </div>
 
           <div className="rounded-lg bg-white dark:bg-amber-900 p-4 border border-amber-200 dark:border-amber-700">
-            <h4 className="font-bold text-lg mb-3">💡 याद रखने वाली बातें:</h4>
-            <ul className="space-y-2 list-disc list-inside">
+            <h4 className="font-bold text-lg mb-2">💡 याद रखने वाली बातें:</h4>
+            <ul className="space-y-1 list-disc list-inside">
               <li className="text-base">नियुक्ति की तारीख और सेवा निवृत्ति की तारीख <span className="font-semibold">दोनों शामिल</span> होती हैं</li>
               <li className="text-base">यदि जॉइनिंग समय <span className="font-semibold">दोपहर बाद (After Noon)</span> चुना जाता है, तो जॉइनिंग का दिन सेवा अवधि में शामिल नहीं होगा</li>
               <li className="text-base">परिणाम <span className="font-semibold">Y (साल), M (महीना), D (दिन)</span> के रूप में दिया जाता है</li>
