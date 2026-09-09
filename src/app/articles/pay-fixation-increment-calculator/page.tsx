@@ -136,10 +136,18 @@ type QualificationConfig = {
   options?: QualificationOption[];
 };
 
+type SelectionGradeConfig = {
+  nextPostId: string;
+  pay1989RevisedScale?: string;
+  fifthScaleNo?: string;
+  fifthRevisedScaleNo?: string;
+};
+
 type PostPayFixation = {
   id: string;
   name: string;
   promotionOnly?: boolean;
+  selectionGrade?: SelectionGradeConfig;
   qualificationOptionTemplates?: Record<string, QualificationOption>;
   qualification1989?: QualificationConfig;
   qualificationFifth?: QualificationConfig;
@@ -172,6 +180,7 @@ type AcpSpecialRule = {
   fromGradePay?: number;
   toGradePays?: number[];
   description?: string;
+  selectionGrade?: SelectionGradeConfig;
   [key: string]: unknown;
 };
 
@@ -353,6 +362,10 @@ function getNextCommissionDate(commission: Commission): Date | null {
   return null;
 }
 
+function getProgressionTerm(eventDate: Date): "Selection Grade" | "ACP" {
+  return eventDate < SIXTH_START ? "Selection Grade" : "ACP";
+}
+
 function getFirstBasicAtOrAbove(sortedBasics: number[], floorBasic: number): number {
   // Qualification floors and fixation floors select the first valid pay cell at or above floorBasic.
   return sortedBasics.find((v) => v >= floorBasic) ?? sortedBasics[sortedBasics.length - 1] ?? floorBasic;
@@ -376,16 +389,17 @@ function buildNoAcpProjection(
 ): TimelineEntry[] {
   const firstBasic = getNextBasicFn(basic);
   const secondBasic = getNextBasicFn(firstBasic);
+  const progressionTerm = getProgressionTerm(currentDate);
 
   const base = (b: number, date: Date): TimelineEntry => {
     const common: TimelineEntry = {
       date: formatDate(date),
       event:
         commission === "seventh"
-          ? "No ACP: annual increment (next cell in level)"
+          ? `No ${progressionTerm}: annual increment (next cell in level)`
           : commission === "sixth"
-            ? "No ACP: annual increment (3%)"
-            : "No ACP: annual increment",
+            ? `No ${progressionTerm}: annual increment (3%)`
+            : `No ${progressionTerm}: annual increment`,
       commission: commission === "pay1989" ? "1989" : commission.toUpperCase(),
       basic: b,
     };
@@ -544,10 +558,21 @@ function normalizePostPayFixations(input: PostPayFixationsFile): PostPayFixation
     const qualification1989Config = post.qualification1989 ?? post.pay1989?.qualification1989;
     const qualificationFifthConfig = post.qualificationFifth ?? post.fifth?.qualificationFifth;
 
+    const selectionGrade = post.selectionGrade;
+    const acpSpecialRule = selectionGrade
+      ? {
+          rule: post.acpSpecialRule?.rule ?? "selection-grade",
+          effectiveDate: post.acpSpecialRule?.effectiveDate ?? "2006-01-01",
+          ...post.acpSpecialRule,
+          selectionGrade,
+        }
+      : post.acpSpecialRule;
+
     return {
       ...post,
       qualification1989: normalizeQualificationConfig(qualification1989Config, postTemplates),
       qualificationFifth: normalizeQualificationConfig(qualificationFifthConfig, postTemplates),
+      acpSpecialRule,
     };
   });
 }
@@ -1497,7 +1522,16 @@ export default function PayFixationIncrementCalculatorPage() {
         if (!prevLevel) return;
 
         const currentLevelNumber = Number(prevLevel.replace("L-", ""));
-        const nextLevel = `L-${currentLevelNumber + 1}`;
+        const numericNextLevel = `L-${currentLevelNumber + 1}`;
+        const promotionPostId = selectedPost?.selectionGrade?.nextPostId;
+        const promotionPost = promotionPostId
+          ? postPayFixations.find((post) => post.id === promotionPostId)
+          : undefined;
+        // MACP fixes pay at the configured next promotional post's level, but
+        // the selected post itself remains unchanged in the calculation.
+        const nextLevel = promotionPost?.seventh?.level && seventhData.payMatrix[promotionPost.seventh.level]
+          ? promotionPost.seventh.level
+          : numericNextLevel;
         const nextSteps = seventhData.payMatrix[nextLevel]?.steps ?? [];
         if (!nextSteps.length) return;
 
@@ -1727,10 +1761,15 @@ export default function PayFixationIncrementCalculatorPage() {
           const currentIdx = pay1989RevisedOptions.findIndex(
             (opt) => opt.key === currentPay1989Option?.key
           );
-          const nextOption =
+          const selectionGradeScale = selectedPost?.acpSpecialRule?.selectionGrade?.pay1989RevisedScale;
+          const selectionGradeOption = selectionGradeScale
+            ? pay1989RevisedOptions.find((opt) => opt.revisedScale === selectionGradeScale)
+            : undefined;
+          const nextOption = selectionGradeOption ?? (
             currentIdx >= 0 && currentIdx < pay1989RevisedOptions.length - 1
               ? pay1989RevisedOptions[currentIdx + 1]
-              : currentPay1989Option;
+              : currentPay1989Option
+          );
 
           const targetBasics = nextOption
             ? getBasicsFromTables<Pay1989Scale>(
@@ -1750,7 +1789,7 @@ export default function PayFixationIncrementCalculatorPage() {
 
           timeline.push({
             date: formatDate(cursor),
-            event: `${getAcpOrdinal(acpYear)} ACP after ${acpYear} years ${getAcpPolicyNote(acpYear)} (Rule 26A increment, then next pay scale${currentPay1989Option ? ` to Scale ${currentPay1989Option.revisedScale}, revised pay ${extractRangeLabel(currentPay1989Option.revisedRange)}` : ""})`,
+            event: `${getAcpOrdinal(acpYear)} ${getProgressionTerm(cursor)} after ${acpYear} years ${getAcpPolicyNote(acpYear)} (Rule 26A increment, then promotion-post pay scale${currentPay1989Option ? ` to Scale ${currentPay1989Option.revisedScale}, revised pay ${extractRangeLabel(currentPay1989Option.revisedRange)}` : ""})`,
             commission: "1989",
             basic: state.basic,
             noAcpProjection: buildNoAcpProjection(
@@ -1908,7 +1947,7 @@ export default function PayFixationIncrementCalculatorPage() {
 
               timeline.push({
                 date: formatDate(preOrderDate),
-                event: `${getAcpOrdinal(acpYear)} ACP after ${acpYear} years ${getAcpPolicyNote(acpYear)} (Rule 26A increment, then next pay scale to Scale ${currentFifthScaleNo}, revised pay ${extractRangeLabel(fifthTables[currentFifthScaleNo]?.revisedRange)})`,
+                event: `${getAcpOrdinal(acpYear)} ${getProgressionTerm(preOrderDate)} after ${acpYear} years ${getAcpPolicyNote(acpYear)} (Rule 26A increment, then promotion-post pay scale to Scale ${currentFifthScaleNo}, revised pay ${extractRangeLabel(fifthTables[currentFifthScaleNo]?.revisedRange)})`,
                 commission: "FIFTH",
                 basic: state.basic,
                 noAcpProjection: buildNoAcpProjection(
@@ -2018,7 +2057,7 @@ export default function PayFixationIncrementCalculatorPage() {
 
               timeline.push({
                 date: formatDate(runningDate),
-                event: `${getAcpOrdinal(acpYear)} ACP after ${acpYear} years ${getAcpPolicyNote(acpYear)} (Rule 26A increment, then next pay scale to Scale ${currentFifthScaleNo}, revised pay ${extractRangeLabel(fifthTables[currentFifthScaleNo]?.revisedRange)})`,
+                event: `${getAcpOrdinal(acpYear)} ${getProgressionTerm(runningDate)} after ${acpYear} years ${getAcpPolicyNote(acpYear)} (Rule 26A increment, then promotion-post pay scale to Scale ${currentFifthScaleNo}, revised pay ${extractRangeLabel(fifthTables[currentFifthScaleNo]?.revisedRange)})`,
                 commission: "FIFTH",
                 basic: state.basic,
                 noAcpProjection: buildNoAcpProjection(
@@ -2106,21 +2145,9 @@ export default function PayFixationIncrementCalculatorPage() {
             }
           }
 
-          // Keep this retro box continuous but policy-correct: apply the revised
-          // scale state transition at 01-07-1998 without showing the order row.
-          const silentRevisedScaleNo = getFifthRevisedScaleNo(selectedPost, retroScaleNo, fifthTables);
-          if (silentRevisedScaleNo && fifthTables[silentRevisedScaleNo]) {
-              const revisedBasics = getBasicsFromTables(fifthTables, (_table, key) => key === silentRevisedScaleNo);
-              retroState = {
-                commission: "fifth",
-                basic: getFirstBasicAtOrAbove(revisedBasics, retroState.basic),
-              };
-            retroScaleNo = silentRevisedScaleNo;
-          }
-
           fifthAcpRetroTimeline.push({
             date: formatDate(ACP_102030_WINDOW_START),
-            event: "Carry forward from previous increments",
+            event: "Carry forward from previous unrevised Fifth pay",
             commission: "FIFTH",
             basic: retroState.basic,
           });
@@ -2161,7 +2188,7 @@ export default function PayFixationIncrementCalculatorPage() {
 
                 fifthAcpRetroTimeline.push({
                   date: formatDate(retroDate),
-                  event: `${getAcpOrdinal(acpYear)} ACP after ${acpYear} years ${getAcpPolicyNote(acpYear)} (Rule 26A increment, then next pay scale to Scale ${retroScaleNo}, revised pay ${extractRangeLabel(fifthTables[retroScaleNo]?.revisedRange)})`,
+                  event: `${getAcpOrdinal(acpYear)} ${getProgressionTerm(retroDate)} after ${acpYear} years ${getAcpPolicyNote(acpYear)} (Rule 26A increment, then promotion-post pay scale to Scale ${retroScaleNo}, revised pay ${extractRangeLabel(fifthTables[retroScaleNo]?.revisedRange)})`,
                   commission: "FIFTH",
                   basic: retroState.basic,
                 });
@@ -2309,7 +2336,7 @@ export default function PayFixationIncrementCalculatorPage() {
 
                 fifthOnlyRetroTimeline.push({
                   date: formatDate(fifthOnlyDate),
-                  event: `${getAcpOrdinal(acpYear)} ACP after ${acpYear} years ${getAcpPolicyNote(acpYear)}`,
+                  event: `${getAcpOrdinal(acpYear)} ${getProgressionTerm(fifthOnlyDate)} after ${acpYear} years ${getAcpPolicyNote(acpYear)}`,
                   commission: "FIFTH",
                   basic: fifthOnlyState.basic,
                 });
@@ -2440,7 +2467,7 @@ export default function PayFixationIncrementCalculatorPage() {
 
               sixthHiddenTimeline.push({
                 date: formatDate(sixthHiddenDate),
-                event: `${getAcpOrdinal(acpYear)} ACP after ${acpYear} years ${getAcpPolicyNote(acpYear)} (Rule 26A increment, then next grade pay to ${sixthHiddenState.gradePay ?? gp})`,
+                event: `${getAcpOrdinal(acpYear)} ${getProgressionTerm(sixthHiddenDate)} after ${acpYear} years ${getAcpPolicyNote(acpYear)} (Rule 26A increment, then next grade pay to ${sixthHiddenState.gradePay ?? gp})`,
                 commission: "SIXTH",
                 basic: sixthHiddenState.basic,
                 gradePay: sixthHiddenState.gradePay,
@@ -2564,7 +2591,7 @@ export default function PayFixationIncrementCalculatorPage() {
 
             legacySixthTimeline.push({
               date: formatDate(legacySixthDate),
-              event: `${getAcpOrdinal(acpYear)} ACP after ${acpYear} years ${getAcpPolicyNote(acpYear)} (Rule 26A increment, then next grade pay to ${legacySixthState.gradePay ?? gp})`,
+              event: `${getAcpOrdinal(acpYear)} ${getProgressionTerm(legacySixthDate)} after ${acpYear} years ${getAcpPolicyNote(acpYear)} (Rule 26A increment, then next grade pay to ${legacySixthState.gradePay ?? gp})`,
               commission: "SIXTH",
               basic: legacySixthState.basic,
               gradePay: legacySixthState.gradePay,
@@ -2805,7 +2832,7 @@ export default function PayFixationIncrementCalculatorPage() {
 
             timeline.push({
               date: formatDate(runningDate),
-              event: `${getAcpOrdinal(acpYear)} ACP after ${acpYear} years ${getAcpPolicyNote(acpYear)} (Rule 26A increment, then next grade pay to ${state.gradePay ?? gp})`,
+              event: `${getAcpOrdinal(acpYear)} ${getProgressionTerm(runningDate)} after ${acpYear} years ${getAcpPolicyNote(acpYear)} (Rule 26A increment, then next grade pay to ${state.gradePay ?? gp})`,
               commission: "SIXTH",
               basic: state.basic,
               gradePay: state.gradePay,
@@ -3029,7 +3056,7 @@ export default function PayFixationIncrementCalculatorPage() {
 
               timeline.push({
                 date: formatDate(seventhDate),
-                event: `${getAcpOrdinal(acpYear)} ACP after ${acpYear} years ${getAcpPolicyNote(acpYear)} (promoted to ${state.level})`,
+                event: `${getAcpOrdinal(acpYear)} ${getProgressionTerm(seventhDate)} after ${acpYear} years ${getAcpPolicyNote(acpYear)} (promoted to ${state.level})`,
                 commission: "SEVENTH",
                 basic: state.basic,
                 total: state.total,
@@ -3172,7 +3199,7 @@ export default function PayFixationIncrementCalculatorPage() {
 
             timeline.push({
               date: formatDate(cursor),
-              event: `${getAcpOrdinal(acpYear)} ACP after ${acpYear} years ${getAcpPolicyNote(acpYear)} (Rule 26A increment, then next pay scale to Scale ${currentFifthScaleNo}, revised pay ${extractRangeLabel(fifthTables[currentFifthScaleNo]?.revisedRange)})`,
+              event: `${getAcpOrdinal(acpYear)} ${getProgressionTerm(cursor)} after ${acpYear} years ${getAcpPolicyNote(acpYear)} (Rule 26A increment, then promotion-post pay scale to Scale ${currentFifthScaleNo}, revised pay ${extractRangeLabel(fifthTables[currentFifthScaleNo]?.revisedRange)})`,
               commission: "FIFTH",
               basic: state.basic,
               noAcpProjection: buildNoAcpProjection(
@@ -3418,7 +3445,7 @@ export default function PayFixationIncrementCalculatorPage() {
 
             timeline.push({
               date: formatDate(fifthRunningDate),
-              event: `${getAcpOrdinal(acpYear)} ACP after ${acpYear} years ${getAcpPolicyNote(acpYear)} (Rule 26A increment, then next grade pay to ${state.gradePay ?? gp})`,
+              event: `${getAcpOrdinal(acpYear)} ${getProgressionTerm(fifthRunningDate)} after ${acpYear} years ${getAcpPolicyNote(acpYear)} (Rule 26A increment, then next grade pay to ${state.gradePay ?? gp})`,
               commission: "SIXTH",
               basic: state.basic,
               gradePay: state.gradePay,
@@ -3536,7 +3563,7 @@ export default function PayFixationIncrementCalculatorPage() {
 
               timeline.push({
                 date: formatDate(seventhDate),
-                event: `${getAcpOrdinal(acpYear)} ACP after ${acpYear} years ${getAcpPolicyNote(acpYear)} (promoted to ${state.level})`,
+                event: `${getAcpOrdinal(acpYear)} ${getProgressionTerm(seventhDate)} after ${acpYear} years ${getAcpPolicyNote(acpYear)} (promoted to ${state.level})`,
                 commission: "SEVENTH",
                 basic: state.basic,
                 total: state.total,
@@ -3750,7 +3777,7 @@ export default function PayFixationIncrementCalculatorPage() {
 
           timeline.push({
             date: formatDate(cursor),
-            event: `${getAcpOrdinal(acpYear)} ACP after ${acpYear} years ${getAcpPolicyNote(acpYear)} (Rule 26A increment, then next grade pay to ${state.gradePay ?? gp})`,
+            event: `${getAcpOrdinal(acpYear)} ${getProgressionTerm(cursor)} after ${acpYear} years ${getAcpPolicyNote(acpYear)} (Rule 26A increment, then next grade pay to ${state.gradePay ?? gp})`,
             commission: "SIXTH",
             basic: state.basic,
             gradePay: state.gradePay,
@@ -3856,7 +3883,7 @@ export default function PayFixationIncrementCalculatorPage() {
 
               timeline.push({
                 date: formatDate(seventhDate),
-                event: `${getAcpOrdinal(acpYear)} ACP after ${acpYear} years ${getAcpPolicyNote(acpYear)} (promoted to ${state.level})`,
+                event: `${getAcpOrdinal(acpYear)} ${getProgressionTerm(seventhDate)} after ${acpYear} years ${getAcpPolicyNote(acpYear)} (promoted to ${state.level})`,
                 commission: "SEVENTH",
                 basic: state.basic,
                 total: state.total,
@@ -3939,6 +3966,7 @@ export default function PayFixationIncrementCalculatorPage() {
     sixthTables,
     seventhBasic,
     pay1989RevisedOptions,
+    postPayFixations,
     selectedPost,
     selectedQualificationOption,
     fifthTransitionQualificationFloor,
@@ -4477,6 +4505,7 @@ export default function PayFixationIncrementCalculatorPage() {
                   <tbody>
                     {calculation.result.timeline.map((row, idx) => {
                       const rowDate = parseDisplayDate(row.date);
+                      const progressionTerm = rowDate ? getProgressionTerm(rowDate) : "ACP";
                       const prevRow = idx > 0 ? calculation.result!.timeline[idx - 1] : null;
                       const prevRowDate = prevRow ? parseDisplayDate(prevRow.date) : null;
                       const isFixationRow = /automatic fixation/i.test(row.event);
@@ -4520,10 +4549,10 @@ export default function PayFixationIncrementCalculatorPage() {
                               <td colSpan={7} className="border-b border-gray-100 dark:border-gray-800 px-3 py-2 bg-amber-50/70 dark:bg-amber-950/30">
                                 <details>
                                   <summary className="cursor-pointer text-sm font-semibold text-amber-900 dark:text-amber-200">
-                                    No ACP projection (next 2 annual increments)
+                                    No {progressionTerm} projection (next 2 annual increments)
                                   </summary>
                                   <p className="mt-1 text-xs text-amber-900 dark:text-amber-200">
-                                    Counterfactual view: shows next two increments as if ACP had not been applied.
+                                    Counterfactual view: shows next two increments as if {progressionTerm} had not been applied.
                                   </p>
                                   <div className="mt-2 overflow-x-auto rounded border border-amber-200 dark:border-amber-800 bg-white/80 dark:bg-black/20">
                                     <table className="w-full min-w-[620px] border-collapse text-xs">

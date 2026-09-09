@@ -5,6 +5,9 @@
       "cadre": "State Education Service",
       "name": "Principal",
       "promotionOnly": true,
+      "selectionGrade": {
+        "nextPostId": "state-education-service-principal"
+      },
       "pay1989": {
         "currentScale": "21",
         "currentRange": "2200-50-2300-60-2600-75-3050-100-3650-125-3775",
@@ -37,6 +40,12 @@
       "id": "state-education-service-head-master-vp",
       "cadre": "State Education Service",
       "name": "Head Master/VP",
+      "selectionGrade": {
+        "nextPostId": "state-education-service-principal",
+        "pay1989RevisedScale": "18",
+        "fifthScaleNo": "16",
+        "fifthRevisedScaleNo": "16"
+      },
       "pay1989": {
         "currentScale": "18",
         "currentRange": "1550-30-1640-40-2000-50-2300-60-2600-75-3050-100-3250",
@@ -59,6 +68,12 @@
       "id": "state-education-service-lecturer",
       "cadre": "State Education Service",
       "name": "Lecturer",
+      "selectionGrade": {
+        "nextPostId": "state-education-service-head-master-vp",
+        "pay1989RevisedScale": "15",
+        "fifthScaleNo": "12",
+        "fifthRevisedScaleNo": "12"
+      },
       "pay1989": {
         "currentScale": "18",
         "currentRange": "1550-30-1640-40-2000-50-2300-60-2600-75-3050-100-3250",
@@ -88,6 +103,12 @@
       "id": "state-education-service-teacher-grade2",
       "cadre": "Subordinate Education Service",
       "name": "Teacher Grade II",
+      "selectionGrade": {
+        "nextPostId": "state-education-service-lecturer",
+        "pay1989RevisedScale": "15",
+        "fifthScaleNo": "12",
+        "fifthRevisedScaleNo": "12"
+      },
       "pay1989": {
         "currentScale": "15",
         "currentRange": "1400-30-1640-40-2000-50-2300-60-2600-75-2825",
@@ -150,6 +171,12 @@
       "id": "state-education-service-teacher-grade3",
       "cadre": "Subordinate Education Service",
       "name": "Teacher Grade III",
+      "selectionGrade": {
+        "nextPostId": "state-education-service-teacher-grade2",
+        "pay1989RevisedScale": "14",
+        "fifthScaleNo": "10",
+        "fifthRevisedScaleNo": "11"
+      },
       "pay1989": {
         "currentScale": "7",
         "currentRange": "880-15-1000-20-1200-25-1400-30-1640-40-1680",

@@ -129,11 +129,16 @@ Otherwise:
 After the first increment, the normal July anniversary anchor is used.
 
 
-4. ACP MILESTONES
-------------------
+4. ACP AND PRE-2006 SELECTION GRADE MILESTONES
+-----------------------------------------------
 Function: computeAcpMilestones(joiningDate)
 
-The calculator supports both historical ACP regimes.
+Before 01-01-2006, the progression event is named Selection Grade rather than
+ACP. It uses the same milestone-date calculation, but the target scale is the
+configured promotion post's scale. The employee's selected post does not
+change. From 01-01-2006 onward, the event is ACP.
+
+The calculator supports both historical milestone regimes.
 
 For each stage, calculate the old-rule date:
 
@@ -162,7 +167,8 @@ A milestone is selected only when:
   milestone.date is the same calendar day as date
   AND milestone.years is not already in usedYears
 
-After processing an ACP event, its years value is added to usedYears.
+After processing a Selection Grade or ACP event, its years value is added to
+usedYears.
 
 ACP labels:
 
@@ -217,12 +223,13 @@ Annual increment:
 
   B_new = getNextBasic(currentFifthScaleCells, B)
 
-Fifth CPC ACP promotion:
+Fifth CPC Selection Grade/ACP promotion:
 
   1. Apply one Rule-26A-like pay-cell movement in the current scale:
        B_rule26A = getNextBasic(currentScaleCells, B)
 
-  2. Find the next scale number using numeric scale ordering.
+    2. Before 01-01-2006, use the configured promotion post's target scale.
+      If no target is configured, use the next scale number as a fallback.
 
   3. Read the next scale's pay cells.
 
@@ -230,6 +237,13 @@ Fifth CPC ACP promotion:
        B_new = first nextScaleCell >= B_rule26A
 
   5. If no cell is high enough, use the last cell in the next scale.
+
+Retro Fifth Selection Grade table (01-07-1998 to 06-07-2001):
+
+  Keep the pre-revision Fifth scale and basic pay after 01-07-1998.
+  Apply only the normal annual increments to that unrevised pay.
+  Do not silently apply the revised Fifth scale on 01-07-1998.
+  Apply the promotion-post scale only when the Selection Grade event occurs.
 
 The Fifth commission state changes to the next scale number.
 
@@ -417,10 +431,14 @@ ACP date. MACP is inserted only when:
 
 and the processing reference date is on or after 01-04-2023.
 
-The previous level is taken from the last timeline row before 01-04-2023.
+The previous level is taken from the last timeline row before 01-04-2023. When
+the selected post has a configured next promotional post, MACP uses that post's
+Seventh level for pay fixation; the selected post itself does not change.
 
-  nextLevelNumber = previousLevelNumber + 1
-  nextLevel = L-nextLevelNumber
+  fallbackNextLevelNumber = previousLevelNumber + 1
+  fallbackNextLevel = L-fallbackNextLevelNumber
+
+  nextLevel = configured promotional post level, or fallbackNextLevel
 
 Select the first cell strictly greater than the previous basic:
 

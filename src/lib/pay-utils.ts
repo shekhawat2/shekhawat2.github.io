@@ -138,7 +138,7 @@ export function getAcpOrdinal(years: number): string {
 
 export function getAcpPolicyNote(years: number): string {
   if (years === 9 || years === 18 || years === 27) {
-    return "[Legacy ACP regime 9/18/27]";
+    return "[Legacy Selection Grade regime 9/18/27]";
   }
   if (years === 10 || years === 20 || years === 30) {
     return "[ACP regime 10/20/30 counted from joining date]";
@@ -264,12 +264,15 @@ export function applyFifthAcpPromotion(
   state: PayState,
   currentFifthScaleNo: string,
   fifthTables: Record<string, { entries?: TableEntry[] }>,
-  fifthScaleNos: string[]
+  fifthScaleNos: string[],
+  targetScaleNo?: string
 ): { state: PayState; currentFifthScaleNo: string } {
   const revisedBasics = getBasicsFromTables(fifthTables, (_table, key) => key === currentFifthScaleNo);
   const rule26AIncremented = getNextBasic(revisedBasics, state.basic);
 
-  const nextScaleNo = getNextScaleNo(currentFifthScaleNo, fifthScaleNos);
+  const nextScaleNo = targetScaleNo && fifthTables[targetScaleNo]
+    ? targetScaleNo
+    : getNextScaleNo(currentFifthScaleNo, fifthScaleNos);
   const nextScaleBasics = getBasicsFromTables(fifthTables, (_table, key) => key === nextScaleNo);
   const movedBasic = nextScaleBasics.find((v) => v >= rule26AIncremented) ?? nextScaleBasics[nextScaleBasics.length - 1] ?? rule26AIncremented;
 
@@ -311,7 +314,22 @@ export function applyAcpTransition(
     if (!params.currentFifthScaleNo || !params.fifthTables || !params.fifthScaleNos) {
       return { state };
     }
-    const res = applyFifthAcpPromotion(state, params.currentFifthScaleNo, params.fifthTables, params.fifthScaleNos);
+    const selectionGrade = params.acpSpecialRule?.selectionGrade as
+      | { fifthScaleNo?: string; fifthRevisedScaleNo?: string }
+      | undefined;
+    const selectionGradeScaleNo =
+      eventDate < new Date(2006, 0, 1)
+        ? (eventDate >= new Date(1998, 6, 1)
+            ? selectionGrade?.fifthRevisedScaleNo
+            : selectionGrade?.fifthScaleNo)
+        : undefined;
+    const res = applyFifthAcpPromotion(
+      state,
+      params.currentFifthScaleNo,
+      params.fifthTables,
+      params.fifthScaleNos,
+      selectionGradeScaleNo
+    );
     return { state: res.state, currentFifthScaleNo: res.currentFifthScaleNo };
   }
 
