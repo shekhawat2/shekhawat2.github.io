@@ -1,11 +1,160 @@
 {
   "posts": [
     {
-      "id": "teacher-grade3",
+      "id": "state-education-service-principal",
+      "cadre": "State Education Service",
+      "name": "Principal",
+      "promotionOnly": true,
+      "pay1989": {
+        "currentScale": "21",
+        "currentRange": "2200-50-2300-60-2600-75-3050-100-3650-125-3775",
+        "revisedScale": "18",
+        "revisedRange": "2650-75-2800-100-4000-125-4500"
+      },
+      "fifth": {
+        "scaleNo": "16",
+        "currentScale": "18",
+        "currentRange": "2650-75-2800-100-4000-125-4500"
+      },
+      "fifth-1": {
+        "scaleNo": "16"
+      },
+      "sixth": {
+        "gradePay": 6000
+      },
+      "seventh": {
+        "level": "L-16"
+      },
+      "acpSpecialRule": {
+        "rule": "principal-grade-pay-revision",
+        "effectiveDate": "2013-07-01",
+        "fromGradePay": 6000,
+        "toGradePays": [6600],
+        "description": "Principal grade pay revised from 6000 to 6600 effective 01.07.2013."
+      }
+    },
+    {
+      "id": "state-education-service-head-master-vp",
+      "cadre": "State Education Service",
+      "name": "Head Master/VP",
+      "pay1989": {
+        "currentScale": "18",
+        "currentRange": "1550-30-1640-40-2000-50-2300-60-2600-75-3050-100-3250",
+        "revisedScale": "15",
+        "revisedRange": "2000-60-2300-EB-75-3200-100-3500"
+      },
+      "fifth": {
+        "scaleNo": "12",
+        "currentScale": "14",
+        "currentRange": "2000-60-2300-75-3200"
+      },
+      "sixth": {
+        "gradePay": 5400
+      },
+      "seventh": {
+        "level": "L-14"
+      }
+    },
+    {
+      "id": "state-education-service-lecturer",
+      "cadre": "State Education Service",
+      "name": "Lecturer",
+      "pay1989": {
+        "currentScale": "18",
+        "currentRange": "1550-30-1640-40-2000-50-2300-60-2600-75-3050-100-3250",
+        "revisedScale": "15",
+        "revisedRange": "2000-60-2300-EB-75-3200-100-3500"
+      },
+      "fifth": {
+        "scaleNo": "12",
+        "currentScale": "14",
+        "currentRange": "2000-60-2300-75-3200"
+      },
+      "sixth": {
+        "gradePay": 4200
+      },
+      "seventh": {
+        "level": "L-12"
+      },
+      "acpSpecialRule": {
+        "rule": "lecturer-grade-pay-revision",
+        "effectiveDate": "2013-07-01",
+        "fromGradePay": 4200,
+        "toGradePays": [4800],
+        "description": "Lecturer grade pay revised from 4200 to 4800 effective 01.07.2013."
+      }
+    },
+    {
+      "id": "state-education-service-teacher-grade2",
+      "cadre": "Subordinate Education Service",
+      "name": "Teacher Grade II",
+      "pay1989": {
+        "currentScale": "15",
+        "currentRange": "1400-30-1640-40-2000-50-2300-60-2600-75-2825",
+        "revisedScale": "14",
+        "revisedRange": "2000-60-2300-EB-75-3200",
+        "qualification1989": {
+          "options": [
+            {
+              "id": "med-entry",
+              "label": "M.Ed at entry (start at 1440)",
+              "entryBasicFloor": 1440
+            },
+            {
+              "id": "med-in-service",
+              "label": "M.Ed acquired in service (one advance increment)",
+              "advanceIncrement": true,
+              "advanceIncrementEvent": "Advance increment for M.Ed acquired in service"
+            }
+          ]
+        }
+      },
+      "fifth": {
+        "scaleNo": "10",
+        "currentScale": "12",
+        "currentRange": "1400-40-1600-50-2300-60-2600",
+        "qualificationFifth": {
+          "options": [
+            {
+              "id": "med-entry",
+              "label": "M.Ed at entry (start at 5000)",
+              "entryBasicFloor": 5000
+            },
+            {
+              "id": "med-in-service",
+              "label": "M.Ed acquired in service (one advance increment)",
+              "advanceIncrement": true,
+              "advanceIncrementEvent": "Advance increment for M.Ed acquired in service"
+            }
+          ]
+        }
+      },
+      "fifth-1": {
+        "scaleNo": "11"
+      },
+      "sixth": {
+        "gradePay": 3600
+      },
+      "seventh": {
+        "level": "L-11"
+      },
+      "acpSpecialRule": {
+        "rule": "teacher-grade2-grade-pay-revision",
+        "effectiveDate": "2013-07-01",
+        "fromGradePay": 3600,
+        "toGradePays": [4200],
+        "description": "Teacher Grade II grade pay revised from 3600 to 4200 effective 01.07.2013."
+      }
+    },
+    {
+      "id": "state-education-service-teacher-grade3",
+      "cadre": "Subordinate Education Service",
       "name": "Teacher Grade III",
       "pay1989": {
+        "currentScale": "7",
+        "currentRange": "880-15-1000-20-1200-25-1400-30-1640-40-1680",
         "revisedScale": "9",
-        "revisedRange": "1200-2050",
+        "revisedRange": "1200-30-1560-EB-40-2000-50-2050",
         "qualification1989": {
           "options": [
             {
@@ -24,6 +173,8 @@
       },
       "fifth": {
         "scaleNo": "9",
+        "currentScale": "9",
+        "currentRange": "1200-30-1560-40-2000-50-2050",
         "qualificationFifth": {
           "options": [
             {
@@ -44,42 +195,17 @@
         "scaleNo": "9A"
       },
       "sixth": {
-        "gradePay": 3200
+        "gradePay": 2800
       },
       "seventh": {
-        "level": "L-8"
-      }
-    },
-    {
-      "id": "teacher-grade2",
-      "name": "Teacher Grade II",
-      "pay1989": {
-        "revisedScale": "12",
-        "revisedRange": "1400-2600",
-        "qualification1989": {
-          "options": [
-            {
-              "id": "med-entry",
-              "label": "M.Ed at entry (start at 1440)",
-              "entryBasicFloor": 1440
-            },
-            {
-              "id": "med-in-service",
-              "label": "M.Ed acquired in service (one advance increment)",
-              "advanceIncrement": true,
-              "advanceIncrementEvent": "Advance increment for M.Ed acquired in service"
-            }
-          ]
-        }
+        "level": "L-10"
       },
-      "fifth": {
-        "scaleNo": "11"
-      },
-      "sixth": {
-        "gradePay": 4200
-      },
-      "seventh": {
-        "level": "L-11"
+      "acpSpecialRule": {
+        "rule": "teacher-grade3-grade-pay-revision",
+        "effectiveDate": "2013-07-01",
+        "fromGradePay": 2800,
+        "toGradePays": [3600],
+        "description": "Teacher Grade III grade pay revised from 2800 to 3600 effective 01.07.2013."
       }
     }
   ]

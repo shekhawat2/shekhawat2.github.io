@@ -138,6 +138,7 @@ type QualificationConfig = {
 type PostPayFixation = {
   id: string;
   name: string;
+  promotionOnly?: boolean;
   qualificationOptionTemplates?: Record<string, QualificationOption>;
   qualification1989?: QualificationConfig;
   qualificationFifth?: QualificationConfig;
@@ -208,6 +209,7 @@ type OrderRuleConfig = {
 };
 
 const OTHER_POST_ID = "other";
+const PRINCIPAL_POST_ID = "state-education-service-principal";
 type QualificationMode = "none" | string;
 
 const FIFTH_START = new Date(1996, 8, 1);
@@ -787,9 +789,12 @@ function applyFifthToSixthFixation(
 function applySixthToSeventhFixation(
   sixthBasic: number,
   sixthGradePay: number,
-  seventhData: SeventhFixationData
+  seventhData: SeventhFixationData,
+  preferredLevel?: string
 ): { basic: number; level: string; total: number } | null {
-  const level = resolveLevelFromGradePay(seventhData, sixthGradePay);
+  const level = preferredLevel && seventhData.payMatrix[preferredLevel]
+    ? preferredLevel
+    : resolveLevelFromGradePay(seventhData, sixthGradePay);
   if (!level) return null;
 
   const steps = seventhData.payMatrix[level]?.steps;
@@ -869,7 +874,7 @@ async function loadAllData() {
     fetch("/files/rules/pay-scale-rules/fifth/fixation-tables.json"),
     fetch("/files/rules/pay-scale-rules/sixth/fixation-tables.json"),
     fetch("/files/rules/pay-scale-rules/seventh/fixation-tables.json"),
-    fetch("/files/rules/pay-scale-rules/post-pay-fixations.json"),
+    fetch("/files/rules/pay-scale-rules/post-pay-fixations.json", { cache: "no-store" }),
   ]);
 
   const [pay1989Tables, fifthTables, sixthTables, seventhData, rawPostPayFixations] = await Promise.all([
@@ -980,8 +985,12 @@ export default function PayFixationIncrementCalculatorPage() {
         setSeventhLevel(firstLevel ?? "");
         setSeventhBasic(firstStep !== undefined ? String(firstStep) : "");
 
-        if (posts.length) {
-          setSelectedPostId((prev) => (prev && posts.some((p) => p.id === prev) ? prev : posts[0].id));
+        const selectablePosts = posts.filter((post) => !post.promotionOnly && post.id !== PRINCIPAL_POST_ID);
+        if (selectablePosts.length) {
+          const defaultPost = selectablePosts.find((post) => post.id === "state-education-service-teacher-grade3") ?? selectablePosts[0];
+          setSelectedPostId((prev) => (
+            prev && selectablePosts.some((post) => post.id === prev) ? prev : defaultPost.id
+          ));
         } else {
           setSelectedPostId(OTHER_POST_ID);
         }
@@ -1271,7 +1280,7 @@ export default function PayFixationIncrementCalculatorPage() {
   const activeQualificationConfig = useMemo(() => {
     if (!selectedPost || !startCommission) return null;
     if (startCommission === "pay1989") {
-      return selectedPost.qualification1989 ?? null;
+      return selectedPost.qualification1989 ?? selectedPost.qualificationFifth ?? null;
     }
     if (startCommission === "fifth") {
       return selectedPost.qualificationFifth ?? null;
@@ -1345,8 +1354,17 @@ export default function PayFixationIncrementCalculatorPage() {
       if (mappedGp && Number.isFinite(mappedGp)) {
         setSixthGradePay(String(mappedGp));
       }
+      return;
     }
-  }, [selectedPostId, selectedPost, startCommission, pay1989RevisedOptions, fifthTables, joiningDate]);
+
+    if (startCommission === "seventh") {
+      const mappedLevel = selectedPost.seventh?.level;
+      if (mappedLevel && seventhData?.payMatrix[mappedLevel]) {
+        setSeventhLevel(mappedLevel);
+        setSeventhBasic(String(seventhData.payMatrix[mappedLevel].steps[0] ?? ""));
+      }
+    }
+  }, [selectedPostId, selectedPost, startCommission, pay1989RevisedOptions, fifthTables, joiningDate, seventhData]);
 
   useEffect(() => {
     if (selectedPostId === OTHER_POST_ID) return;
@@ -2914,7 +2932,12 @@ export default function PayFixationIncrementCalculatorPage() {
           }
         }
 
-        const fixedToSeventh = applySixthToSeventhFixation(state.basic, state.gradePay ?? 0, seventhData);
+        const fixedToSeventh = applySixthToSeventhFixation(
+          state.basic,
+          state.gradePay ?? 0,
+          seventhData,
+          selectedPost?.seventh?.level
+        );
         if (!fixedToSeventh) {
           return {
             error: "Automatic Sixth to Seventh fixation failed.",
@@ -3436,7 +3459,12 @@ export default function PayFixationIncrementCalculatorPage() {
           };
         }
 
-        const fixedToSeventh = applySixthToSeventhFixation(state.basic, state.gradePay ?? 0, seventhData);
+        const fixedToSeventh = applySixthToSeventhFixation(
+          state.basic,
+          state.gradePay ?? 0,
+          seventhData,
+          selectedPost?.seventh?.level
+        );
         if (!fixedToSeventh) {
           return {
             error: "Automatic Sixth to Seventh fixation failed.",
@@ -3750,7 +3778,12 @@ export default function PayFixationIncrementCalculatorPage() {
       }
 
       if (asOf >= SEVENTH_START && isSameDay(transitionDate, SEVENTH_START)) {
-        const fixed = applySixthToSeventhFixation(state.basic, state.gradePay ?? 0, seventhData);
+        const fixed = applySixthToSeventhFixation(
+          state.basic,
+          state.gradePay ?? 0,
+          seventhData,
+          selectedPost?.seventh?.level
+        );
         if (!fixed) {
           return {
             error: "Automatic Sixth to Seventh fixation failed.",
@@ -4062,7 +4095,9 @@ export default function PayFixationIncrementCalculatorPage() {
                 onChange={(e) => setSelectedPostId(e.target.value)}
                 className="mt-1 w-full rounded-lg border-2 border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-3 text-gray-900 dark:text-gray-100"
               >
-                {postPayFixations.map((post) => (
+                {postPayFixations
+                  .filter((post) => !post.promotionOnly && post.id !== PRINCIPAL_POST_ID)
+                  .map((post) => (
                   <option key={post.id} value={post.id}>
                     {post.name}
                   </option>
@@ -4074,31 +4109,32 @@ export default function PayFixationIncrementCalculatorPage() {
               </p>
             </div>
 
-            <div>
-              <label
-                htmlFor="qualification-mode"
-                className="text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400"
-              >
-                Qualification Benefit
-              </label>
-              <select
-                id="qualification-mode"
-                value={qualificationMode}
-                onChange={(e) => setQualificationMode(e.target.value as QualificationMode)}
-                disabled={qualificationOptions.length === 0}
-                className="mt-1 w-full rounded-lg border-2 border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-3 text-gray-900 dark:text-gray-100 disabled:opacity-60"
-              >
-                <option value="none">No qualification benefit</option>
-                {qualificationOptions.map((opt) => (
-                  <option key={opt.id} value={opt.id}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-              <p className="text-xs text-gray-500 dark:text-gray-500 mt-2">
-                Applied when qualification options are available for the auto-selected commission
-              </p>
-            </div>
+            {qualificationOptions.length > 0 && (
+              <div>
+                <label
+                  htmlFor="qualification-mode"
+                  className="text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400"
+                >
+                  Qualification Benefit
+                </label>
+                <select
+                  id="qualification-mode"
+                  value={qualificationMode}
+                  onChange={(e) => setQualificationMode(e.target.value as QualificationMode)}
+                  className="mt-1 w-full rounded-lg border-2 border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-3 text-gray-900 dark:text-gray-100"
+                >
+                  <option value="none">No qualification benefit</option>
+                  {qualificationOptions.map((opt) => (
+                    <option key={opt.id} value={opt.id}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+                <p className="text-xs text-gray-500 dark:text-gray-500 mt-2">
+                  Applied when qualification options are available for the auto-selected commission
+                </p>
+              </div>
+            )}
 
             <div className="sm:col-span-2">
               <label htmlFor="promotion-display" className="text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400">
