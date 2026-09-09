@@ -373,29 +373,42 @@ export default function LengthOfServicePage() {
               <span className="text-2xl">📊</span>
               Service Length Details
             </h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div className="rounded-xl bg-white dark:bg-gray-900 p-4 border border-blue-200 dark:border-blue-800 shadow-md hover:shadow-lg transition-shadow duration-300">
-                <p className="text-xs font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400 mb-2">
-                  Service Duration
-                </p>
-                <p className="text-3xl font-bold text-blue-600 dark:text-blue-300 font-mono">
-                  {calculation.result.years}y {calculation.result.months}m {calculation.result.days}d
-                </p>
-                {calculation.breakdown?.excludedService && (
-                  <p className="mt-3 text-sm text-gray-600 dark:text-gray-400">
-                    Gross service: {calculation.breakdown.grossService.years}y {calculation.breakdown.grossService.months}m {calculation.breakdown.grossService.days}d
-                    <br />
-                    Less non-qualifying: {calculation.breakdown.excludedService.years}y {calculation.breakdown.excludedService.months}m {calculation.breakdown.excludedService.days}d
-                  </p>
+            <div className="grid grid-cols-1 items-start gap-2">
+              <div className="h-fit overflow-hidden rounded-xl border border-blue-200 bg-white shadow-md dark:border-blue-800 dark:bg-gray-900">
+                <div className="md:grid md:grid-cols-2 md:items-stretch">
+                  <div className="border-l-4 border-blue-500 p-4 dark:border-blue-400">
+                    <p className="text-xs font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400 mb-2">
+                      Service Duration
+                    </p>
+                    <p className="text-3xl font-bold text-blue-600 dark:text-blue-300 font-mono">
+                      {calculation.result.years}y {calculation.result.months}m {calculation.result.days}d
+                    </p>
+                  </div>
+                {calculation.breakdown && (
+                  <div className="border-l-4 border-teal-500 bg-teal-50/50 p-4 text-sm text-gray-600 dark:border-teal-400 dark:bg-teal-950/20 dark:text-gray-400">
+                    <p className="mb-1 font-semibold text-gray-700 dark:text-gray-300">Calculation Summary</p>
+                    <p>
+                      Total service: {calculation.breakdown.grossService.years}y {calculation.breakdown.grossService.months}m {calculation.breakdown.grossService.days}d
+                    </p>
+                    <p>
+                      Less non-qualifying: {calculation.breakdown.excludedService
+                        ? `${calculation.breakdown.excludedService.years}y ${calculation.breakdown.excludedService.months}m ${calculation.breakdown.excludedService.days}d`
+                        : "None"}
+                    </p>
+                    <p className="font-semibold text-blue-600 dark:text-blue-300">
+                      Qualifying service: {calculation.result.years}y {calculation.result.months}m {calculation.result.days}d
+                    </p>
+                  </div>
                 )}
+                </div>
               </div>
-              <div className="rounded-xl bg-white dark:bg-gray-900 p-4 border border-blue-200 dark:border-blue-800 shadow-md">
-                <p className="text-xs font-bold uppercase tracking-widest text-gray-500 dark:text-gray-400 mb-2">
+              <div className="h-fit rounded-xl border border-indigo-200 border-l-4 border-l-indigo-500 bg-white p-4 shadow-md dark:border-indigo-800 dark:border-l-indigo-400 dark:bg-gray-900">
+                <p className="mb-3 border-b border-indigo-100 pb-2 text-xs font-bold uppercase tracking-widest text-indigo-700 dark:border-indigo-800 dark:text-indigo-300">
                   Calculation Breakdown
                 </p>
                 {calculation.breakdown && (
-                  <div className="space-y-2 text-sm text-gray-700 dark:text-gray-300">
-                    <p>
+                  <div className="grid grid-cols-1 gap-2 text-sm text-gray-700 dark:text-gray-300 md:grid-cols-2">
+                    <p className="rounded-lg border border-blue-100 border-l-4 border-l-blue-400 bg-blue-50/60 p-3 dark:border-blue-900 dark:border-l-blue-500 dark:bg-blue-950/30">
                       <span className="font-medium">Remaining days in {calculation.breakdown.startMonth} {calculation.breakdown.startYear}:</span>
                       <br />
                       {calculation.breakdown.excludedJoiningDay && (
@@ -406,12 +419,12 @@ export default function LengthOfServicePage() {
                       )}
                       {calculation.breakdown.daysInStartMonth} - {calculation.breakdown.startDay} + 1 = <span className="font-bold text-blue-600 dark:text-blue-300">{calculation.breakdown.remainingDaysInStartMonth} days</span>
                     </p>
-                    <p>
+                    <p className="rounded-lg border border-teal-100 border-l-4 border-l-teal-400 bg-teal-50/60 p-3 dark:border-teal-900 dark:border-l-teal-500 dark:bg-teal-950/30">
                       <span className="font-medium">Full years and months in between:</span>
                       <br />
                       <span className="font-bold text-blue-600 dark:text-blue-300">{calculation.breakdown.grossService.years} {calculation.breakdown.grossService.years === 1 ? 'year' : 'years'} {calculation.breakdown.grossService.months} {calculation.breakdown.grossService.months === 1 ? 'month' : 'months'}</span>
                     </p>
-                    <p>
+                    <p className="rounded-lg border border-cyan-100 border-l-4 border-l-cyan-400 bg-cyan-50/60 p-3 dark:border-cyan-900 dark:border-l-cyan-500 dark:bg-cyan-950/30">
                       <span className="font-medium">Days in {calculation.breakdown.endMonth} {calculation.breakdown.endYear}:</span>
                       <br />
                       {calculation.breakdown.isEndMonthComplete ? (
@@ -420,8 +433,7 @@ export default function LengthOfServicePage() {
                         <span className="font-bold text-blue-600 dark:text-blue-300">{calculation.breakdown.endMonthDays} {calculation.breakdown.endMonthDays === 1 ? 'day' : 'days'}</span>
                       )}
                     </p>
-                    <hr className="border-gray-200 dark:border-gray-700 my-2" />
-                    <p>
+                    <p className="rounded-lg border border-amber-100 border-l-4 border-l-amber-400 bg-amber-50/60 p-3 dark:border-amber-900 dark:border-l-amber-500 dark:bg-amber-950/30">
                       <span className="font-medium">Total leftover days:</span>
                       <br />
                       {calculation.breakdown.convertedMonthFromDays ? (
@@ -437,11 +449,13 @@ export default function LengthOfServicePage() {
                       )}
                     </p>
                     {calculation.breakdown.excludedService && (
-                      <p className="border-t border-gray-200 pt-2 dark:border-gray-700">
+                      <p className="rounded-lg border border-emerald-200 border-l-4 border-l-emerald-500 bg-emerald-50 p-3 dark:border-emerald-800 dark:border-l-emerald-400 dark:bg-emerald-950/30 md:col-span-2">
                         <span className="font-medium">Qualifying service after deduction:</span>
                         <br />
                         <span className="font-bold text-blue-600 dark:text-blue-300">{calculation.result.years} years {calculation.result.months} months {calculation.result.days} days</span>
-                        <span className="block text-xs text-gray-500 dark:text-gray-400">Using 30 days = 1 month and 12 months = 1 year for the deduction.</span>
+                        <span className="mt-1 block text-xs text-gray-500 dark:text-gray-400">
+                          Non-qualifying service is deducted from total service before the final qualifying service is shown. The calculation uses 30 days = 1 month and 12 months = 1 year.
+                        </span>
                       </p>
                     )}
                   </div>
