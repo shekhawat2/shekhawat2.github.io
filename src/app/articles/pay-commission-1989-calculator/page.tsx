@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, useEffect, useRef, useCallback } from "react";
-import { getBasicsFromTables } from "@/lib/pay-utils";
+import { findClosestLowerEntry, getBasicsFromTables } from "@/lib/pay-utils";
 import { formatCurrency } from "@/lib/format";
 
 type PayFixationResult = {
@@ -64,11 +64,13 @@ async function loadFixationTables() {
 }
 
 function parseRangeStart(range: string): number {
+  // Mapping-only tables use the first numeric value in the source range.
   const match = range.match(/^(\d+)/);
   return match ? parseInt(match[1], 10) : 0;
 }
 
 function getValidBasicPayAmounts(scaleNo: string): number[] | null {
+  // Valid inputs are the unique basicPay values present in the selected table.
   const scaleData = fixationTables[scaleNo];
   if (!scaleData || scaleData.dataType === "mapping" || !scaleData.entries || scaleData.entries.length === 0) {
     return null;
@@ -79,23 +81,13 @@ function getValidBasicPayAmounts(scaleNo: string): number[] | null {
 }
 
 function calculateFixation(scaleNo: string, basicPay: number): PayFixationResult | null {
+  // Fixation is table-driven: use an exact basicPay entry, or the closest lower entry.
   const scaleData = fixationTables[scaleNo];
   if (!scaleData || !scaleData.entries) {
     return null;
   }
 
-  // Find exact match or closest lower match
-  let match = scaleData.entries.find(row => row.basicPay === basicPay);
-
-  if (!match) {
-    // Find closest lower value
-    const lower = scaleData.entries
-      .filter(row => row.basicPay <= basicPay)
-      .sort((a, b) => b.basicPay - a.basicPay)[0];
-    if (lower) {
-      match = lower;
-    }
-  }
+  const match = findClosestLowerEntry(scaleData.entries, basicPay);
 
   if (!match) {
     return null;

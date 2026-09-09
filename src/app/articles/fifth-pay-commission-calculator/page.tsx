@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState, useEffect, useRef, useCallback } from "react";
-import { getBasicsFromTables } from "@/lib/pay-utils";
+import { findClosestLowerEntry, getBasicsFromTables } from "@/lib/pay-utils";
 import { formatCurrency } from "@/lib/format";
 
 type PayFixationResult = {
@@ -68,6 +68,7 @@ async function loadFixationTables() {
 }
 
 function getValidBasicPayAmounts(scaleNo: string): number[] | null {
+  // Valid inputs are the unique basicPay values present in the selected table.
   const scaleData = fixationTables[scaleNo];
   if (!scaleData || !scaleData.entries || scaleData.entries.length === 0) {
     return null;
@@ -78,6 +79,8 @@ function getValidBasicPayAmounts(scaleNo: string): number[] | null {
 }
 
 function getDaRuleForBasicPay(basicPay: number): { rate: number; min: number } {
+  // Fifth CPC DA rule bands: <=3500 -> 148%, <=6000 -> 111% with 5180 minimum,
+  // otherwise 96% with 6660 minimum.
   if (basicPay <= 3500) {
     return { rate: 148, min: 0 };
   }
@@ -90,23 +93,13 @@ function getDaRuleForBasicPay(basicPay: number): { rate: number; min: number } {
 }
 
 function calculateFixation(scaleNo: string, basicPay: number): PayFixationResult | null {
+  // Fixation is table-driven: use an exact basicPay entry, or the closest lower entry.
   const scaleData = fixationTables[scaleNo];
   if (!scaleData || !scaleData.entries) {
     return null;
   }
 
-  // Find exact match or closest lower match
-  let match = scaleData.entries.find(row => row.basicPay === basicPay);
-
-  if (!match) {
-    // Find closest lower value
-    const lower = scaleData.entries
-      .filter(row => row.basicPay <= basicPay)
-      .sort((a, b) => b.basicPay - a.basicPay)[0];
-    if (lower) {
-      match = lower;
-    }
-  }
+  const match = findClosestLowerEntry(scaleData.entries, basicPay);
 
   if (!match) {
     return null;

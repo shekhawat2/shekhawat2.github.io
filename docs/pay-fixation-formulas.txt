@@ -580,13 +580,64 @@ In post-pay-fixations.json:
       post-selection menu.
 
 
-16. EDITING GUIDE
+16. POTENTIAL DUPLICATES
+-------------------------
+These areas implement similar behavior and should be reviewed together when
+changing a formula:
+
+  Sixth annual increment
+      Canonical formula: src/lib/pay-utils.ts ->
+      calculateSixthIncrementAmount().
+      The Sixth calculator and Sixth increment projector now call this helper.
+      Do not create separate rounding formulas in those pages.
+
+  Seventh fixation
+      Similar implementations exist in:
+      - pay-fixation-increment-calculator/page.tsx
+      - seventh-pay-commission-calculator/page.tsx
+      Both should use (Basic + Grade Pay) * fitment factor, round to rupees,
+      then choose the equal/next matrix cell.
+
+    Table fixation lookup
+      The exact-or-closest-lower row lookup is now commonized as:
+      src/lib/pay-utils.ts -> findClosestLowerEntry().
+      The 1989, Fifth, Sixth, and combined calculators use this helper. Their
+      result fields still differ, but the row-selection formula is shared.
+
+  Sixth progression loops
+      The combined calculator repeats Sixth annual increment, ACP, promotion,
+      and grade-pay revision loops for 1989-origin, Fifth-origin, and
+      Sixth-origin cases. These are behaviorally similar but have different
+      historical start and retroactive boundaries.
+
+  Seventh progression loops
+      The combined calculator repeats Seventh annual increment and ACP loops
+      after each commission transition. These can potentially be extracted into
+      one timeline helper after the commission-specific setup is separated.
+
+  Level parsing
+      getLevelNumber() exists in the combined page and as a nested helper in
+      applySeventhAcpTransition(). This is a safe small duplicate to merge.
+
+  Date increment helpers
+      nextIncrementDate(), getJulyIncrementEligibilityDate(), and the
+      standalone Sixth getFirstAnnualIncrementDate() are related but not
+      identical. Do not merge them without preserving first-increment rules.
+
+The following are intentionally different and should not be merged blindly:
+
+  1989/Fifth/Sixth table schemas, because their entry fields differ.
+  Sixth Rule-26A increments versus Seventh pay-matrix cell increments.
+  Historical retro timelines versus the main forward timeline.
+
+
+17. EDITING GUIDE
 ------------------
 To change annual Sixth CPC increment percentage, edit the default percent in:
 
-  src/lib/pay-utils.ts -> rule26AIncrement(..., percent = 0.03, ...)
+  src/lib/pay-utils.ts -> calculateSixthIncrementAmount(..., percent = 0.03, ...)
 
-To change Sixth rounding unit, edit roundTo = 10 in the same function.
+To change the Sixth rounding unit, edit roundTo = 10 in the same function.
 
 To change ACP regime dates, edit the exported constants in pay-utils.ts and the
 stage rules inside computeAcpMilestones().

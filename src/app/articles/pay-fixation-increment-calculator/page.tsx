@@ -13,6 +13,7 @@ import {
   computeAcpMilestones,
   findAcpMilestone,
   getBasicsFromTables,
+  findClosestLowerEntry,
   applySixthIncrement,
   applyAcpTransition,
   applySeventhIncrement,
@@ -322,6 +323,8 @@ function formatDateInputValue(
 
 const JULY_1_ANCHOR = new Date(2000, 6, 1);
 function getJulyIncrementEligibilityDate(entryDate: Date): Date {
+  // First Sixth/Seventh increment: use 1 July when at least six months are complete;
+  // otherwise defer to 1 July of the following year.
   const firstJuly = new Date(entryDate.getFullYear(), 6, 1);
   const monthsBeforeFirstJuly =
     (firstJuly.getFullYear() - entryDate.getFullYear()) * 12 +
@@ -336,6 +339,7 @@ function getJulyIncrementEligibilityDate(entryDate: Date): Date {
 }
 
 function resolveStartingCommission(joiningDate: Date): Commission {
+  // Commission is selected solely from the four historical joining-date boundaries.
   if (joiningDate < FIFTH_START) return "pay1989";
   if (joiningDate < SIXTH_START) return "fifth";
   if (joiningDate < SEVENTH_START) return "sixth";
@@ -350,6 +354,7 @@ function getNextCommissionDate(commission: Commission): Date | null {
 }
 
 function getFirstBasicAtOrAbove(sortedBasics: number[], floorBasic: number): number {
+  // Qualification floors and fixation floors select the first valid pay cell at or above floorBasic.
   return sortedBasics.find((v) => v >= floorBasic) ?? sortedBasics[sortedBasics.length - 1] ?? floorBasic;
 }
 
@@ -357,9 +362,8 @@ function matchFixationEntry<T extends { basicPay: number }>(
   entries: T[],
   inputBasic: number
 ): T | null {
-  if (!entries.length) return null;
-  const sorted = [...entries].sort((a, b) => a.basicPay - b.basicPay);
-  return sorted.filter((row) => row.basicPay <= inputBasic).at(-1) ?? sorted[0];
+  // Cross-commission fixation uses the same lookup as the individual pages.
+  return findClosestLowerEntry(entries, inputBasic) ?? entries[0] ?? null;
 }
 
 function buildNoAcpProjection(
@@ -414,6 +418,7 @@ function applySixthPromotion(
   firstDone: boolean,
   annualIncrementApplied = false
 ): { state: PayState; firstDone: boolean } {
+  // Promotion keeps the basic pay after any same-day annual increment and moves to the next GP.
   const nextGp = sixthGradePaySteps.find((step) => step > gp) ?? gp;
   const promotionBasic = annualIncrementApplied ? state.basic : applySixthIncrement(state.basic, gp);
   const newState: PayState = {
@@ -582,6 +587,8 @@ function applyFifthRevisedOrderIfEligible(params: {
   applied: boolean;
   timelineEntry?: TimelineEntry;
 } {
+  // On 01-07-1998, move the current basic to the first cell at or above it in
+  // the configured revised Fifth scale.
   const {
     currentDate,
     cutoffDate,
@@ -753,6 +760,7 @@ function applyFifthToSixthFixation(
   selectionMode: "manual-table" | "auto-lowest-gp" | "fallback-first-table";
   candidateCount: number;
 } | null {
+  // Candidate tables are ranked exact match, range match, scale match, then first-table fallback.
   const candidates = getFifthToSixthCandidates(fifthScaleNo, fifthTables, sixthTables);
   const allTableNos = Object.keys(sixthTables).sort((a, b) => Number(a) - Number(b));
   const fallbackTableNo = allTableNos[0];
@@ -800,6 +808,8 @@ function applySixthToSeventhFixation(
   const steps = seventhData.payMatrix[level]?.steps;
   if (!steps?.length) return null;
 
+  // Seventh fixation: (Sixth basic + grade pay) * fitment factor, rounded to
+  // the nearest rupee, then mapped to the equal or next higher matrix cell.
   const multiplied = Math.round((sixthBasic + sixthGradePay) * seventhData.fitmentFactor);
   const matrixCell = steps.find((step) => step >= multiplied) ?? steps[steps.length - 1];
 
@@ -822,6 +832,7 @@ function apply1989ToFifthFixation(
   fifthScaleNo: string;
   selectionMode: "map-existing-scale" | "map-range" | "fallback-first-table";
 } | null {
+  // Prefer revised-scale mapping, then range mapping, then the first Fifth table.
   const mappedScaleNo = pay1989RevisedScale;
   const mappedByScale = mappedScaleNo ? fifthTables[mappedScaleNo] : undefined;
 

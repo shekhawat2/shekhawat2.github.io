@@ -65,6 +65,7 @@ async function loadFixationData() {
 }
 
 function roundToNearestRupee(num: number): number {
+  // Seventh fitment is rounded to the nearest whole rupee before matrix lookup.
   return Math.round(num);
 }
 
@@ -73,6 +74,7 @@ function resolveLevelFromScaleAndGradePay(
   payScale: string,
   gradePay: number
 ): string | null {
+  // Level is selected from the configured pre-revised scale and grade-pay mapping.
   if (!payScaleData) return null;
   const scaleConfig = payScaleData.find((item) => item.scale === payScale);
   if (!scaleConfig) return null;
@@ -88,6 +90,8 @@ function calculateSeventhPayFixation(
   payMatrix: Record<string, PayMatrixLevel> | null,
   fitmentFactor: number
 ): PayFixationResult {
+  // Keep this formula aligned with the combined calculator: include grade pay
+  // before applying the fitment factor, then select an equal/next cell.
   const unroundedFitmentPay = (basicPay + gradePay) * fitmentFactor;
   const roundedPay = roundToNearestRupee(unroundedFitmentPay);
   const level = resolveLevelFromScaleAndGradePay(payScaleData, payScale, gradePay) ?? "N/A";

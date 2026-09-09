@@ -53,6 +53,17 @@ export function getNextBasic(sortedBasics: number[], currentBasic: number): numb
   return sortedBasics[idx + 1];
 }
 
+// Individual fixation pages and the combined calculator use the same table
+// rule: prefer an exact basic-pay row, otherwise use the closest lower row.
+export function findClosestLowerEntry<T extends { basicPay: number }>(entries: T[], inputBasic: number): T | null {
+  const exact = entries.find((entry) => entry.basicPay === inputBasic);
+  if (exact) return exact;
+
+  return entries
+    .filter((entry) => entry.basicPay <= inputBasic)
+    .sort((left, right) => right.basicPay - left.basicPay)[0] ?? null;
+}
+
 // `extractBasics` removed; logic inlined into `getBasicsFromTables` to reduce API surface.
 
 // Anniversary helpers
@@ -216,6 +227,8 @@ export function applySixthIncrement(basic: number, gradePay: number): number {
   return basic + calculateSixthIncrementAmount(basic + gradePay);
 }
 
+// Sixth CPC annual increment: calculate 3% of total pay, split it into 10-point
+// blocks, then add one block when the remainder is at least 0.5.
 export function calculateSixthIncrementAmount(totalPay: number, percent = 0.03, roundTo = 10): number {
   const value = totalPay * percent;
   return Math.floor(value / roundTo) * roundTo + (value % roundTo >= 0.5 ? roundTo : 0);
@@ -313,6 +326,8 @@ export function applySeventhIncrement(
   level: string,
   seventhData: SeventhTableData
 ): number {
+  // Seventh CPC increment moves to the next cell in the same level; a value
+  // between cells moves past the first cell at or above the current basic.
   const steps: number[] = seventhData.payMatrix[level]?.steps ?? [];
   if (!steps.length) return basic;
 

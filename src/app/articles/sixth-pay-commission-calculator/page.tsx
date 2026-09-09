@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useEffect, useRef, useCallback } from "react";
 import { dateToIso, formatDateInput, getTodayInInputFormat, isoToDisplayDate, parseLocalDate, validateDateInput } from "@/lib/date-utils";
-import { calculateSixthIncrementAmount, getBasicsFromTables } from "@/lib/pay-utils";
+import { calculateSixthIncrementAmount, findClosestLowerEntry, getBasicsFromTables } from "@/lib/pay-utils";
 import { formatCurrency } from "@/lib/format";
 
 type PayFixationResult = {
@@ -86,6 +86,7 @@ async function loadFixationTables() {
 }
 
 function getValidBasicPayAmounts(scaleNo: string): number[] | null {
+  // Valid inputs are the unique basicPay values present in the selected table.
   const scaleData = fixationTables[scaleNo];
   if (!scaleData || !scaleData.entries || scaleData.entries.length === 0) {
     return null;
@@ -96,21 +97,13 @@ function getValidBasicPayAmounts(scaleNo: string): number[] | null {
 }
 
 function calculateFixation(tableNo: string, basicPay: number): PayFixationResult | null {
+  // Sixth fixation is table-driven: use an exact basicPay entry, or the closest lower entry.
   const sixthPayTable = fixationTables[tableNo];
   if (!sixthPayTable || !sixthPayTable.entries) {
     return null;
   }
 
-  // Find exact match or closest lower match in Sixth Pay table
-  let match = sixthPayTable.entries.find(row => row.basicPay === basicPay);
-
-  if (!match) {
-    const lowerEntries = sixthPayTable.entries.filter(row => row.basicPay <= basicPay);
-    if (lowerEntries.length > 0) {
-      const sorted = lowerEntries.sort((a, b) => b.basicPay - a.basicPay);
-      match = sorted[0];
-    }
-  }
+  const match = findClosestLowerEntry(sixthPayTable.entries, basicPay);
 
   if (!match) {
     return null;
@@ -126,6 +119,7 @@ function calculateFixation(tableNo: string, basicPay: number): PayFixationResult
 }
 
 function findInitialFixationMatches(totalPay: number): InitialFixationMatch[] {
+  // Initial fixation searches every table for rows where Basic + Grade Pay equals totalPay.
   const matches: InitialFixationMatch[] = [];
 
   for (const [tableNo, sixthPayTable] of Object.entries(fixationTables)) {
@@ -168,17 +162,20 @@ function parseDateInput(value: string): Date {
 }
 
 function addMonths(date: Date, months: number): Date {
+  // Calendar-month addition used by the six-month initial-fixation eligibility rule.
   const next = new Date(date.getFullYear(), date.getMonth(), date.getDate());
   next.setMonth(next.getMonth() + months);
   return next;
 }
 
 function getFirstAnnualIncrementDate(baseDate: Date): Date {
+  // The normal Sixth annual increment date is the next 1 July on or after baseDate.
   const firstJuly = new Date(baseDate.getFullYear(), 6, 1);
   return firstJuly < baseDate ? new Date(baseDate.getFullYear() + 1, 6, 1) : firstJuly;
 }
 
 function getInitialFixationFirstAnnualIncrementDate(initialFixationDate: Date): Date {
+  // Initial fixation requires both the July cycle and six completed months; use the later date.
   const sameYearJuly = new Date(initialFixationDate.getFullYear(), 6, 1);
   const candidate = sameYearJuly < initialFixationDate ? new Date(initialFixationDate.getFullYear() + 1, 6, 1) : sameYearJuly;
   const sixMonthsLater = addMonths(initialFixationDate, 6);
@@ -186,6 +183,7 @@ function getInitialFixationFirstAnnualIncrementDate(initialFixationDate: Date): 
 }
 
 function buildSixthPayIncrementProjection(totalPay: number, baseDate: Date, isInitialFixation = false, originalGradePay?: number): AnnualIncrementRow[] {
+  // Each row uses the previous total pay as the next base and applies the shared 3% rule.
   const rows: AnnualIncrementRow[] = [];
   const cutoffDate = new Date(2016, 0, 1);
   const gradePayChangeDate = new Date(2013, 6, 1);
@@ -206,6 +204,7 @@ function buildSixthPayIncrementProjection(totalPay: number, baseDate: Date, isIn
       gpApplied = true;
     }
 
+    // Use the shared Sixth CPC 3% rounding rule for every projected year.
     const increment = calculateSixthIncrementAmount(currentTotalPay);
     const revisedTotalPay = currentTotalPay + increment + gpDiff;
 
