@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useEffect, useRef, useCallback } from "react";
 import { dateToIso, formatDateInput, getTodayInInputFormat, isoToDisplayDate, parseLocalDate, validateDateInput } from "@/lib/date-utils";
-import { getBasicsFromTables } from "@/lib/pay-utils";
+import { calculateSixthIncrementAmount, getBasicsFromTables } from "@/lib/pay-utils";
 import { formatCurrency } from "@/lib/format";
 
 type PayFixationResult = {
@@ -206,8 +206,7 @@ function buildSixthPayIncrementProjection(totalPay: number, baseDate: Date, isIn
       gpApplied = true;
     }
 
-    const value = currentTotalPay * 0.03;
-    const increment = Math.floor(value / 10) * 10 + (value % 10 >= 0.5 ? 10 : 0);
+    const increment = calculateSixthIncrementAmount(currentTotalPay);
     const revisedTotalPay = currentTotalPay + increment + gpDiff;
 
     rows.push({
@@ -405,7 +404,7 @@ export default function SixthPayCommissionCalculator() {
     const basic = Number(calculation.result.basicPay ?? 0);
     const gp = Number(calculation.result.gradePay ?? 0);
     const multiplied = basic * fitmentFactor;
-    const roundedFitment = Math.floor(multiplied / 10) * 10 + (multiplied % 10 >= 0.5 ? 10 : 0);
+    const roundedFitment = Math.ceil(multiplied / 10) * 10;
     const revisedWithGp = roundedFitment + gp;
     return {
       fitmentFactor,

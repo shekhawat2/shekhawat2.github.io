@@ -1,0 +1,616 @@
+PAY FIXATION AND INCREMENT CALCULATOR
+FORMULA REFERENCE
+
+Purpose
+-------
+This file explains the formulas and decision rules used by:
+
+  src/app/articles/pay-fixation-increment-calculator/page.tsx
+  src/lib/pay-utils.ts
+
+The calculator is table-driven. A table lookup is as important as an arithmetic
+formula: the result is usually the next valid pay cell, not an arbitrary number.
+
+Notation
+--------
+B       = basic pay
+GP      = grade pay
+T       = total pay
+L       = Seventh CPC pay level
+F       = Seventh CPC fitment factor from seventh/fixation-tables.json
+P       = promotion date
+D       = event date
+A       = annual increment date
+ACP     = Assured Career Progression event
+MACP    = Modified Assured Career Progression event
+
+All JavaScript dates use local calendar dates. In new Date(year, month, day),
+January is month 0, July is month 6, and September is month 8.
+
+
+1. INITIAL COMMISSION SELECTION
+--------------------------------
+Function: resolveStartingCommission(joiningDate)
+
+  if joiningDate < 01-09-1996: commission = 1989
+  else if joiningDate < 01-01-2006: commission = Fifth
+  else if joiningDate < 01-01-2016: commission = Sixth
+  else: commission = Seventh
+
+The comparison is strict. A joining date exactly on 01-09-1996 starts in Fifth;
+exactly on 01-01-2006 starts in Sixth; exactly on 01-01-2016 starts in Seventh.
+
+Transition dates:
+
+  1989 -> Fifth:   01-09-1996
+  Fifth -> Sixth:   01-01-2006
+  Sixth -> Seventh: 01-01-2016
+  Seventh -> next:  none configured
+
+
+2. BASIC PAY CELL SELECTION
+----------------------------
+Function: getNextBasic(sortedBasics, currentBasic)
+
+The pay cells must be sorted in ascending order.
+
+  nextBasic(B) = first pay cell after B
+
+Implementation behavior:
+
+  If B exactly matches a cell, return the next cell.
+  If B is the last cell, return the last cell.
+  If B is not found, return the first cell.
+
+For ACP and annual increment calculations, the calculator normally starts with a
+value that already came from a valid table cell.
+
+Function: getFirstBasicAtOrAbove(sortedBasics, floor)
+
+  selectedBasic = first pay cell where pay cell >= floor
+
+If no cell is high enough, the last cell is used. If the list is empty, the floor
+itself is returned as a fallback.
+
+Function: matchFixationEntry(entries, inputBasic)
+
+  Sort entries by entry.basicPay.
+  selectedEntry = last entry where entry.basicPay <= inputBasic
+
+If no entry is at or below the input, the first entry is used. This is used when
+mapping a basic pay from one pay commission to another.
+
+
+3. DATE AND ANNUAL INCREMENT RULES
+-----------------------------------
+Function: nextIncrementDate(joiningDate, currentDate)
+
+Create the anniversary in the year of currentDate:
+
+  candidate = date(currentYear, joiningMonth, joiningDay)
+
+If candidate <= currentDate:
+
+  candidate.year = candidate.year + 1
+
+Return candidate.
+
+The <= comparison means an increment is moved to the next year when the current
+date is already the anniversary date.
+
+Function: iterateAnniversaryDates(joiningDate, startDate, endExclusive)
+
+Repeatedly calculate nextIncrementDate and include dates while:
+
+  incrementDate < endExclusive
+
+The end date is exclusive. This prevents an event at a commission boundary from
+being counted twice.
+
+Function: getJulyIncrementEligibilityDate(entryDate)
+
+This is used for Sixth and Seventh CPC progression, where the first increment is
+linked to the July cycle.
+
+  firstJuly = 01 July of entry year
+  monthsBeforeFirstJuly =
+      (firstJuly.year - entry.year) * 12
+      + (firstJuly.month - entry.month)
+      - 1 if firstJuly.day < entry.day else 0
+
+If monthsBeforeFirstJuly >= 6:
+
+  first eligible date = firstJuly
+
+Otherwise:
+
+  first eligible date = 01 July of the following year
+
+After the first increment, the normal July anniversary anchor is used.
+
+
+4. ACP MILESTONES
+------------------
+Function: computeAcpMilestones(joiningDate)
+
+The calculator supports both historical ACP regimes.
+
+For each stage, calculate the old-rule date:
+
+  oldRuleDate = joiningDate + oldYears
+
+Stages:
+
+  oldYears = 10, newYears = 9
+  oldYears = 20, newYears = 18
+  oldYears = 30, newYears = 27
+
+If oldRuleDate is within this half-open window:
+
+  01-07-1998 <= oldRuleDate < 01-01-2006
+
+then use oldYears. Otherwise use newYears.
+
+The resulting milestone date is:
+
+  milestoneDate = joiningDate + selectedYears
+
+Function: findAcpMilestone(date, milestones, usedYears)
+
+A milestone is selected only when:
+
+  milestone.date is the same calendar day as date
+  AND milestone.years is not already in usedYears
+
+After processing an ACP event, its years value is added to usedYears.
+
+ACP labels:
+
+  9 or 10 years  -> First
+  18 or 20 years -> Second
+  27 or 30 years -> Third
+
+
+5. 1989 PAY COMMISSION FORMULAS
+--------------------------------
+Annual increment:
+
+  B_new = getNextBasic(current1989PayCells, B)
+
+When an ACP occurs on the same anniversary date:
+
+  1. Apply one annual increment:
+       B_annual = getNextBasic(sourceCells, B)
+
+  2. Apply the Rule-26A-like second pay-cell movement:
+       B_rule26A = getNextBasic(sourceCells, B_annual)
+
+  3. Move to the next revised 1989 scale/range where possible:
+       B_target = first target cell >= B_rule26A
+
+  4. If no target cell is high enough, use the last target cell.
+
+The ACP result is B_target.
+
+1989 to Fifth fixation:
+
+  First preference: map by selected 1989 revised scale.
+  Second preference: find a Fifth table with the same range.
+  Final fallback: use the first Fifth table.
+
+Then use matchFixationEntry to map the current 1989 basic to the selected Fifth
+table's revisedPay.
+
+Qualification floor during 1989 to Fifth transition:
+
+  B_target = max(fixedFifthBasic, qualificationFloor)
+  B_final = first Fifth pay cell >= B_target
+
+An advance-increment qualification option applies one additional pay-cell move:
+
+  B_qualification = getNextBasic(sourceCells, B)
+
+
+6. FIFTH CPC FORMULAS
+----------------------
+Annual increment:
+
+  B_new = getNextBasic(currentFifthScaleCells, B)
+
+Fifth CPC ACP promotion:
+
+  1. Apply one Rule-26A-like pay-cell movement in the current scale:
+       B_rule26A = getNextBasic(currentScaleCells, B)
+
+  2. Find the next scale number using numeric scale ordering.
+
+  3. Read the next scale's pay cells.
+
+  4. Move to the first next-scale cell >= B_rule26A:
+       B_new = first nextScaleCell >= B_rule26A
+
+  5. If no cell is high enough, use the last cell in the next scale.
+
+The Fifth commission state changes to the next scale number.
+
+Fifth to Sixth fixation:
+
+Candidate table ranking:
+
+  1. Exact match: Sixth existingScale equals Fifth scale number AND
+     Sixth range equals Fifth revisedRange.
+  2. Range match: Sixth range equals Fifth revisedRange.
+  3. Scale match: Sixth existingScale equals Fifth scale number.
+  4. No candidate: use the first Sixth table as fallback.
+
+When multiple candidates exist without a manual table selection, choose the
+candidate with the lowest grade pay. If grade pay is equal, choose the lowest
+table number.
+
+For the selected table:
+
+  matched = matchFixationEntry(selectedSixth.entries, fifthBasic)
+  Sixth basic = matched.revisedPay
+  Sixth grade pay = matched.gradePay
+  Sixth total = matched.totalPay
+
+
+7. SIXTH CPC INCREMENT FORMULAS
+--------------------------------
+Function: applySixthIncrement(B, GP)
+
+Rule-26A increment raw value:
+
+  incrementRaw = (B + GP) * 0.03
+
+Round upward to the next multiple of 10:
+
+  roundedIncrement = floor(incrementRaw / 10) * 10
+                   + (incrementRaw % 10 >= 0.5 ? 10 : 0)
+
+New basic pay:
+
+  B_new = B + roundedIncrement
+
+Sixth total pay:
+
+  T = B_new + GP
+
+This is the exact rule used by the standalone Sixth increment pages. It checks
+the remainder after division by 10 against 0.5, then adds one 10-point block
+when the condition is met.
+
+Example:
+
+  B = 4750, GP = 1300
+  incrementRaw = 6050 * 0.03 = 181.5
+  roundedIncrement = ceil(181.5 / 10) * 10 = 190
+  B_new = 4750 + 190 = 4940
+  T = 4940 + 1300 = 6240
+
+Sixth annual increment:
+
+  B_new = applySixthIncrement(B, GP)
+  T_new = B_new + GP
+
+Sixth ACP transition:
+
+  B_new = applySixthIncrement(B, currentGP)
+
+Before the 01-07-2013 main-table revision:
+
+  nextGP = first Sixth grade-pay step > currentGP
+
+On or after 01-07-2013, use the amendment map first:
+
+  3600 -> 4200
+  4200 -> 4800
+  4800 -> 5400
+
+If no amendment mapping exists, use the next available grade-pay step.
+
+  T_new = B_new + nextGP
+
+If forceLegacyMapping is true, the 2013 amendment map is skipped.
+
+Promotion during Sixth CPC:
+
+  If the promotion date is also an annual increment date:
+      promotionBasic = current B
+  Otherwise:
+      promotionBasic = applySixthIncrement(B, currentGP)
+
+  nextGP = first available grade-pay step > currentGP
+  T = promotionBasic + nextGP
+
+The next unused ACP milestone after the promotion date is marked used, so the
+promotion does not immediately trigger the same ACP again.
+
+Sixth grade-pay revision on 01-07-2013:
+
+  If current date reaches 01-07-2013, revise GP using:
+
+    special post rule, when configured
+    otherwise 3200 -> 3600, 3600 -> 4200, 4200 -> 4800
+
+  Basic normally stays unchanged during GP-only revision.
+  Total is recalculated as B + revisedGP.
+
+If the revised GP itself creates an ACP mapping, the calculator applies the
+corresponding ACP target on the same date. If an annual increment was already
+applied on that date, it does not apply Rule 26A a second time.
+
+
+8. SIXTH TO SEVENTH FIXATION
+-----------------------------
+Function: applySixthToSeventhFixation(B, GP, seventhData)
+
+First determine the Seventh level:
+
+  If the selected post has a valid configured level, use it.
+  Otherwise map Sixth GP to the nearest Seventh level.
+
+Fitment calculation:
+
+  multiplied = round((B + GP) * F)
+
+Select the first pay-matrix cell at or above multiplied:
+
+  Seventh basic = first matrix cell >= multiplied
+
+If no cell is high enough, use the last cell in the level.
+
+Seventh total:
+
+  T = Seventh basic
+
+The Seventh matrix, including F and all cells, comes from:
+
+  public/files/rules/pay-scale-rules/seventh/fixation-tables.json
+
+
+9. SEVENTH CPC INCREMENT FORMULAS
+----------------------------------
+Annual increment within a level:
+
+  If B exactly equals a matrix cell:
+      B_new = next cell
+
+  Otherwise if a cell is >= B:
+      B_new = cell immediately after that cell
+
+  Otherwise:
+      B_new = last cell in the level
+
+At the last matrix cell, the last cell is retained.
+
+Seventh total:
+
+  T = B_new
+
+Seventh ACP transition:
+
+  1. Apply one increment within the current level:
+       B_rule26A = applySeventhIncrement(B, L)
+
+  2. Move to the next level:
+       nextLevel = L + 1
+
+  3. In the next level, select the first cell >= B_rule26A.
+
+  4. If the next level exists but no cell is high enough, use its last cell.
+
+  5. If the next level does not exist, keep the incremented value in the current
+     level.
+
+
+10. MACP FORMULA
+-----------------
+MACP is considered only when:
+
+  asOf >= 01-04-2023
+
+Find ACP rows already present in the timeline. Let lastAcpDate be the latest
+ACP date. MACP is inserted only when:
+
+  01-01-2016 <= lastAcpDate <= 31-03-2023
+
+and the processing reference date is on or after 01-04-2023.
+
+The previous level is taken from the last timeline row before 01-04-2023.
+
+  nextLevelNumber = previousLevelNumber + 1
+  nextLevel = L-nextLevelNumber
+
+Select the first cell strictly greater than the previous basic:
+
+  macpBasic = first nextLevelCell > previousBasic
+
+If no cell is greater, use the last cell in the next level.
+
+The inserted MACP state is:
+
+  commission = Seventh
+  level = nextLevel
+  basic = macpBasic
+  total = macpBasic
+
+MACP is inserted only once at 01-04-2023.
+
+
+11. POST-SPECIFIC GRADE-PAY RULES
+----------------------------------
+Post-specific rules are stored in post-pay-fixations.json under acpSpecialRule.
+The generic shape is:
+
+  effectiveDate
+  fromGradePay
+  toGradePays[0]
+
+When date >= effectiveDate and currentGP == fromGradePay:
+
+  revisedGP = toGradePays[0]
+
+Current configured examples include:
+
+  Principal:      6000 -> 6600 from 01-07-2013
+  Lecturer:       4200 -> 4800 from 01-07-2013
+  Teacher Grade II: 3600 -> 4200 from 01-07-2013
+  Teacher Grade III: 2800 -> 3600 from 01-07-2013
+
+These post-specific rules take priority over the generic amendment map.
+
+
+12. QUALIFICATION BENEFITS
+---------------------------
+A qualification option can have either of these effects.
+
+Entry floor:
+
+  B_selected = first valid pay cell >= entryBasicFloor
+
+Advance increment:
+
+  B_selected = getNextBasic(valid pay cells, current B)
+
+For a 1989-origin case, the selected qualification can also provide a Fifth CPC
+transition floor:
+
+  B_fifth = first Fifth pay cell >= max(fixedBasic, qualificationFloor)
+
+The option is selected by ID from post-pay-fixations.json. Qualification options
+are shown only when the selected post and starting commission have a configured
+qualification block.
+
+
+13. DATE BOUNDARIES AND RETROSPECTIVE TIMELINES
+------------------------------------------------
+Most timeline loops use an exclusive end date:
+
+  include event when eventDate < endExclusive
+
+When a date must be included through a final day, the code creates:
+
+  endExclusive = finalDate + 1 day
+
+Historical contexts use inclusive filtering for displayed rows:
+
+  startDate <= rowDate <= orderDate
+
+Important order/effective dates:
+
+  Fifth CPC start:                    01-09-1996
+  Fifth revised order effective:      01-07-1998
+  Fifth order date:                   17-02-1998
+  Old Sixth order date:               12-09-2008
+  Sixth retro start:                  01-09-2006
+  ACP amendment order date:           06-04-2013
+  Main ACP revision effective date:   01-07-2013
+  Seventh CPC start:                  01-01-2016
+  Seventh order date:                 30-10-2017
+  MACP effective date:                01-04-2023
+
+
+14. VALIDATION RULES
+---------------------
+Joining date must parse successfully.
+Retirement date must parse successfully.
+
+  retirementDate >= joiningDate
+
+1989 input:
+
+  basic is finite
+  basic > 0
+  basic exists in the selected 1989 basic list
+
+Fifth input:
+
+  basic is finite
+  basic > 0
+  basic exists in the selected Fifth basic list
+
+Sixth input:
+
+  basic is finite and > 0
+  grade pay is finite and > 0
+
+Seventh input:
+
+  selected level exists in the pay matrix
+  basic is finite
+  basic exists in the selected level's matrix steps
+
+
+15. JSON FIELD MEANINGS
+------------------------
+In post-pay-fixations.json:
+
+  pay1989.revisedScale/revisedRange
+      Used by the calculator to select the 1989 revised input table.
+
+  pay1989.currentScale/currentRange
+      Informational current/source scale values. They do not replace the
+      revised fields used by the calculation.
+
+  fifth.scaleNo
+      Fifth table key used for the current configured Fifth mapping.
+
+  fifth.currentScale/currentRange
+      Informational current/source Fifth scale values.
+
+  fifth-1.scaleNo
+      Revised Fifth table key used after the 01-07-1998 revised order where
+      configured.
+
+  sixth.gradePay
+      Starting Sixth CPC grade pay for the selected post.
+
+  seventh.level
+      Preferred Seventh CPC level for the selected post.
+
+  acpSpecialRule
+      Post-specific grade-pay revision rule.
+
+  qualification1989 / qualificationFifth
+      Qualification options shown for the matching starting commission.
+
+  promotionOnly
+      Record is retained for promotion-related data but hidden from the normal
+      post-selection menu.
+
+
+16. EDITING GUIDE
+------------------
+To change annual Sixth CPC increment percentage, edit the default percent in:
+
+  src/lib/pay-utils.ts -> rule26AIncrement(..., percent = 0.03, ...)
+
+To change Sixth rounding unit, edit roundTo = 10 in the same function.
+
+To change ACP regime dates, edit the exported constants in pay-utils.ts and the
+stage rules inside computeAcpMilestones().
+
+To change generic 2013 GP mapping, edit:
+
+  ACP_AMENDMENT_2013_TRANSITION_MAP
+  ACP_AMENDMENT_2013_CURRENT_GP_MAP
+
+To change Seventh fitment, edit fitmentFactor in the Seventh fixation JSON.
+
+To change a post-specific GP revision, edit acpSpecialRule in
+post-pay-fixations.json.
+
+To change a post's qualification benefit, edit qualification1989 or
+qualificationFifth in post-pay-fixations.json. Use entryBasicFloor for a minimum
+cell, or advanceIncrement=true for one additional pay-cell movement.
+
+To change the selected post's configured pay level, edit seventh.level.
+
+After editing, run:
+
+  npx tsc --noEmit --pretty false
+  npx eslint src/app/articles/pay-fixation-increment-calculator/page.tsx
+  node -e 'JSON.parse(require("fs").readFileSync("public/files/rules/pay-scale-rules/post-pay-fixations.json","utf8")); console.log("valid JSON")'
+
+End of reference.

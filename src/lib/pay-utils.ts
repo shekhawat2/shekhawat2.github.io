@@ -213,13 +213,12 @@ export function getBasicsFromTables<T extends { entries?: TableEntry[] }>(
 // Thin wrappers removed: use `getBasicsFromTables` directly from callers.
 
 export function applySixthIncrement(basic: number, gradePay: number): number {
-  return rule26AIncrement(basic, gradePay);
+  return basic + calculateSixthIncrementAmount(basic + gradePay);
 }
 
-function rule26AIncrement(basic: number, addon: number, percent = 0.03, roundTo = 10): number {
-  const incrementRaw = (basic + addon) * percent;
-  const rounded = Math.ceil(incrementRaw / roundTo) * roundTo;
-  return basic + rounded;
+export function calculateSixthIncrementAmount(totalPay: number, percent = 0.03, roundTo = 10): number {
+  const value = totalPay * percent;
+  return Math.floor(value / roundTo) * roundTo + (value % roundTo >= 0.5 ? roundTo : 0);
 }
 
 export function applySixthAcpTransition(

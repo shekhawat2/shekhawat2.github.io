@@ -13,6 +13,7 @@ type PayFixationResult = {
   existingBasicPay: number;
   payScale: string;
   gradePay: number;
+  unroundedFitmentPay: number;
   multipliedPay: number;
   level: string;
   matrixPay: number;
@@ -87,15 +88,16 @@ function calculateSeventhPayFixation(
   payMatrix: Record<string, PayMatrixLevel> | null,
   fitmentFactor: number
 ): PayFixationResult {
-  const multipliedPay = basicPay * fitmentFactor;
-  const roundedPay = roundToNearestRupee(multipliedPay);
+  const unroundedFitmentPay = (basicPay + gradePay) * fitmentFactor;
+  const roundedPay = roundToNearestRupee(unroundedFitmentPay);
   const level = resolveLevelFromScaleAndGradePay(payScaleData, payScale, gradePay) ?? "N/A";
   const levelCells = payMatrix ? (payMatrix[level]?.steps ?? []) : [];
-  const matrixPay = levelCells.find((cell) => cell >= roundedPay) ?? roundedPay;
+  const matrixPay = levelCells.find((cell) => cell >= roundedPay) ?? levelCells[levelCells.length - 1] ?? roundedPay;
   return {
     existingBasicPay: basicPay,
     payScale,
     gradePay,
+    unroundedFitmentPay,
     multipliedPay: roundedPay,
     level,
     matrixPay,
@@ -392,7 +394,7 @@ export default function SeventhPayCommissionCalculator() {
                 { label: "Fitment Factor", value: String(calculation.result.fitmentFactor), color: "blue", note: "Standard factor for all employees" },
                 { label: "Existing Pay Scale", value: calculation.result.payScale, color: "gray", note: "Used to derive Level" },
                 { label: "Existing Grade Pay", value: formatCurrency(calculation.result.gradePay), color: "gray", note: "Used to derive Level" },
-                { label: "Rounded Fitment Value", value: formatCurrency(calculation.result.multipliedPay), color: "green", note: "Basic × 2.57 (rounded)" },
+                { label: "Rounded Fitment Value", value: formatCurrency(calculation.result.multipliedPay), color: "green", note: "(Basic + Grade Pay) × fitment factor (rounded)" },
                 { label: `Selected Matrix Cell (${calculation.result.level})`, value: formatCurrency(calculation.result.matrixPay), color: "green", note: "Next higher cell in selected Level" },
               ].map(({ label, value, color, note }) => (
                 <div key={label} className="rounded-lg bg-white dark:bg-gray-900 p-3 border border-gray-200 dark:border-gray-700">
@@ -416,12 +418,12 @@ export default function SeventhPayCommissionCalculator() {
                     <div className="bg-white dark:bg-gray-800 p-3 rounded font-mono text-sm space-y-1">
                       <div><span className="text-gray-600 dark:text-gray-400">Existing Basic Pay (01.01.2016):</span><span className="ml-2 font-bold text-gray-900 dark:text-gray-50">{formatCurrency(calculation.result.existingBasicPay)}</span></div>
                       <div><span className="text-gray-600 dark:text-gray-400">× Fitment Factor:</span><span className="ml-2 font-bold text-gray-900 dark:text-gray-50">{calculation.result.fitmentFactor}</span></div>
-                      <div className="border-t border-gray-300 dark:border-gray-600 pt-1"><span className="text-gray-600 dark:text-gray-400">= Revised Basic Pay (before rounding):</span><span className="ml-2 font-bold text-gray-900 dark:text-gray-50">{formatCurrency(calculation.result.existingBasicPay * calculation.result.fitmentFactor)}</span></div>
+                      <div className="border-t border-gray-300 dark:border-gray-600 pt-1"><span className="text-gray-600 dark:text-gray-400">= (Basic + Grade Pay) × Fitment Factor:</span><span className="ml-2 font-bold text-gray-900 dark:text-gray-50">{formatCurrency(calculation.result.unroundedFitmentPay)}</span></div>
                       <div><span className="text-gray-600 dark:text-gray-400">Rounded fitment value:</span><span className="ml-2 font-bold text-gray-900 dark:text-gray-50">{formatCurrency(calculation.result.multipliedPay)}</span></div>
                       <div><span className="text-gray-600 dark:text-gray-400">Pay Matrix result ({calculation.result.level}):</span><span className="ml-2 font-bold text-gray-900 dark:text-gray-50">{formatCurrency(calculation.result.matrixPay)}</span></div>
                     </div>
                     <div className="text-xs text-gray-600 dark:text-gray-400 space-y-1">
-                      <div><strong>Note 1:</strong> Multiply existing basic pay by 2.57 and round.</div>
+                      <div><strong>Note 1:</strong> Multiply Basic Pay + Grade Pay by the fitment factor and round to the nearest rupee.</div>
                       <div><strong>Note 2:</strong> Pick equal or next higher cell in the applicable Level of the Pay Matrix.</div>
                     </div>
                   </div>

@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { formatCurrency } from "@/lib/format";
+import { calculateSixthIncrementAmount } from "@/lib/pay-utils";
 
 type IncrementRow = {
   year: number;
@@ -12,8 +13,7 @@ type IncrementRow = {
 };
 
 function calculateRoundedIncrement(totalPay: number): number {
-  const value = totalPay * 0.03;
-  return Math.floor(value / 10) * 10 + (value % 10 >= 0.5 ? 10 : 0);
+  return calculateSixthIncrementAmount(totalPay);
 }
 
 function buildIncrementProjection(openingTotalPay: number): IncrementRow[] {
@@ -59,8 +59,8 @@ export default function SixthPayIncrementProjector() {
         </div>
 
         <div className="not-prose rounded-xl bg-blue-50 dark:bg-blue-950 border-l-4 border-blue-500 p-3 shadow-md">
-          <p className="text-blue-900 dark:text-blue-100 font-medium text-base">
-            ℹ️ Formula: Annual increment = 3% of Total Pay, rounded up to the nearest ₹10 (i.e., if the fraction is ₹0.5 or more, it rounds up to the next ₹10).
+              <p className="text-blue-900 dark:text-blue-100 font-medium text-base">
+                ℹ️ Formula: Annual increment = 3% of Total Pay, using the ₹10 rounding rule shown below.
           </p>
         </div>
 
@@ -147,7 +147,7 @@ export default function SixthPayIncrementProjector() {
               </h3>
               <div className="space-y-2 text-sm text-gray-700 dark:text-gray-300">
                 <p className="font-medium">1. Raw 3% = Current Total Pay × 0.03</p>
-                <p className="font-medium">2. Round up to nearest ₹10: <code className="bg-white dark:bg-gray-800 px-2 py-0.5 rounded text-xs font-mono">Math.floor(raw / 10) {'×'} 10 + (fraction {'>='} 0.5 ? 10 : 0)</code></p>
+                    <p className="font-medium">2. Apply the ₹10 rounding rule: <code className="bg-white dark:bg-gray-800 px-2 py-0.5 rounded text-xs font-mono">Math.floor(raw / 10) {'×'} 10 + (raw % 10 {'>='} 0.5 ? 10 : 0)</code></p>
                 <p>3. New Total Pay = Current Total Pay + Rounded Increment</p>
                 <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">This process repeats for each of the 10 years, using each previous closing total pay as the new base.</p>
               </div>
