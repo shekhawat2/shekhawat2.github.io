@@ -3975,8 +3975,8 @@ export default function PayFixationIncrementCalculatorPage() {
   ]);
 
   return (
-    <article className="prose prose-sm sm:prose-base prose-slate dark:prose-invert max-w-5xl mx-auto">
-      <div className="space-y-6">
+    <article className="w-full max-w-7xl mx-auto px-2 pt-2 sm:px-3 lg:px-4">
+      <div className="space-y-2">
         <div>
           <h1>Automatic Pay Fixation to Next Commission</h1>
           <p className="text-gray-600 dark:text-gray-400">
@@ -3984,7 +3984,7 @@ export default function PayFixationIncrementCalculatorPage() {
           </p>
         </div>
 
-        <div className="not-prose rounded-xl bg-blue-50 dark:bg-blue-950 border-l-4 border-blue-500 p-5 shadow-md text-sm sm:text-base text-blue-900 dark:text-blue-100">
+        <div className="not-prose rounded-2xl bg-blue-50 dark:bg-blue-950 border-l-4 border-blue-500 p-2.5 shadow-sm text-sm sm:text-base text-blue-900 dark:text-blue-100">
           Initial commission is automatic:
           <ul className="list-disc pl-5 mt-2">
             <li>Before 01-09-1996: 1989 Pay Rules</li>
@@ -3994,8 +3994,8 @@ export default function PayFixationIncrementCalculatorPage() {
           </ul>
         </div>
 
-        <section className="not-prose rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-4 sm:p-6 space-y-4">
-          <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100">Input</h2>
+        <section className="not-prose rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-3 sm:p-4 shadow-sm space-y-2">
+          <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100 mb-1">Input</h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 w-full items-start">
             <div>
@@ -4018,7 +4018,7 @@ export default function PayFixationIncrementCalculatorPage() {
                   onChange={(e) => handleJoiningDateInputChange(e.target.value)}
                   onBlur={handleJoiningDateBlur}
                   onFocus={() => setJoiningDateError("")}
-                  className="date-entry-input w-full h-14 px-0 pr-10 bg-transparent border-b-2 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 font-medium text-lg focus:outline-none transition-[border-color,border-width] duration-300 focus:border-blue-600 dark:focus:border-blue-400 focus:border-b-4"
+                  className="date-entry-input w-full h-12 px-0 pr-10 bg-transparent border-b-2 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 font-medium text-base focus:outline-none transition-[border-color,border-width] duration-300 focus:border-blue-600 dark:focus:border-blue-400 focus:border-b-4"
                 />
                 <input
                   ref={joiningDatePickerRef}
@@ -4075,7 +4075,7 @@ export default function PayFixationIncrementCalculatorPage() {
                   onChange={(e) => handleRetirementDateInputChange(e.target.value)}
                   onBlur={handleRetirementDateBlur}
                   onFocus={() => setRetirementDateError("")}
-                  className="date-entry-input w-full h-14 px-0 pr-10 bg-transparent border-b-2 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 font-medium text-lg focus:outline-none transition-[border-color,border-width] duration-300 focus:border-blue-600 dark:focus:border-blue-400 focus:border-b-4"
+                  className="date-entry-input w-full h-12 px-0 pr-10 bg-transparent border-b-2 border-gray-300 dark:border-gray-600 text-gray-900 dark:text-gray-100 font-medium text-base focus:outline-none transition-[border-color,border-width] duration-300 focus:border-blue-600 dark:focus:border-blue-400 focus:border-b-4"
                 />
                 <input
                   ref={retirementDatePickerRef}
@@ -4451,8 +4451,8 @@ export default function PayFixationIncrementCalculatorPage() {
           )}
         </section>
 
-        <section className="not-prose rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-4 sm:p-6 space-y-4">
-          <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100">Result</h2>
+        <section className="not-prose rounded-2xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-900 p-3 sm:p-4 shadow-sm space-y-2">
+          <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100 mb-1">Result</h2>
 
           {loading && <p className="text-gray-600 dark:text-gray-300">Loading fixation tables...</p>}
 
@@ -4463,14 +4463,14 @@ export default function PayFixationIncrementCalculatorPage() {
           )}
 
           {calculation.result && !calculation.error && (
-            <div className="space-y-5">
+            <div className="space-y-3">
               {calculation.result.transitionText && (
                 <div className="rounded-lg border border-blue-300 bg-blue-50 dark:bg-blue-950 p-3 text-blue-800 dark:text-blue-200 text-sm">
                   {calculation.result.transitionText}
                 </div>
               )}
 
-              <div className="rounded-lg border border-green-300 bg-green-50 dark:bg-green-950 p-4">
+              <div className="rounded-2xl border border-green-300 bg-green-50 dark:bg-green-950 p-3 shadow-sm">
                 <p className="text-sm text-green-800 dark:text-green-200">
                   Final state
                   {calculation.result.transitionDate ? ` on ${formatDate(calculation.result.transitionDate)}` : ""}
@@ -4489,7 +4489,7 @@ export default function PayFixationIncrementCalculatorPage() {
                 </p>
               </div>
 
-              <div className="overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-700">
+              <div className="overflow-x-auto rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm">
                 <table className="w-full min-w-[700px] border-collapse text-sm">
                   <thead className="bg-gray-100 dark:bg-gray-800">
                     <tr>
