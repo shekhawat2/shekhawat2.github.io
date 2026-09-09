@@ -293,6 +293,26 @@ function formatDate(date: Date): string {
   return formatDateIST(date, { day: "2-digit", month: "short", year: "numeric" });
 }
 
+function formatDateInputValue(
+  rawValue: string,
+  previousValue: string,
+  inputRef: React.RefObject<HTMLInputElement | null>,
+  setValue: (value: string) => void
+): string {
+  const cursorPosition = inputRef.current?.selectionStart ?? rawValue.length;
+  const formatted = formatDateInput(rawValue, previousValue);
+  setValue(formatted);
+
+  setTimeout(() => {
+    if (!inputRef.current) return;
+    const diff = formatted.length - rawValue.length;
+    const nextCursor = Math.max(0, Math.min(cursorPosition + diff, formatted.length));
+    inputRef.current.setSelectionRange(nextCursor, nextCursor);
+  }, 0);
+
+  return formatted;
+}
+
 
 
 // Use `nextIncrementDate` from `src/lib/pay-utils` to avoid duplicated logic.
@@ -936,6 +956,8 @@ export default function PayFixationIncrementCalculatorPage() {
 
   const [sixthBasic, setSixthBasic] = useState("4750");
   const [sixthGradePay, setSixthGradePay] = useState("1300");
+  const [seventhLevel, setSeventhLevel] = useState("");
+  const [seventhBasic, setSeventhBasic] = useState("");
   // debug panel removed in production flow
   const [promotions, setPromotions] = useState<string[]>([]);
   const [promotionDate, setPromotionDate] = useState<string>(""); // ISO yyyy-mm-dd
@@ -952,6 +974,11 @@ export default function PayFixationIncrementCalculatorPage() {
         setSixthTables(s);
         setSeventhData(sv);
         setPostPayFixations(posts);
+
+        const firstLevel = Object.keys(sv.payMatrix).sort((a, b) => getLevelNumber(a) - getLevelNumber(b))[0];
+        const firstStep = firstLevel ? sv.payMatrix[firstLevel]?.steps[0] : undefined;
+        setSeventhLevel(firstLevel ?? "");
+        setSeventhBasic(firstStep !== undefined ? String(firstStep) : "");
 
         if (posts.length) {
           setSelectedPostId((prev) => (prev && posts.some((p) => p.id === prev) ? prev : posts[0].id));
@@ -1050,6 +1077,26 @@ export default function PayFixationIncrementCalculatorPage() {
     return getBasicsFromTables(fifthTables, (_table, key) => key === fifthScaleNo);
   }, [fifthScaleNo, fifthTables]);
 
+  const seventhLevels = useMemo(
+    () => Object.keys(seventhData?.payMatrix ?? {}).sort((a, b) => getLevelNumber(a) - getLevelNumber(b)),
+    [seventhData]
+  );
+
+  const seventhBasics = useMemo(
+    () => (seventhLevel ? seventhData?.payMatrix[seventhLevel]?.steps ?? [] : []),
+    [seventhData, seventhLevel]
+  );
+
+  useEffect(() => {
+    if (!seventhLevels.length) return;
+    const nextLevel = seventhLevels.includes(seventhLevel) ? seventhLevel : seventhLevels[0];
+    if (nextLevel !== seventhLevel) setSeventhLevel(nextLevel);
+
+    const steps = seventhData?.payMatrix[nextLevel]?.steps ?? [];
+    if (!steps.length) return;
+    if (!steps.includes(Number(seventhBasic))) setSeventhBasic(String(steps[0]));
+  }, [seventhBasic, seventhData, seventhLevel, seventhLevels]);
+
   const fifthToSixthCandidates = useMemo(() => {
     if (!Object.keys(fifthTables).length || !Object.keys(sixthTables).length) {
       return [] as SixthFixationCandidate[];
@@ -1067,16 +1114,7 @@ export default function PayFixationIncrementCalculatorPage() {
 
   const handleJoiningDateInputChange = (rawValue: string) => {
     const previousValue = joiningDateInput;
-    const cursorPosition = joiningInputRef.current?.selectionStart ?? rawValue.length;
-    const formatted = formatDateInput(rawValue, previousValue);
-
-    setJoiningDateInput(formatted);
-    setTimeout(() => {
-      if (!joiningInputRef.current) return;
-      const diff = formatted.length - rawValue.length;
-      const nextCursor = Math.max(0, Math.min(cursorPosition + diff, formatted.length));
-      joiningInputRef.current.setSelectionRange(nextCursor, nextCursor);
-    }, 0);
+    const formatted = formatDateInputValue(rawValue, previousValue, joiningInputRef, setJoiningDateInput);
 
     const validationError = validateDisplayDate(formatted);
     setJoiningDateError(validationError);
@@ -1121,16 +1159,7 @@ export default function PayFixationIncrementCalculatorPage() {
 
   const handleRetirementDateInputChange = (rawValue: string) => {
     const previousValue = retirementDateInput;
-    const cursorPosition = retirementInputRef.current?.selectionStart ?? rawValue.length;
-    const formatted = formatDateInput(rawValue, previousValue);
-
-    setRetirementDateInput(formatted);
-    setTimeout(() => {
-      if (!retirementInputRef.current) return;
-      const diff = formatted.length - rawValue.length;
-      const nextCursor = Math.max(0, Math.min(cursorPosition + diff, formatted.length));
-      retirementInputRef.current.setSelectionRange(nextCursor, nextCursor);
-    }, 0);
+    const formatted = formatDateInputValue(rawValue, previousValue, retirementInputRef, setRetirementDateInput);
 
     const validationError = validateDisplayDate(formatted);
     setRetirementDateError(validationError);
@@ -1173,16 +1202,7 @@ export default function PayFixationIncrementCalculatorPage() {
 
   const handlePromotionInputChange = (rawValue: string) => {
     const previousValue = promotionInputDisplay;
-    const cursorPosition = promotionInputRef.current?.selectionStart ?? rawValue.length;
-    const formatted = formatDateInput(rawValue, previousValue);
-
-    setPromotionInputDisplay(formatted);
-    setTimeout(() => {
-      if (!promotionInputRef.current) return;
-      const diff = formatted.length - rawValue.length;
-      const nextCursor = Math.max(0, Math.min(cursorPosition + diff, formatted.length));
-      promotionInputRef.current.setSelectionRange(nextCursor, nextCursor);
-    }, 0);
+    const formatted = formatDateInputValue(rawValue, previousValue, promotionInputRef, setPromotionInputDisplay);
 
     if (promotionDateDebounceRef.current) {
       clearTimeout(promotionDateDebounceRef.current);
@@ -1541,16 +1561,29 @@ export default function PayFixationIncrementCalculatorPage() {
       }
       state = { commission: "sixth", basic, gradePay: gp, total: basic + gp };
     } else {
+      const basic = Number(seventhBasic);
+      const steps = seventhData.payMatrix[seventhLevel]?.steps ?? [];
+      if (!seventhLevel || !Number.isFinite(basic) || !steps.includes(basic)) {
+        return {
+          error: "Select a valid Seventh CPC level and basic pay.",
+          result: null as CalculationOutput | null,
+        };
+      }
+
       const seventhState: PayState = {
         commission: "seventh",
-        basic: 0,
+        basic,
+        level: seventhLevel,
+        total: basic,
       };
       const seventhTimeline: TimelineEntry[] = [
         {
           date: formatDate(join),
           event: "Starting point",
           commission: "SEVENTH",
-          basic: 0,
+          basic,
+          level: seventhLevel,
+          total: basic,
         },
       ];
 
@@ -3860,11 +3893,13 @@ export default function PayFixationIncrementCalculatorPage() {
     sixthGradePay,
     sixthTableOverride,
     sixthTables,
+    seventhBasic,
     pay1989RevisedOptions,
     selectedPost,
     selectedQualificationOption,
     fifthTransitionQualificationFloor,
     promotions,
+    seventhLevel,
   ]);
 
   return (
@@ -4297,6 +4332,45 @@ export default function PayFixationIncrementCalculatorPage() {
                   onChange={(e) => setSixthGradePay(e.target.value)}
                   className="mt-1 w-full rounded-lg border-2 border-emerald-300 dark:border-emerald-700 bg-white dark:bg-gray-800 px-3 py-2 text-gray-900 dark:text-gray-100"
                 />
+              </div>
+            </div>
+          )}
+
+          {startCommission === "seventh" && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 p-4 rounded-lg bg-violet-50 dark:bg-violet-950 border border-violet-200 dark:border-violet-800">
+              <div>
+                <label htmlFor="seventh-level" className="text-sm font-semibold text-violet-900 dark:text-violet-200">
+                  Starting Seventh CPC Level
+                </label>
+                <select
+                  id="seventh-level"
+                  value={seventhLevel}
+                  onChange={(e) => {
+                    const level = e.target.value;
+                    setSeventhLevel(level);
+                    setSeventhBasic(String(seventhData?.payMatrix[level]?.steps[0] ?? ""));
+                  }}
+                  className="mt-1 w-full rounded-lg border-2 border-violet-300 dark:border-violet-700 bg-white dark:bg-gray-800 px-3 py-2 text-gray-900 dark:text-gray-100"
+                >
+                  {seventhLevels.map((level) => (
+                    <option key={level} value={level}>{level}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="seventh-basic" className="text-sm font-semibold text-violet-900 dark:text-violet-200">
+                  Starting Seventh Basic
+                </label>
+                <select
+                  id="seventh-basic"
+                  value={seventhBasic}
+                  onChange={(e) => setSeventhBasic(e.target.value)}
+                  className="mt-1 w-full rounded-lg border-2 border-violet-300 dark:border-violet-700 bg-white dark:bg-gray-800 px-3 py-2 text-gray-900 dark:text-gray-100"
+                >
+                  {seventhBasics.map((basic) => (
+                    <option key={basic} value={basic}>{formatCurrency(basic)}</option>
+                  ))}
+                </select>
               </div>
             </div>
           )}
