@@ -72,6 +72,24 @@ const GRADE_PAY_MAP: Record<number, number> = {
   4200: 4800,
 };
 
+// The Sixth CPC increment projection window follows the selected basis:
+// the 01.01.2006 basis (Fourth Amendment, deemed effective 01.01.2006) runs up
+// to the 2017 increment, while the original 01.09.2006 basis stops with the
+// 2012 increment.
+const SIXTH_PROJECTION_LAST_INCREMENT_YEAR: Record<"2006-01-01" | "2006-09-01", number> = {
+  "2006-01-01": 2017,
+  "2006-09-01": 2012,
+};
+
+// Initial-fixation projections keep the earlier 01.01.2016 (Seventh CPC) ceiling.
+const INITIAL_FIXATION_PROJECTION_CUTOFF = new Date(2016, 0, 1);
+
+function getProjectionCutoff(payAsOnDate: PayAsOnDate): Date {
+  // The cutoff is inclusive, so the 2012/2017 July increment itself is shown.
+  if (payAsOnDate === "initial") return INITIAL_FIXATION_PROJECTION_CUTOFF;
+  return new Date(SIXTH_PROJECTION_LAST_INCREMENT_YEAR[payAsOnDate], 6, 1);
+}
+
 async function loadFixationTables() {
   if (Object.keys(fixationTables).length > 0) {
     return; // Already loaded
@@ -184,10 +202,15 @@ function getInitialFixationFirstAnnualIncrementDate(initialFixationDate: Date): 
   return candidate < sixMonthsLater ? new Date(candidate.getFullYear() + 1, 6, 1) : candidate;
 }
 
-function buildSixthPayIncrementProjection(totalPay: number, baseDate: Date, isInitialFixation = false, originalGradePay?: number): AnnualIncrementRow[] {
+function buildSixthPayIncrementProjection(
+  totalPay: number,
+  baseDate: Date,
+  isInitialFixation = false,
+  originalGradePay?: number,
+  cutoffDate: Date = INITIAL_FIXATION_PROJECTION_CUTOFF
+): AnnualIncrementRow[] {
   // Each row uses the previous total pay as the next base and applies the shared 3% rule.
   const rows: AnnualIncrementRow[] = [];
-  const cutoffDate = new Date(2016, 0, 1);
   const gradePayChangeDate = new Date(2013, 6, 1);
   let incrementDate = isInitialFixation
     ? getInitialFixationFirstAnnualIncrementDate(baseDate)
@@ -391,11 +414,23 @@ export default function SixthPayCommissionCalculator() {
     if (payAsOnDate === 'initial') {
       const total = Number(initialTotalPay || 0);
       if (!total || !initialFixationDate || initialFixationLookup?.error) return [];
-      return buildSixthPayIncrementProjection(total, parseDateInput(initialFixationDate), true, initialFixationMatch?.gradePay);
+      return buildSixthPayIncrementProjection(
+        total,
+        parseDateInput(initialFixationDate),
+        true,
+        initialFixationMatch?.gradePay,
+        INITIAL_FIXATION_PROJECTION_CUTOFF
+      );
     }
 
     if (!calculation.result) return [];
-    return buildSixthPayIncrementProjection(calculation.result.totalPay, parsePayAsOnDate(payAsOnDate), false, calculation.result.gradePay);
+    return buildSixthPayIncrementProjection(
+      calculation.result.totalPay,
+      parsePayAsOnDate(payAsOnDate),
+      false,
+      calculation.result.gradePay,
+      getProjectionCutoff(payAsOnDate)
+    );
   }, [calculation.result, payAsOnDate, initialTotalPay, initialFixationDate, initialFixationLookup?.error, initialFixationMatch?.gradePay]);
 
   // Fitment calculation: 1.86 × basic, paise rounded off to the nearest rupee,
@@ -421,6 +456,12 @@ export default function SixthPayCommissionCalculator() {
 
   const payAsOnDateLabel = PAY_AS_ON_DATE_OPTIONS.find((option) => option.value === payAsOnDate)?.label ?? "01.09.2006";
   const showInitialFixationError = payAsOnDate === 'initial' && Boolean(initialFixationError);
+
+  // The projection heading, the effective grade-pay column and the "shown" range
+  // follow the years that are actually projected for the selected basis.
+  const projectionLastRow = incrementProjection.length ? incrementProjection[incrementProjection.length - 1] : null;
+  const projectionFirstRow = incrementProjection.length ? incrementProjection[0] : null;
+  const projectionShowsGpChange = projectionLastRow ? new Date(projectionLastRow.iso!).getFullYear() >= 2013 : false;
 
   return (
     <article className="prose prose-sm sm:prose-base prose-slate dark:prose-invert max-w-4xl mx-auto">
@@ -667,10 +708,18 @@ export default function SixthPayCommissionCalculator() {
               <div className="rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 p-2 shadow-md">
                 <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between mb-1">
                   <div>
-                    <h3 className="text-lg font-bold text-gray-900 dark:text-gray-50">Next increments with grade pay change from 01.07.2013</h3>
-                    <p className="text-sm text-gray-600 dark:text-gray-400">Annual increment is 3% of total pay, rounded up to next ₹10 on 01 July each year. Grade pay difference is added to total pay from 01.07.2013 onwards.</p>
+                    <h3 className="text-lg font-bold text-gray-900 dark:text-gray-50">
+                      {projectionShowsGpChange ? "Next increments with grade pay change from 01.07.2013" : "Next increments"}
+                    </h3>
+                    <p className="text-sm text-gray-600 dark:text-gray-400">
+                      Annual increment is 3% of total pay, rounded up to next ₹10 on 01 July each year.
+                      {projectionShowsGpChange ? " Grade pay difference is added to total pay from 01.07.2013 onwards." : ""}
+                    </p>
                   </div>
-                  <p className="text-sm font-semibold text-gray-700 dark:text-gray-300">{incrementProjection.length} shown</p>
+                  <p className="text-sm font-semibold text-gray-700 dark:text-gray-300">
+                    {incrementProjection.length} shown
+                    {projectionFirstRow && projectionLastRow ? ` (${projectionFirstRow.date} – ${projectionLastRow.date})` : ""}
+                  </p>
                 </div>
 
                 <div className="overflow-x-auto">
@@ -688,13 +737,14 @@ export default function SixthPayCommissionCalculator() {
                     <tbody>
                       {incrementProjection.map((row, index) => {
                         const dt = new Date(row.iso!);
-                        const from = new Date(2013, 6, 1); // 01.07.2013
-                        const to = new Date(2016, 0, 1); // 01.01.2016
+                        const gradePayChangeFrom = new Date(2013, 6, 1); // 01.07.2013
                         const originalGp = payAsOnDate === 'initial'
                           ? (initialFixationMatch ? Number(initialFixationMatch.gradePay) : undefined)
                           : (calculation.result ? Number(calculation.result.gradePay) : undefined);
                         const mapped = originalGp ? GRADE_PAY_MAP[originalGp] : undefined;
-                        const effective = originalGp == null ? undefined : (dt >= from && dt < to && mapped ? mapped : originalGp);
+                        // The revised grade pay stays in force for the remaining
+                        // projection years, matching the gpDiff added by the builder.
+                        const effective = originalGp == null ? undefined : (dt >= gradePayChangeFrom && mapped ? mapped : originalGp);
                         return (
                         <tr key={row.date} className={index % 2 === 0 ? "bg-white dark:bg-gray-900" : "bg-gray-50 dark:bg-gray-800"}>
                           <td className="border border-gray-200 dark:border-gray-700 px-3 py-0.5 font-medium text-gray-900 dark:text-gray-100 whitespace-nowrap">{row.date}</td>
