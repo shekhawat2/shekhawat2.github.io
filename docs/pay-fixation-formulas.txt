@@ -268,6 +268,29 @@ For the selected table:
   Sixth grade pay = matched.gradePay
   Sixth total = matched.totalPay
 
+The revisedPay column of every Sixth fixation table is itself derived from the
+pre-revised basic pay by the Rule 12(1)(A)(i) fitment rule:
+
+  Function: calculateSixthFitmentPay(existingBasic, fitmentFactor = 1.86, roundTo = 10)
+
+    multiplied = existingBasic * 1.86
+    rupee      = round(multiplied)        // paise rounded off, 0.5 paise rounds up
+    revisedPay = ceil(rupee / 10) * 10
+
+The paise are rounded off BEFORE the rupee figure is taken to the next multiple
+of 10, so a product that lands just above a ten fixes at the lower ten:
+
+  3140 * 1.86 = 5840.40 -> 5840   (Illustration 4, RCS Revised Pay Rules 2008)
+  3285 * 1.86 = 6110.10 -> 6110
+  4570 * 1.86 = 8500.20 -> 8500
+  3425 * 1.86 = 6370.50 -> 6380   (0.5 paise rounds up, Illustration 5)
+
+Do not use a plain ceil(existingBasic * 1.86): it fixes the < 0.5 paise cases
+10 rupees higher than the rules allow, which is how the 3140 / 3285 / 4570 rows
+of fixation-tables.json were originally wrong. The Sixth calculator's "View
+calculation formula" panel calls this helper, so the panel and the table lookup
+can never disagree.
+
 
 7. SIXTH CPC INCREMENT FORMULAS
 --------------------------------
@@ -665,6 +688,11 @@ To change annual Sixth CPC increment percentage, edit the default percent in:
   src/lib/pay-utils.ts -> calculateSixthIncrementAmount(..., percent = 0.03, ...)
 
 To change the Sixth rounding unit, edit roundTo = 10 in the same function.
+
+To change the Sixth initial fixation factor or rounding unit, edit
+calculateSixthFitmentPay() in the same file. The revisedPay and totalPay columns
+of public/files/rules/pay-scale-rules/sixth/fixation-tables.json must match that
+function for every row.
 
 To change ACP regime dates, edit the exported constants in pay-utils.ts and the
 stage rules inside computeAcpMilestones().

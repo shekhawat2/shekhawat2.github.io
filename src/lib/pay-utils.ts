@@ -234,6 +234,18 @@ export function calculateSixthIncrementAmount(totalPay: number, percent = 0.03, 
   return Math.floor(value / roundTo) * roundTo + (value % roundTo >= 0.5 ? roundTo : 0);
 }
 
+// Sixth CPC initial fixation in the running pay band (Rule 12(1)(A)(i) of the
+// Rajasthan Civil Services (Revised Pay) Rules, 2008): multiply the existing
+// basic pay by 1.86, round the paise off to the nearest rupee (0.5 paise rounds
+// up) and then take the rupee figure to the next multiple of 10. A product that
+// lands just above a ten therefore fixes at the lower ten, e.g.
+// 3140 * 1.86 = 5840.40 -> 5840 and 3425 * 1.86 = 6370.50 -> 6380.
+export function calculateSixthFitmentPay(existingBasic: number, fitmentFactor = 1.86, roundTo = 10): number {
+  if (!Number.isFinite(existingBasic)) return 0;
+  const multiplied = existingBasic * fitmentFactor;
+  return Math.ceil(Math.round(multiplied) / roundTo) * roundTo;
+}
+
 export function applySixthAcpTransition(
   state: PayState,
   eventDate: Date,

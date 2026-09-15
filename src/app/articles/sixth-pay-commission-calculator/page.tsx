@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useEffect, useRef, useCallback } from "react";
 import { dateToIso, formatDateInput, getTodayInInputFormat, isoToDisplayDate, parseLocalDate, validateDateInput } from "@/lib/date-utils";
-import { calculateSixthIncrementAmount, findClosestLowerEntry, getBasicsFromTables } from "@/lib/pay-utils";
+import { calculateSixthFitmentPay, calculateSixthIncrementAmount, findClosestLowerEntry, getBasicsFromTables } from "@/lib/pay-utils";
 import { formatCurrency } from "@/lib/format";
 
 type PayFixationResult = {
@@ -396,14 +396,16 @@ export default function SixthPayCommissionCalculator() {
     return buildSixthPayIncrementProjection(calculation.result.totalPay, parsePayAsOnDate(payAsOnDate), false, calculation.result.gradePay);
   }, [calculation.result, payAsOnDate, initialTotalPay, initialFixationDate, initialFixationLookup?.error, initialFixationMatch?.gradePay]);
 
-  // Fitment calculation (1.86 × basic → round up to next ₹10 → + grade pay)
+  // Fitment calculation: 1.86 × basic, paise rounded off to the nearest rupee,
+  // then taken to the next ₹10 (Rule 12(1)(A)(i) of the RCS (Revised Pay) Rules,
+  // 2008), and finally Grade Pay is added.
   const fitmentCalc = useMemo(() => {
     if (!calculation.result) return null;
     const fitmentFactor = 1.86;
     const basic = Number(calculation.result.basicPay ?? 0);
     const gp = Number(calculation.result.gradePay ?? 0);
     const multiplied = basic * fitmentFactor;
-    const roundedFitment = Math.ceil(multiplied / 10) * 10;
+    const roundedFitment = calculateSixthFitmentPay(basic, fitmentFactor);
     const revisedWithGp = roundedFitment + gp;
     return {
       fitmentFactor,
@@ -788,7 +790,7 @@ export default function SixthPayCommissionCalculator() {
                           <span className="font-semibold">₹{fitmentCalc.multiplied.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                         </div>
                         <div className="flex justify-between">
-                          <span>Rounded to next ₹10 (Revised Pay)</span>
+                          <span>Paise rounded off, then next ₹10 (Revised Pay)</span>
                           <span className="font-semibold">{formatCurrency(fitmentCalc.roundedFitment)}</span>
                         </div>
                         <div className="flex justify-between">
@@ -800,7 +802,7 @@ export default function SixthPayCommissionCalculator() {
                           <span className="font-semibold text-green-700 dark:text-green-300">{formatCurrency(fitmentCalc.revisedWithGp)}</span>
                         </div>
                       </div>
-                      <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">Note: Fitment factor 1.86 — multiply basic, round up to next ₹10, then add Grade Pay.</p>
+                      <p className="text-xs text-gray-600 dark:text-gray-400 mt-1">Note: Fitment factor 1.86 — multiply basic, round the paise off to the nearest rupee, then take the figure to the next ₹10 and add Grade Pay.</p>
                     </div>
                   )}
                 </div>
