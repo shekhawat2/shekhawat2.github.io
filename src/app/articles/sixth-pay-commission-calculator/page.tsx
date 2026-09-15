@@ -78,7 +78,9 @@ async function loadFixationTables() {
   }
 
   try {
-    const response = await fetch('/files/rules/pay-scale-rules/sixth/fixation-tables.json');
+    // `cache: "no-store"` so corrected fixation-table values are used even if the
+    // browser still holds an older copy from the /files/ cache window.
+    const response = await fetch("/files/rules/pay-scale-rules/sixth/fixation-tables.json", { cache: "no-store" });
     fixationTables = await response.json();
   } catch (error) {
     console.error('Failed to load fixation tables:', error);

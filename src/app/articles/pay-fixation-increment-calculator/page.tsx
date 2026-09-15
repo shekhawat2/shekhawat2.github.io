@@ -906,10 +906,10 @@ async function loadAllData() {
   }
 
   const [pay1989Res, fifthRes, sixthRes, seventhRes, postsRes] = await Promise.all([
-    fetch("/files/rules/pay-scale-rules/1989/fixation-tables.json"),
-    fetch("/files/rules/pay-scale-rules/fifth/fixation-tables.json"),
-    fetch("/files/rules/pay-scale-rules/sixth/fixation-tables.json"),
-    fetch("/files/rules/pay-scale-rules/seventh/fixation-tables.json"),
+    fetch("/files/rules/pay-scale-rules/1989/fixation-tables.json", { cache: "no-store" }),
+    fetch("/files/rules/pay-scale-rules/fifth/fixation-tables.json", { cache: "no-store" }),
+    fetch("/files/rules/pay-scale-rules/sixth/fixation-tables.json", { cache: "no-store" }),
+    fetch("/files/rules/pay-scale-rules/seventh/fixation-tables.json", { cache: "no-store" }),
     fetch("/files/rules/pay-scale-rules/post-pay-fixations.json", { cache: "no-store" }),
   ]);
 

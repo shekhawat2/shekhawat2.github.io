@@ -29,6 +29,23 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        // Data files (fixation tables, snapshots) get corrected over time, so
+        // they must revalidate instead of sitting behind the long-lived
+        // /files/:path* cache above; otherwise a data fix is invisible until the
+        // browser/CDN cache expires.
+        source: "/files/:path*.json",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=0, must-revalidate",
+          },
+          {
+            key: "Vercel-CDN-Cache-Control",
+            value: "public, max-age=0, must-revalidate",
+          },
+        ],
+      },
+      {
         source: "/rsacs/:path*",
         headers: [
           {
