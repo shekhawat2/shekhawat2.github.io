@@ -90,9 +90,10 @@ function calculateSeventhPayFixation(
   payMatrix: Record<string, PayMatrixLevel> | null,
   fitmentFactor: number
 ): PayFixationResult {
-  // Keep this formula aligned with the combined calculator: include grade pay
-  // before applying the fitment factor, then select an equal/next cell.
-  const unroundedFitmentPay = (basicPay + gradePay) * fitmentFactor;
+  // The basic pay entered by the user already includes grade pay (it is the
+  // pre-revised total pay), so grade pay must NOT be added again here.
+  // Grade pay is used only to resolve the applicable Level in the Pay Matrix.
+  const unroundedFitmentPay = basicPay * fitmentFactor;
   const roundedPay = roundToNearestRupee(unroundedFitmentPay);
   const level = resolveLevelFromScaleAndGradePay(payScaleData, payScale, gradePay) ?? "N/A";
   const levelCells = payMatrix ? (payMatrix[level]?.steps ?? []) : [];
@@ -287,7 +288,7 @@ export default function SeventhPayCommissionCalculator() {
         <div>
           <h1>Seventh Pay Commission Pay Fixation Calculator</h1>
           <p className="text-gray-600 dark:text-gray-400">
-            Calculate your pay fixation under the Seventh Pay Commission (Pay Matrix System) for Rajasthan government employees. Enter your existing basic pay, pay scale, and grade pay as on 01.01.2016.
+            Calculate your pay fixation under the Seventh Pay Commission (Pay Matrix System) for Rajasthan government employees. Enter your existing basic pay (including grade pay), pay scale, and grade pay as on 01.01.2016.
           </p>
         </div>
 
@@ -351,13 +352,13 @@ export default function SeventhPayCommissionCalculator() {
 
             <div>
               <label className="text-sm font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-400 mb-2 block">
-                Existing Basic Pay (01.01.2016) <span className="text-red-500">*</span>
+                Existing Basic Pay + Grade Pay (01.01.2016) <span className="text-red-500">*</span>
               </label>
               <TextField
                 type="number"
                 value={basicPay}
                 onChange={(e) => setBasicPay(e.target.value)}
-                placeholder="Enter basic pay"
+                placeholder="Enter basic pay + grade pay"
                 size="small"
                 fullWidth
                 slotProps={{
@@ -371,7 +372,7 @@ export default function SeventhPayCommissionCalculator() {
                   },
                 }}
               />
-              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">From your pay slip or service record</p>
+              <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Enter the total of basic pay and grade pay from your pay slip — grade pay is not added again</p>
             </div>
           </div>
         </div>
@@ -394,11 +395,11 @@ export default function SeventhPayCommissionCalculator() {
 
             <div className="grid grid-cols-2 gap-3">
               {[
-                { label: "Existing Basic Pay (30.09.17)", value: formatCurrency(calculation.result.existingBasicPay), color: "gray" },
+                { label: "Existing Basic Pay + Grade Pay", value: formatCurrency(calculation.result.existingBasicPay), color: "gray" },
                 { label: "Fitment Factor", value: String(calculation.result.fitmentFactor), color: "blue", note: "Standard factor for all employees" },
                 { label: "Existing Pay Scale", value: calculation.result.payScale, color: "gray", note: "Used to derive Level" },
                 { label: "Existing Grade Pay", value: formatCurrency(calculation.result.gradePay), color: "gray", note: "Used to derive Level" },
-                { label: "Rounded Fitment Value", value: formatCurrency(calculation.result.multipliedPay), color: "green", note: "(Basic + Grade Pay) × fitment factor (rounded)" },
+                { label: "Rounded Fitment Value", value: formatCurrency(calculation.result.multipliedPay), color: "green", note: "Basic Pay (already incl. Grade Pay) × fitment factor (rounded)" },
                 { label: `Selected Matrix Cell (${calculation.result.level})`, value: formatCurrency(calculation.result.matrixPay), color: "green", note: "Next higher cell in selected Level" },
               ].map(({ label, value, color, note }) => (
                 <div key={label} className="rounded-lg bg-white dark:bg-gray-900 p-3 border border-gray-200 dark:border-gray-700">
@@ -420,14 +421,14 @@ export default function SeventhPayCommissionCalculator() {
                 <div className="mt-2 p-3 bg-amber-50 dark:bg-amber-950 rounded-xl border border-amber-200 dark:border-amber-700">
                   <div className="space-y-2">
                     <div className="bg-white dark:bg-gray-800 p-3 rounded font-mono text-sm space-y-1">
-                      <div><span className="text-gray-600 dark:text-gray-400">Existing Basic Pay (01.01.2016):</span><span className="ml-2 font-bold text-gray-900 dark:text-gray-50">{formatCurrency(calculation.result.existingBasicPay)}</span></div>
+                      <div><span className="text-gray-600 dark:text-gray-400">Existing Basic Pay + Grade Pay (01.01.2016):</span><span className="ml-2 font-bold text-gray-900 dark:text-gray-50">{formatCurrency(calculation.result.existingBasicPay)}</span></div>
                       <div><span className="text-gray-600 dark:text-gray-400">× Fitment Factor:</span><span className="ml-2 font-bold text-gray-900 dark:text-gray-50">{calculation.result.fitmentFactor}</span></div>
-                      <div className="border-t border-gray-300 dark:border-gray-600 pt-1"><span className="text-gray-600 dark:text-gray-400">= (Basic + Grade Pay) × Fitment Factor:</span><span className="ml-2 font-bold text-gray-900 dark:text-gray-50">{formatCurrency(calculation.result.unroundedFitmentPay)}</span></div>
+                      <div className="border-t border-gray-300 dark:border-gray-600 pt-1"><span className="text-gray-600 dark:text-gray-400">= Basic Pay (incl. Grade Pay) × Fitment Factor:</span><span className="ml-2 font-bold text-gray-900 dark:text-gray-50">{formatCurrency(calculation.result.unroundedFitmentPay)}</span></div>
                       <div><span className="text-gray-600 dark:text-gray-400">Rounded fitment value:</span><span className="ml-2 font-bold text-gray-900 dark:text-gray-50">{formatCurrency(calculation.result.multipliedPay)}</span></div>
                       <div><span className="text-gray-600 dark:text-gray-400">Pay Matrix result ({calculation.result.level}):</span><span className="ml-2 font-bold text-gray-900 dark:text-gray-50">{formatCurrency(calculation.result.matrixPay)}</span></div>
                     </div>
                     <div className="text-xs text-gray-600 dark:text-gray-400 space-y-1">
-                      <div><strong>Note 1:</strong> Multiply Basic Pay + Grade Pay by the fitment factor and round to the nearest rupee.</div>
+                      <div><strong>Note 1:</strong> Multiply the entered Basic Pay (which already includes Grade Pay) by the fitment factor and round to the nearest rupee.</div>
                       <div><strong>Note 2:</strong> Pick equal or next higher cell in the applicable Level of the Pay Matrix.</div>
                     </div>
                   </div>
@@ -456,7 +457,7 @@ export default function SeventhPayCommissionCalculator() {
           <div className="rounded-2xl bg-gradient-to-br from-purple-50 to-pink-50 dark:from-purple-950 dark:to-pink-950 p-3 border-2 border-purple-300 dark:border-purple-700">
             <h3 className="text-sm font-bold text-gray-900 dark:text-gray-50 mb-2">💡 How to Use</h3>
             <p className="text-xs text-gray-700 dark:text-gray-300">
-              Enter your existing basic pay as on 01.01.2016 from your pay slip or service records. The calculator will show your revised basic pay by applying the fitment factor of 2.57. This amount should then be matched with the appropriate Level cell in the Pay Matrix.
+              Enter your existing basic pay including grade pay (the pre-revised total pay) as on 01.01.2016 from your pay slip or service records. Grade pay is not added again — it is used only to pick the applicable Level. The calculator will show your revised basic pay by applying the fitment factor of 2.57. This amount should then be matched with the appropriate Level cell in the Pay Matrix.
             </p>
           </div>
           <div className="rounded-2xl bg-gradient-to-br from-rose-50 to-red-50 dark:from-rose-950 dark:to-red-950 p-3 border-2 border-rose-300 dark:border-rose-700">

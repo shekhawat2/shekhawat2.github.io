@@ -374,6 +374,12 @@ Select the first pay-matrix cell at or above multiplied:
 
 If no cell is high enough, use the last cell in the level.
 
+NOTE: This section describes the combined pay-fixation calculator, where the
+Sixth basic pay and grade pay are separate table values. The standalone Seventh
+Pay Commission calculator takes a single pre-revised pay entry that already
+includes grade pay, so it uses multiplied = round(B * F). See Section 16
+(Seventh fixation).
+
 Seventh total:
 
   T = Seventh basic
@@ -613,8 +619,11 @@ changing a formula:
       Similar implementations exist in:
       - pay-fixation-increment-calculator/page.tsx
       - seventh-pay-commission-calculator/page.tsx
-      Both should use (Basic + Grade Pay) * fitment factor, round to rupees,
-      then choose the equal/next matrix cell.
+      Combined calculator: use (Sixth Basic + Grade Pay) * fitment factor.
+      Standalone seventh calculator: the user enters the pre-revised total pay
+      (Basic Pay already inclusive of Grade Pay), so do NOT add grade pay again
+      -> Base * fitment factor. Both round to the nearest rupee, then choose the
+      equal/next matrix cell. In both pages grade pay still selects the Level.
 
     Table fixation lookup
       The exact-or-closest-lower row lookup is now commonized as:
