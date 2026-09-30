@@ -58,7 +58,7 @@ export default function Home() {
                       href="/guidelines"
                       className="inline-block rounded-sm px-0.5 font-semibold text-teal-700 dark:text-teal-200 underline-offset-4 transition hover:underline hover:decoration-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-400/60"
                     >
-                      Samagra Shiksha Guidelines 2025-26 (समग्र शिक्षा दिशानिर्देश 2025-26)
+                      Samagra Shiksha Guidelines (समग्र शिक्षा दिशानिर्देश)
                     </Link>
                   </li>
                 </ul>
