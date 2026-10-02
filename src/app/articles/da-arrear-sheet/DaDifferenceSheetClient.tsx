@@ -287,7 +287,8 @@ export default function DaDifferenceSheetClient({ sixthOrders, seventhOrders }: 
     document.fonts.add(pdfFont);
     await document.fonts.ready;
     const pdfScale = 2;
-    const pdfWidth = 900;
+    const pdfWidth = 1400;
+    const pdfContentWidth = 1352;
     let pdfEmployeeBounds: Array<{ top: number; bottom: number }> = [];
     let pdfHeaderHeight = 0;
     const canvas = await html2canvas(sheetRef.current, {
@@ -295,6 +296,8 @@ export default function DaDifferenceSheetClient({ sixthOrders, seventhOrders }: 
       scale: pdfScale,
       width: pdfWidth,
       windowWidth: pdfWidth,
+      scrollX: 0,
+      scrollY: 0,
       useCORS: true,
       onclone: async (clonedDocument) => {
         const clonedRoot = clonedDocument.querySelector<HTMLElement>("[data-pdf-sheet]");
@@ -333,14 +336,25 @@ export default function DaDifferenceSheetClient({ sixthOrders, seventhOrders }: 
         clonedRoot.style.width = `${pdfWidth}px`;
         clonedRoot.style.minWidth = `${pdfWidth}px`;
         clonedRoot.style.maxWidth = `${pdfWidth}px`;
+        clonedRoot.style.boxSizing = "border-box";
+        clonedRoot.style.margin = "0";
+        clonedRoot.style.paddingLeft = `${(pdfWidth - pdfContentWidth) / 2}px`;
+        clonedRoot.style.paddingRight = `${(pdfWidth - pdfContentWidth) / 2}px`;
+        [clonedRoot, ...Array.from(clonedRoot.querySelectorAll<HTMLElement>("*"))].forEach((element) => {
+          element.scrollLeft = 0;
+          element.style.overflowX = "visible";
+        });
         const pdfWidthElements = [
-          ...Array.from(clonedRoot.children).filter((element): element is HTMLElement => element instanceof HTMLElement),
+          ...(Array.from(clonedRoot.children) as HTMLElement[]),
           ...Array.from(clonedRoot.querySelectorAll<HTMLElement>("[data-pdf-employee-table], [data-pdf-office], [data-pdf-period], table")),
         ];
         pdfWidthElements.forEach((element) => {
-          element.style.width = `${pdfWidth}px`;
-          element.style.minWidth = `${pdfWidth}px`;
-          element.style.maxWidth = `${pdfWidth}px`;
+          element.scrollLeft = 0;
+          element.style.setProperty("overflow", "visible", "important");
+          element.style.setProperty("width", `${pdfContentWidth}px`, "important");
+          element.style.setProperty("min-width", `${pdfContentWidth}px`, "important");
+          element.style.setProperty("max-width", `${pdfContentWidth}px`, "important");
+          element.style.boxSizing = "border-box";
         });
         const officeHeader = clonedRoot.querySelector<HTMLElement>("[data-pdf-office]");
         const headerWrapper = officeHeader?.parentElement;
@@ -479,6 +493,10 @@ export default function DaDifferenceSheetClient({ sixthOrders, seventhOrders }: 
           row.style.minHeight = "34px";
         });
         clonedRoot.querySelectorAll<HTMLElement>("table").forEach((table) => {
+          table.style.setProperty("width", `${pdfContentWidth}px`, "important");
+          table.style.setProperty("min-width", `${pdfContentWidth}px`, "important");
+          table.style.setProperty("max-width", `${pdfContentWidth}px`, "important");
+          table.style.setProperty("table-layout", "fixed", "important");
           table.style.textAlign = "center";
           table.style.verticalAlign = "middle";
           table.style.border = "1px solid #000000";
@@ -512,10 +530,19 @@ export default function DaDifferenceSheetClient({ sixthOrders, seventhOrders }: 
           header.style.fontWeight = "800";
         });
         clonedRoot.querySelectorAll<HTMLElement>("thead > tr:nth-child(2) > th").forEach((header) => {
-          header.style.fontSize = "10px";
+          header.style.fontSize = "11px";
           header.style.whiteSpace = "nowrap";
           header.style.lineHeight = "normal";
+          header.style.height = "auto";
+          header.style.minHeight = "30px";
           header.style.padding = "0 2px";
+          header.style.overflow = "visible";
+          const headerContent = header.querySelector<HTMLElement>("div");
+          if (headerContent) {
+            headerContent.style.fontSize = "11px";
+            headerContent.style.whiteSpace = "nowrap";
+            headerContent.style.overflow = "visible";
+          }
         });
         clonedRoot.querySelectorAll<HTMLElement>("thead > tr:first-child > th:nth-child(1), thead > tr:first-child > th:nth-child(2), thead > tr:first-child > th:last-child").forEach((header) => {
           header.style.display = "table-cell";
@@ -577,10 +604,17 @@ export default function DaDifferenceSheetClient({ sixthOrders, seventhOrders }: 
       context?.drawImage(canvas, 0, Math.round(top), canvas.width, crop.height, 0, 0, crop.width, crop.height);
       return crop;
     };
-    const usablePageWidth = 595.28 - 40;
-    const usablePageHeight = 841.89 - 40;
     const signatureSpace = 72;
-    const contentPageHeight = usablePageHeight - signatureSpace;
+    const portraitUsableWidth = 595.28 - 40;
+    const portraitContentHeight = 841.89 - 40 - signatureSpace;
+    const landscapeUsableWidth = 841.89 - 40;
+    const landscapeContentHeight = 595.28 - 40 - signatureSpace;
+    const firstContentHeight = pdfEmployeeBounds[0]?.bottom ?? canvas.height;
+    const portraitScale = Math.min(portraitUsableWidth / canvas.width, portraitContentHeight / firstContentHeight);
+    const landscapeScale = Math.min(landscapeUsableWidth / canvas.width, landscapeContentHeight / firstContentHeight);
+    const firstOrientation = landscapeScale > portraitScale ? "landscape" : "portrait";
+    const usablePageWidth = firstOrientation === "landscape" ? landscapeUsableWidth : portraitUsableWidth;
+    const contentPageHeight = firstOrientation === "landscape" ? landscapeContentHeight : portraitContentHeight;
     const maxCanvasPageHeight = canvas.width * contentPageHeight / usablePageWidth;
     const pageRanges: Array<{ top: number; height: number; repeatHeader: boolean }> = [];
     if (pdfEmployeeBounds.length === 0) {
@@ -610,12 +644,6 @@ export default function DaDifferenceSheetClient({ sixthOrders, seventhOrders }: 
       context?.drawImage(employeeCanvas, 0, Math.round(pdfHeaderHeight));
       return pageCanvas;
     });
-    const pageOrientation = (pageCanvas: HTMLCanvasElement): "portrait" | "landscape" => {
-      const portraitUsableWidth = 595.28 - 40;
-      const signatureSpaceInCanvas = signatureSpace * pageCanvas.width / portraitUsableWidth;
-      return pageCanvas.width > pageCanvas.height + signatureSpaceInCanvas ? "landscape" : "portrait";
-    };
-    const firstOrientation = pageOrientation(pageCanvases[0]);
     const doc = new jsPDF({ orientation: firstOrientation, unit: "pt", format: "a4" });
     pageCanvases.forEach((pageCanvas, index) => {
       if (index > 0) doc.addPage("a4", firstOrientation);
