@@ -8,13 +8,14 @@ import type { DaRateOrder } from "@/lib/da-rates";
 
 type Props = { sixthOrders: DaRateOrder[]; seventhOrders: DaRateOrder[] };
 type Commission = "sixth" | "seventh";
-type Row = {
-  month: string;
-  dueRate: number;
-  drawnRate: number;
-  dueDa: number;
-  drawnDa: number;
-  differenceDa: number;
+type Employee = {
+  id: number;
+  salutation: string;
+  name: string;
+  designation: string;
+  basicPay: string;
+  ecpenRate: string;
+  gpfRate: string;
 };
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -72,21 +73,31 @@ function activeRate(orders: DaRateOrder[], month: string): number {
 export default function DaDifferenceSheetClient({ sixthOrders, seventhOrders }: Props) {
   const sheetRef = useRef<HTMLElement>(null);
   const [commission, setCommission] = useState<Commission>("seventh");
-  const [salutation, setSalutation] = useState("");
-  const [employeeName, setEmployeeName] = useState("");
-  const [designation, setDesignation] = useState("");
+  const [employees, setEmployees] = useState<Employee[]>([{ id: 1, salutation: "", name: "", designation: "", basicPay: "", ecpenRate: "", gpfRate: "100" }]);
+  const [activeEmployeeId, setActiveEmployeeId] = useState(1);
   const [officeName, setOfficeName] = useState("");
-  const [basicPay, setBasicPay] = useState("");
   const [dueRateInput, setDueRateInput] = useState("");
   const [drawnRate, setDrawnRate] = useState("");
-  const [ecpenRate, setEcpenRate] = useState("");
-  const [gpfRate, setGpfRate] = useState("100");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [selectedOrderKey, setSelectedOrderKey] = useState("");
 
   const orders = commission === "sixth" ? sixthOrders : seventhOrders;
-  const employeeDisplayName = [salutation, employeeName, designation ? `(${designation})` : ""].filter(Boolean).join(" ");
+  const activeEmployee = employees.find((employee) => employee.id === activeEmployeeId) ?? employees[0];
+  const updateEmployee = (employeeId: number, field: keyof Omit<Employee, "id">, value: string) => {
+    setEmployees((current) => current.map((employee) => employee.id === employeeId ? { ...employee, [field]: value } : employee));
+  };
+  const addEmployee = () => {
+    const id = Math.max(...employees.map((employee) => employee.id), 0) + 1;
+    setEmployees((current) => [...current, { id, salutation: "", name: "", designation: "", basicPay: "", ecpenRate: "", gpfRate: "100" }]);
+    setActiveEmployeeId(id);
+  };
+  const removeEmployee = (id: number) => {
+    if (employees.length === 1) return;
+    const remaining = employees.filter((employee) => employee.id !== id);
+    setEmployees(remaining);
+    if (id === activeEmployeeId) setActiveEmployeeId(remaining[0].id);
+  };
   const officeDisplayName = officeName ? `कार्यालय ${officeName}` : "कार्यालय";
   const orderOptions = useMemo(() => orders
     .filter((order) => order.cashPayableOn)
@@ -115,23 +126,22 @@ export default function DaDifferenceSheetClient({ sixthOrders, seventhOrders }: 
     if (!from || !to) return [];
     return monthRange(from <= to ? from : to, from <= to ? to : from);
   }, [from, to]);
-  const rows = useMemo<Row[]>(() => months.map((month) => {
-    const dueRate = toNumber(dueRateInput) || activeRate(orders, month);
-    const rowDrawnRate = toNumber(drawnRate);
-    const dueDa = Math.round(toNumber(basicPay) * dueRate / 100);
-    const drawnDa = Math.round(toNumber(basicPay) * rowDrawnRate / 100);
-    return { month, dueRate, drawnRate: rowDrawnRate, dueDa, drawnDa, differenceDa: dueDa - drawnDa };
-  }), [months, orders, basicPay, dueRateInput, drawnRate]);
-
-  const totals = useMemo(() => rows.reduce((sum, row) => ({
-    dueBasic: sum.dueBasic + toNumber(basicPay), dueDa: sum.dueDa + row.dueDa,
-    dueTotal: sum.dueTotal + toNumber(basicPay) + row.dueDa, drawnBasic: sum.drawnBasic + toNumber(basicPay),
-    drawnDa: sum.drawnDa + row.drawnDa, drawnTotal: sum.drawnTotal + toNumber(basicPay) + row.drawnDa,
-    differenceBasic: sum.differenceBasic, differenceDa: sum.differenceDa + row.differenceDa,
-  }), { dueBasic: 0, dueDa: 0, dueTotal: 0, drawnBasic: 0, drawnDa: 0, drawnTotal: 0, differenceBasic: 0, differenceDa: 0 }), [rows, basicPay]);
-  const ecpen = Math.round(totals.differenceDa * toNumber(ecpenRate) / 100);
-  const gpf = Math.round(totals.differenceDa * toNumber(gpfRate) / 100);
-  const netAmount = totals.differenceDa - ecpen - gpf;
+  const employeeTableData = employees.map((employee) => {
+    const employeeRows = months.map((month) => {
+      const dueRate = toNumber(dueRateInput) || activeRate(orders, month);
+      const rowDrawnRate = toNumber(drawnRate);
+      const dueDa = Math.round(toNumber(employee.basicPay) * dueRate / 100);
+      const drawnDa = Math.round(toNumber(employee.basicPay) * rowDrawnRate / 100);
+      return { month, dueRate, drawnRate: rowDrawnRate, dueDa, drawnDa, differenceDa: dueDa - drawnDa };
+    });
+    const employeeTotals = employeeRows.reduce((sum, row) => ({
+      dueBasic: sum.dueBasic + toNumber(employee.basicPay), dueDa: sum.dueDa + row.dueDa,
+      dueTotal: sum.dueTotal + toNumber(employee.basicPay) + row.dueDa, drawnBasic: sum.drawnBasic + toNumber(employee.basicPay),
+      drawnDa: sum.drawnDa + row.drawnDa, drawnTotal: sum.drawnTotal + toNumber(employee.basicPay) + row.drawnDa,
+      differenceBasic: sum.differenceBasic, differenceDa: sum.differenceDa + row.differenceDa,
+    }), { dueBasic: 0, dueDa: 0, dueTotal: 0, drawnBasic: 0, drawnDa: 0, drawnTotal: 0, differenceBasic: 0, differenceDa: 0 });
+    return { employee, employeeRows, employeeTotals };
+  });
 
   const headers = ["क्र.स.", "माह", "Basic Pay", `D.A${dueRateInput ? ` @${dueRateInput}%` : ""}`, "TOTAL", "Basic Pay", `D.A${drawnRate ? ` @${drawnRate}%` : ""}`, "TOTAL", "Basic Pay", "D.A", "TOTAL", "E.CPEN.F", "GPF", "Net Amount"];
   const exportTitle = from && to ? `DA ARREAR ${displayDate(`${from}-01`)} TO ${displayDate(lastDayOfMonth(to))}` : "DA ARREAR";
@@ -139,12 +149,15 @@ export default function DaDifferenceSheetClient({ sixthOrders, seventhOrders }: 
 
   const downloadExcel = () => {
     const dataStartRow = 7;
-    const excelRows = rows.map((row, index) => {
+    const workbook = XLSX.utils.book_new();
+    employeeTableData.forEach(({ employee, employeeRows }) => {
+    const excelRows = employeeRows.map((row, index) => {
       const excelRow = dataStartRow + index;
-      return [index + 1, monthLabel(row.month), toNumber(basicPay), `=C${excelRow}*${toNumber(dueRateInput)}%`, `=C${excelRow}+D${excelRow}`, toNumber(basicPay), `=F${excelRow}*${toNumber(drawnRate)}%`, `=F${excelRow}+G${excelRow}`, `=C${excelRow}-F${excelRow}`, `=D${excelRow}-G${excelRow}`, `=E${excelRow}-H${excelRow}`, `=J${excelRow}*${toNumber(ecpenRate)}%`, `=J${excelRow}*${toNumber(gpfRate)}%`, `=K${excelRow}-L${excelRow}-M${excelRow}`];
+      return [index + 1, monthLabel(row.month), toNumber(employee.basicPay), `=C${excelRow}*${row.dueRate}%`, `=C${excelRow}+D${excelRow}`, toNumber(employee.basicPay), `=F${excelRow}*${row.drawnRate}%`, `=F${excelRow}+G${excelRow}`, `=C${excelRow}-F${excelRow}`, `=D${excelRow}-G${excelRow}`, `=E${excelRow}-H${excelRow}`, `=J${excelRow}*${toNumber(employee.ecpenRate)}%`, `=J${excelRow}*${toNumber(employee.gpfRate)}%`, `=K${excelRow}-L${excelRow}-M${excelRow}`];
     });
     const totalRow = dataStartRow + excelRows.length;
     const excelTotals = ["TOTAL", "", ...Array.from({ length: 12 }, (_, index) => `=SUM(${String.fromCharCode(67 + index)}${dataStartRow}:${String.fromCharCode(67 + index)}${totalRow - 1})`)];
+    const employeeDisplayName = [employee.salutation, employee.name, employee.designation ? `(${employee.designation})` : ""].filter(Boolean).join(" ");
     const sheet = XLSX.utils.aoa_to_sheet([[officeDisplayName], [exportTitle], [exportRates], [employeeDisplayName], ["क्र.स.", "माह", "DUE", "", "", "DRAWN", "", "", "DIFFERENCE", "", "", "DEDUCTIONS", "", "Net Amount"], [...headers.slice(0, -1), ""], ...excelRows, excelTotals]);
     sheet["!merges"] = [
       { s: { r: 0, c: 0 }, e: { r: 0, c: 13 } },
@@ -188,8 +201,8 @@ export default function DaDifferenceSheetClient({ sixthOrders, seventhOrders }: 
         if (cell) cell.s.fill = { patternType: "solid", fgColor: { rgb: "FFF500" } };
       }
     }
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, sheet, "DA Difference");
+    XLSX.utils.book_append_sheet(workbook, sheet, `Employee ${employee.id}`);
+    });
     XLSX.writeFile(workbook, `da-difference-${from}-${to}.xlsx`);
   };
 
@@ -199,9 +212,12 @@ export default function DaDifferenceSheetClient({ sixthOrders, seventhOrders }: 
     await pdfFont.load();
     document.fonts.add(pdfFont);
     await document.fonts.ready;
+    const pdfScale = 2;
+    let pdfEmployeeBounds: Array<{ top: number; bottom: number }> = [];
+    let pdfHeaderHeight = 0;
     const canvas = await html2canvas(sheetRef.current, {
       backgroundColor: "#ffffff",
-      scale: 2,
+      scale: pdfScale,
       useCORS: true,
       onclone: async (clonedDocument) => {
         const clonedRoot = clonedDocument.querySelector<HTMLElement>("[data-pdf-sheet]");
@@ -447,15 +463,72 @@ export default function DaDifferenceSheetClient({ sixthOrders, seventhOrders }: 
         clonedRoot.querySelectorAll<HTMLElement>("tbody td:nth-child(10), tbody td:nth-child(11), tbody td:nth-child(12)").forEach((cell) => {
           cell.style.backgroundColor = "#ffff00";
         });
+        const rootRect = clonedRoot.getBoundingClientRect();
+        const canvasScale = pdfScale;
+        const measuredPeriodHeader = clonedRoot.querySelector<HTMLElement>("[data-pdf-period]");
+        if (measuredPeriodHeader) pdfHeaderHeight = (measuredPeriodHeader.getBoundingClientRect().bottom - rootRect.top) * canvasScale;
+        pdfEmployeeBounds = Array.from(clonedRoot.querySelectorAll<HTMLElement>("[data-pdf-employee-table]")).map((block) => {
+          const rect = block.getBoundingClientRect();
+          return { top: (rect.top - rootRect.top) * canvasScale, bottom: (rect.bottom - rootRect.top) * canvasScale };
+        });
       },
     });
-    const orientation = canvas.width > canvas.height ? "landscape" : "portrait";
-    const doc = new jsPDF({ orientation, unit: "pt", format: "a4" });
-    const imageData = canvas.toDataURL("image/png");
-    const pageWidth = doc.internal.pageSize.getWidth() - 40;
-    const pageHeight = doc.internal.pageSize.getHeight() - 40;
-    const scale = Math.min(pageWidth / canvas.width, pageHeight / canvas.height);
-    doc.addImage(imageData, "PNG", 20, 20, canvas.width * scale, canvas.height * scale);
+    const cropCanvas = (top: number, height: number) => {
+      const crop = document.createElement("canvas");
+      crop.width = canvas.width;
+      crop.height = Math.max(1, Math.round(height));
+      const context = crop.getContext("2d");
+      context?.drawImage(canvas, 0, Math.round(top), canvas.width, crop.height, 0, 0, crop.width, crop.height);
+      return crop;
+    };
+    const usablePageWidth = 595.28 - 40;
+    const usablePageHeight = 841.89 - 40;
+    const signatureSpace = 72;
+    const contentPageHeight = usablePageHeight - signatureSpace;
+    const maxCanvasPageHeight = canvas.width * contentPageHeight / usablePageWidth;
+    const pageRanges: Array<{ top: number; height: number; repeatHeader: boolean }> = [];
+    if (pdfEmployeeBounds.length === 0) {
+      pageRanges.push({ top: 0, height: canvas.height, repeatHeader: false });
+    } else {
+      let pageTop = 0;
+      let pageBottom = pdfEmployeeBounds[0].bottom;
+      for (const block of pdfEmployeeBounds.slice(1)) {
+        const repeatHeader = pageTop > 0;
+        const candidateHeight = (repeatHeader ? pdfHeaderHeight : 0) + block.bottom - pageTop;
+        if (candidateHeight > maxCanvasPageHeight) {
+          pageRanges.push({ top: pageTop, height: pageBottom - pageTop, repeatHeader: pageTop > 0 });
+          pageTop = block.top;
+        }
+        pageBottom = block.bottom;
+      }
+      pageRanges.push({ top: pageTop, height: pageBottom - pageTop, repeatHeader: pageTop > 0 });
+    }
+    const pageCanvases = pageRanges.map(({ top, height, repeatHeader }) => {
+      const employeeCanvas = cropCanvas(top, height);
+      if (!repeatHeader || pdfHeaderHeight <= 0) return employeeCanvas;
+      const pageCanvas = document.createElement("canvas");
+      pageCanvas.width = canvas.width;
+      pageCanvas.height = Math.round(pdfHeaderHeight) + employeeCanvas.height;
+      const context = pageCanvas.getContext("2d");
+      context?.drawImage(canvas, 0, 0, canvas.width, Math.round(pdfHeaderHeight), 0, 0, canvas.width, Math.round(pdfHeaderHeight));
+      context?.drawImage(employeeCanvas, 0, Math.round(pdfHeaderHeight));
+      return pageCanvas;
+    });
+    const pageOrientation = (pageCanvas: HTMLCanvasElement): "portrait" | "landscape" => {
+      const portraitUsableWidth = 595.28 - 40;
+      const signatureSpaceInCanvas = signatureSpace * pageCanvas.width / portraitUsableWidth;
+      return pageCanvas.width > pageCanvas.height + signatureSpaceInCanvas ? "landscape" : "portrait";
+    };
+    const firstOrientation = pageOrientation(pageCanvases[0]);
+    const doc = new jsPDF({ orientation: firstOrientation, unit: "pt", format: "a4" });
+    pageCanvases.forEach((pageCanvas, index) => {
+      if (index > 0) doc.addPage("a4", firstOrientation);
+      const imageData = pageCanvas.toDataURL("image/png");
+      const usableWidth = doc.internal.pageSize.getWidth() - 40;
+      const usableHeight = doc.internal.pageSize.getHeight() - 40 - signatureSpace;
+      const scale = Math.min(usableWidth / pageCanvas.width, usableHeight / pageCanvas.height);
+      doc.addImage(imageData, "PNG", 20, 20, pageCanvas.width * scale, pageCanvas.height * scale);
+    });
     doc.save(`da-difference-${from}-${to}.pdf`);
   };
 
@@ -466,19 +539,22 @@ export default function DaDifferenceSheetClient({ sixthOrders, seventhOrders }: 
         <h1 className="mt-1 text-2xl font-black text-slate-900 dark:text-white">DA Difference Sheet</h1>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Due DA follows the effective dates in the selected DA rate orders. Adjust the drawn rate for any month before downloading the statement.</p>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-[auto_1fr_1.5fr_1fr]">
-          <label className="text-sm font-semibold">Salutation<select value={salutation} onChange={(e) => setSalutation(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 font-normal text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"><option value="">Select</option><option value="श्री">श्री</option><option value="श्रीमती">श्रीमती</option><option value="सुश्री">सुश्री</option></select></label>
-          <label className="text-sm font-semibold">Name<input value={employeeName} onChange={(e) => setEmployeeName(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 font-normal text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100" /></label>
-          <label className="text-sm font-semibold">Designation<input value={designation} onChange={(e) => setDesignation(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 font-normal text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100" /></label>
-                    <label className="text-sm font-semibold">Office name<input value={officeName} onChange={(e) => setOfficeName(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 font-normal text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100" /></label>
+          <label className="text-sm font-semibold">Office name<input value={officeName} onChange={(e) => setOfficeName(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 font-normal text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100" /></label>
           <label className="text-sm font-semibold">Pay commission<select value={commission} onChange={(e) => setCommission(e.target.value as Commission)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 font-normal text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"><option value="seventh">Seventh Pay Commission</option><option value="sixth">Sixth Pay Commission</option></select></label>
-          <label className="text-sm font-semibold">Basic pay<input type="number" min="0" value={basicPay} onChange={(e) => setBasicPay(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 font-normal text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100" /></label>
           <label className="text-sm font-semibold">DA order / arrear period<select value={activeOrderKey} onChange={(e) => handleOrderChange(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 font-normal text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"><option value="">Select an order</option>{orderOptions.map((option) => <option key={option.key} value={option.key}>{option.label}</option>)}</select></label>
           <label className="text-sm font-semibold">From month<input type="month" value={from} onChange={(e) => setFrom(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 font-normal text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100" /></label>
           <label className="text-sm font-semibold">To month<input type="month" value={to} onChange={(e) => setTo(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 font-normal text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100" /></label>
           <label className="text-sm font-semibold">Default due DA (%)<input type="number" min="0" value={dueRateInput} onChange={(e) => setDueRateInput(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 font-normal text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100" /></label>
           <label className="text-sm font-semibold">Default drawn DA (%)<input type="number" min="0" value={drawnRate} onChange={(e) => setDrawnRate(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 font-normal text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100" /></label>
-          <label className="text-sm font-semibold">E.CPEN.F (%)<input type="number" min="0" value={ecpenRate} onChange={(e) => setEcpenRate(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 font-normal text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100" /></label>
-          <label className="text-sm font-semibold">GPF (%)<input type="number" min="0" value={gpfRate} onChange={(e) => setGpfRate(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 font-normal text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100" /></label>
+        </div>
+        <div className="mt-4 space-y-3">
+          {employees.map((employee, index) => (
+            <div key={employee.id} className={`rounded-xl border p-3 ${employee.id === activeEmployeeId ? "border-blue-500 bg-blue-50 dark:border-blue-400 dark:bg-slate-800" : "border-slate-300 bg-white dark:border-slate-600 dark:bg-slate-900"}`}>
+              <div className="mb-2 flex items-center justify-between"><button type="button" onClick={() => setActiveEmployeeId(employee.id)} className="font-bold text-slate-900 dark:text-slate-100">Employee {index + 1}</button>{employees.length > 1 && <button type="button" onClick={() => removeEmployee(employee.id)} className="text-sm font-semibold text-red-700 dark:text-red-300">Remove</button>}</div>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(6rem,0.55fr)_minmax(0,1.2fr)_minmax(0,1.2fr)_minmax(6rem,0.65fr)_minmax(5.5rem,0.55fr)_minmax(5.5rem,0.55fr)]"><label className="text-sm font-semibold">Salutation<select value={employee.salutation} onChange={(e) => updateEmployee(employee.id, "salutation", e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 font-normal text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100"><option value="">Select</option><option value="श्री">श्री</option><option value="श्रीमती">श्रीमती</option><option value="सुश्री">सुश्री</option></select></label><label className="text-sm font-semibold">Name<input value={employee.name} onChange={(e) => updateEmployee(employee.id, "name", e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 font-normal text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100" /></label><label className="text-sm font-semibold">Designation<input value={employee.designation} onChange={(e) => updateEmployee(employee.id, "designation", e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 font-normal text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100" /></label><label className="text-sm font-semibold">Basic pay<input type="number" min="0" value={employee.basicPay} onChange={(e) => updateEmployee(employee.id, "basicPay", e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 font-normal text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100" /></label><label className="text-sm font-semibold">E.CPEN.F (%)<input type="number" min="0" value={employee.ecpenRate} onChange={(e) => updateEmployee(employee.id, "ecpenRate", e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 font-normal text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100" /></label><label className="text-sm font-semibold">GPF (%)<input type="number" min="0" value={employee.gpfRate} onChange={(e) => updateEmployee(employee.id, "gpfRate", e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 font-normal text-slate-900 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100" /></label></div>
+            </div>
+          ))}
+          <button type="button" onClick={addEmployee} className="rounded-lg border border-blue-600 px-3 py-2 text-sm font-bold text-blue-700 dark:border-blue-400 dark:text-blue-300">+ Add employee</button>
         </div>
         <div className="mt-4 flex flex-wrap gap-2"><button type="button" onClick={downloadExcel} className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-800">Download Excel</button><button type="button" onClick={downloadPdf} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-bold text-white hover:bg-blue-800">Download PDF</button></div>
       </section>
@@ -487,13 +563,16 @@ export default function DaDifferenceSheetClient({ sixthOrders, seventhOrders }: 
         <div className="m-0 min-w-[900px] p-0 text-center font-bold leading-none text-black">
           <div data-pdf-office className="m-0 flex min-h-[42px] items-center justify-center overflow-visible bg-fuchsia-500 px-2 py-0 text-[28px] font-bold leading-tight"><span data-pdf-office-text>{officeDisplayName}</span></div>
           <div data-pdf-period className="m-0 grid min-h-[36px] grid-cols-[1fr_8fr_1fr] items-center overflow-visible bg-white px-0 py-0 text-[26px] font-semibold leading-tight text-black [color-scheme:light]"><span className="!bg-white text-sm font-normal !text-black" style={{ backgroundColor: "#ffffff", color: "#000000" }}>{drawnRate}</span><span className="flex self-stretch items-center justify-center bg-green-500 px-2 py-0"><span data-pdf-period-text>{exportTitle}</span></span><span className="!bg-white text-sm font-normal !text-black" style={{ backgroundColor: "#ffffff", color: "#000000" }}>{dueRateInput}</span></div>
-          {employeeDisplayName && <div data-pdf-identity className="grid min-h-[42px] grid-cols-[1fr_9fr] items-center border-b border-black bg-white px-1 py-2 text-lg leading-7 text-black"><span></span><span className="px-2 text-left">{employeeDisplayName}</span></div>}
         </div>
+        {employeeTableData.map(({ employee, employeeRows, employeeTotals }, index) => <div key={employee.id} data-pdf-employee-table className="min-w-[900px]">
+        <div data-pdf-identity className="grid min-h-[42px] grid-cols-[1fr_9fr] items-center border-b border-black bg-white px-1 py-2 text-lg leading-7 text-black"><span></span><span className="px-2 text-left">{[employee.salutation, employee.name, employee.designation ? `(${employee.designation})` : ""].filter(Boolean).join(" ")}</span></div>
         <table className="w-full min-w-[900px] table-fixed border-collapse text-center text-xs tabular-nums align-middle [&_tfoot>tr:last-child>td]:border-b-0 [&_tr>td:first-child]:border-l-0 [&_tr>td:last-child]:border-r-0 [&_tr>th:first-child]:border-l-0 [&_tr>th:last-child]:border-r-0">
           <thead className="text-center font-bold"><tr className="bg-[#43b5d8] text-black"><th rowSpan={2} data-pdf-header="serial" data-pdf-label="क्र.स." className="border bg-[#43b5d8] p-2 text-center align-middle" style={{ backgroundColor: "#43b5d8", color: "#000000", verticalAlign: "middle" }}>क्र.स.</th><th rowSpan={2} data-pdf-header="month" data-pdf-label="माह" className="border bg-[#43b5d8] p-2 text-center align-middle" style={{ backgroundColor: "#43b5d8", color: "#000000", verticalAlign: "middle" }}>माह</th><th colSpan={3} className="border bg-[#43b5d8] p-2">DUE</th><th colSpan={3} className="border bg-[#43b5d8] p-2">DRAWN</th><th colSpan={3} className="border bg-[#43b5d8] p-2">DIFFERENCE</th><th colSpan={2} className="border bg-[#43b5d8] p-2">DEDUCTIONS</th><th rowSpan={2} data-pdf-header="net" data-pdf-label="Net Amount" className="border bg-[#43b5d8] p-2 text-center align-middle" style={{ backgroundColor: "#43b5d8", color: "#000000", verticalAlign: "middle" }}>Net Amount</th></tr><tr className="bg-[#43b5d8] text-black">{headers.slice(2, -1).map((heading, index) => <th key={`${heading}-${index}`} className="border bg-[#43b5d8] p-2">{heading}</th>)}</tr></thead>
-          <tbody>{rows.map((row, index) => { const rowEcpen = Math.round(row.differenceDa * toNumber(ecpenRate) / 100); const rowGpf = Math.round(row.differenceDa * toNumber(gpfRate) / 100); return <tr key={row.month} className="bg-white text-black"><td className="border p-2 text-center">{index + 1}</td><td className="border bg-red-500 p-2 text-center">{monthLabel(row.month)}</td><td className="border p-2">{money(toNumber(basicPay))}</td><td className="border p-2">{money(row.dueDa)}</td><td className="border p-2">{money(toNumber(basicPay) + row.dueDa)}</td><td className="border p-2">{money(toNumber(basicPay))}</td><td className="border p-2">{money(row.drawnDa)}</td><td className="border p-2">{money(toNumber(basicPay) + row.drawnDa)}</td><td className="border p-2">0</td><td className="border bg-yellow-300 p-2">{money(row.differenceDa)}</td><td className="border bg-yellow-300 p-2">{money(row.differenceDa)}</td><td className="border bg-yellow-300 p-2">{money(rowEcpen)}</td><td className="border p-2">{money(rowGpf)}</td><td className="border p-2">{money(row.differenceDa - rowEcpen - rowGpf)}</td></tr>; })}</tbody>
-          <tfoot className="bg-blue-100 font-bold text-blue-950"><tr><td colSpan={2} className="border p-2 text-center">TOTAL</td><td className="border p-2">{money(totals.dueBasic)}</td><td className="border p-2">{money(totals.dueDa)}</td><td className="border p-2">{money(totals.dueTotal)}</td><td className="border p-2">{money(totals.drawnBasic)}</td><td className="border p-2">{money(totals.drawnDa)}</td><td className="border p-2">{money(totals.drawnTotal)}</td><td className="border p-2">0</td><td className="border p-2">{money(totals.differenceDa)}</td><td className="border p-2">{money(totals.differenceDa)}</td><td className="border p-2">{money(ecpen)}</td><td className="border p-2">{money(gpf)}</td><td className="border p-2">{money(netAmount)}</td></tr></tfoot>
+          <tbody>{employeeRows.map((row, index) => { const rowEcpen = Math.round(row.differenceDa * toNumber(employee.ecpenRate) / 100); const rowGpf = Math.round(row.differenceDa * toNumber(employee.gpfRate) / 100); return <tr key={row.month} className="bg-white text-black"><td className="border p-2 text-center">{index + 1}</td><td className="border bg-red-500 p-2 text-center">{monthLabel(row.month)}</td><td className="border p-2">{money(toNumber(employee.basicPay))}</td><td className="border p-2">{money(row.dueDa)}</td><td className="border p-2">{money(toNumber(employee.basicPay) + row.dueDa)}</td><td className="border p-2">{money(toNumber(employee.basicPay))}</td><td className="border p-2">{money(row.drawnDa)}</td><td className="border p-2">{money(toNumber(employee.basicPay) + row.drawnDa)}</td><td className="border p-2">0</td><td className="border bg-yellow-300 p-2">{money(row.differenceDa)}</td><td className="border bg-yellow-300 p-2">{money(row.differenceDa)}</td><td className="border bg-yellow-300 p-2">{money(rowEcpen)}</td><td className="border p-2">{money(rowGpf)}</td><td className="border p-2">{money(row.differenceDa - rowEcpen - rowGpf)}</td></tr>; })}</tbody>
+          <tfoot className="bg-blue-100 font-bold text-blue-950"><tr><td colSpan={2} className="border p-2 text-center">TOTAL</td><td className="border p-2">{money(employeeTotals.dueBasic)}</td><td className="border p-2">{money(employeeTotals.dueDa)}</td><td className="border p-2">{money(employeeTotals.dueTotal)}</td><td className="border p-2">{money(employeeTotals.drawnBasic)}</td><td className="border p-2">{money(employeeTotals.drawnDa)}</td><td className="border p-2">{money(employeeTotals.drawnTotal)}</td><td className="border p-2">0</td><td className="border p-2">{money(employeeTotals.differenceDa)}</td><td className="border p-2">{money(employeeTotals.differenceDa)}</td><td className="border p-2">{money(Math.round(employeeTotals.differenceDa * toNumber(employee.ecpenRate) / 100))}</td><td className="border p-2">{money(Math.round(employeeTotals.differenceDa * toNumber(employee.gpfRate) / 100))}</td><td className="border p-2">{money(employeeTotals.differenceDa - Math.round(employeeTotals.differenceDa * (toNumber(employee.ecpenRate) + toNumber(employee.gpfRate)) / 100))}</td></tr></tfoot>
         </table>
+        {index < employeeTableData.length - 1 && <div aria-hidden="true" className="h-8 bg-white" />}
+        </div>)}
       </section>
     </div>
   );
