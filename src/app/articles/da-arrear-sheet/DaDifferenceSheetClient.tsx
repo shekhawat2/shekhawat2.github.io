@@ -287,11 +287,14 @@ export default function DaDifferenceSheetClient({ sixthOrders, seventhOrders }: 
     document.fonts.add(pdfFont);
     await document.fonts.ready;
     const pdfScale = 2;
+    const pdfWidth = 900;
     let pdfEmployeeBounds: Array<{ top: number; bottom: number }> = [];
     let pdfHeaderHeight = 0;
     const canvas = await html2canvas(sheetRef.current, {
       backgroundColor: "#ffffff",
       scale: pdfScale,
+      width: pdfWidth,
+      windowWidth: pdfWidth,
       useCORS: true,
       onclone: async (clonedDocument) => {
         const clonedRoot = clonedDocument.querySelector<HTMLElement>("[data-pdf-sheet]");
@@ -326,6 +329,18 @@ export default function DaDifferenceSheetClient({ sixthOrders, seventhOrders }: 
           element.style.height = "auto";
           element.style.minHeight = "0";
           element.style.overflow = "visible";
+        });
+        clonedRoot.style.width = `${pdfWidth}px`;
+        clonedRoot.style.minWidth = `${pdfWidth}px`;
+        clonedRoot.style.maxWidth = `${pdfWidth}px`;
+        const pdfWidthElements = [
+          ...Array.from(clonedRoot.children).filter((element): element is HTMLElement => element instanceof HTMLElement),
+          ...Array.from(clonedRoot.querySelectorAll<HTMLElement>("[data-pdf-employee-table], [data-pdf-office], [data-pdf-period], table")),
+        ];
+        pdfWidthElements.forEach((element) => {
+          element.style.width = `${pdfWidth}px`;
+          element.style.minWidth = `${pdfWidth}px`;
+          element.style.maxWidth = `${pdfWidth}px`;
         });
         const officeHeader = clonedRoot.querySelector<HTMLElement>("[data-pdf-office]");
         const headerWrapper = officeHeader?.parentElement;
@@ -495,6 +510,12 @@ export default function DaDifferenceSheetClient({ sixthOrders, seventhOrders }: 
           header.style.setProperty("background-color", "#43b5d8", "important");
           header.style.color = "#000000";
           header.style.fontWeight = "800";
+        });
+        clonedRoot.querySelectorAll<HTMLElement>("thead > tr:nth-child(2) > th").forEach((header) => {
+          header.style.fontSize = "10px";
+          header.style.whiteSpace = "nowrap";
+          header.style.lineHeight = "normal";
+          header.style.padding = "0 2px";
         });
         clonedRoot.querySelectorAll<HTMLElement>("thead > tr:first-child > th:nth-child(1), thead > tr:first-child > th:nth-child(2), thead > tr:first-child > th:last-child").forEach((header) => {
           header.style.display = "table-cell";
