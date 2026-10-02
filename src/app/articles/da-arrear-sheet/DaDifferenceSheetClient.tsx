@@ -233,7 +233,6 @@ export default function DaDifferenceSheetClient({ sixthOrders, seventhOrders }: 
     ];
     sheet["!cols"] = [{ wch: 8 }, { wch: 11 }, ...Array.from({ length: 12 }, () => ({ wch: 12 }))];
     sheet["!views"] = [{ showGridLines: false }];
-    sheet["!rows"] = sheetRows.map((_, row) => ({ hpt: row === 0 ? 28 : row === 1 ? 30 : 24 }));
     const cellBorder = { top: { style: "thin", color: { rgb: "000000" } }, bottom: { style: "thin", color: { rgb: "000000" } }, left: { style: "thin", color: { rgb: "000000" } }, right: { style: "thin", color: { rgb: "000000" } } };
     const styleRows = (start: number, end: number, fill: string, bold = true) => {
       for (let row = start; row <= end; row += 1) {
@@ -435,7 +434,7 @@ export default function DaDifferenceSheetClient({ sixthOrders, seventhOrders }: 
           cell.style.height = "auto"; 
           cell.style.maxHeight = "none";
           cell.style.fontSize = "13px";
-          cell.style.lineHeight = "30px";
+          cell.style.lineHeight = "normal";
           cell.style.padding = "0 4px";
           cell.style.whiteSpace = "normal";
           cell.style.setProperty("text-align", "center", "important");
@@ -447,7 +446,7 @@ export default function DaDifferenceSheetClient({ sixthOrders, seventhOrders }: 
           centeredContent.style.alignItems = "center";
           centeredContent.style.justifyContent = "center";
           centeredContent.style.width = "100%";
-          centeredContent.style.height = "30px";
+          centeredContent.style.height = "auto";
           centeredContent.style.minHeight = "30px";
           centeredContent.style.boxSizing = "border-box";
           centeredContent.style.lineHeight = "normal";
@@ -461,7 +460,8 @@ export default function DaDifferenceSheetClient({ sixthOrders, seventhOrders }: 
           row.style.minHeight = "0";
         });
         clonedRoot.querySelectorAll<HTMLElement>("tbody tr, tfoot tr").forEach((row) => {
-          row.style.height = "34px";
+          row.style.height = "auto";
+          row.style.minHeight = "34px";
         });
         clonedRoot.querySelectorAll<HTMLElement>("table").forEach((table) => {
           table.style.textAlign = "center";
