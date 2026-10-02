@@ -162,6 +162,15 @@ const ARTICLES_MANIFEST = [
     type: 'page',
   },
   {
+    slug: 'da-difference-sheet',
+    title: 'DA Difference Sheet',
+    titleHindi: 'डीए अंतर पत्रक',
+    order: 11.6,
+    hidden: false,
+    showOnHomepage: true,
+    type: 'page',
+  },
+  {
     slug: 'pay-fixation-increment-calculator',
     title: 'Automatic Pay Fixation and Increment Calculator',
     titleHindi: 'स्वचालित वेतन निर्धारण एवं वेतनवृद्धि कैलकुलेटर',
@@ -241,7 +250,7 @@ const PAY_FIXATION_SLUGS = new Set([
   'seventh-pay-commission-calculator',
   'pay-fixation-increment-calculator',
 ]);
-const RATES_SLUGS = new Set(['da-rates']);
+const RATES_SLUGS = new Set(['da-rates', 'da-difference-sheet']);
 const SAS_SLUGS = new Set(['sas-list', 'post-sanctioned']);
 
 export const getArticleSections = cache((): ArticleSections => {
