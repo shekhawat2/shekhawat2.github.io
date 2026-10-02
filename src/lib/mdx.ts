@@ -162,9 +162,9 @@ const ARTICLES_MANIFEST = [
     type: 'page',
   },
   {
-    slug: 'da-difference-sheet',
-    title: 'DA Difference Sheet',
-    titleHindi: 'डीए अंतर पत्रक',
+    slug: 'da-arrear-sheet',
+    title: 'DA Arrear Difference Sheet',
+    titleHindi: 'डीए एरियर अंतर विवरण',
     order: 11.6,
     hidden: false,
     showOnHomepage: true,
@@ -250,7 +250,7 @@ const PAY_FIXATION_SLUGS = new Set([
   'seventh-pay-commission-calculator',
   'pay-fixation-increment-calculator',
 ]);
-const RATES_SLUGS = new Set(['da-rates', 'da-difference-sheet']);
+const RATES_SLUGS = new Set(['da-rates', 'da-arrear-sheet']);
 const SAS_SLUGS = new Set(['sas-list', 'post-sanctioned']);
 
 export const getArticleSections = cache((): ArticleSections => {

@@ -21,6 +21,11 @@ type Employee = {
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const toNumber = (value: string) => Math.max(0, Number(value) || 0);
 const money = (value: number) => Math.round(value).toLocaleString("en-IN");
+const fileTimestamp = () => {
+  const now = new Date();
+  const pad = (value: number) => String(value).padStart(2, "0");
+  return `${pad(now.getDate())}${pad(now.getMonth() + 1)}${now.getFullYear()}-${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
+};
 const monthValue = (date: Date) => `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}`;
 const monthLabel = (value: string) => {
   const [year, month] = value.split("-");
@@ -132,7 +137,7 @@ export default function DaDifferenceSheetClient({ sixthOrders, seventhOrders }: 
       const rowDrawnRate = toNumber(drawnRate);
       const dueDa = Math.round(toNumber(employee.basicPay) * dueRate / 100);
       const drawnDa = Math.round(toNumber(employee.basicPay) * rowDrawnRate / 100);
-      return { month, dueRate, drawnRate: rowDrawnRate, dueDa, drawnDa, differenceDa: dueDa - drawnDa };
+      return { month, dueRate, drawnRate: rowDrawnRate, dueDa, drawnDa, differenceDa: Math.round(dueDa - drawnDa) };
     });
     const employeeTotals = employeeRows.reduce((sum, row) => ({
       dueBasic: sum.dueBasic + toNumber(employee.basicPay), dueDa: sum.dueDa + row.dueDa,
@@ -145,65 +150,135 @@ export default function DaDifferenceSheetClient({ sixthOrders, seventhOrders }: 
 
   const headers = ["क्र.स.", "माह", "Basic Pay", `D.A${dueRateInput ? ` @${dueRateInput}%` : ""}`, "TOTAL", "Basic Pay", `D.A${drawnRate ? ` @${drawnRate}%` : ""}`, "TOTAL", "Basic Pay", "D.A", "TOTAL", "E.CPEN.F", "GPF", "Net Amount"];
   const exportTitle = from && to ? `DA ARREAR ${displayDate(`${from}-01`)} TO ${displayDate(lastDayOfMonth(to))}` : "DA ARREAR";
-  const exportRates = `${drawnRate || ""}                                      ${dueRateInput || ""}`;
 
   const downloadExcel = () => {
-    const dataStartRow = 7;
     const workbook = XLSX.utils.book_new();
-    employeeTableData.forEach(({ employee, employeeRows }) => {
-    const excelRows = employeeRows.map((row, index) => {
-      const excelRow = dataStartRow + index;
-      return [index + 1, monthLabel(row.month), toNumber(employee.basicPay), `=C${excelRow}*${row.dueRate}%`, `=C${excelRow}+D${excelRow}`, toNumber(employee.basicPay), `=F${excelRow}*${row.drawnRate}%`, `=F${excelRow}+G${excelRow}`, `=C${excelRow}-F${excelRow}`, `=D${excelRow}-G${excelRow}`, `=E${excelRow}-H${excelRow}`, `=J${excelRow}*${toNumber(employee.ecpenRate)}%`, `=J${excelRow}*${toNumber(employee.gpfRate)}%`, `=K${excelRow}-L${excelRow}-M${excelRow}`];
+    const sheetRows: (string | number)[][] = [
+      [officeDisplayName],
+      [`${drawnRate ? `${drawnRate}%` : ""}`, exportTitle, ...Array(11).fill(""), `${dueRateInput ? `${dueRateInput}%` : ""}`],
+    ];
+    const employeeSections: Array<{ identityRow: number; groupHeaderRow: number; columnHeaderRow: number; firstDataRow: number; lastDataRow: number; totalRow: number }> = [];
+    const formulaCache = new Map<string, number>();
+
+    employeeTableData.forEach(({ employee, employeeRows }, employeeIndex) => {
+      if (employeeIndex > 0) sheetRows.push([]);
+      const employeeDisplayName = [employee.salutation, employee.name, employee.designation ? `(${employee.designation})` : ""].filter(Boolean).join(" ");
+      const identityRow = sheetRows.length;
+      sheetRows.push([employeeDisplayName, ...Array(13).fill("")]);
+      const groupHeaderRow = sheetRows.length;
+      sheetRows.push(["क्र.स.", "माह", "DUE", "", "", "DRAWN", "", "", "DIFFERENCE", "", "", "DEDUCTIONS", "", "Net Amount"]);
+      const columnHeaderRow = sheetRows.length;
+      sheetRows.push(["", "", ...headers.slice(2, -1), ""]);
+      const firstDataRow = sheetRows.length;
+      const totalValues = Array(12).fill(0) as number[];
+      employeeRows.forEach((row, index) => {
+        const excelRow = sheetRows.length + 1;
+        const basicPay = toNumber(employee.basicPay);
+        const dueDa = Math.round(basicPay * row.dueRate / 100);
+        const drawnDa = Math.round(basicPay * row.drawnRate / 100);
+        const differenceDa = Math.round(dueDa - drawnDa);
+        const ecpen = Math.round(differenceDa * toNumber(employee.ecpenRate) / 100);
+        const gpf = Math.round(differenceDa * toNumber(employee.gpfRate) / 100);
+        const rowValues = [basicPay, dueDa, basicPay + dueDa, basicPay, drawnDa, basicPay + drawnDa, 0, differenceDa, differenceDa, ecpen, gpf, differenceDa - ecpen - gpf];
+        rowValues.forEach((value, column) => { totalValues[column] += value; });
+        for (const column of [3, 4, 6, 7, 8, 9, 10, 11, 12, 13]) {
+          formulaCache.set(XLSX.utils.encode_cell({ r: excelRow - 1, c: column }), rowValues[column - 2]);
+        }
+        sheetRows.push([
+          index + 1, monthLabel(row.month), toNumber(employee.basicPay), `=ROUND(C${excelRow}*${row.dueRate}/100,0)`, `=C${excelRow}+D${excelRow}`,
+          toNumber(employee.basicPay), `=ROUND(F${excelRow}*${row.drawnRate}/100,0)`, `=F${excelRow}+G${excelRow}`,
+          `=C${excelRow}-F${excelRow}`, `=ROUND(D${excelRow}-G${excelRow},0)`, `=E${excelRow}-H${excelRow}`,
+          `=ROUND(J${excelRow}*${toNumber(employee.ecpenRate)}%,0)`, `=ROUND(J${excelRow}*${toNumber(employee.gpfRate)}%,0)`, `=K${excelRow}-L${excelRow}-M${excelRow}`,
+        ]);
+      });
+      const lastDataRow = sheetRows.length - 1;
+      const totalRow = sheetRows.length;
+      sheetRows.push(["TOTAL", "", ...Array.from({ length: 12 }, (_, index) => {
+        const column = String.fromCharCode(67 + index);
+        return employeeRows.length ? `=SUM(${column}${firstDataRow + 1}:${column}${lastDataRow + 1})` : "=0";
+      })]);
+      totalValues.forEach((value, index) => {
+        formulaCache.set(XLSX.utils.encode_cell({ r: totalRow, c: index + 2 }), value);
+      });
+      employeeSections.push({ identityRow, groupHeaderRow, columnHeaderRow, firstDataRow, lastDataRow, totalRow });
     });
-    const totalRow = dataStartRow + excelRows.length;
-    const excelTotals = ["TOTAL", "", ...Array.from({ length: 12 }, (_, index) => `=SUM(${String.fromCharCode(67 + index)}${dataStartRow}:${String.fromCharCode(67 + index)}${totalRow - 1})`)];
-    const employeeDisplayName = [employee.salutation, employee.name, employee.designation ? `(${employee.designation})` : ""].filter(Boolean).join(" ");
-    const sheet = XLSX.utils.aoa_to_sheet([[officeDisplayName], [exportTitle], [exportRates], [employeeDisplayName], ["क्र.स.", "माह", "DUE", "", "", "DRAWN", "", "", "DIFFERENCE", "", "", "DEDUCTIONS", "", "Net Amount"], [...headers.slice(0, -1), ""], ...excelRows, excelTotals]);
+
+    const sheet = XLSX.utils.aoa_to_sheet(sheetRows);
+    for (const [address, value] of formulaCache) {
+      const cell = sheet[address];
+      if (cell && typeof cell.v === "string" && cell.v.startsWith("=")) {
+        cell.f = cell.v.slice(1);
+        cell.v = value;
+        cell.t = "n";
+      }
+    }
+    const workbookWithCalculation = workbook as unknown as { Workbook?: Record<string, unknown> };
+    workbookWithCalculation.Workbook = {
+      ...workbookWithCalculation.Workbook,
+      CalcPr: { calcMode: "auto", fullCalcOnLoad: true, forceFullCalc: true },
+    };
     sheet["!merges"] = [
       { s: { r: 0, c: 0 }, e: { r: 0, c: 13 } },
-      { s: { r: 1, c: 0 }, e: { r: 1, c: 13 } },
-      { s: { r: 2, c: 0 }, e: { r: 2, c: 13 } },
-      { s: { r: 3, c: 0 }, e: { r: 3, c: 13 } },
+      { s: { r: 1, c: 1 }, e: { r: 1, c: 12 } },
+      ...employeeSections.flatMap(({ identityRow, groupHeaderRow }) => [
+        { s: { r: identityRow, c: 0 }, e: { r: identityRow, c: 13 } },
+        { s: { r: groupHeaderRow, c: 0 }, e: { r: groupHeaderRow + 1, c: 0 } },
+        { s: { r: groupHeaderRow, c: 1 }, e: { r: groupHeaderRow + 1, c: 1 } },
+        { s: { r: groupHeaderRow, c: 2 }, e: { r: groupHeaderRow, c: 4 } },
+        { s: { r: groupHeaderRow, c: 5 }, e: { r: groupHeaderRow, c: 7 } },
+        { s: { r: groupHeaderRow, c: 8 }, e: { r: groupHeaderRow, c: 10 } },
+        { s: { r: groupHeaderRow, c: 11 }, e: { r: groupHeaderRow, c: 12 } },
+        { s: { r: groupHeaderRow, c: 13 }, e: { r: groupHeaderRow + 1, c: 13 } },
+      ]),
     ];
     sheet["!cols"] = [{ wch: 8 }, { wch: 11 }, ...Array.from({ length: 12 }, () => ({ wch: 12 }))];
+    sheet["!views"] = [{ showGridLines: false }];
+    sheet["!rows"] = sheetRows.map((_, row) => ({ hpt: row === 0 ? 28 : row === 1 ? 30 : 24 }));
     const cellBorder = { top: { style: "thin", color: { rgb: "000000" } }, bottom: { style: "thin", color: { rgb: "000000" } }, left: { style: "thin", color: { rgb: "000000" } }, right: { style: "thin", color: { rgb: "000000" } } };
-    const styleRows = (start: number, end: number, fill: string) => {
+    const styleRows = (start: number, end: number, fill: string, bold = true) => {
       for (let row = start; row <= end; row += 1) {
         for (let column = 0; column < 14; column += 1) {
           const cell = sheet[XLSX.utils.encode_cell({ r: row, c: column })];
-          if (cell) cell.s = { font: { bold: true, color: { rgb: "000000" } }, alignment: { horizontal: "center", vertical: "center", wrapText: true }, fill: { patternType: "solid", fgColor: { rgb: fill } }, border: cellBorder };
+          if (cell) cell.s = { font: { bold, color: { rgb: "000000" } }, alignment: { horizontal: "center", vertical: "center", wrapText: true }, fill: { patternType: "solid", fgColor: { rgb: fill } }, border: cellBorder };
         }
       }
     };
-    sheet["!rows"] = [{ hpt: 28 }, { hpt: 24 }, { hpt: 22 }, { hpt: 28 }];
-    const setRowFont = (row: number, size: number, bold: boolean) => {
+    styleRows(0, 0, "D35BCB");
+    styleRows(1, 1, "FFFFFF");
+    const periodCell = sheet[XLSX.utils.encode_cell({ r: 1, c: 1 })];
+    if (periodCell) periodCell.s.fill = { patternType: "solid", fgColor: { rgb: "45D45C" } };
+    for (let row = 0; row <= 1; row += 1) {
       for (let column = 0; column < 14; column += 1) {
         const cell = sheet[XLSX.utils.encode_cell({ r: row, c: column })];
-        if (cell) cell.s.font = { ...cell.s.font, sz: size, bold, color: { rgb: "000000" } };
-      }
-    };
-    styleRows(0, 0, "D35BCB");
-    styleRows(1, 1, "D35BCB");
-    styleRows(2, 2, "45D45C");
-    styleRows(3, 3, "FFFFFF");
-    styleRows(4, 5, "39B5D8");
-    styleRows(6, 5 + excelRows.length, "FFFFFF");
-    styleRows(6 + excelRows.length, 6 + excelRows.length, "D9EEF7");
-    setRowFont(0, 18, true);
-    setRowFont(1, 16, true);
-    setRowFont(2, 13, true);
-    setRowFont(3, 15, true);
-    for (let row = 6; row < 6 + excelRows.length; row += 1) {
-      const monthCell = sheet[XLSX.utils.encode_cell({ r: row, c: 1 })];
-      if (monthCell) monthCell.s.fill = { patternType: "solid", fgColor: { rgb: "F24B4B" } };
-      for (const column of [9, 10, 11]) {
-        const cell = sheet[XLSX.utils.encode_cell({ r: row, c: column })];
-        if (cell) cell.s.fill = { patternType: "solid", fgColor: { rgb: "FFF500" } };
+        if (cell) cell.s.border = {};
       }
     }
-    XLSX.utils.book_append_sheet(workbook, sheet, `Employee ${employee.id}`);
-    });
-    XLSX.writeFile(workbook, `da-difference-${from}-${to}.xlsx`);
+    for (const section of employeeSections) {
+      styleRows(section.identityRow, section.identityRow, "FFFFFF");
+      styleRows(section.groupHeaderRow, section.columnHeaderRow, "39B5D8");
+      styleRows(section.firstDataRow, section.lastDataRow, "FFFFFF", false);
+      styleRows(section.totalRow, section.totalRow, "D9EEF7");
+      for (let column = 0; column < 14; column += 1) {
+        const cell = sheet[XLSX.utils.encode_cell({ r: section.identityRow, c: column })];
+        if (cell) cell.s = { font: { bold: true, sz: 15, color: { rgb: "000000" } }, alignment: { horizontal: "center", vertical: "center", wrapText: true }, fill: { patternType: "solid", fgColor: { rgb: "FFFFFF" } }, border: { bottom: cellBorder.bottom } };
+      }
+      for (let row = section.firstDataRow; row <= section.lastDataRow; row += 1) {
+        const monthCell = sheet[XLSX.utils.encode_cell({ r: row, c: 1 })];
+        if (monthCell) monthCell.s.fill = { patternType: "solid", fgColor: { rgb: "F24B4B" } };
+        for (const column of [8, 9, 10]) {
+          const cell = sheet[XLSX.utils.encode_cell({ r: row, c: column })];
+          if (cell) cell.s.fill = { patternType: "solid", fgColor: { rgb: "FFF500" } };
+        }
+      }
+    }
+    for (const [row, size] of [[0, 18], [1, 13]] as const) {
+      for (let column = 0; column < 14; column += 1) {
+        const cell = sheet[XLSX.utils.encode_cell({ r: row, c: column })];
+        if (cell) cell.s.font = { ...cell.s.font, sz: size, bold: true, color: { rgb: "000000" } };
+      }
+    }
+    XLSX.utils.book_append_sheet(workbook, sheet, "DA Difference");
+    XLSX.writeFile(workbook, `da-arrear-sheet-${fileTimestamp()}.xlsx`);
   };
 
   const downloadPdf = async () => {
@@ -460,7 +535,7 @@ export default function DaDifferenceSheetClient({ sixthOrders, seventhOrders }: 
         clonedRoot.querySelectorAll<HTMLElement>("tbody td:nth-child(2)").forEach((cell) => {
           cell.style.backgroundColor = "#ff0000";
         });
-        clonedRoot.querySelectorAll<HTMLElement>("tbody td:nth-child(10), tbody td:nth-child(11), tbody td:nth-child(12)").forEach((cell) => {
+        clonedRoot.querySelectorAll<HTMLElement>("tbody td:nth-child(9), tbody td:nth-child(10), tbody td:nth-child(11)").forEach((cell) => {
           cell.style.backgroundColor = "#ffff00";
         });
         const rootRect = clonedRoot.getBoundingClientRect();
@@ -529,14 +604,14 @@ export default function DaDifferenceSheetClient({ sixthOrders, seventhOrders }: 
       const scale = Math.min(usableWidth / pageCanvas.width, usableHeight / pageCanvas.height);
       doc.addImage(imageData, "PNG", 20, 20, pageCanvas.width * scale, pageCanvas.height * scale);
     });
-    doc.save(`da-difference-${from}-${to}.pdf`);
+    doc.save(`da-arrear-sheet-${fileTimestamp()}.pdf`);
   };
 
   return (
     <div className="not-prose mx-auto max-w-[1400px] space-y-4 p-2 sm:p-4">
       <section className="rounded-2xl border border-blue-200 bg-gradient-to-br from-blue-50 via-white to-cyan-50 p-4 shadow-lg dark:border-blue-900 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950">
         <p className="text-xs font-bold uppercase tracking-[0.3em] text-blue-700 dark:text-blue-300">DA arrears tool</p>
-        <h1 className="mt-1 text-2xl font-black text-slate-900 dark:text-white">DA Difference Sheet</h1>
+        <h1 className="mt-1 text-2xl font-black text-slate-900 dark:text-white">DA Arrear Difference Sheet</h1>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Due DA follows the effective dates in the selected DA rate orders. Adjust the drawn rate for any month before downloading the statement.</p>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-[auto_1fr_1.5fr_1fr]">
           <label className="text-sm font-semibold">Office name<input value={officeName} onChange={(e) => setOfficeName(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 font-normal text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100" /></label>
@@ -568,7 +643,7 @@ export default function DaDifferenceSheetClient({ sixthOrders, seventhOrders }: 
         <div data-pdf-identity className="grid min-h-[42px] grid-cols-[1fr_9fr] items-center border-b border-black bg-white px-1 py-2 text-lg leading-7 text-black"><span></span><span className="px-2 text-left">{[employee.salutation, employee.name, employee.designation ? `(${employee.designation})` : ""].filter(Boolean).join(" ")}</span></div>
         <table className="w-full min-w-[900px] table-fixed border-collapse text-center text-xs tabular-nums align-middle [&_tfoot>tr:last-child>td]:border-b-0 [&_tr>td:first-child]:border-l-0 [&_tr>td:last-child]:border-r-0 [&_tr>th:first-child]:border-l-0 [&_tr>th:last-child]:border-r-0">
           <thead className="text-center font-bold"><tr className="bg-[#43b5d8] text-black"><th rowSpan={2} data-pdf-header="serial" data-pdf-label="क्र.स." className="border bg-[#43b5d8] p-2 text-center align-middle" style={{ backgroundColor: "#43b5d8", color: "#000000", verticalAlign: "middle" }}>क्र.स.</th><th rowSpan={2} data-pdf-header="month" data-pdf-label="माह" className="border bg-[#43b5d8] p-2 text-center align-middle" style={{ backgroundColor: "#43b5d8", color: "#000000", verticalAlign: "middle" }}>माह</th><th colSpan={3} className="border bg-[#43b5d8] p-2">DUE</th><th colSpan={3} className="border bg-[#43b5d8] p-2">DRAWN</th><th colSpan={3} className="border bg-[#43b5d8] p-2">DIFFERENCE</th><th colSpan={2} className="border bg-[#43b5d8] p-2">DEDUCTIONS</th><th rowSpan={2} data-pdf-header="net" data-pdf-label="Net Amount" className="border bg-[#43b5d8] p-2 text-center align-middle" style={{ backgroundColor: "#43b5d8", color: "#000000", verticalAlign: "middle" }}>Net Amount</th></tr><tr className="bg-[#43b5d8] text-black">{headers.slice(2, -1).map((heading, index) => <th key={`${heading}-${index}`} className="border bg-[#43b5d8] p-2">{heading}</th>)}</tr></thead>
-          <tbody>{employeeRows.map((row, index) => { const rowEcpen = Math.round(row.differenceDa * toNumber(employee.ecpenRate) / 100); const rowGpf = Math.round(row.differenceDa * toNumber(employee.gpfRate) / 100); return <tr key={row.month} className="bg-white text-black"><td className="border p-2 text-center">{index + 1}</td><td className="border bg-red-500 p-2 text-center">{monthLabel(row.month)}</td><td className="border p-2">{money(toNumber(employee.basicPay))}</td><td className="border p-2">{money(row.dueDa)}</td><td className="border p-2">{money(toNumber(employee.basicPay) + row.dueDa)}</td><td className="border p-2">{money(toNumber(employee.basicPay))}</td><td className="border p-2">{money(row.drawnDa)}</td><td className="border p-2">{money(toNumber(employee.basicPay) + row.drawnDa)}</td><td className="border p-2">0</td><td className="border bg-yellow-300 p-2">{money(row.differenceDa)}</td><td className="border bg-yellow-300 p-2">{money(row.differenceDa)}</td><td className="border bg-yellow-300 p-2">{money(rowEcpen)}</td><td className="border p-2">{money(rowGpf)}</td><td className="border p-2">{money(row.differenceDa - rowEcpen - rowGpf)}</td></tr>; })}</tbody>
+          <tbody>{employeeRows.map((row, index) => { const rowEcpen = Math.round(row.differenceDa * toNumber(employee.ecpenRate) / 100); const rowGpf = Math.round(row.differenceDa * toNumber(employee.gpfRate) / 100); return <tr key={row.month} className="bg-white text-black"><td className="border p-2 text-center">{index + 1}</td><td className="border bg-red-500 p-2 text-center">{monthLabel(row.month)}</td><td className="border p-2">{money(toNumber(employee.basicPay))}</td><td className="border p-2">{money(row.dueDa)}</td><td className="border p-2">{money(toNumber(employee.basicPay) + row.dueDa)}</td><td className="border p-2">{money(toNumber(employee.basicPay))}</td><td className="border p-2">{money(row.drawnDa)}</td><td className="border p-2">{money(toNumber(employee.basicPay) + row.drawnDa)}</td><td className="border bg-yellow-300 p-2">0</td><td className="border bg-yellow-300 p-2">{money(row.differenceDa)}</td><td className="border bg-yellow-300 p-2">{money(row.differenceDa)}</td><td className="border p-2">{money(rowEcpen)}</td><td className="border p-2">{money(rowGpf)}</td><td className="border p-2">{money(row.differenceDa - rowEcpen - rowGpf)}</td></tr>; })}</tbody>
           <tfoot className="bg-blue-100 font-bold text-blue-950"><tr><td colSpan={2} className="border p-2 text-center">TOTAL</td><td className="border p-2">{money(employeeTotals.dueBasic)}</td><td className="border p-2">{money(employeeTotals.dueDa)}</td><td className="border p-2">{money(employeeTotals.dueTotal)}</td><td className="border p-2">{money(employeeTotals.drawnBasic)}</td><td className="border p-2">{money(employeeTotals.drawnDa)}</td><td className="border p-2">{money(employeeTotals.drawnTotal)}</td><td className="border p-2">0</td><td className="border p-2">{money(employeeTotals.differenceDa)}</td><td className="border p-2">{money(employeeTotals.differenceDa)}</td><td className="border p-2">{money(Math.round(employeeTotals.differenceDa * toNumber(employee.ecpenRate) / 100))}</td><td className="border p-2">{money(Math.round(employeeTotals.differenceDa * toNumber(employee.gpfRate) / 100))}</td><td className="border p-2">{money(employeeTotals.differenceDa - Math.round(employeeTotals.differenceDa * (toNumber(employee.ecpenRate) + toNumber(employee.gpfRate)) / 100))}</td></tr></tfoot>
         </table>
         {index < employeeTableData.length - 1 && <div aria-hidden="true" className="h-8 bg-white" />}

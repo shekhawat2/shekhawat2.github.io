@@ -2,8 +2,8 @@ import { getDaRateOrders } from "@/lib/da-rates";
 import DaDifferenceSheetClient from "./DaDifferenceSheetClient";
 
 export const metadata = {
-  title: "DA Difference Sheet | Junior Accountant's Companion",
-  description: "Create a month-wise DA arrear difference sheet from Rajasthan DA rate orders.",
+  title: "DA Arrear Difference Sheet | Junior Accountant's Companion",
+  description: "Create a month-wise DA arrear difference sheet from Rajasthan DA rate orders. (डीए एरियर अंतर विवरण)",
 };
 
 export const runtime = "nodejs";
