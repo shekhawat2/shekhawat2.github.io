@@ -417,19 +417,22 @@ export default function DaDifferenceSheetClient({ sixthOrders, seventhOrders }: 
             periodBand.style.position = "absolute";
             periodBand.style.top = "0";
             periodBand.style.bottom = "0";
-            periodBand.style.left = "10%";
-            periodBand.style.right = "10%";
+            periodBand.style.left = "50%";
+            periodBand.style.right = "auto";
+            periodBand.style.width = "80%";
             periodBand.style.height = "auto";
             periodBand.style.display = "flex";
             periodBand.style.alignItems = "center";
             periodBand.style.justifyContent = "center";
+            periodBand.style.textAlign = "center";
+            periodBand.style.transform = "translateX(-50%)";
             periodBand.style.boxSizing = "border-box";
             periodBand.style.padding = "0 8px";
             const periodText = periodBand.querySelector<HTMLElement>("[data-pdf-period-text]");
             if (periodText) {
               const periodLabel = periodText.textContent ?? "";
               periodBand.textContent = periodLabel;
-              periodBand.style.transform = "translateY(-3px)";
+              periodBand.style.transform = "translate(-50%, -3px)";
             }
           }
           periodHeader.querySelectorAll<HTMLElement>("span:first-child, span:last-child").forEach((rate, index) => {
