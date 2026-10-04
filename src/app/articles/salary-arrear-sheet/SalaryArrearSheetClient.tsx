@@ -1,13 +1,17 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as XLSX from "xlsx-js-style";
 import jsPDF from "jspdf";
 import html2canvas from "html2canvas";
 import CalendarInput from "@/components/CalendarInput";
+import type { DaRateOrder } from "@/lib/da-rates";
 
 type AmountField = "drawnBasic" | "drawnDaPercent" | "drawnHraPercent" | "dueBasic" | "dueDaPercent" | "dueHraPercent";
 type MonthlyAmounts = Record<AmountField, string>;
+type PayInputMode = "same" | "monthly";
+type Commission = "none" | "sixth" | "seventh";
+type Props = { sixthOrders: DaRateOrder[]; seventhOrders: DaRateOrder[] };
 type SalaryRow = MonthlyAmounts & { month: string; payableDays: number; daysInMonth: number; drawnBasicAmount: number; dueBasicAmount: number; drawnDa: number; drawnHra: number; dueDa: number; dueHra: number; drawnTotal: number; dueTotal: number; arrear: number };
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -108,7 +112,17 @@ const displayDate = (value: string) => {
   return `${day}-${month}-${year}`;
 };
 
-export default function SalaryArrearSheetClient() {
+function activeRate(orders: DaRateOrder[], month: string): number {
+  const monthStart = new Date(`${month}-01T00:00:00Z`).getTime();
+  let rate = orders[0]?.rate ?? 0;
+  for (const order of orders) {
+    if (new Date(`${order.effectiveFrom}T00:00:00Z`).getTime() <= monthStart) rate = order.rate;
+    else break;
+  }
+  return rate;
+}
+
+export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: Props) {
   const sheetRef = useRef<HTMLElement>(null);
   const [salutation, setSalutation] = useState("");
   const [employeeName, setEmployeeName] = useState("");
@@ -117,16 +131,38 @@ export default function SalaryArrearSheetClient() {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [monthlyAmounts, setMonthlyAmounts] = useState<Record<string, MonthlyAmounts>>({});
+  const [sameAmounts, setSameAmounts] = useState<MonthlyAmounts>(blankAmounts());
+  const [inputMode, setInputMode] = useState<PayInputMode>("same");
+  const [commission, setCommission] = useState<Commission>("none");
+  const commissionOrders = commission === "sixth" ? sixthOrders : seventhOrders;
 
   const months = useMemo(() => monthRange(from, to), [from, to]);
+  useEffect(() => {
+    if (inputMode !== "monthly" || months.length === 0) return;
+    setMonthlyAmounts((current) => {
+      let changed = false;
+      const next = { ...current };
+      for (const month of months) {
+        if (!next[month]) {
+          const monthAmounts = { ...sameAmounts };
+          if (commission !== "none") monthAmounts.dueDaPercent = String(activeRate(commissionOrders, month));
+          next[month] = monthAmounts;
+          changed = true;
+        }
+      }
+      return changed ? next : current;
+    });
+  }, [inputMode, months, sameAmounts, commission, commissionOrders]);
+
   const rows: SalaryRow[] = months.map((month) => {
-    const amounts = monthlyAmounts[month] ?? blankAmounts();
+    const amounts = inputMode === "same" ? sameAmounts : monthlyAmounts[month] ?? blankAmounts();
     const { payableDays, daysInMonth } = monthDays(month, from, to);
     const monthlyDrawnBasic = toAmount(amounts.drawnBasic);
     const monthlyDrawnDa = Math.round(monthlyDrawnBasic * toRate(amounts.drawnDaPercent) / 100);
     const monthlyDrawnHra = Math.round(monthlyDrawnBasic * toRate(amounts.drawnHraPercent) / 100);
     const monthlyDueBasic = toAmount(amounts.dueBasic);
-    const monthlyDueDa = Math.round(monthlyDueBasic * toRate(amounts.dueDaPercent) / 100);
+    const dueDaRate = toRate(amounts.dueDaPercent);
+    const monthlyDueDa = Math.round(monthlyDueBasic * dueDaRate / 100);
     const monthlyDueHra = Math.round(monthlyDueBasic * toRate(amounts.dueHraPercent) / 100);
     const drawnBasic = prorate(monthlyDrawnBasic, payableDays, daysInMonth);
     const drawnDa = prorate(monthlyDrawnDa, payableDays, daysInMonth);
@@ -153,10 +189,17 @@ export default function SalaryArrearSheetClient() {
   const officeDisplayName = officeName ? `कार्यालय ${officeName}` : "कार्यालय";
 
   const updateAmount = (month: string, field: AmountField, value: string) => {
-    setMonthlyAmounts((current) => ({
-      ...current,
-      [month]: { ...(current[month] ?? blankAmounts()), [field]: value },
-    }));
+    setMonthlyAmounts((current) => {
+      const next = { ...current };
+      for (const laterMonth of months) {
+        if (laterMonth < month) continue;
+        next[laterMonth] = { ...(current[laterMonth] ?? blankAmounts()), [field]: value };
+      }
+      return next;
+    });
+  };
+  const updateSameAmount = (field: AmountField, value: string) => {
+    setSameAmounts((current) => ({ ...current, [field]: value }));
   };
 
   const downloadExcel = () => {
@@ -249,7 +292,25 @@ export default function SalaryArrearSheetClient() {
     doc.save(`salary-arrear-sheet-${fileTimestamp()}.pdf`);
   };
 
-  const rateInput = (month: string, field: AmountField, label: string, suffix = "") => (
+  const sharedInput = (field: AmountField, label: string, suffix = "") => (
+    <label className="block text-sm font-semibold text-slate-700 dark:text-slate-200">
+      {label}
+      <span className="mt-1 flex items-center gap-2">
+        <input
+          aria-label={label}
+          type="text"
+          inputMode="decimal"
+          placeholder={suffix ? "e.g. 50" : "e.g. 29200+600"}
+          value={sameAmounts[field]}
+          onChange={(event) => updateSameAmount(field, event.target.value)}
+          className="w-full rounded-lg border border-slate-300 bg-white p-2 text-sm font-normal text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-sky-400 dark:focus:ring-sky-400/30"
+        />
+        {suffix && <span className="font-normal">{suffix}</span>}
+      </span>
+    </label>
+  );
+
+  const rateInput = (month: string, field: AmountField, label: string, suffix = "", disabled = false) => (
     <td className="border p-1">
       <label className="flex items-center gap-1">
         <span className="sr-only">{label}</span>
@@ -260,7 +321,8 @@ export default function SalaryArrearSheetClient() {
           placeholder={suffix ? "e.g. 50" : "e.g. 29200+600"}
           value={monthlyAmounts[month]?.[field] ?? ""}
           onChange={(event) => updateAmount(month, field, event.target.value)}
-          className="w-full min-w-16 rounded border border-slate-300 bg-white px-1 py-1 text-center text-xs font-normal text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-sky-400 dark:focus:ring-sky-400/30"
+          disabled={disabled && !(commission !== "none" && field === "dueDaPercent")}
+          className="w-full min-w-16 rounded border border-slate-300 bg-white px-1 py-1 text-center text-xs font-normal text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-sky-400 dark:focus:ring-sky-400/30 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500 dark:disabled:bg-slate-700 dark:disabled:text-slate-300"
         />
         {suffix && <span className="text-xs">{suffix}</span>}
       </label>
@@ -282,22 +344,68 @@ export default function SalaryArrearSheetClient() {
         <div className="mt-3 flex flex-wrap gap-3">
           <div className="w-full sm:max-w-64"><label htmlFor="salary-arrear-from-date" className="mb-2 block text-sm font-semibold text-gray-600 dark:text-gray-400">From date</label><CalendarInput id="salary-arrear-from-date" label="From date" type="date" value={from} onChange={setFrom} /></div>
           <div className="w-full sm:max-w-64"><label htmlFor="salary-arrear-to-date" className="mb-2 block text-sm font-semibold text-gray-600 dark:text-gray-400">To date</label><CalendarInput id="salary-arrear-to-date" label="To date" type="date" value={to} onChange={setTo} /></div>
+          <div className="w-full sm:max-w-64">
+          <label htmlFor="salary-da-commission" className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">Pay commission (optional)</label>
+          <select id="salary-da-commission" value={commission} onChange={(event) => {
+            const nextCommission = event.target.value as Commission;
+            setCommission(nextCommission);
+            if (nextCommission !== "none") setInputMode("monthly");
+            if (nextCommission !== "none") {
+              const orders = nextCommission === "sixth" ? sixthOrders : seventhOrders;
+              setMonthlyAmounts((current) => {
+                const next = { ...current };
+                for (const month of months) {
+                  next[month] = { ...(next[month] ?? sameAmounts), dueDaPercent: String(activeRate(orders, month)) };
+                }
+                return next;
+              });
+            }
+          }} className="w-full rounded-lg border border-slate-300 bg-white p-2 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100">
+            <option value="none">Enter Due DA rate manually</option>
+            <option value="sixth">Sixth Pay Commission</option>
+            <option value="seventh">Seventh Pay Commission</option>
+          </select>
+          </div>
         </div>
+        <fieldset className="mt-4">
+          <legend className="mb-2 text-sm font-semibold text-slate-700 dark:text-slate-200">Pay input method</legend>
+          <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-700 dark:text-slate-200">
+            <label className="inline-flex items-center gap-2"><input type="radio" name="salary-pay-input-mode" value="same" checked={inputMode === "same"} disabled={commission !== "none"} onChange={() => setInputMode("same")} className="accent-blue-600" />Use the same values for every month</label>
+            <label className="inline-flex items-center gap-2"><input type="radio" name="salary-pay-input-mode" value="monthly" checked={inputMode === "monthly"} onChange={() => setInputMode("monthly")} className="accent-blue-600" />Enter values month by month</label>
+          </div>
+        </fieldset>
         <div className="mt-4 flex flex-wrap gap-2">
           <button type="button" onClick={downloadExcel} className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-bold text-white hover:bg-emerald-800">Download Excel</button>
           <button type="button" onClick={downloadPdf} className="rounded-lg bg-blue-700 px-4 py-2 text-sm font-bold text-white hover:bg-blue-800">Download PDF</button>
         </div>
       </section>
 
-      <section className="overflow-x-auto rounded-xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-700 dark:bg-slate-900">
-        <h2 className="mb-2 text-lg font-bold text-slate-900 dark:text-slate-100">Monthly pay inputs</h2>
-        <p className="mb-3 text-sm text-slate-600 dark:text-slate-300">DA and HRA are entered as percentages of that month’s Basic Pay.</p>
-        <table className="w-full min-w-[900px] table-fixed border-collapse text-center text-xs tabular-nums text-slate-800 dark:text-slate-100">
-          <thead><tr className="bg-[#43b5d8] font-bold text-slate-950"><th rowSpan={2} className="border p-2">क्र.स.</th><th rowSpan={2} className="border p-2">माह</th><th rowSpan={2} className="border p-2">Payable days</th><th colSpan={3} className="border p-2">DRAWN INPUTS</th><th colSpan={3} className="border p-2">DUE INPUTS</th></tr><tr className="bg-[#43b5d8] font-bold text-slate-950"><th className="border p-2">Basic Pay</th><th className="border p-2">DA %</th><th className="border p-2">HRA %</th><th className="border p-2">Basic Pay</th><th className="border p-2">DA %</th><th className="border p-2">HRA %</th></tr></thead>
-          <tbody>{rows.map((row, index) => <tr key={row.month}><td className="border p-1">{index + 1}</td><td className="border p-1">{monthLabel(row.month)}</td><td className="border p-1">{row.payableDays}/{row.daysInMonth}</td>{rateInput(row.month, "drawnBasic", "Drawn Basic Pay")}{rateInput(row.month, "drawnDaPercent", "Drawn DA rate", "%")}{rateInput(row.month, "drawnHraPercent", "Drawn HRA rate", "%")}{rateInput(row.month, "dueBasic", "Due Basic Pay")}{rateInput(row.month, "dueDaPercent", "Due DA rate", "%")}{rateInput(row.month, "dueHraPercent", "Due HRA rate", "%")}</tr>)}
-          {rows.length === 0 && <tr><td colSpan={9} className="border p-6 text-slate-500 dark:text-slate-400">Choose a valid from and to date to enter the salary details.</td></tr>}</tbody>
-        </table>
-      </section>
+      {inputMode === "same" ? (
+        <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+          <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">Monthly pay values</h2>
+          <p className="mb-4 text-sm text-slate-600 dark:text-slate-300">These drawn and due values will be used for every month in the selected date range. DA and HRA are percentages of Basic Pay.</p>
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="rounded-lg border border-slate-200 p-3 dark:border-slate-700">
+              <h3 className="mb-3 font-bold text-slate-800 dark:text-slate-100">Drawn</h3>
+              <div className="grid gap-3 sm:grid-cols-3">{sharedInput("drawnBasic", "Basic Pay")}{sharedInput("drawnDaPercent", "DA", "%")}{sharedInput("drawnHraPercent", "HRA", "%")}</div>
+            </div>
+            <div className="rounded-lg border border-slate-200 p-3 dark:border-slate-700">
+              <h3 className="mb-3 font-bold text-slate-800 dark:text-slate-100">Due</h3>
+              <div className="grid gap-3 sm:grid-cols-3">{sharedInput("dueBasic", "Basic Pay")}{sharedInput("dueDaPercent", "DA", "%")}{sharedInput("dueHraPercent", "HRA", "%")}</div>
+            </div>
+          </div>
+        </section>
+      ) : (
+        <section className="overflow-x-auto rounded-xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+          <h2 className="mb-2 text-lg font-bold text-slate-900 dark:text-slate-100">Monthly pay inputs</h2>
+          <p className="mb-3 text-sm text-slate-600 dark:text-slate-300">Set drawn and due Basic Pay and DA/HRA rates separately for each month.{commission !== "none" ? " Due DA is prefilled from the selected commission's rate for each month." : ""}</p>
+          <table className="w-full min-w-[900px] table-fixed border-collapse text-center text-xs tabular-nums text-slate-800 dark:text-slate-100">
+            <thead><tr className="bg-[#43b5d8] font-bold text-slate-950"><th rowSpan={2} className="border p-2">क्र.स.</th><th rowSpan={2} className="border p-2">माह</th><th rowSpan={2} className="border p-2">Payable days</th><th colSpan={3} className="border p-2">DRAWN INPUTS</th><th colSpan={3} className="border p-2">DUE INPUTS</th></tr><tr className="bg-[#43b5d8] font-bold text-slate-950"><th className="border p-2">Basic Pay</th><th className="border p-2">DA %</th><th className="border p-2">HRA %</th><th className="border p-2">Basic Pay</th><th className="border p-2">DA %</th><th className="border p-2">HRA %</th></tr></thead>
+            <tbody>{rows.map((row, index) => <tr key={row.month}><td className="border p-1">{index + 1}</td><td className="border p-1">{monthLabel(row.month)}</td><td className="border p-1">{row.payableDays}/{row.daysInMonth}</td>{rateInput(row.month, "drawnBasic", "Drawn Basic Pay")}{rateInput(row.month, "drawnDaPercent", "Drawn DA rate", "%")}{rateInput(row.month, "drawnHraPercent", "Drawn HRA rate", "%")}{rateInput(row.month, "dueBasic", "Due Basic Pay")}{rateInput(row.month, "dueDaPercent", "Due DA rate", "%", commission !== "none")}{rateInput(row.month, "dueHraPercent", "Due HRA rate", "%")}</tr>)}
+            {rows.length === 0 && <tr><td colSpan={9} className="border p-6 text-slate-500 dark:text-slate-400">Choose a valid from and to date to enter the salary details.</td></tr>}</tbody>
+          </table>
+        </section>
+      )}
 
       <section ref={sheetRef} data-salary-arrear-sheet className="overflow-x-auto rounded-xl bg-white p-0 shadow">
         <div className="min-w-[1100px] text-center text-black">
