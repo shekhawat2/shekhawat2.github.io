@@ -342,8 +342,8 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
           <label className="text-sm font-semibold text-slate-700 dark:text-slate-200">Office name<input value={officeName} onChange={(event) => setOfficeName(event.target.value)} className="mt-1 w-full rounded-lg border border-slate-300 bg-white p-2 font-normal text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-sky-400 dark:focus:ring-sky-400/30" /></label>
         </div>
         <div className="mt-3 flex flex-wrap gap-3">
-          <div className="w-full sm:max-w-64"><label htmlFor="salary-arrear-from-date" className="mb-2 block text-sm font-semibold text-gray-600 dark:text-gray-400">From date</label><CalendarInput id="salary-arrear-from-date" label="From date" type="date" value={from} onChange={setFrom} /></div>
-          <div className="w-full sm:max-w-64"><label htmlFor="salary-arrear-to-date" className="mb-2 block text-sm font-semibold text-gray-600 dark:text-gray-400">To date</label><CalendarInput id="salary-arrear-to-date" label="To date" type="date" value={to} onChange={setTo} /></div>
+          <div className="w-full sm:max-w-64"><CalendarInput id="salary-arrear-from-date" label="From date" type="date" value={from} onChange={setFrom} /></div>
+          <div className="w-full sm:max-w-64"><CalendarInput id="salary-arrear-to-date" label="To date" type="date" value={to} onChange={setTo} /></div>
           <div className="w-full sm:max-w-64">
           <label htmlFor="salary-da-commission" className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">Pay commission (optional)</label>
           <select id="salary-da-commission" value={commission} onChange={(event) => {
