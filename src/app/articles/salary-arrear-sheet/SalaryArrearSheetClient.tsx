@@ -288,7 +288,7 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
     document.fonts.add(pdfFont);
     await document.fonts.ready;
     const pdfWidth = 1400;
-    const pdfContentWidth = 1352;
+    const pdfContentWidth = pdfWidth;
     const sourceBounds = sheetRef.current.getBoundingClientRect();
     const descendantBottom = Array.from(sheetRef.current.querySelectorAll<HTMLElement>("*"))
       .reduce((bottom, element) => Math.max(bottom, element.getBoundingClientRect().bottom - sourceBounds.top), sourceBounds.height);
@@ -339,7 +339,7 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
         clonedRoot.style.minHeight = "0";
         clonedRoot.style.maxHeight = "none";
         clonedRoot.style.margin = "0";
-        clonedRoot.style.padding = `0 ${(pdfWidth - pdfContentWidth) / 2}px`;
+        clonedRoot.style.padding = "0";
         clonedRoot.style.backgroundColor = "#ffffff";
         clonedRoot.style.color = "#000000";
         clonedRoot.style.boxShadow = "none";
@@ -478,7 +478,7 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
           header.style.setProperty("border-right", "1px solid #000000", "important");
           header.style.setProperty("border-bottom", "1px solid #000000", "important");
           header.style.setProperty("border-left", "1px solid #000000", "important");
-          header.style.setProperty("height", `${hasDeductionInput ? 90 : 60}px`, "important");
+          header.style.setProperty("height", `${Number(header.dataset.salaryPdfHeight) || (hasDeductionInput ? 90 : 60)}px`, "important");
           header.style.position = "relative";
           header.style.overflow = "visible";
           const label = header.dataset.salaryPdfLabel ?? header.textContent ?? "";
@@ -497,13 +497,40 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
           labelElement.style.lineHeight = "normal";
           header.appendChild(labelElement);
         });
+        const mainResultsTable = clonedRoot.querySelector<HTMLElement>("[data-salary-pdf-main-table]");
+        if (mainResultsTable) {
+          const columns = Array.from(mainResultsTable.querySelectorAll<HTMLElement>("colgroup col"));
+          const remainingColumnWidth = 91 / Math.max(1, columns.length - 3);
+          columns.forEach((column, index) => {
+            const width = index === 0 ? 2.5 : index === 1 ? 3.5 : index === 2 ? 3 : remainingColumnWidth;
+            column.style.setProperty("width", `${width}%`, "important");
+          });
+          mainResultsTable.style.setProperty("width", `${pdfContentWidth}px`, "important");
+          mainResultsTable.style.setProperty("min-width", `${pdfContentWidth}px`, "important");
+          mainResultsTable.style.setProperty("max-width", `${pdfContentWidth}px`, "important");
+          mainResultsTable.style.setProperty("table-layout", "fixed", "important");
+        }
+        mainResultsTable?.querySelectorAll<HTMLElement>("th, td").forEach((cell) => { cell.style.fontSize = "11px"; });
+        mainResultsTable?.querySelectorAll<HTMLElement>("[data-salary-pdf-header] span").forEach((label) => { label.style.fontSize = "11px"; });
         clonedRoot.querySelectorAll<HTMLElement>("thead th").forEach((header) => {
-          header.style.setProperty("border-top", "1px solid #000000", "important");
-          header.style.setProperty("border-right", "1px solid #000000", "important");
-          header.style.setProperty("border-bottom", "1px solid #000000", "important");
-          header.style.setProperty("border-left", "1px solid #000000", "important");
+          header.style.setProperty("border", "1px solid #000000", "important");
           header.style.setProperty("box-sizing", "border-box", "important");
         });
+        if (mainResultsTable) {
+          mainResultsTable.style.setProperty("border-collapse", "separate", "important");
+          mainResultsTable.style.setProperty("border-spacing", "0", "important");
+          mainResultsTable.style.setProperty("border", "0", "important");
+          mainResultsTable.style.setProperty("border-left", "1px solid #000000", "important");
+          Array.from(mainResultsTable.querySelectorAll<HTMLTableRowElement>("thead tr, tbody tr, tfoot tr")).forEach((row, rowIndex) => {
+            Array.from(row.cells).forEach((cell) => {
+              cell.style.setProperty("border", "0", "important");
+              cell.style.setProperty("border-right", "1px solid #000000", "important");
+              cell.style.setProperty("border-bottom", "1px solid #000000", "important");
+              if (rowIndex === 0 && !mainResultsTable.querySelector("caption")) cell.style.setProperty("border-top", "1px solid #000000", "important");
+              cell.style.setProperty("box-sizing", "border-box", "important");
+            });
+          });
+        }
         clonedRoot.querySelectorAll<HTMLElement>("tbody tr, tfoot tr").forEach((row) => {
           row.style.height = "auto";
           row.style.minHeight = "30px";
@@ -783,17 +810,17 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
           <div className="flex min-h-[42px] items-center justify-center bg-fuchsia-500 px-2 py-1 text-xl font-bold">{officeDisplayName}</div>
           <div className="flex min-h-[40px] items-center justify-center bg-green-500 px-2 py-1 text-xl font-bold">SALARY ARREAR SHEET{from && to && months.length ? ` — ${displayDate(from)} TO ${displayDate(to)}` : ""}</div>
           {employeeDisplayName && <div className="border-b border-black px-2 py-2 text-left text-lg font-semibold">{employeeDisplayName}</div>}
-          <table className="mx-auto w-full table-fixed border-collapse text-center align-middle text-xs tabular-nums [&_th]:align-middle [&_th]:text-center" style={{ width: "100%", tableLayout: "fixed" }}>
+          <table data-salary-pdf-main-table className="mx-auto w-full table-fixed border-collapse text-center align-middle text-[10px] tabular-nums [&_th]:align-middle [&_th]:text-center" style={{ width: "100%", tableLayout: "fixed" }}>
             <caption className="caption-top bg-sky-100 px-2 py-1 font-bold" style={{ width: "100%", boxSizing: "border-box" }}>SALARY ARREAR, DEDUCTIONS AND NET AMOUNTS</caption>
-            <colgroup><col style={{ width: "2.5%" }} /><col style={{ width: "3.5%" }} /><col style={{ width: "4%" }} />{Array.from({ length: hasDeductionInput ? 18 + deductionColumns.length * 3 : 12 }, (_, index) => <col key={index} style={{ width: `${90 / (hasDeductionInput ? 18 + deductionColumns.length * 3 : 12)}%` }} />)}</colgroup>
+            <colgroup><col style={{ width: "2.5%" }} /><col style={{ width: "3.5%" }} /><col style={{ width: "3%" }} />{Array.from({ length: hasDeductionInput ? 18 + deductionColumns.length * 3 : 12 }, (_, index) => <col key={index} style={{ width: `${91 / (hasDeductionInput ? 18 + deductionColumns.length * 3 : 12)}%` }} />)}</colgroup>
             <thead className="w-full">
               <tr className="bg-[#43b5d8] text-center font-bold text-slate-950"><th data-salary-pdf-header data-salary-pdf-label="क्र.स." rowSpan={hasDeductionInput ? 3 : 2} className="border px-1 py-1">क्र.स.</th><th data-salary-pdf-header data-salary-pdf-label="माह" rowSpan={hasDeductionInput ? 3 : 2} className="border px-1 py-1">माह</th><th data-salary-pdf-header data-salary-pdf-label="Days" rowSpan={hasDeductionInput ? 3 : 2} className="border px-1 py-1">Days</th><th colSpan={hasDeductionInput ? 6 + deductionColumns.length : 4} className="border px-1 py-1">DRAWN</th><th colSpan={hasDeductionInput ? 6 + deductionColumns.length : 4} className="border px-1 py-1">DUE</th><th colSpan={hasDeductionInput ? 6 + deductionColumns.length : 4} className="border px-1 py-1">DIFFERENCE (DUE − DRAWN)</th></tr>
               {hasDeductionInput ? (
                 <>
                   <tr className="bg-[#43b5d8] text-center font-bold">
-                    <th rowSpan={2} className="border px-1 py-1">Basic</th><th rowSpan={2} className="border px-1 py-1">DA</th><th rowSpan={2} className="border px-1 py-1">HRA</th><th rowSpan={2} className="border px-1 py-1">Gross Total</th><th colSpan={deductionColumns.length + 1} className="border px-1 py-1">DEDUCTIONS</th><th rowSpan={2} className="border px-1 py-1">Net Pay</th>
-                    <th rowSpan={2} className="border px-1 py-1">Basic</th><th rowSpan={2} className="border px-1 py-1">DA</th><th rowSpan={2} className="border px-1 py-1">HRA</th><th rowSpan={2} className="border px-1 py-1">Gross Total</th><th colSpan={deductionColumns.length + 1} className="border px-1 py-1">DEDUCTIONS</th><th rowSpan={2} className="border px-1 py-1">Net Pay</th>
-                    <th rowSpan={2} className="border px-1 py-1">Basic</th><th rowSpan={2} className="border px-1 py-1">DA</th><th rowSpan={2} className="border px-1 py-1">HRA</th><th rowSpan={2} className="border px-1 py-1">Gross Total</th><th colSpan={deductionColumns.length + 1} className="border px-1 py-1">DEDUCTIONS</th><th rowSpan={2} className="border px-1 py-1">Net Arrear</th>
+                    <th rowSpan={2} data-salary-pdf-header data-salary-pdf-label="Basic" data-salary-pdf-height="60" className="border px-1 py-1">Basic</th><th rowSpan={2} data-salary-pdf-header data-salary-pdf-label="DA" data-salary-pdf-height="60" className="border px-1 py-1">DA</th><th rowSpan={2} data-salary-pdf-header data-salary-pdf-label="HRA" data-salary-pdf-height="60" className="border px-1 py-1">HRA</th><th rowSpan={2} data-salary-pdf-header data-salary-pdf-label="Gross Total" data-salary-pdf-height="60" className="border px-1 py-1">Gross Total</th><th colSpan={deductionColumns.length + 1} className="border px-1 py-1">DEDUCTIONS</th><th rowSpan={2} data-salary-pdf-header data-salary-pdf-label="Net Pay" data-salary-pdf-height="60" className="border px-1 py-1">Net Pay</th>
+                    <th rowSpan={2} data-salary-pdf-header data-salary-pdf-label="Basic" data-salary-pdf-height="60" className="border px-1 py-1">Basic</th><th rowSpan={2} data-salary-pdf-header data-salary-pdf-label="DA" data-salary-pdf-height="60" className="border px-1 py-1">DA</th><th rowSpan={2} data-salary-pdf-header data-salary-pdf-label="HRA" data-salary-pdf-height="60" className="border px-1 py-1">HRA</th><th rowSpan={2} data-salary-pdf-header data-salary-pdf-label="Gross Total" data-salary-pdf-height="60" className="border px-1 py-1">Gross Total</th><th colSpan={deductionColumns.length + 1} className="border px-1 py-1">DEDUCTIONS</th><th rowSpan={2} data-salary-pdf-header data-salary-pdf-label="Net Pay" data-salary-pdf-height="60" className="border px-1 py-1">Net Pay</th>
+                    <th rowSpan={2} data-salary-pdf-header data-salary-pdf-label="Basic" data-salary-pdf-height="60" className="border px-1 py-1">Basic</th><th rowSpan={2} data-salary-pdf-header data-salary-pdf-label="DA" data-salary-pdf-height="60" className="border px-1 py-1">DA</th><th rowSpan={2} data-salary-pdf-header data-salary-pdf-label="HRA" data-salary-pdf-height="60" className="border px-1 py-1">HRA</th><th rowSpan={2} data-salary-pdf-header data-salary-pdf-label="Gross Total" data-salary-pdf-height="60" className="border px-1 py-1">Gross Total</th><th colSpan={deductionColumns.length + 1} className="border px-1 py-1">DEDUCTIONS</th><th rowSpan={2} data-salary-pdf-header data-salary-pdf-label="Net Arrear" data-salary-pdf-height="60" className="border px-1 py-1">Net Arrear</th>
                   </tr>
                   <tr className="bg-[#43b5d8] text-center font-bold">{deductionColumns.map((column) => <th key={`drawn-${column.key}`} className="whitespace-normal break-words border px-1 py-1">{column.label}</th>)}<th className="whitespace-normal break-words border px-1 py-1">Total Ded.</th>{deductionColumns.map((column) => <th key={`due-${column.key}`} className="whitespace-normal break-words border px-1 py-1">{column.label}</th>)}<th className="whitespace-normal break-words border px-1 py-1">Total Ded.</th>{deductionColumns.map((column) => <th key={`difference-${column.key}`} className="whitespace-normal break-words border px-1 py-1">{column.label}</th>)}<th className="whitespace-normal break-words border px-1 py-1">Total Ded.</th></tr>
                 </>
