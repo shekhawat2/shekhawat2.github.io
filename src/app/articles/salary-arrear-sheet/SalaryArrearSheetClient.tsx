@@ -232,6 +232,45 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
     { key: "Rghs", label: "RGHS", drawn: "drawnRghs", due: "dueRghs", drawnValue: "drawnRghsAmount", dueValue: "dueRghsAmount", totalDrawn: "drawnRghs", totalDue: "dueRghs" },
   ].filter((column) => activeAmounts.some((amounts) => String(amounts[column.drawn as AmountField] ?? "").trim() !== "" || String(amounts[column.due as AmountField] ?? "").trim() !== ""));
   const hasDeductionInput = deductionColumns.length > 0;
+  const columnWeight = (label: string, values: string[], min = 4) =>
+    Math.max(min, ...label.split(/\s+/).map((part) => part.length), ...values.map((value) => value.length)) + 1;
+  const groupColumnWeights = (columns: Array<{ label: string; value: (row: SalaryRow) => number; total: number }>) =>
+    columns.map((column) => columnWeight(column.label, [...rows.map((row) => money(column.value(row))), money(column.total)]));
+  const drawnColumnSpecs = [
+    { label: "Basic", value: (row: SalaryRow) => row.drawnBasicAmount, total: totals.drawnBasic },
+    { label: "DA", value: (row: SalaryRow) => row.drawnDa, total: totals.drawnDa },
+    { label: "HRA", value: (row: SalaryRow) => row.drawnHra, total: totals.drawnHra },
+    { label: "Gross Total", value: (row: SalaryRow) => row.drawnTotal, total: totals.drawnTotal },
+  ];
+  const dueColumnSpecs = [
+    { label: "Basic", value: (row: SalaryRow) => row.dueBasicAmount, total: totals.dueBasic },
+    { label: "DA", value: (row: SalaryRow) => row.dueDa, total: totals.dueDa },
+    { label: "HRA", value: (row: SalaryRow) => row.dueHra, total: totals.dueHra },
+    { label: "Gross Total", value: (row: SalaryRow) => row.dueTotal, total: totals.dueTotal },
+  ];
+  const differenceColumnSpecs = [
+    { label: "Basic", value: (row: SalaryRow) => row.dueBasicAmount - row.drawnBasicAmount, total: totals.dueBasic - totals.drawnBasic },
+    { label: "DA", value: (row: SalaryRow) => row.dueDa - row.drawnDa, total: totals.dueDa - totals.drawnDa },
+    { label: "HRA", value: (row: SalaryRow) => row.dueHra - row.drawnHra, total: totals.dueHra - totals.drawnHra },
+    { label: "Gross Total", value: (row: SalaryRow) => row.arrear, total: totals.arrear },
+  ];
+  if (hasDeductionInput) {
+    drawnColumnSpecs.push(...deductionColumns.map((column) => ({ label: column.label, value: (row: SalaryRow) => row[column.drawnValue as keyof SalaryRow] as number, total: totals[column.totalDrawn as keyof typeof totals] as number })));
+    drawnColumnSpecs.push({ label: "Total Ded.", value: (row) => row.drawnDeductions, total: totals.drawnDeductions }, { label: "Net Pay", value: (row) => row.drawnNet, total: totals.drawnNet });
+    dueColumnSpecs.push(...deductionColumns.map((column) => ({ label: column.label, value: (row: SalaryRow) => row[column.dueValue as keyof SalaryRow] as number, total: totals[column.totalDue as keyof typeof totals] as number })));
+    dueColumnSpecs.push({ label: "Total Ded.", value: (row) => row.dueDeductions, total: totals.dueDeductions }, { label: "Net Pay", value: (row) => row.dueNet, total: totals.dueNet });
+    differenceColumnSpecs.push(...deductionColumns.map((column) => ({ label: column.label, value: (row: SalaryRow) => (row[column.dueValue as keyof SalaryRow] as number) - (row[column.drawnValue as keyof SalaryRow] as number), total: (totals[column.totalDue as keyof typeof totals] as number) - (totals[column.totalDrawn as keyof typeof totals] as number) })));
+    differenceColumnSpecs.push({ label: "Total Ded.", value: (row) => row.dueDeductions - row.drawnDeductions, total: totals.dueDeductions - totals.drawnDeductions }, { label: "Net Arrear", value: (row) => row.netArrear, total: totals.netArrear });
+  }
+  const dynamicColumnWeights = [
+    columnWeight("क्र.स.", rows.map((_, index) => String(index + 1)), 5),
+    columnWeight("माह", rows.map((row) => monthLabel(row.month)), 5),
+    columnWeight("Days", [...rows.map((row) => `${row.payableDays}/${row.daysInMonth}`), String(rows.reduce((sum, row) => sum + row.payableDays, 0))], 5),
+    ...groupColumnWeights(drawnColumnSpecs),
+    ...groupColumnWeights(dueColumnSpecs),
+    ...groupColumnWeights(differenceColumnSpecs),
+  ];
+  const totalDynamicColumnWeight = dynamicColumnWeights.reduce((sum, weight) => sum + weight, 0);
   const employeeDisplayName = [salutation, employeeName, designation ? `(${designation})` : ""].filter(Boolean).join(" ");
   const officeDisplayName = officeName ? `कार्यालय ${officeName}` : "कार्यालय";
 
@@ -500,10 +539,10 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
         const mainResultsTable = clonedRoot.querySelector<HTMLElement>("[data-salary-pdf-main-table]");
         if (mainResultsTable) {
           const columns = Array.from(mainResultsTable.querySelectorAll<HTMLElement>("colgroup col"));
-          const remainingColumnWidth = 91 / Math.max(1, columns.length - 3);
+          const weights = columns.map((column) => Number(column.dataset.salaryPdfColWeight) || 1);
+          const totalWeight = weights.reduce((sum, weight) => sum + weight, 0);
           columns.forEach((column, index) => {
-            const width = index === 0 ? 2.5 : index === 1 ? 3.5 : index === 2 ? 3 : remainingColumnWidth;
-            column.style.setProperty("width", `${width}%`, "important");
+            column.style.setProperty("width", `${weights[index] / totalWeight * 100}%`, "important");
           });
           mainResultsTable.style.setProperty("width", `${pdfContentWidth}px`, "important");
           mainResultsTable.style.setProperty("min-width", `${pdfContentWidth}px`, "important");
@@ -812,7 +851,7 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
           {employeeDisplayName && <div className="border-b border-black px-2 py-2 text-left text-lg font-semibold">{employeeDisplayName}</div>}
           <table data-salary-pdf-main-table className="mx-auto w-full table-fixed border-collapse text-center align-middle text-[10px] tabular-nums [&_th]:align-middle [&_th]:text-center" style={{ width: "100%", tableLayout: "fixed" }}>
             <caption className="caption-top bg-sky-100 px-2 py-1 font-bold" style={{ width: "100%", boxSizing: "border-box" }}>SALARY ARREAR, DEDUCTIONS AND NET AMOUNTS</caption>
-            <colgroup><col style={{ width: "2.5%" }} /><col style={{ width: "3.5%" }} /><col style={{ width: "3%" }} />{Array.from({ length: hasDeductionInput ? 18 + deductionColumns.length * 3 : 12 }, (_, index) => <col key={index} style={{ width: `${91 / (hasDeductionInput ? 18 + deductionColumns.length * 3 : 12)}%` }} />)}</colgroup>
+            <colgroup>{dynamicColumnWeights.map((weight, index) => <col key={index} data-salary-pdf-col-weight={weight} style={{ width: `${weight / totalDynamicColumnWeight * 100}%` }} />)}</colgroup>
             <thead className="w-full">
               <tr className="bg-[#43b5d8] text-center font-bold text-slate-950"><th data-salary-pdf-header data-salary-pdf-label="क्र.स." rowSpan={hasDeductionInput ? 3 : 2} className="border px-1 py-1">क्र.स.</th><th data-salary-pdf-header data-salary-pdf-label="माह" rowSpan={hasDeductionInput ? 3 : 2} className="border px-1 py-1">माह</th><th data-salary-pdf-header data-salary-pdf-label="Days" rowSpan={hasDeductionInput ? 3 : 2} className="border px-1 py-1">Days</th><th colSpan={hasDeductionInput ? 6 + deductionColumns.length : 4} className="border px-1 py-1">DRAWN</th><th colSpan={hasDeductionInput ? 6 + deductionColumns.length : 4} className="border px-1 py-1">DUE</th><th colSpan={hasDeductionInput ? 6 + deductionColumns.length : 4} className="border px-1 py-1">DIFFERENCE (DUE − DRAWN)</th></tr>
               {hasDeductionInput ? (
