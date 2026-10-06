@@ -287,15 +287,25 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
 
   const downloadPdf = async () => {
     if (!sheetRef.current) return;
+    const pdfFont = new FontFace("DVOT-Yogesh", "url('/fonts/DVOTYOGESH_N_SHIP.TTF') format('truetype')");
+    await pdfFont.load();
+    document.fonts.add(pdfFont);
+    await document.fonts.ready;
     const pdfWidth = 1400;
     const pdfContentWidth = 1352;
+    const sourceBounds = sheetRef.current.getBoundingClientRect();
+    const descendantBottom = Array.from(sheetRef.current.querySelectorAll<HTMLElement>("*"))
+      .reduce((bottom, element) => Math.max(bottom, element.getBoundingClientRect().bottom - sourceBounds.top), sourceBounds.height);
+    const pdfCaptureHeight = Math.ceil(Math.max(sheetRef.current.scrollHeight, descendantBottom) + 256);
     let pdfTitleHeight = 0;
     let pdfTables: Array<{ sectionTop: number; headerHeight: number; rows: Array<{ top: number; bottom: number }>; footer: { top: number; bottom: number } | null }> = [];
     const canvas = await html2canvas(sheetRef.current, {
       backgroundColor: "#ffffff",
       scale: 2,
       width: pdfWidth,
+      height: pdfCaptureHeight,
       windowWidth: pdfWidth,
+      windowHeight: pdfCaptureHeight,
       scrollX: 0,
       scrollY: 0,
       useCORS: true,
@@ -318,22 +328,43 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
           });
         }
         clonedDocument.querySelectorAll("style, link[rel='stylesheet']").forEach((stylesheet) => stylesheet.remove());
+        const fontStyle = clonedDocument.createElement("style");
+        fontStyle.textContent = "@font-face { font-family: 'DVOT-Yogesh'; src: url('/fonts/DVOTYOGESH_N_SHIP.TTF') format('truetype'); font-weight: 400 800; font-style: normal; }";
+        clonedDocument.head.appendChild(fontStyle);
+        await clonedDocument.fonts.load("25px DVOT-Yogesh");
+        [clonedRoot, ...Array.from(clonedRoot.querySelectorAll<HTMLElement>("*"))].forEach((element) => {
+          element.style.fontFamily = "DVOT-Yogesh, sans-serif";
+        });
         clonedRoot.style.width = `${pdfWidth}px`;
         clonedRoot.style.minWidth = `${pdfWidth}px`;
         clonedRoot.style.maxWidth = `${pdfWidth}px`;
         clonedRoot.style.boxSizing = "border-box";
+        clonedRoot.style.height = "auto";
+        clonedRoot.style.minHeight = "0";
+        clonedRoot.style.maxHeight = "none";
         clonedRoot.style.margin = "0";
         clonedRoot.style.padding = `0 ${(pdfWidth - pdfContentWidth) / 2}px`;
         clonedRoot.style.backgroundColor = "#ffffff";
         clonedRoot.style.color = "#000000";
         clonedRoot.style.boxShadow = "none";
         clonedRoot.style.overflow = "visible";
+        clonedRoot.style.overflowY = "visible";
         const content = clonedRoot.firstElementChild as HTMLElement | null;
         if (content) {
           content.style.setProperty("width", `${pdfContentWidth}px`, "important");
           content.style.setProperty("min-width", `${pdfContentWidth}px`, "important");
           content.style.setProperty("max-width", `${pdfContentWidth}px`, "important");
           content.style.boxSizing = "border-box";
+          content.style.height = "auto";
+          content.style.minHeight = "0";
+          content.style.maxHeight = "none";
+          Array.from(content.children).forEach((child) => {
+            const section = child as HTMLElement;
+            section.style.setProperty("width", `${pdfContentWidth}px`, "important");
+            section.style.setProperty("min-width", `${pdfContentWidth}px`, "important");
+            section.style.setProperty("max-width", `${pdfContentWidth}px`, "important");
+            section.style.boxSizing = "border-box";
+          });
         }
         clonedRoot.querySelectorAll<HTMLElement>("*").forEach((element) => {
           element.style.color = "#000000";
@@ -377,9 +408,16 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
           cell.style.fontWeight = "700";
           cell.style.fontSize = "10px";
           cell.style.lineHeight = "normal";
+          cell.style.boxSizing = "border-box";
           cell.style.whiteSpace = "normal";
           cell.style.setProperty("display", "table-cell", "important");
-          cell.style.backgroundColor = cell.closest("thead") ? "#43b5d8" : "#ffffff";
+          if (cell.closest("thead")) {
+            cell.style.backgroundColor = "#43b5d8";
+          } else if (cell.closest("tfoot")) {
+            cell.style.backgroundColor = "#d9eef7";
+          } else if (!cell.style.backgroundColor || cell.style.backgroundColor === "transparent" || cell.style.backgroundColor === "rgba(0, 0, 0, 0)") {
+            cell.style.backgroundColor = "#ffffff";
+          }
           const centeredContent = clonedDocument.createElement("div");
           centeredContent.innerHTML = cell.innerHTML;
           centeredContent.style.display = "flex";
@@ -390,8 +428,14 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
           centeredContent.style.minHeight = cell.closest("thead") ? "30px" : "28px";
           centeredContent.style.boxSizing = "border-box";
           centeredContent.style.lineHeight = "normal";
+          centeredContent.style.transform = "translateY(-3px)";
           cell.textContent = "";
           cell.appendChild(centeredContent);
+        });
+        clonedRoot.querySelectorAll<HTMLElement>("tr").forEach((row) => {
+          row.style.setProperty("display", "table-row", "important");
+          row.style.height = "auto";
+          row.style.minHeight = "0";
         });
         clonedRoot.querySelectorAll<HTMLElement>("table").forEach((table) => {
           table.style.setProperty("width", `${pdfContentWidth}px`, "important");
@@ -401,8 +445,22 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
           table.style.borderCollapse = "collapse";
           table.style.textAlign = "center";
           table.style.verticalAlign = "middle";
+          table.style.border = "1px solid #000000";
+          table.querySelectorAll<HTMLElement>("thead").forEach((header) => {
+            header.style.setProperty("width", `${pdfContentWidth}px`, "important");
+            header.style.setProperty("table-layout", "fixed", "important");
+          });
+          table.querySelectorAll<HTMLElement>("tr > :first-child").forEach((cell) => { cell.style.borderLeft = "1px solid #000000"; });
+          table.querySelectorAll<HTMLElement>("tr > :last-child").forEach((cell) => { cell.style.borderRight = "1px solid #000000"; });
+          table.querySelectorAll<HTMLElement>("thead > tr:first-child > th").forEach((cell) => { cell.style.borderTop = "1px solid #000000"; });
+          table.querySelectorAll<HTMLElement>("tfoot > tr:last-child > td").forEach((cell) => { cell.style.borderBottom = "1px solid #000000"; });
         });
         clonedRoot.querySelectorAll<HTMLElement>("caption").forEach((caption) => {
+          caption.style.setProperty("display", "table-caption", "important");
+          caption.style.setProperty("width", `${pdfContentWidth}px`, "important");
+          caption.style.setProperty("min-width", `${pdfContentWidth}px`, "important");
+          caption.style.setProperty("max-width", `${pdfContentWidth}px`, "important");
+          caption.style.boxSizing = "border-box";
           caption.style.captionSide = "top";
           caption.style.textAlign = "center";
           caption.style.verticalAlign = "middle";
@@ -413,11 +471,49 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
           caption.style.color = "#000000";
           caption.style.border = "1px solid #000000";
         });
+        clonedRoot.querySelectorAll<HTMLElement>("[data-salary-pdf-header]").forEach((header) => {
+          header.style.setProperty("display", "table-cell", "important");
+          header.style.setProperty("visibility", "visible", "important");
+          header.style.setProperty("background-color", "#43b5d8", "important");
+          header.style.setProperty("color", "#000000", "important");
+          header.style.setProperty("text-align", "center", "important");
+          header.style.setProperty("vertical-align", "middle", "important");
+          header.style.setProperty("border-top", "1px solid #000000", "important");
+          header.style.setProperty("border-right", "1px solid #000000", "important");
+          header.style.setProperty("border-bottom", "1px solid #000000", "important");
+          header.style.setProperty("border-left", "1px solid #000000", "important");
+          header.style.setProperty("height", `${hasDeductionInput ? 90 : 60}px`, "important");
+          header.style.position = "relative";
+          header.style.overflow = "visible";
+          const label = header.dataset.salaryPdfLabel ?? header.textContent ?? "";
+          header.textContent = "";
+          const labelElement = clonedDocument.createElement("span");
+          labelElement.textContent = label;
+          labelElement.style.position = "absolute";
+          labelElement.style.inset = "0";
+          labelElement.style.display = "flex";
+          labelElement.style.alignItems = "center";
+          labelElement.style.justifyContent = "center";
+          labelElement.style.textAlign = "center";
+          labelElement.style.color = "#000000";
+          labelElement.style.fontWeight = "800";
+          labelElement.style.fontSize = "10px";
+          labelElement.style.lineHeight = "normal";
+          header.appendChild(labelElement);
+        });
+        clonedRoot.querySelectorAll<HTMLElement>("thead th").forEach((header) => {
+          header.style.setProperty("border-top", "1px solid #000000", "important");
+          header.style.setProperty("border-right", "1px solid #000000", "important");
+          header.style.setProperty("border-bottom", "1px solid #000000", "important");
+          header.style.setProperty("border-left", "1px solid #000000", "important");
+          header.style.setProperty("box-sizing", "border-box", "important");
+        });
         clonedRoot.querySelectorAll<HTMLElement>("tbody tr, tfoot tr").forEach((row) => {
           row.style.height = "auto";
           row.style.minHeight = "30px";
         });
         clonedRoot.querySelectorAll<HTMLElement>("tfoot td").forEach((cell) => { cell.style.backgroundColor = "#d9eef7"; });
+        clonedRoot.querySelectorAll<HTMLElement>("tbody td.bg-slate-50").forEach((cell) => { cell.style.backgroundColor = "#f1f5f9"; });
         const resultsTables = Array.from(clonedRoot.querySelectorAll<HTMLElement>("table"));
         resultsTables.forEach((table) => table.querySelectorAll<HTMLTableRowElement>("tbody tr, tfoot tr").forEach((row) => {
           const differenceCells = Array.from(row.cells).slice(hasDeductionInput ? -(6 + deductionColumns.length) : -4);
@@ -426,7 +522,7 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
           });
         }));
         const rootBounds = clonedRoot.getBoundingClientRect();
-        const canvasScale = 2;
+        const canvasScale = 1;
         pdfTables = resultsTables.map((table) => {
           const firstBodyRow = table.querySelector<HTMLElement>("tbody tr");
           const sectionStart = (table.querySelector<HTMLElement>("caption") ?? table).getBoundingClientRect().top;
@@ -456,11 +552,31 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
         });
       },
     });
-    const doc = new jsPDF({ orientation: "landscape", unit: "pt", format: "a4" });
+    const canvasScale = canvas.height / pdfCaptureHeight;
+    pdfTitleHeight *= canvasScale;
+    pdfTables = pdfTables.map((table) => ({
+      ...table,
+      sectionTop: table.sectionTop * canvasScale,
+      headerHeight: table.headerHeight * canvasScale,
+      rows: table.rows.map((row) => ({ top: row.top * canvasScale, bottom: row.bottom * canvasScale })),
+      footer: table.footer ? { top: table.footer.top * canvasScale, bottom: table.footer.bottom * canvasScale } : null,
+    }));
     const pageMargin = 20;
-    const usableWidth = doc.internal.pageSize.getWidth() - pageMargin * 2;
-    const usableHeight = doc.internal.pageSize.getHeight() - pageMargin * 2;
-    const maxCanvasPageHeight = canvas.width * usableHeight / usableWidth;
+    const signatureSpace = 72;
+    const a4Landscape = { width: 841.89, height: 595.28 };
+    const a4Portrait = { width: 595.28, height: 841.89 };
+    const landscapeUsableWidth = a4Landscape.width - pageMargin * 2;
+    const fullContentBottom = pdfTables.reduce((bottom, table) => Math.max(bottom, table.footer?.bottom ?? 0, table.rows.at(-1)?.bottom ?? 0), pdfTitleHeight);
+    const contentHeightAtLandscapeWidth = fullContentBottom * landscapeUsableWidth / canvas.width;
+    const orientation = contentHeightAtLandscapeWidth + signatureSpace > landscapeUsableWidth ? "portrait" : "landscape";
+    const pageSize = orientation === "landscape" ? a4Landscape : a4Portrait;
+    const doc = new jsPDF({ orientation, unit: "pt", format: "a4" });
+    const usableWidth = pageSize.width - pageMargin * 2;
+    const usableHeight = pageSize.height - pageMargin * 2;
+    const signatureCanvasHeight = signatureSpace * canvas.width / usableWidth;
+    const contentPageHeight = usableHeight - signatureSpace;
+    const maxCanvasPageHeight = canvas.width * contentPageHeight / usableWidth;
+    const pageBottomPadding = 12;
     const cropCanvas = (top: number, height: number) => {
       const crop = document.createElement("canvas");
       crop.width = canvas.width;
@@ -475,8 +591,8 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
       const titleCanvas = cropCanvas(0, pdfTitleHeight);
       for (const table of pdfTables) {
         const tableHeaderCanvas = cropCanvas(table.sectionTop, table.headerHeight);
-        const footerHeight = table.footer ? table.footer.bottom - table.footer.top : 0;
-        const rowSpace = Math.max(1, maxCanvasPageHeight - titleCanvas.height - tableHeaderCanvas.height - footerHeight);
+        const footerHeight = table.footer ? table.footer.bottom - table.footer.top + 2 : 0;
+        const rowSpace = Math.max(1, maxCanvasPageHeight - titleCanvas.height - tableHeaderCanvas.height - footerHeight - pageBottomPadding - 4);
         const rowGroups: Array<Array<{ top: number; bottom: number }>> = [];
         let currentRows: Array<{ top: number; bottom: number }> = [];
         let currentHeight = 0;
@@ -494,12 +610,18 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
         if (rowGroups.length === 0) rowGroups.push([]);
         rowGroups.forEach((group, index) => {
           const isLastPage = index === rowGroups.length - 1;
-          const bodyCanvas = group.length ? cropCanvas(group[0].top, group[group.length - 1].bottom - group[0].top) : null;
-          const totalCanvas = isLastPage && table.footer ? cropCanvas(table.footer.top, footerHeight) : null;
+          const bodyBottom = group.length
+            ? Math.max(group[group.length - 1].bottom, isLastPage && table.footer ? table.footer.bottom : 0) + 2
+            : 0;
+          const bodyCanvas = group.length ? cropCanvas(group[0].top, bodyBottom - group[0].top) : null;
           const pageCanvas = document.createElement("canvas");
           pageCanvas.width = canvas.width;
-          pageCanvas.height = titleCanvas.height + tableHeaderCanvas.height + (bodyCanvas?.height ?? 0) + (totalCanvas?.height ?? 0);
+          pageCanvas.height = titleCanvas.height + tableHeaderCanvas.height + (bodyCanvas?.height ?? 0) + signatureCanvasHeight + pageBottomPadding;
           const context = pageCanvas.getContext("2d");
+          if (context) {
+            context.fillStyle = "#ffffff";
+            context.fillRect(0, 0, pageCanvas.width, pageCanvas.height);
+          }
           let top = 0;
           context?.drawImage(titleCanvas, 0, top);
           top += titleCanvas.height;
@@ -509,13 +631,12 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
             context?.drawImage(bodyCanvas, 0, top);
             top += bodyCanvas.height;
           }
-          if (totalCanvas) context?.drawImage(totalCanvas, 0, top);
           pageCanvases.push(pageCanvas);
         });
       }
     }
     pageCanvases.forEach((pageCanvas, index) => {
-      if (index > 0) doc.addPage("a4", "landscape");
+      if (index > 0) doc.addPage("a4", orientation);
       const fitScale = Math.min(usableWidth / pageCanvas.width, usableHeight / pageCanvas.height);
       const imageWidth = pageCanvas.width * fitScale;
       const imageHeight = pageCanvas.height * fitScale;
@@ -533,7 +654,7 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
           aria-label={label}
           type="text"
           inputMode="decimal"
-          placeholder={suffix ? "e.g. 50" : "e.g. 29200+600"}
+          placeholder={suffix ? "e.g. 50" : "0 or formula"}
           value={sameAmounts[field]}
           onChange={(event) => updateSameAmount(field, numericInput(event.target.value))}
           className="w-full rounded-lg border border-slate-300 bg-white p-2 text-sm font-normal text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-sky-400 dark:focus:ring-sky-400/30"
@@ -543,23 +664,26 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
     </label>
   );
 
-  const rateInput = (month: string, field: AmountField, label: string, suffix = "") => (
-    <td className="border p-1">
-      <label className="flex items-center gap-1">
-        <span className="sr-only">{label}</span>
-        <input
-          aria-label={`${monthLabel(month)} ${label}`}
-          type="text"
-          inputMode="decimal"
-          placeholder={suffix ? "e.g. 50" : "e.g. 29200+600"}
-          value={monthlyAmounts[month]?.[field] ?? ""}
-          onChange={(event) => updateAmount(month, field, numericInput(event.target.value))}
-          className="w-full min-w-16 rounded border border-slate-300 bg-white px-1 py-1 text-center text-xs font-normal text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-sky-400 dark:focus:ring-sky-400/30 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500 dark:disabled:bg-slate-700 dark:disabled:text-slate-300"
-        />
-        {suffix && <span className="text-xs">{suffix}</span>}
-      </label>
-    </td>
-  );
+  const rateInput = (month: string, field: AmountField, label: string, suffix = "") => {
+    const isBasicPay = field === "drawnBasic" || field === "dueBasic";
+    return (
+      <td className="border p-1">
+        <label className={`flex items-center gap-1 ${isBasicPay ? "" : "justify-center"}`}>
+          <span className="sr-only">{label}</span>
+          <input
+            aria-label={`${monthLabel(month)} ${label}`}
+            type="text"
+            inputMode="decimal"
+            placeholder={suffix ? "50" : "0"}
+            value={monthlyAmounts[month]?.[field] ?? ""}
+            onChange={(event) => updateAmount(month, field, numericInput(event.target.value))}
+            className={`${isBasicPay ? "w-full min-w-0 px-2" : suffix ? "min-w-0 flex-1 px-1" : "w-full min-w-0 px-1"} rounded border border-slate-300 bg-white py-2 text-center text-xs font-normal text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-sky-400 dark:focus:ring-sky-400/30 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500 dark:disabled:bg-slate-700 dark:disabled:text-slate-300`}
+          />
+          {suffix && <span className="text-xs">{suffix}</span>}
+        </label>
+      </td>
+    );
+  };
 
   const compactRateInput = (month: string, field: AmountField, label: string, suffix = "") => (
     <label className="block min-w-0 text-[11px] font-medium leading-tight text-slate-700 dark:text-slate-200">
@@ -649,8 +773,9 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
           <p className="mb-3 text-sm text-slate-600 dark:text-slate-300">Set drawn and due Basic Pay, DA/HRA rates, and monthly GPF, SI, Income Tax, and RGHS amounts separately for each month. Deduction amounts are prorated for partial months.{drawnCommission !== "none" || dueCommission !== "none" ? " Selected commissions prefill the corresponding DA rates for each month; you can edit those rates." : ""}</p>
           <div className="grid gap-3 lg:hidden">{rows.map((row, index) => <article key={row.month} className="min-w-0 rounded-lg border border-slate-200 p-2 dark:border-slate-700"><div className="mb-2 flex items-center justify-between gap-2 text-xs"><h3 className="font-bold text-slate-900 dark:text-slate-100">{index + 1}. {monthLabel(row.month)}</h3><span className="shrink-0 text-slate-600 dark:text-slate-300">{row.payableDays}/{row.daysInMonth} days</span></div><div className="grid grid-cols-2 gap-2"><section className="min-w-0 rounded-md bg-slate-50 p-2 dark:bg-slate-800/70"><h4 className="mb-2 text-center text-xs font-bold text-slate-900 dark:text-slate-100">Drawn</h4><div className="grid gap-2">{compactRateInput(row.month, "drawnBasic", "Basic Pay")}{compactRateInput(row.month, "drawnDaPercent", "DA", "%")}{compactRateInput(row.month, "drawnHraPercent", "HRA", "%")}{compactRateInput(row.month, "drawnGpf", "GPF")}{compactRateInput(row.month, "drawnSi", "SI")}{compactRateInput(row.month, "drawnItax", "Income Tax")}{compactRateInput(row.month, "drawnRghs", "RGHS")}</div></section><section className="min-w-0 rounded-md bg-slate-50 p-2 dark:bg-slate-800/70"><h4 className="mb-2 text-center text-xs font-bold text-slate-900 dark:text-slate-100">Due</h4><div className="grid gap-2">{compactRateInput(row.month, "dueBasic", "Basic Pay")}{compactRateInput(row.month, "dueDaPercent", "DA", "%")}{compactRateInput(row.month, "dueHraPercent", "HRA", "%")}{compactRateInput(row.month, "dueGpf", "GPF")}{compactRateInput(row.month, "dueSi", "SI")}{compactRateInput(row.month, "dueItax", "Income Tax")}{compactRateInput(row.month, "dueRghs", "RGHS")}</div></section></div></article>)}{rows.length === 0 && <p className="rounded-lg border border-slate-200 p-4 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">Choose a valid from and to date to enter salary and deduction values.</p>}</div>
           <div className="hidden overflow-x-auto lg:block">
-          <table className="w-full min-w-[1200px] table-fixed border-collapse text-center text-xs tabular-nums text-slate-800 dark:text-slate-100">
-            <thead><tr className="bg-[#43b5d8] font-bold text-slate-950"><th rowSpan={2} className="border px-1 py-1">क्र.स.</th><th rowSpan={2} className="border px-1 py-1">माह</th><th rowSpan={2} className="border px-1 py-1">Payable days</th><th colSpan={7} className="border px-1 py-1">DRAWN INPUTS</th><th colSpan={7} className="border px-1 py-1">DUE INPUTS</th></tr><tr className="bg-[#43b5d8] font-bold text-slate-950"><th className="border px-1 py-1">Basic Pay</th><th className="border px-1 py-1">DA %</th><th className="border px-1 py-1">HRA %</th><th className="border px-1 py-1">GPF</th><th className="border px-1 py-1">SI</th><th className="border px-1 py-1">Income Tax</th><th className="border px-1 py-1">RGHS</th><th className="border px-1 py-1">Basic Pay</th><th className="border px-1 py-1">DA %</th><th className="border px-1 py-1">HRA %</th><th className="border px-1 py-1">GPF</th><th className="border px-1 py-1">SI</th><th className="border px-1 py-1">Income Tax</th><th className="border px-1 py-1">RGHS</th></tr></thead>
+          <table className="w-full table-fixed border-collapse text-center text-xs tabular-nums text-slate-800 dark:text-slate-100">
+            <colgroup><col style={{ width: "3.541%" }} /><col style={{ width: "4.890%" }} /><col style={{ width: "5.228%" }} /><col style={{ width: "8.094%" }} /><col style={{ width: "5.733%" }} /><col style={{ width: "5.733%" }} /><col style={{ width: "5.733%" }} /><col style={{ width: "5.733%" }} /><col style={{ width: "6.408%" }} /><col style={{ width: "5.733%" }} /><col style={{ width: "8.094%" }} /><col style={{ width: "5.733%" }} /><col style={{ width: "5.733%" }} /><col style={{ width: "5.733%" }} /><col style={{ width: "5.733%" }} /><col style={{ width: "6.408%" }} /><col style={{ width: "5.733%" }} /></colgroup>
+            <thead><tr className="bg-[#43b5d8] font-bold text-slate-950"><th rowSpan={2} className="border px-2 py-2">क्र.स.</th><th rowSpan={2} className="border px-1 py-2">माह</th><th rowSpan={2} className="border px-1 py-2">Payable days</th><th colSpan={7} className="border px-2 py-2">DRAWN INPUTS</th><th colSpan={7} className="border px-2 py-2">DUE INPUTS</th></tr><tr className="bg-[#43b5d8] font-bold text-slate-950"><th className="border px-2 py-2">Basic Pay</th><th className="border px-2 py-2">DA %</th><th className="border px-2 py-2">HRA %</th><th className="border px-2 py-2">GPF</th><th className="border px-2 py-2">SI</th><th className="border px-2 py-2">Income Tax</th><th className="border px-2 py-2">RGHS</th><th className="border px-2 py-2">Basic Pay</th><th className="border px-2 py-2">DA %</th><th className="border px-2 py-2">HRA %</th><th className="border px-2 py-2">GPF</th><th className="border px-2 py-2">SI</th><th className="border px-2 py-2">Income Tax</th><th className="border px-2 py-2">RGHS</th></tr></thead>
             <tbody>{rows.map((row, index) => <tr key={row.month}><td className="border p-1">{index + 1}</td><td className="border p-1">{monthLabel(row.month)}</td><td className="border p-1">{row.payableDays}/{row.daysInMonth}</td>{rateInput(row.month, "drawnBasic", "Drawn Basic Pay")}{rateInput(row.month, "drawnDaPercent", "Drawn DA rate", "%")}{rateInput(row.month, "drawnHraPercent", "Drawn HRA rate", "%")}{rateInput(row.month, "drawnGpf", "Drawn GPF")}{rateInput(row.month, "drawnSi", "Drawn SI")}{rateInput(row.month, "drawnItax", "Drawn Income Tax")}{rateInput(row.month, "drawnRghs", "Drawn RGHS")}{rateInput(row.month, "dueBasic", "Due Basic Pay")}{rateInput(row.month, "dueDaPercent", "Due DA rate", "%")}{rateInput(row.month, "dueHraPercent", "Due HRA rate", "%")}{rateInput(row.month, "dueGpf", "Due GPF")}{rateInput(row.month, "dueSi", "Due SI")}{rateInput(row.month, "dueItax", "Due Income Tax")}{rateInput(row.month, "dueRghs", "Due RGHS")}</tr>)}
             {rows.length === 0 && <tr><td colSpan={17} className="border p-6 text-slate-500 dark:text-slate-400">Choose a valid from and to date to enter salary and deduction values.</td></tr>}</tbody>
           </table></div>
@@ -662,11 +787,11 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
           <div className="flex min-h-[42px] items-center justify-center bg-fuchsia-500 px-2 py-1 text-xl font-bold">{officeDisplayName}</div>
           <div className="flex min-h-[40px] items-center justify-center bg-green-500 px-2 py-1 text-xl font-bold">SALARY ARREAR SHEET{from && to && months.length ? ` — ${displayDate(from)} TO ${displayDate(to)}` : ""}</div>
           {employeeDisplayName && <div className="border-b border-black px-2 py-2 text-left text-lg font-semibold">{employeeDisplayName}</div>}
-          <table className="mx-auto w-full table-fixed border-collapse text-center align-middle text-xs tabular-nums [&_th]:align-middle [&_th]:text-center">
+          <table className="mx-auto w-full table-fixed border-collapse text-center align-middle text-xs tabular-nums [&_th]:align-middle [&_th]:text-center" style={{ width: "100%", tableLayout: "fixed" }}>
+            <caption className="caption-top bg-sky-100 px-2 py-1 font-bold" style={{ width: "100%", boxSizing: "border-box" }}>SALARY ARREAR, DEDUCTIONS AND NET AMOUNTS</caption>
             <colgroup><col style={{ width: "2.5%" }} /><col style={{ width: "3.5%" }} /><col style={{ width: "4%" }} />{Array.from({ length: hasDeductionInput ? 18 + deductionColumns.length * 3 : 12 }, (_, index) => <col key={index} style={{ width: `${90 / (hasDeductionInput ? 18 + deductionColumns.length * 3 : 12)}%` }} />)}</colgroup>
-            <caption className="caption-top bg-sky-100 px-2 py-1 font-bold">SALARY ARREAR, DEDUCTIONS AND NET AMOUNTS</caption>
-            <thead>
-              <tr className="bg-[#43b5d8] text-center font-bold text-slate-950"><th rowSpan={hasDeductionInput ? 3 : 2} className="border px-1 py-1">क्र.स.</th><th rowSpan={hasDeductionInput ? 3 : 2} className="border px-1 py-1">माह</th><th rowSpan={hasDeductionInput ? 3 : 2} className="border px-1 py-1">Days</th><th colSpan={hasDeductionInput ? 6 + deductionColumns.length : 4} className="border px-1 py-1">DRAWN</th><th colSpan={hasDeductionInput ? 6 + deductionColumns.length : 4} className="border px-1 py-1">DUE</th><th colSpan={hasDeductionInput ? 6 + deductionColumns.length : 4} className="border px-1 py-1">DIFFERENCE (DUE − DRAWN)</th></tr>
+            <thead className="w-full">
+              <tr className="bg-[#43b5d8] text-center font-bold text-slate-950"><th data-salary-pdf-header data-salary-pdf-label="क्र.स." rowSpan={hasDeductionInput ? 3 : 2} className="border px-1 py-1">क्र.स.</th><th data-salary-pdf-header data-salary-pdf-label="माह" rowSpan={hasDeductionInput ? 3 : 2} className="border px-1 py-1">माह</th><th data-salary-pdf-header data-salary-pdf-label="Days" rowSpan={hasDeductionInput ? 3 : 2} className="border px-1 py-1">Days</th><th colSpan={hasDeductionInput ? 6 + deductionColumns.length : 4} className="border px-1 py-1">DRAWN</th><th colSpan={hasDeductionInput ? 6 + deductionColumns.length : 4} className="border px-1 py-1">DUE</th><th colSpan={hasDeductionInput ? 6 + deductionColumns.length : 4} className="border px-1 py-1">DIFFERENCE (DUE − DRAWN)</th></tr>
               {hasDeductionInput ? (
                 <>
                   <tr className="bg-[#43b5d8] text-center font-bold">
