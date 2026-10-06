@@ -419,7 +419,7 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
         });
         clonedRoot.querySelectorAll<HTMLElement>("tfoot td").forEach((cell) => { cell.style.backgroundColor = "#d9eef7"; });
         const resultsTables = Array.from(clonedRoot.querySelectorAll<HTMLElement>("table"));
-        resultsTables.forEach((table) => table.querySelectorAll<HTMLElement>("tbody tr, tfoot tr").forEach((row) => {
+        resultsTables.forEach((table) => table.querySelectorAll<HTMLTableRowElement>("tbody tr, tfoot tr").forEach((row) => {
           const differenceCells = Array.from(row.cells).slice(hasDeductionInput ? -(6 + deductionColumns.length) : -4);
           differenceCells.forEach((cell, index) => {
             cell.style.backgroundColor = index === differenceCells.length - 1 ? "#fef08a" : "#fefce8";
@@ -561,6 +561,24 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
     </td>
   );
 
+  const compactRateInput = (month: string, field: AmountField, label: string, suffix = "") => (
+    <label className="block min-w-0 text-[11px] font-medium leading-tight text-slate-700 dark:text-slate-200">
+      <span className="block truncate">{label}</span>
+      <span className="mt-1 flex min-w-0 items-center gap-1">
+        <input
+          aria-label={`${monthLabel(month)} ${label}`}
+          type="text"
+          inputMode="decimal"
+          placeholder={suffix ? "0" : "0 or formula"}
+          value={monthlyAmounts[month]?.[field] ?? ""}
+          onChange={(event) => updateAmount(month, field, numericInput(event.target.value))}
+          className="w-full min-w-0 rounded border border-slate-300 bg-white px-1.5 py-1.5 text-xs font-normal text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500"
+        />
+        {suffix && <span className="shrink-0 text-[10px]">{suffix}</span>}
+      </span>
+    </label>
+  );
+
   return (
     <div className="not-prose mx-auto max-w-[1400px] space-y-4 p-2 sm:p-4">
       <section className="rounded-2xl border border-blue-200 bg-gradient-to-br from-blue-50 via-white to-cyan-50 p-4 shadow-lg dark:border-blue-900 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950">
@@ -610,7 +628,7 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
         <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-900">
           <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">Monthly pay values</h2>
           <p className="mb-4 text-sm text-slate-600 dark:text-slate-300">These drawn and due values will be used for every month in the selected date range. DA and HRA are percentages of Basic Pay. Enter GPF, SI, Income Tax, and RGHS as monthly deduction amounts; partial months are prorated.</p>
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid grid-cols-2 gap-2 sm:gap-4">
             <div className="rounded-lg border border-slate-200 p-3 dark:border-slate-700">
               <h3 className="mb-3 font-bold text-slate-800 dark:text-slate-100">Drawn</h3>
               <div className="grid gap-3 sm:grid-cols-3">{sharedInput("drawnBasic", "Basic Pay")}{sharedInput("drawnDaPercent", "DA", "%")}{sharedInput("drawnHraPercent", "HRA", "%")}</div>
@@ -629,11 +647,13 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
         <section className="overflow-x-auto rounded-xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-700 dark:bg-slate-900">
           <h2 className="mb-2 text-lg font-bold text-slate-900 dark:text-slate-100">Monthly pay and deduction inputs</h2>
           <p className="mb-3 text-sm text-slate-600 dark:text-slate-300">Set drawn and due Basic Pay, DA/HRA rates, and monthly GPF, SI, Income Tax, and RGHS amounts separately for each month. Deduction amounts are prorated for partial months.{drawnCommission !== "none" || dueCommission !== "none" ? " Selected commissions prefill the corresponding DA rates for each month; you can edit those rates." : ""}</p>
+          <div className="grid gap-3 lg:hidden">{rows.map((row, index) => <article key={row.month} className="min-w-0 rounded-lg border border-slate-200 p-2 dark:border-slate-700"><div className="mb-2 flex items-center justify-between gap-2 text-xs"><h3 className="font-bold text-slate-900 dark:text-slate-100">{index + 1}. {monthLabel(row.month)}</h3><span className="shrink-0 text-slate-600 dark:text-slate-300">{row.payableDays}/{row.daysInMonth} days</span></div><div className="grid grid-cols-2 gap-2"><section className="min-w-0 rounded-md bg-slate-50 p-2 dark:bg-slate-800/70"><h4 className="mb-2 text-center text-xs font-bold text-slate-900 dark:text-slate-100">Drawn</h4><div className="grid gap-2">{compactRateInput(row.month, "drawnBasic", "Basic Pay")}{compactRateInput(row.month, "drawnDaPercent", "DA", "%")}{compactRateInput(row.month, "drawnHraPercent", "HRA", "%")}{compactRateInput(row.month, "drawnGpf", "GPF")}{compactRateInput(row.month, "drawnSi", "SI")}{compactRateInput(row.month, "drawnItax", "Income Tax")}{compactRateInput(row.month, "drawnRghs", "RGHS")}</div></section><section className="min-w-0 rounded-md bg-slate-50 p-2 dark:bg-slate-800/70"><h4 className="mb-2 text-center text-xs font-bold text-slate-900 dark:text-slate-100">Due</h4><div className="grid gap-2">{compactRateInput(row.month, "dueBasic", "Basic Pay")}{compactRateInput(row.month, "dueDaPercent", "DA", "%")}{compactRateInput(row.month, "dueHraPercent", "HRA", "%")}{compactRateInput(row.month, "dueGpf", "GPF")}{compactRateInput(row.month, "dueSi", "SI")}{compactRateInput(row.month, "dueItax", "Income Tax")}{compactRateInput(row.month, "dueRghs", "RGHS")}</div></section></div></article>)}{rows.length === 0 && <p className="rounded-lg border border-slate-200 p-4 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">Choose a valid from and to date to enter salary and deduction values.</p>}</div>
+          <div className="hidden overflow-x-auto lg:block">
           <table className="w-full min-w-[1200px] table-fixed border-collapse text-center text-xs tabular-nums text-slate-800 dark:text-slate-100">
             <thead><tr className="bg-[#43b5d8] font-bold text-slate-950"><th rowSpan={2} className="border px-1 py-1">क्र.स.</th><th rowSpan={2} className="border px-1 py-1">माह</th><th rowSpan={2} className="border px-1 py-1">Payable days</th><th colSpan={7} className="border px-1 py-1">DRAWN INPUTS</th><th colSpan={7} className="border px-1 py-1">DUE INPUTS</th></tr><tr className="bg-[#43b5d8] font-bold text-slate-950"><th className="border px-1 py-1">Basic Pay</th><th className="border px-1 py-1">DA %</th><th className="border px-1 py-1">HRA %</th><th className="border px-1 py-1">GPF</th><th className="border px-1 py-1">SI</th><th className="border px-1 py-1">Income Tax</th><th className="border px-1 py-1">RGHS</th><th className="border px-1 py-1">Basic Pay</th><th className="border px-1 py-1">DA %</th><th className="border px-1 py-1">HRA %</th><th className="border px-1 py-1">GPF</th><th className="border px-1 py-1">SI</th><th className="border px-1 py-1">Income Tax</th><th className="border px-1 py-1">RGHS</th></tr></thead>
             <tbody>{rows.map((row, index) => <tr key={row.month}><td className="border p-1">{index + 1}</td><td className="border p-1">{monthLabel(row.month)}</td><td className="border p-1">{row.payableDays}/{row.daysInMonth}</td>{rateInput(row.month, "drawnBasic", "Drawn Basic Pay")}{rateInput(row.month, "drawnDaPercent", "Drawn DA rate", "%")}{rateInput(row.month, "drawnHraPercent", "Drawn HRA rate", "%")}{rateInput(row.month, "drawnGpf", "Drawn GPF")}{rateInput(row.month, "drawnSi", "Drawn SI")}{rateInput(row.month, "drawnItax", "Drawn Income Tax")}{rateInput(row.month, "drawnRghs", "Drawn RGHS")}{rateInput(row.month, "dueBasic", "Due Basic Pay")}{rateInput(row.month, "dueDaPercent", "Due DA rate", "%")}{rateInput(row.month, "dueHraPercent", "Due HRA rate", "%")}{rateInput(row.month, "dueGpf", "Due GPF")}{rateInput(row.month, "dueSi", "Due SI")}{rateInput(row.month, "dueItax", "Due Income Tax")}{rateInput(row.month, "dueRghs", "Due RGHS")}</tr>)}
             {rows.length === 0 && <tr><td colSpan={17} className="border p-6 text-slate-500 dark:text-slate-400">Choose a valid from and to date to enter salary and deduction values.</td></tr>}</tbody>
-          </table>
+          </table></div>
         </section>
       )}
 
