@@ -372,7 +372,7 @@ export default function GratuityAndPensionCalculatorClient({ daRateOptions = EMP
     const pensionEmoluments = basicPayNum + npaNum + specialPayNum;
     const pensionEstimate = calculatePensionEstimate(pensionEmoluments, serviceLength);
     return { error: "", result, serviceLength, pensionEstimate, applicableCap };
-  }, [inputMode, joiningDateInput, joiningTime, retirementDateInput, serviceYears, serviceMonths, serviceDays, basicPay, daPercentage, npa, specialPay, gratuityType]);
+  }, [inputMode, joiningDateInput, joiningTime, retirementDateInput, serviceYears, serviceMonths, serviceDays, basicPayNum, daNum, npaNum, specialPayNum, gratuityType]);
 
   // Commutation of pension — for the retirement case in both input modes
   // (needs the date of birth and the retirement/death date).

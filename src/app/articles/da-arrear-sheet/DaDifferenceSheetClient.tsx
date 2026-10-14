@@ -89,7 +89,6 @@ export default function DaDifferenceSheetClient({ sixthOrders, seventhOrders }: 
   const [selectedOrderKey, setSelectedOrderKey] = useState("");
 
   const orders = commission === "sixth" ? sixthOrders : seventhOrders;
-  const activeEmployee = employees.find((employee) => employee.id === activeEmployeeId) ?? employees[0];
   const updateEmployee = (employeeId: number, field: keyof Omit<Employee, "id">, value: string) => {
     setEmployees((current) => current.map((employee) => employee.id === employeeId ? { ...employee, [field]: value } : employee));
   };
