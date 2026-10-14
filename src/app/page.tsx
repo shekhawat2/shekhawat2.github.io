@@ -79,6 +79,15 @@ export default function Home() {
                       </Link>
                     </li>
                   ))}
+                  <li className="text-lg mb-2 flex gap-2 items-start">
+                    <span className="text-emerald-400 dark:text-emerald-300 w-6 text-right flex-shrink-0">{tools.length + 1}.</span>
+                    <Link
+                      href="/qr-code"
+                      className="inline-block rounded-sm px-0.5 font-semibold text-emerald-700 dark:text-emerald-200 underline-offset-4 transition hover:underline hover:decoration-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/60"
+                    >
+                      QR Code Generator
+                    </Link>
+                  </li>
                 </ul>
               </section>
 
