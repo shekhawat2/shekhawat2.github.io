@@ -232,10 +232,10 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
     { key: "Rghs", label: "RGHS", drawn: "drawnRghs", due: "dueRghs", drawnValue: "drawnRghsAmount", dueValue: "dueRghsAmount", totalDrawn: "drawnRghs", totalDue: "dueRghs" },
   ].filter((column) => activeAmounts.some((amounts) => String(amounts[column.drawn as AmountField] ?? "").trim() !== "" || String(amounts[column.due as AmountField] ?? "").trim() !== ""));
   const hasDeductionInput = deductionColumns.length > 0;
-  const columnWeight = (label: string, values: string[], min = 4) =>
-    Math.max(min, ...label.split(/\s+/).map((part) => part.length), ...values.map((value) => value.length)) + 1;
+  const columnWeight = (label: string, values: string[], min = 3) =>
+    Math.max(min, ...label.split(/\s+/).map((part) => part.length), ...values.map((value) => value.length));
   const groupColumnWeights = (columns: Array<{ label: string; value: (row: SalaryRow) => number; total: number }>) =>
-    columns.map((column) => columnWeight(column.label, [...rows.map((row) => money(column.value(row))), money(column.total)]));
+    columns.map((column) => columnWeight(column.label === "Gross Total" ? "Gross" : column.label, [...rows.map((row) => money(column.value(row))), money(column.total)]));
   const drawnColumnSpecs = [
     { label: "Basic", value: (row: SalaryRow) => row.drawnBasicAmount, total: totals.drawnBasic },
     { label: "DA", value: (row: SalaryRow) => row.drawnDa, total: totals.drawnDa },
@@ -254,23 +254,28 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
     { label: "HRA", value: (row: SalaryRow) => row.dueHra - row.drawnHra, total: totals.dueHra - totals.drawnHra },
     { label: "Gross Total", value: (row: SalaryRow) => row.arrear, total: totals.arrear },
   ];
+  const deductionSpecs = hasDeductionInput ? deductionColumns : [];
   if (hasDeductionInput) {
-    drawnColumnSpecs.push(...deductionColumns.map((column) => ({ label: column.label, value: (row: SalaryRow) => row[column.drawnValue as keyof SalaryRow] as number, total: totals[column.totalDrawn as keyof typeof totals] as number })));
-    drawnColumnSpecs.push({ label: "Total Ded.", value: (row) => row.drawnDeductions, total: totals.drawnDeductions }, { label: "Net Pay", value: (row) => row.drawnNet, total: totals.drawnNet });
-    dueColumnSpecs.push(...deductionColumns.map((column) => ({ label: column.label, value: (row: SalaryRow) => row[column.dueValue as keyof SalaryRow] as number, total: totals[column.totalDue as keyof typeof totals] as number })));
-    dueColumnSpecs.push({ label: "Total Ded.", value: (row) => row.dueDeductions, total: totals.dueDeductions }, { label: "Net Pay", value: (row) => row.dueNet, total: totals.dueNet });
-    differenceColumnSpecs.push(...deductionColumns.map((column) => ({ label: column.label, value: (row: SalaryRow) => (row[column.dueValue as keyof SalaryRow] as number) - (row[column.drawnValue as keyof SalaryRow] as number), total: (totals[column.totalDue as keyof typeof totals] as number) - (totals[column.totalDrawn as keyof typeof totals] as number) })));
-    differenceColumnSpecs.push({ label: "Total Ded.", value: (row) => row.dueDeductions - row.drawnDeductions, total: totals.dueDeductions - totals.drawnDeductions }, { label: "Net Arrear", value: (row) => row.netArrear, total: totals.netArrear });
   }
   const dynamicColumnWeights = [
-    columnWeight("क्र.स.", rows.map((_, index) => String(index + 1)), 5),
-    columnWeight("माह", rows.map((row) => monthLabel(row.month)), 5),
-    columnWeight("Days", [...rows.map((row) => `${row.payableDays}/${row.daysInMonth}`), String(rows.reduce((sum, row) => sum + row.payableDays, 0))], 5),
-    ...groupColumnWeights(drawnColumnSpecs),
+    Math.min(4, columnWeight("क्र.स.", rows.map((_, index) => String(index + 1)))),
+    Math.min(5, columnWeight("माह", rows.map((row) => monthLabel(row.month)))),
+    Math.min(4.5, columnWeight("Days", [...rows.map((row) => `${row.payableDays}/${row.daysInMonth}`), String(rows.reduce((sum, row) => sum + row.payableDays, 0))])),
     ...groupColumnWeights(dueColumnSpecs),
+    ...groupColumnWeights(drawnColumnSpecs),
     ...groupColumnWeights(differenceColumnSpecs),
+    ...(hasDeductionInput ? [
+      ...deductionSpecs.flatMap((column) => [
+        columnWeight("Due", rows.map((row) => money(row[column.dueValue as keyof SalaryRow] as number)), money(totals[column.totalDue as keyof typeof totals] as number).length),
+        columnWeight("Drawn", rows.map((row) => money(row[column.drawnValue as keyof SalaryRow] as number)), money(totals[column.totalDrawn as keyof typeof totals] as number).length),
+        columnWeight("Difference", rows.map((row) => money((row[column.dueValue as keyof SalaryRow] as number) - (row[column.drawnValue as keyof SalaryRow] as number))), money((totals[column.totalDue as keyof typeof totals] as number) - (totals[column.totalDrawn as keyof typeof totals] as number)).length),
+      ]),
+      columnWeight("Total", rows.map((row) => money(row.dueDeductions - row.drawnDeductions)), money(totals.dueDeductions - totals.drawnDeductions).length),
+      columnWeight("Net Arrear", rows.map((row) => money(row.netArrear)), money(totals.netArrear).length),
+    ] : []),
   ];
   const totalDynamicColumnWeight = dynamicColumnWeights.reduce((sum, weight) => sum + weight, 0);
+  const sheetContentWidth = Math.max(700, Math.ceil(totalDynamicColumnWeight * 10.5));
   const employeeDisplayName = [salutation, employeeName, designation ? `(${designation})` : ""].filter(Boolean).join(" ");
   const officeDisplayName = officeName ? `कार्यालय ${officeName}` : "कार्यालय";
 
@@ -289,14 +294,14 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
   };
 
   const downloadExcel = () => {
-    const headings = ["क्र.स.", "माह", "Payable Days", "Drawn Basic", "Drawn DA", "Drawn HRA", "Drawn Gross Total", ...(hasDeductionInput ? [...deductionColumns.map((column) => `Drawn ${column.label}`), "Drawn Total Deductions", "Drawn Net Pay"] : []), "Due Basic", "Due DA", "Due HRA", "Due Gross Total", ...(hasDeductionInput ? [...deductionColumns.map((column) => `Due ${column.label}`), "Due Total Deductions", "Due Net Pay"] : []), "Difference Basic", "Difference DA", "Difference HRA", "Difference Gross Total", ...(hasDeductionInput ? [...deductionColumns.map((column) => `Difference ${column.label}`), "Difference Total Deductions", "Net Arrear"] : [])];
+    const headings = ["क्र.स.", "माह", "Payable Days", "Due Basic", "Due DA", "Due HRA", "Due Gross Total", "Drawn Basic", "Drawn DA", "Drawn HRA", "Drawn Gross Total", "Difference Basic", "Difference DA", "Difference HRA", "Difference Gross Total", ...(hasDeductionInput ? [...deductionColumns.flatMap((column) => [`Due ${column.label}`, `Drawn ${column.label}`, `Difference ${column.label}`]), "Difference Total Deductions", "Net Arrear"] : [])];
     const data = [
       [officeDisplayName],
       [`SALARY ARREAR SHEET${from && to ? ` (${displayDate(from)} TO ${displayDate(to)})` : ""}`],
       [employeeDisplayName],
       headings,
-      ...rows.map((row, index) => [index + 1, monthLabel(row.month), `${row.payableDays}/${row.daysInMonth}`, row.drawnBasicAmount, row.drawnDa, row.drawnHra, row.drawnTotal, ...(hasDeductionInput ? [...deductionColumns.map((column) => row[column.drawnValue as keyof SalaryRow]), row.drawnDeductions, row.drawnNet] : []), row.dueBasicAmount, row.dueDa, row.dueHra, row.dueTotal, ...(hasDeductionInput ? [...deductionColumns.map((column) => row[column.dueValue as keyof SalaryRow]), row.dueDeductions, row.dueNet] : []), row.dueBasicAmount - row.drawnBasicAmount, row.dueDa - row.drawnDa, row.dueHra - row.drawnHra, row.arrear, ...(hasDeductionInput ? [...deductionColumns.map((column) => (row[column.dueValue as keyof SalaryRow] as number) - (row[column.drawnValue as keyof SalaryRow] as number)), row.dueDeductions - row.drawnDeductions, row.netArrear] : [])]),
-      ["TOTAL", "", rows.reduce((sum, row) => sum + row.payableDays, 0), totals.drawnBasic, totals.drawnDa, totals.drawnHra, totals.drawnTotal, ...(hasDeductionInput ? [...deductionColumns.map((column) => totals[column.totalDrawn as keyof typeof totals]), totals.drawnDeductions, totals.drawnNet] : []), totals.dueBasic, totals.dueDa, totals.dueHra, totals.dueTotal, ...(hasDeductionInput ? [...deductionColumns.map((column) => totals[column.totalDue as keyof typeof totals]), totals.dueDeductions, totals.dueNet] : []), totals.dueBasic - totals.drawnBasic, totals.dueDa - totals.drawnDa, totals.dueHra - totals.drawnHra, totals.arrear, ...(hasDeductionInput ? [...deductionColumns.map((column) => (totals[column.totalDue as keyof typeof totals] as number) - (totals[column.totalDrawn as keyof typeof totals] as number)), totals.dueDeductions - totals.drawnDeductions, totals.netArrear] : [])],
+      ...rows.map((row, index) => [index + 1, monthLabel(row.month), `${row.payableDays}/${row.daysInMonth}`, row.dueBasicAmount, row.dueDa, row.dueHra, row.dueTotal, row.drawnBasicAmount, row.drawnDa, row.drawnHra, row.drawnTotal, row.dueBasicAmount - row.drawnBasicAmount, row.dueDa - row.drawnDa, row.dueHra - row.drawnHra, row.arrear, ...(hasDeductionInput ? [...deductionColumns.flatMap((column) => [row[column.dueValue as keyof SalaryRow], row[column.drawnValue as keyof SalaryRow], (row[column.dueValue as keyof SalaryRow] as number) - (row[column.drawnValue as keyof SalaryRow] as number)]), row.dueDeductions - row.drawnDeductions, row.netArrear] : [])]),
+      ["TOTAL", "", rows.reduce((sum, row) => sum + row.payableDays, 0), totals.dueBasic, totals.dueDa, totals.dueHra, totals.dueTotal, totals.drawnBasic, totals.drawnDa, totals.drawnHra, totals.drawnTotal, totals.dueBasic - totals.drawnBasic, totals.dueDa - totals.drawnDa, totals.dueHra - totals.drawnHra, totals.arrear, ...(hasDeductionInput ? [...deductionColumns.flatMap((column) => [totals[column.totalDue as keyof typeof totals], totals[column.totalDrawn as keyof typeof totals], (totals[column.totalDue as keyof typeof totals] as number) - (totals[column.totalDrawn as keyof typeof totals] as number)]), totals.dueDeductions - totals.drawnDeductions, totals.netArrear] : [])],
     ];
     const sheet = XLSX.utils.aoa_to_sheet(data);
     sheet["!merges"] = [
@@ -326,8 +331,8 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
     await pdfFont.load();
     document.fonts.add(pdfFont);
     await document.fonts.ready;
-    const pdfWidth = 1400;
-    const pdfContentWidth = pdfWidth;
+    const pdfContentWidth = sheetContentWidth;
+    const pdfWidth = Math.max(1400, pdfContentWidth);
     const sourceBounds = sheetRef.current.getBoundingClientRect();
     const descendantBottom = Array.from(sheetRef.current.querySelectorAll<HTMLElement>("*"))
       .reduce((bottom, element) => Math.max(bottom, element.getBoundingClientRect().bottom - sourceBounds.top), sourceBounds.height);
@@ -386,18 +391,18 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
         clonedRoot.style.overflowY = "visible";
         const content = clonedRoot.firstElementChild as HTMLElement | null;
         if (content) {
-          content.style.setProperty("width", `${pdfContentWidth}px`, "important");
-          content.style.setProperty("min-width", `${pdfContentWidth}px`, "important");
-          content.style.setProperty("max-width", `${pdfContentWidth}px`, "important");
+          content.style.setProperty("width", `${pdfWidth}px`, "important");
+          content.style.setProperty("min-width", `${pdfWidth}px`, "important");
+          content.style.setProperty("max-width", `${pdfWidth}px`, "important");
           content.style.boxSizing = "border-box";
           content.style.height = "auto";
           content.style.minHeight = "0";
           content.style.maxHeight = "none";
           Array.from(content.children).forEach((child) => {
             const section = child as HTMLElement;
-            section.style.setProperty("width", `${pdfContentWidth}px`, "important");
-            section.style.setProperty("min-width", `${pdfContentWidth}px`, "important");
-            section.style.setProperty("max-width", `${pdfContentWidth}px`, "important");
+            section.style.setProperty("width", `${pdfWidth}px`, "important");
+            section.style.setProperty("min-width", `${pdfWidth}px`, "important");
+            section.style.setProperty("max-width", `${pdfWidth}px`, "important");
             section.style.boxSizing = "border-box";
           });
         }
@@ -437,11 +442,11 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
         }
         clonedRoot.querySelectorAll<HTMLElement>("th, td").forEach((cell) => {
           cell.style.border = "1px solid #000000";
-          cell.style.padding = "1px 2px";
+          cell.style.padding = "0 1px";
           cell.style.textAlign = "center";
           cell.style.verticalAlign = "middle";
           cell.style.fontWeight = "700";
-          cell.style.fontSize = "10px";
+          cell.style.fontSize = "11px";
           cell.style.lineHeight = "normal";
           cell.style.boxSizing = "border-box";
           cell.style.whiteSpace = "normal";
@@ -456,6 +461,11 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
           const centeredContent = clonedDocument.createElement("div");
           centeredContent.innerHTML = cell.innerHTML;
           centeredContent.style.display = "flex";
+          centeredContent.style.flexWrap = "wrap";
+          centeredContent.style.minWidth = "0";
+          centeredContent.style.maxWidth = "100%";
+          centeredContent.style.whiteSpace = "normal";
+          centeredContent.style.overflowWrap = "anywhere";
           centeredContent.style.alignItems = "center";
           centeredContent.style.justifyContent = "center";
           centeredContent.style.textAlign = "center";
@@ -477,7 +487,7 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
           table.style.setProperty("min-width", `${pdfContentWidth}px`, "important");
           table.style.setProperty("max-width", `${pdfContentWidth}px`, "important");
           table.style.setProperty("table-layout", "fixed", "important");
-          table.style.borderCollapse = "collapse";
+          table.style.setProperty("border-collapse", "separate", "important");
           table.style.textAlign = "center";
           table.style.verticalAlign = "middle";
           table.style.border = "1px solid #000000";
@@ -548,9 +558,11 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
           mainResultsTable.style.setProperty("min-width", `${pdfContentWidth}px`, "important");
           mainResultsTable.style.setProperty("max-width", `${pdfContentWidth}px`, "important");
           mainResultsTable.style.setProperty("table-layout", "fixed", "important");
+          mainResultsTable.style.setProperty("margin-left", "auto", "important");
+          mainResultsTable.style.setProperty("margin-right", "auto", "important");
         }
-        mainResultsTable?.querySelectorAll<HTMLElement>("th, td").forEach((cell) => { cell.style.fontSize = "11px"; });
-        mainResultsTable?.querySelectorAll<HTMLElement>("[data-salary-pdf-header] span").forEach((label) => { label.style.fontSize = "11px"; });
+        mainResultsTable?.querySelectorAll<HTMLElement>("th, td").forEach((cell) => { cell.style.fontSize = "12px"; });
+        mainResultsTable?.querySelectorAll<HTMLElement>("[data-salary-pdf-header] span").forEach((label) => { label.style.fontSize = "12px"; });
         clonedRoot.querySelectorAll<HTMLElement>("thead th").forEach((header) => {
           header.style.setProperty("border", "1px solid #000000", "important");
           header.style.setProperty("box-sizing", "border-box", "important");
@@ -558,16 +570,12 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
         if (mainResultsTable) {
           mainResultsTable.style.setProperty("border-collapse", "separate", "important");
           mainResultsTable.style.setProperty("border-spacing", "0", "important");
-          mainResultsTable.style.setProperty("border", "0", "important");
-          mainResultsTable.style.setProperty("border-left", "1px solid #000000", "important");
-          Array.from(mainResultsTable.querySelectorAll<HTMLTableRowElement>("thead tr, tbody tr, tfoot tr")).forEach((row, rowIndex) => {
-            Array.from(row.cells).forEach((cell) => {
-              cell.style.setProperty("border", "0", "important");
-              cell.style.setProperty("border-right", "1px solid #000000", "important");
-              cell.style.setProperty("border-bottom", "1px solid #000000", "important");
-              if (rowIndex === 0 && !mainResultsTable.querySelector("caption")) cell.style.setProperty("border-top", "1px solid #000000", "important");
-              cell.style.setProperty("box-sizing", "border-box", "important");
-            });
+          mainResultsTable.style.setProperty("border", "1px solid #000000", "important");
+          mainResultsTable.querySelectorAll<HTMLElement>("th, td").forEach((cell) => {
+            cell.style.setProperty("border", "1px solid #000000", "important");
+            cell.style.setProperty("outline", "0", "important");
+            cell.style.setProperty("box-shadow", "none", "important");
+            cell.style.setProperty("box-sizing", "border-box", "important");
           });
         }
         clonedRoot.querySelectorAll<HTMLElement>("tbody tr, tfoot tr").forEach((row) => {
@@ -576,13 +584,56 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
         });
         clonedRoot.querySelectorAll<HTMLElement>("tfoot td").forEach((cell) => { cell.style.backgroundColor = "#d9eef7"; });
         clonedRoot.querySelectorAll<HTMLElement>("tbody td.bg-slate-50").forEach((cell) => { cell.style.backgroundColor = "#f1f5f9"; });
+        clonedRoot.querySelectorAll<HTMLElement>("tbody td.bg-yellow-50").forEach((cell) => { cell.style.backgroundColor = "#fefce8"; });
+        clonedRoot.querySelectorAll<HTMLElement>("tbody td.bg-yellow-100").forEach((cell) => { cell.style.backgroundColor = "#fef08a"; });
         const resultsTables = Array.from(clonedRoot.querySelectorAll<HTMLElement>("table"));
-        resultsTables.forEach((table) => table.querySelectorAll<HTMLTableRowElement>("tbody tr, tfoot tr").forEach((row) => {
-          const differenceCells = Array.from(row.cells).slice(hasDeductionInput ? -(6 + deductionColumns.length) : -4);
-          differenceCells.forEach((cell, index) => {
-            cell.style.backgroundColor = index === differenceCells.length - 1 ? "#fef08a" : "#fefce8";
+        resultsTables.forEach((table) => {
+          table.querySelectorAll<HTMLTableRowElement>("tbody tr").forEach((row) => {
+            const differenceCells = Array.from(row.cells).slice(hasDeductionInput ? -(6 + deductionColumns.length) : -4);
+            differenceCells.forEach((cell, index) => {
+              cell.style.backgroundColor = index === differenceCells.length - 1 ? "#fef08a" : "#fefce8";
+            });
           });
-        }));
+        });
+        clonedRoot.querySelectorAll<HTMLElement>("table th, table td").forEach((cell) => {
+          cell.style.setProperty("border", "1px solid #000000", "important");
+          cell.style.setProperty("outline", "0", "important");
+          cell.style.setProperty("box-shadow", "none", "important");
+          cell.style.setProperty("box-sizing", "border-box", "important");
+        });
+        clonedRoot.querySelectorAll<HTMLElement>("table").forEach((table) => {
+          table.style.setProperty("border-collapse", "separate", "important");
+          table.style.setProperty("border-spacing", "0", "important");
+          table.style.setProperty("border", "1px solid #000000", "important");
+          table.querySelectorAll<HTMLElement>("th, td").forEach((cell) => {
+            cell.style.setProperty("border-style", "solid", "important");
+            cell.style.setProperty("border-width", "1px", "important");
+            cell.style.setProperty("border-color", "#000000", "important");
+          });
+        });
+        const headerSection = mainResultsTable?.querySelector<HTMLElement>("thead");
+        if (mainResultsTable && headerSection) {
+          const rootRect = clonedRoot.getBoundingClientRect();
+          clonedRoot.style.position = "relative";
+          mainResultsTable.querySelectorAll<HTMLElement>("thead th").forEach((cell) => {
+            const rect = cell.getBoundingClientRect();
+            const borderOverlay = clonedDocument.createElement("div");
+            borderOverlay.setAttribute("aria-hidden", "true");
+            Object.assign(borderOverlay.style, {
+              position: "absolute",
+              left: `${rect.left - rootRect.left}px`,
+              top: `${rect.top - rootRect.top}px`,
+              width: `${rect.width}px`,
+              height: `${rect.height}px`,
+              boxSizing: "border-box",
+              border: "1px solid #000000",
+              background: "transparent",
+              pointerEvents: "none",
+              zIndex: "20",
+            });
+            clonedRoot.appendChild(borderOverlay);
+          });
+        }
         const rootBounds = clonedRoot.getBoundingClientRect();
         const canvasScale = 1;
         pdfTables = resultsTables.map((table) => {
@@ -816,16 +867,16 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
           <p className="mb-4 text-sm text-slate-600 dark:text-slate-300">These drawn and due values will be used for every month in the selected date range. DA and HRA are percentages of Basic Pay. Enter GPF, SI, Income Tax, and RGHS as monthly deduction amounts; partial months are prorated.</p>
           <div className="grid grid-cols-2 gap-2 sm:gap-4">
             <div className="rounded-lg border border-slate-200 p-3 dark:border-slate-700">
-              <h3 className="mb-3 font-bold text-slate-800 dark:text-slate-100">Drawn</h3>
-              <div className="grid gap-3 sm:grid-cols-3">{sharedInput("drawnBasic", "Basic Pay")}{sharedInput("drawnDaPercent", "DA", "%")}{sharedInput("drawnHraPercent", "HRA", "%")}</div>
-              <h4 className="mb-2 mt-4 text-sm font-bold text-slate-700 dark:text-slate-200">Monthly deductions</h4>
-              <div className="grid gap-3 sm:grid-cols-2">{sharedInput("drawnGpf", "GPF")}{sharedInput("drawnSi", "SI")}{sharedInput("drawnItax", "Income Tax")}{sharedInput("drawnRghs", "RGHS")}</div>
-            </div>
-            <div className="rounded-lg border border-slate-200 p-3 dark:border-slate-700">
               <h3 className="mb-3 font-bold text-slate-800 dark:text-slate-100">Due</h3>
               <div className="grid gap-3 sm:grid-cols-3">{sharedInput("dueBasic", "Basic Pay")}{sharedInput("dueDaPercent", "DA", "%")}{sharedInput("dueHraPercent", "HRA", "%")}</div>
               <h4 className="mb-2 mt-4 text-sm font-bold text-slate-700 dark:text-slate-200">Monthly deductions</h4>
               <div className="grid gap-3 sm:grid-cols-2">{sharedInput("dueGpf", "GPF")}{sharedInput("dueSi", "SI")}{sharedInput("dueItax", "Income Tax")}{sharedInput("dueRghs", "RGHS")}</div>
+            </div>
+            <div className="rounded-lg border border-slate-200 p-3 dark:border-slate-700">
+              <h3 className="mb-3 font-bold text-slate-800 dark:text-slate-100">Drawn</h3>
+              <div className="grid gap-3 sm:grid-cols-3">{sharedInput("drawnBasic", "Basic Pay")}{sharedInput("drawnDaPercent", "DA", "%")}{sharedInput("drawnHraPercent", "HRA", "%")}</div>
+              <h4 className="mb-2 mt-4 text-sm font-bold text-slate-700 dark:text-slate-200">Monthly deductions</h4>
+              <div className="grid gap-3 sm:grid-cols-2">{sharedInput("drawnGpf", "GPF")}{sharedInput("drawnSi", "SI")}{sharedInput("drawnItax", "Income Tax")}{sharedInput("drawnRghs", "RGHS")}</div>
             </div>
           </div>
         </section>
@@ -833,51 +884,41 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
         <section className="overflow-x-auto rounded-xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-700 dark:bg-slate-900">
           <h2 className="mb-2 text-lg font-bold text-slate-900 dark:text-slate-100">Monthly pay and deduction inputs</h2>
           <p className="mb-3 text-sm text-slate-600 dark:text-slate-300">Set drawn and due Basic Pay, DA/HRA rates, and monthly GPF, SI, Income Tax, and RGHS amounts separately for each month. Deduction amounts are prorated for partial months.{drawnCommission !== "none" || dueCommission !== "none" ? " Selected commissions prefill the corresponding DA rates for each month; you can edit those rates." : ""}</p>
-          <div className="grid gap-3 lg:hidden">{rows.map((row, index) => <article key={row.month} className="min-w-0 rounded-lg border border-slate-200 p-2 dark:border-slate-700"><div className="mb-2 flex items-center justify-between gap-2 text-xs"><h3 className="font-bold text-slate-900 dark:text-slate-100">{index + 1}. {monthLabel(row.month)}</h3><span className="shrink-0 text-slate-600 dark:text-slate-300">{row.payableDays}/{row.daysInMonth} days</span></div><div className="grid grid-cols-2 gap-2"><section className="min-w-0 rounded-md bg-slate-50 p-2 dark:bg-slate-800/70"><h4 className="mb-2 text-center text-xs font-bold text-slate-900 dark:text-slate-100">Drawn</h4><div className="grid gap-2">{compactRateInput(row.month, "drawnBasic", "Basic Pay")}{compactRateInput(row.month, "drawnDaPercent", "DA", "%")}{compactRateInput(row.month, "drawnHraPercent", "HRA", "%")}{compactRateInput(row.month, "drawnGpf", "GPF")}{compactRateInput(row.month, "drawnSi", "SI")}{compactRateInput(row.month, "drawnItax", "Income Tax")}{compactRateInput(row.month, "drawnRghs", "RGHS")}</div></section><section className="min-w-0 rounded-md bg-slate-50 p-2 dark:bg-slate-800/70"><h4 className="mb-2 text-center text-xs font-bold text-slate-900 dark:text-slate-100">Due</h4><div className="grid gap-2">{compactRateInput(row.month, "dueBasic", "Basic Pay")}{compactRateInput(row.month, "dueDaPercent", "DA", "%")}{compactRateInput(row.month, "dueHraPercent", "HRA", "%")}{compactRateInput(row.month, "dueGpf", "GPF")}{compactRateInput(row.month, "dueSi", "SI")}{compactRateInput(row.month, "dueItax", "Income Tax")}{compactRateInput(row.month, "dueRghs", "RGHS")}</div></section></div></article>)}{rows.length === 0 && <p className="rounded-lg border border-slate-200 p-4 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">Choose a valid from and to date to enter salary and deduction values.</p>}</div>
+          <div className="grid gap-3 lg:hidden">{rows.map((row, index) => <article key={row.month} className="min-w-0 rounded-lg border border-slate-200 p-2 dark:border-slate-700"><div className="mb-2 flex items-center justify-between gap-2 text-xs"><h3 className="font-bold text-slate-900 dark:text-slate-100">{index + 1}. {monthLabel(row.month)}</h3><span className="shrink-0 text-slate-600 dark:text-slate-300">{row.payableDays}/{row.daysInMonth} days</span></div><div className="grid grid-cols-2 gap-2"><section className="min-w-0 rounded-md bg-slate-50 p-2 dark:bg-slate-800/70"><h4 className="mb-2 text-center text-xs font-bold text-slate-900 dark:text-slate-100">Due</h4><div className="grid gap-2">{compactRateInput(row.month, "dueBasic", "Basic Pay")}{compactRateInput(row.month, "dueDaPercent", "DA", "%")}{compactRateInput(row.month, "dueHraPercent", "HRA", "%")}{compactRateInput(row.month, "dueGpf", "GPF")}{compactRateInput(row.month, "dueSi", "SI")}{compactRateInput(row.month, "dueItax", "Income Tax")}{compactRateInput(row.month, "dueRghs", "RGHS")}</div></section><section className="min-w-0 rounded-md bg-slate-50 p-2 dark:bg-slate-800/70"><h4 className="mb-2 text-center text-xs font-bold text-slate-900 dark:text-slate-100">Drawn</h4><div className="grid gap-2">{compactRateInput(row.month, "drawnBasic", "Basic Pay")}{compactRateInput(row.month, "drawnDaPercent", "DA", "%")}{compactRateInput(row.month, "drawnHraPercent", "HRA", "%")}{compactRateInput(row.month, "drawnGpf", "GPF")}{compactRateInput(row.month, "drawnSi", "SI")}{compactRateInput(row.month, "drawnItax", "Income Tax")}{compactRateInput(row.month, "drawnRghs", "RGHS")}</div></section></div></article>)}{rows.length === 0 && <p className="rounded-lg border border-slate-200 p-4 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">Choose a valid from and to date to enter salary and deduction values.</p>}</div>
           <div className="hidden overflow-x-auto lg:block">
           <table className="w-full table-fixed border-collapse text-center text-xs tabular-nums text-slate-800 dark:text-slate-100">
             <colgroup><col style={{ width: "3.541%" }} /><col style={{ width: "4.890%" }} /><col style={{ width: "5.228%" }} /><col style={{ width: "8.094%" }} /><col style={{ width: "5.733%" }} /><col style={{ width: "5.733%" }} /><col style={{ width: "5.733%" }} /><col style={{ width: "5.733%" }} /><col style={{ width: "6.408%" }} /><col style={{ width: "5.733%" }} /><col style={{ width: "8.094%" }} /><col style={{ width: "5.733%" }} /><col style={{ width: "5.733%" }} /><col style={{ width: "5.733%" }} /><col style={{ width: "5.733%" }} /><col style={{ width: "6.408%" }} /><col style={{ width: "5.733%" }} /></colgroup>
-            <thead><tr className="bg-[#43b5d8] font-bold text-slate-950"><th rowSpan={2} className="border px-2 py-2">क्र.स.</th><th rowSpan={2} className="border px-1 py-2">माह</th><th rowSpan={2} className="border px-1 py-2">Payable days</th><th colSpan={7} className="border px-2 py-2">DRAWN INPUTS</th><th colSpan={7} className="border px-2 py-2">DUE INPUTS</th></tr><tr className="bg-[#43b5d8] font-bold text-slate-950"><th className="border px-2 py-2">Basic Pay</th><th className="border px-2 py-2">DA %</th><th className="border px-2 py-2">HRA %</th><th className="border px-2 py-2">GPF</th><th className="border px-2 py-2">SI</th><th className="border px-2 py-2">Income Tax</th><th className="border px-2 py-2">RGHS</th><th className="border px-2 py-2">Basic Pay</th><th className="border px-2 py-2">DA %</th><th className="border px-2 py-2">HRA %</th><th className="border px-2 py-2">GPF</th><th className="border px-2 py-2">SI</th><th className="border px-2 py-2">Income Tax</th><th className="border px-2 py-2">RGHS</th></tr></thead>
-            <tbody>{rows.map((row, index) => <tr key={row.month}><td className="border p-1">{index + 1}</td><td className="border p-1">{monthLabel(row.month)}</td><td className="border p-1">{row.payableDays}/{row.daysInMonth}</td>{rateInput(row.month, "drawnBasic", "Drawn Basic Pay")}{rateInput(row.month, "drawnDaPercent", "Drawn DA rate", "%")}{rateInput(row.month, "drawnHraPercent", "Drawn HRA rate", "%")}{rateInput(row.month, "drawnGpf", "Drawn GPF")}{rateInput(row.month, "drawnSi", "Drawn SI")}{rateInput(row.month, "drawnItax", "Drawn Income Tax")}{rateInput(row.month, "drawnRghs", "Drawn RGHS")}{rateInput(row.month, "dueBasic", "Due Basic Pay")}{rateInput(row.month, "dueDaPercent", "Due DA rate", "%")}{rateInput(row.month, "dueHraPercent", "Due HRA rate", "%")}{rateInput(row.month, "dueGpf", "Due GPF")}{rateInput(row.month, "dueSi", "Due SI")}{rateInput(row.month, "dueItax", "Due Income Tax")}{rateInput(row.month, "dueRghs", "Due RGHS")}</tr>)}
+            <thead><tr className="bg-[#43b5d8] font-bold text-slate-950"><th rowSpan={2} className="border px-2 py-2">क्र.स.</th><th rowSpan={2} className="border px-1 py-2">माह</th><th rowSpan={2} className="border px-1 py-2">Payable days</th><th colSpan={7} className="border px-2 py-2">DUE INPUTS</th><th colSpan={7} className="border px-2 py-2">DRAWN INPUTS</th></tr><tr className="bg-[#43b5d8] font-bold text-slate-950"><th className="border px-2 py-2">Basic Pay</th><th className="border px-2 py-2">DA %</th><th className="border px-2 py-2">HRA %</th><th className="border px-2 py-2">GPF</th><th className="border px-2 py-2">SI</th><th className="border px-2 py-2">Income Tax</th><th className="border px-2 py-2">RGHS</th><th className="border px-2 py-2">Basic Pay</th><th className="border px-2 py-2">DA %</th><th className="border px-2 py-2">HRA %</th><th className="border px-2 py-2">GPF</th><th className="border px-2 py-2">SI</th><th className="border px-2 py-2">Income Tax</th><th className="border px-2 py-2">RGHS</th></tr></thead>
+            <tbody>{rows.map((row, index) => <tr key={row.month}><td className="border p-1">{index + 1}</td><td className="border p-1">{monthLabel(row.month)}</td><td className="border p-1">{row.payableDays}/{row.daysInMonth}</td>{rateInput(row.month, "dueBasic", "Due Basic Pay")}{rateInput(row.month, "dueDaPercent", "Due DA rate", "%")}{rateInput(row.month, "dueHraPercent", "Due HRA rate", "%")}{rateInput(row.month, "dueGpf", "Due GPF")}{rateInput(row.month, "dueSi", "Due SI")}{rateInput(row.month, "dueItax", "Due Income Tax")}{rateInput(row.month, "dueRghs", "Due RGHS")}{rateInput(row.month, "drawnBasic", "Drawn Basic Pay")}{rateInput(row.month, "drawnDaPercent", "Drawn DA rate", "%")}{rateInput(row.month, "drawnHraPercent", "Drawn HRA rate", "%")}{rateInput(row.month, "drawnGpf", "Drawn GPF")}{rateInput(row.month, "drawnSi", "Drawn SI")}{rateInput(row.month, "drawnItax", "Drawn Income Tax")}{rateInput(row.month, "drawnRghs", "Drawn RGHS")}</tr>)}
             {rows.length === 0 && <tr><td colSpan={17} className="border p-6 text-slate-500 dark:text-slate-400">Choose a valid from and to date to enter salary and deduction values.</td></tr>}</tbody>
           </table></div>
         </section>
       )}
 
       <section ref={sheetRef} data-salary-arrear-sheet className="overflow-x-auto rounded-xl bg-white p-0 shadow">
-        <div className={`${hasDeductionInput ? "min-w-[1600px]" : "min-w-[1050px]"} text-center text-black`}>
+        <div className="text-center text-black" style={{ width: `${sheetContentWidth}px`, minWidth: `${sheetContentWidth}px`, maxWidth: `${sheetContentWidth}px` }}>
           <div className="flex min-h-[42px] items-center justify-center bg-fuchsia-500 px-2 py-1 text-xl font-bold">{officeDisplayName}</div>
           <div className="flex min-h-[40px] items-center justify-center bg-green-500 px-2 py-1 text-xl font-bold">SALARY ARREAR SHEET{from && to && months.length ? ` — ${displayDate(from)} TO ${displayDate(to)}` : ""}</div>
           {employeeDisplayName && <div className="border-b border-black px-2 py-2 text-left text-lg font-semibold">{employeeDisplayName}</div>}
-          <table data-salary-pdf-main-table className="mx-auto w-full table-fixed border-collapse text-center align-middle text-[10px] tabular-nums [&_th]:align-middle [&_th]:text-center" style={{ width: "100%", tableLayout: "fixed" }}>
+          <table data-salary-pdf-main-table className="mx-auto w-full table-fixed border-collapse text-center align-middle text-[11px] tabular-nums [&_th]:align-middle [&_th]:text-center" style={{ width: "100%", tableLayout: "fixed" }}>
             <caption className="caption-top bg-sky-100 px-2 py-1 font-bold" style={{ width: "100%", boxSizing: "border-box" }}>SALARY ARREAR, DEDUCTIONS AND NET AMOUNTS</caption>
             <colgroup>{dynamicColumnWeights.map((weight, index) => <col key={index} data-salary-pdf-col-weight={weight} style={{ width: `${weight / totalDynamicColumnWeight * 100}%` }} />)}</colgroup>
             <thead className="w-full">
-              <tr className="bg-[#43b5d8] text-center font-bold text-slate-950"><th data-salary-pdf-header data-salary-pdf-label="क्र.स." rowSpan={hasDeductionInput ? 3 : 2} className="border px-1 py-1">क्र.स.</th><th data-salary-pdf-header data-salary-pdf-label="माह" rowSpan={hasDeductionInput ? 3 : 2} className="border px-1 py-1">माह</th><th data-salary-pdf-header data-salary-pdf-label="Days" rowSpan={hasDeductionInput ? 3 : 2} className="border px-1 py-1">Days</th><th colSpan={hasDeductionInput ? 6 + deductionColumns.length : 4} className="border px-1 py-1">DRAWN</th><th colSpan={hasDeductionInput ? 6 + deductionColumns.length : 4} className="border px-1 py-1">DUE</th><th colSpan={hasDeductionInput ? 6 + deductionColumns.length : 4} className="border px-1 py-1">DIFFERENCE (DUE − DRAWN)</th></tr>
-              {hasDeductionInput ? (
-                <>
-                  <tr className="bg-[#43b5d8] text-center font-bold">
-                    <th rowSpan={2} data-salary-pdf-header data-salary-pdf-label="Basic" data-salary-pdf-height="60" className="border px-1 py-1">Basic</th><th rowSpan={2} data-salary-pdf-header data-salary-pdf-label="DA" data-salary-pdf-height="60" className="border px-1 py-1">DA</th><th rowSpan={2} data-salary-pdf-header data-salary-pdf-label="HRA" data-salary-pdf-height="60" className="border px-1 py-1">HRA</th><th rowSpan={2} data-salary-pdf-header data-salary-pdf-label="Gross Total" data-salary-pdf-height="60" className="border px-1 py-1">Gross Total</th><th colSpan={deductionColumns.length + 1} className="border px-1 py-1">DEDUCTIONS</th><th rowSpan={2} data-salary-pdf-header data-salary-pdf-label="Net Pay" data-salary-pdf-height="60" className="border px-1 py-1">Net Pay</th>
-                    <th rowSpan={2} data-salary-pdf-header data-salary-pdf-label="Basic" data-salary-pdf-height="60" className="border px-1 py-1">Basic</th><th rowSpan={2} data-salary-pdf-header data-salary-pdf-label="DA" data-salary-pdf-height="60" className="border px-1 py-1">DA</th><th rowSpan={2} data-salary-pdf-header data-salary-pdf-label="HRA" data-salary-pdf-height="60" className="border px-1 py-1">HRA</th><th rowSpan={2} data-salary-pdf-header data-salary-pdf-label="Gross Total" data-salary-pdf-height="60" className="border px-1 py-1">Gross Total</th><th colSpan={deductionColumns.length + 1} className="border px-1 py-1">DEDUCTIONS</th><th rowSpan={2} data-salary-pdf-header data-salary-pdf-label="Net Pay" data-salary-pdf-height="60" className="border px-1 py-1">Net Pay</th>
-                    <th rowSpan={2} data-salary-pdf-header data-salary-pdf-label="Basic" data-salary-pdf-height="60" className="border px-1 py-1">Basic</th><th rowSpan={2} data-salary-pdf-header data-salary-pdf-label="DA" data-salary-pdf-height="60" className="border px-1 py-1">DA</th><th rowSpan={2} data-salary-pdf-header data-salary-pdf-label="HRA" data-salary-pdf-height="60" className="border px-1 py-1">HRA</th><th rowSpan={2} data-salary-pdf-header data-salary-pdf-label="Gross Total" data-salary-pdf-height="60" className="border px-1 py-1">Gross Total</th><th colSpan={deductionColumns.length + 1} className="border px-1 py-1">DEDUCTIONS</th><th rowSpan={2} data-salary-pdf-header data-salary-pdf-label="Net Arrear" data-salary-pdf-height="60" className="border px-1 py-1">Net Arrear</th>
-                  </tr>
-                  <tr className="bg-[#43b5d8] text-center font-bold">{deductionColumns.map((column) => <th key={`drawn-${column.key}`} className="whitespace-normal break-words border px-1 py-1">{column.label}</th>)}<th className="whitespace-normal break-words border px-1 py-1">Total Ded.</th>{deductionColumns.map((column) => <th key={`due-${column.key}`} className="whitespace-normal break-words border px-1 py-1">{column.label}</th>)}<th className="whitespace-normal break-words border px-1 py-1">Total Ded.</th>{deductionColumns.map((column) => <th key={`difference-${column.key}`} className="whitespace-normal break-words border px-1 py-1">{column.label}</th>)}<th className="whitespace-normal break-words border px-1 py-1">Total Ded.</th></tr>
-                </>
-              ) : (
-                <tr className="bg-[#43b5d8] text-center font-bold"><th className="border px-1 py-1">Basic</th><th className="border px-1 py-1">DA</th><th className="border px-1 py-1">HRA</th><th className="border px-1 py-1">Gross Total</th><th className="border px-1 py-1">Basic</th><th className="border px-1 py-1">DA</th><th className="border px-1 py-1">HRA</th><th className="border px-1 py-1">Gross Total</th><th className="border px-1 py-1">Basic</th><th className="border px-1 py-1">DA</th><th className="border px-1 py-1">HRA</th><th className="border px-1 py-1">Gross Total</th></tr>
-              )}
+              <tr className="bg-[#43b5d8] text-center font-bold text-slate-950"><th data-salary-pdf-header data-salary-pdf-label="क्र.स." rowSpan={hasDeductionInput ? 3 : 2} className="border px-1 py-1">क्र.स.</th><th data-salary-pdf-header data-salary-pdf-label="माह" rowSpan={hasDeductionInput ? 3 : 2} className="border px-1 py-1">माह</th><th data-salary-pdf-header data-salary-pdf-label="Days" rowSpan={hasDeductionInput ? 3 : 2} className="border px-1 py-1">Days</th><th colSpan={4} className="border px-1 py-1">DUE</th><th colSpan={4} className="border px-1 py-1">DRAWN</th><th colSpan={4} className="border px-1 py-1">DIFFERENCE<br />(DUE − DRAWN)</th>{hasDeductionInput && <th colSpan={deductionColumns.length * 3} className="border px-1 py-1">DEDUCTIONS</th>}{hasDeductionInput && <th rowSpan={3} className="border px-1 py-1">Total Deductions</th>}{hasDeductionInput && <th rowSpan={3} className="border px-1 py-1">Net Arrear</th>}</tr>
+              <tr className="bg-[#43b5d8] text-center font-bold"><th rowSpan={hasDeductionInput ? 2 : 1} className="border px-1 py-1">Basic</th><th rowSpan={hasDeductionInput ? 2 : 1} className="border px-1 py-1">DA</th><th rowSpan={hasDeductionInput ? 2 : 1} className="border px-1 py-1">HRA</th><th rowSpan={hasDeductionInput ? 2 : 1} className="border px-1 py-1">Gross Total</th><th rowSpan={hasDeductionInput ? 2 : 1} className="border px-1 py-1">Basic</th><th rowSpan={hasDeductionInput ? 2 : 1} className="border px-1 py-1">DA</th><th rowSpan={hasDeductionInput ? 2 : 1} className="border px-1 py-1">HRA</th><th rowSpan={hasDeductionInput ? 2 : 1} className="border px-1 py-1">Gross Total</th><th rowSpan={hasDeductionInput ? 2 : 1} className="border px-1 py-1">Basic</th><th rowSpan={hasDeductionInput ? 2 : 1} className="border px-1 py-1">DA</th><th rowSpan={hasDeductionInput ? 2 : 1} className="border px-1 py-1">HRA</th><th rowSpan={hasDeductionInput ? 2 : 1} className="border px-1 py-1">Gross Total</th>{hasDeductionInput && <>{deductionColumns.map((column) => <th key={column.key} colSpan={3} className="border px-1 py-1">{column.label}</th>)}</>}</tr>
+              {hasDeductionInput && <tr className="bg-[#43b5d8] text-center font-bold">{deductionColumns.flatMap((column) => [<th key={`due-${column.key}`} className="border px-1 py-1">Due</th>, <th key={`drawn-${column.key}`} className="border px-1 py-1">Drawn</th>, <th key={`difference-${column.key}`} className="border px-1 py-1">Difference</th>])}</tr>}
             </thead>
             <tbody>{rows.map((row, index) => <tr key={row.month}>
               <td className="border p-1">{index + 1}</td><td className="whitespace-nowrap border p-1">{monthLabel(row.month)}</td><td className="border p-1">{row.payableDays}/{row.daysInMonth}</td>
-              <td className="border p-1">{money(row.drawnBasicAmount)}</td><td className="border p-1">{money(row.drawnDa)}</td><td className="border p-1">{money(row.drawnHra)}</td><td className="border bg-slate-50 p-1 font-semibold">{money(row.drawnTotal)}</td>{hasDeductionInput && <>{deductionColumns.map((column) => <td key={`drawn-${column.key}`} className="border p-1">{money(row[column.drawnValue as keyof SalaryRow] as number)}</td>)}<td className="border bg-slate-50 p-1 font-semibold">{money(row.drawnDeductions)}</td><td className="border bg-slate-50 p-1 font-semibold">{money(row.drawnNet)}</td></>}
-              <td className="border p-1">{money(row.dueBasicAmount)}</td><td className="border p-1">{money(row.dueDa)}</td><td className="border p-1">{money(row.dueHra)}</td><td className="border bg-slate-50 p-1 font-semibold">{money(row.dueTotal)}</td>{hasDeductionInput && <>{deductionColumns.map((column) => <td key={`due-${column.key}`} className="border p-1">{money(row[column.dueValue as keyof SalaryRow] as number)}</td>)}<td className="border bg-slate-50 p-1 font-semibold">{money(row.dueDeductions)}</td><td className="border bg-slate-50 p-1 font-semibold">{money(row.dueNet)}</td></>}
-              <td className="border bg-yellow-50 p-1">{money(row.dueBasicAmount - row.drawnBasicAmount)}</td><td className="border bg-yellow-50 p-1">{money(row.dueDa - row.drawnDa)}</td><td className="border bg-yellow-50 p-1">{money(row.dueHra - row.drawnHra)}</td><td className="border bg-yellow-50 p-1">{money(row.arrear)}</td>{hasDeductionInput && <>{deductionColumns.map((column) => <td key={`difference-${column.key}`} className="border bg-yellow-50 p-1">{money((row[column.dueValue as keyof SalaryRow] as number) - (row[column.drawnValue as keyof SalaryRow] as number))}</td>)}<td className="border bg-yellow-50 p-1">{money(row.dueDeductions - row.drawnDeductions)}</td><td className="border bg-yellow-100 p-1 font-bold">{money(row.netArrear)}</td></>}
+              <td className="border p-1">{money(row.dueBasicAmount)}</td><td className="border p-1">{money(row.dueDa)}</td><td className="border p-1">{money(row.dueHra)}</td><td className="border bg-slate-50 p-1 font-semibold">{money(row.dueTotal)}</td>
+              <td className="border p-1">{money(row.drawnBasicAmount)}</td><td className="border p-1">{money(row.drawnDa)}</td><td className="border p-1">{money(row.drawnHra)}</td><td className="border bg-slate-50 p-1 font-semibold">{money(row.drawnTotal)}</td>
+              <td className="border bg-yellow-50 p-1">{money(row.dueBasicAmount - row.drawnBasicAmount)}</td><td className="border bg-yellow-50 p-1">{money(row.dueDa - row.drawnDa)}</td><td className="border bg-yellow-50 p-1">{money(row.dueHra - row.drawnHra)}</td><td className="border bg-yellow-50 p-1">{money(row.arrear)}</td>{hasDeductionInput && <>{deductionColumns.flatMap((column) => [<td key={`due-${column.key}`} className="border p-1">{money(row[column.dueValue as keyof SalaryRow] as number)}</td>, <td key={`drawn-${column.key}`} className="border p-1">{money(row[column.drawnValue as keyof SalaryRow] as number)}</td>, <td key={`difference-${column.key}`} className="border p-1">{money((row[column.dueValue as keyof SalaryRow] as number) - (row[column.drawnValue as keyof SalaryRow] as number))}</td>])}<td className="border p-1">{money(row.dueDeductions - row.drawnDeductions)}</td><td className="border bg-yellow-100 p-1 font-bold">{money(row.netArrear)}</td></>}
             </tr>)}
-            {rows.length === 0 && <tr><td colSpan={hasDeductionInput ? 21 + deductionColumns.length * 3 : 15} className="border p-6 text-slate-500">Choose a valid from and to date to create the salary arrear rows.</td></tr>}</tbody>
-            <tfoot className="bg-blue-100 font-bold"><tr><td colSpan={2} className="border px-1 py-1">TOTAL</td><td className="border px-1 py-1">{rows.reduce((sum, row) => sum + row.payableDays, 0)}</td>
-              <td className="border px-1 py-1">{money(totals.drawnBasic)}</td><td className="border px-1 py-1">{money(totals.drawnDa)}</td><td className="border px-1 py-1">{money(totals.drawnHra)}</td><td className="border px-1 py-1">{money(totals.drawnTotal)}</td>{hasDeductionInput && <>{deductionColumns.map((column) => <td key={`drawn-total-${column.key}`} className="border px-1 py-1">{money(totals[column.totalDrawn as keyof typeof totals] as number)}</td>)}<td className="border px-1 py-1">{money(totals.drawnDeductions)}</td><td className="border px-1 py-1">{money(totals.drawnNet)}</td></>}
-              <td className="border px-1 py-1">{money(totals.dueBasic)}</td><td className="border px-1 py-1">{money(totals.dueDa)}</td><td className="border px-1 py-1">{money(totals.dueHra)}</td><td className="border px-1 py-1">{money(totals.dueTotal)}</td>{hasDeductionInput && <>{deductionColumns.map((column) => <td key={`due-total-${column.key}`} className="border px-1 py-1">{money(totals[column.totalDue as keyof typeof totals] as number)}</td>)}<td className="border px-1 py-1">{money(totals.dueDeductions)}</td><td className="border px-1 py-1">{money(totals.dueNet)}</td></>}
-              <td className="border px-1 py-1">{money(totals.dueBasic - totals.drawnBasic)}</td><td className="border px-1 py-1">{money(totals.dueDa - totals.drawnDa)}</td><td className="border px-1 py-1">{money(totals.dueHra - totals.drawnHra)}</td><td className="border px-1 py-1">{money(totals.arrear)}</td>{hasDeductionInput && <>{deductionColumns.map((column) => <td key={`difference-total-${column.key}`} className="border px-1 py-1">{money((totals[column.totalDue as keyof typeof totals] as number) - (totals[column.totalDrawn as keyof typeof totals] as number))}</td>)}<td className="border px-1 py-1">{money(totals.dueDeductions - totals.drawnDeductions)}</td><td className="border px-1 py-1">{money(totals.netArrear)}</td></>}</tr></tfoot>
+            {rows.length === 0 && <tr><td colSpan={hasDeductionInput ? 17 + deductionColumns.length * 3 : 15} className="border p-6 text-slate-500">Choose a valid from and to date to create the salary arrear rows.</td></tr>}</tbody>
+            <tfoot className="bg-[#d9eef7] font-bold"><tr><td colSpan={2} className="border px-1 py-1">TOTAL</td><td className="border px-1 py-1">{rows.reduce((sum, row) => sum + row.payableDays, 0)}</td>
+              <td className="border px-1 py-1">{money(totals.dueBasic)}</td><td className="border px-1 py-1">{money(totals.dueDa)}</td><td className="border px-1 py-1">{money(totals.dueHra)}</td><td className="border px-1 py-1">{money(totals.dueTotal)}</td>
+              <td className="border px-1 py-1">{money(totals.drawnBasic)}</td><td className="border px-1 py-1">{money(totals.drawnDa)}</td><td className="border px-1 py-1">{money(totals.drawnHra)}</td><td className="border px-1 py-1">{money(totals.drawnTotal)}</td>
+              <td className="border px-1 py-1">{money(totals.dueBasic - totals.drawnBasic)}</td><td className="border px-1 py-1">{money(totals.dueDa - totals.drawnDa)}</td><td className="border px-1 py-1">{money(totals.dueHra - totals.drawnHra)}</td><td className="border px-1 py-1">{money(totals.arrear)}</td>{hasDeductionInput && <>{deductionColumns.flatMap((column) => [<td key={`due-total-${column.key}`} className="border px-1 py-1">{money(totals[column.totalDue as keyof typeof totals] as number)}</td>, <td key={`drawn-total-${column.key}`} className="border px-1 py-1">{money(totals[column.totalDrawn as keyof typeof totals] as number)}</td>, <td key={`difference-total-${column.key}`} className="border px-1 py-1">{money((totals[column.totalDue as keyof typeof totals] as number) - (totals[column.totalDrawn as keyof typeof totals] as number))}</td>])}<td className="border px-1 py-1">{money(totals.dueDeductions - totals.drawnDeductions)}</td><td className="border px-1 py-1">{money(totals.netArrear)}</td></>}</tr></tfoot>
           </table>
         </div>
       </section>
