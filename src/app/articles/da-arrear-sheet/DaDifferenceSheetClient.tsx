@@ -509,15 +509,9 @@ export default function DaDifferenceSheetClient({ sixthOrders, seventhOrders }: 
           table.style.setProperty("table-layout", "fixed", "important");
           table.style.textAlign = "center";
           table.style.verticalAlign = "middle";
-          table.style.border = "1px solid #000000";
           table.style.borderCollapse = "collapse";
-          table.querySelectorAll<HTMLElement>("tr > :first-child").forEach((cell) => { cell.style.borderLeft = "1px solid #000000"; });
-          table.querySelectorAll<HTMLElement>("tr > :last-child").forEach((cell) => { cell.style.borderRight = "1px solid #000000"; });
-          table.querySelectorAll<HTMLElement>("thead > tr:first-child > th").forEach((cell) => { cell.style.borderTop = "1px solid #000000"; });
-          table.querySelectorAll<HTMLElement>("tfoot > tr:last-child > td").forEach((cell) => { cell.style.borderBottom = "1px solid #000000"; });
         });
-        const identityRow = clonedRoot.querySelector<HTMLElement>("[data-pdf-identity]");
-        if (identityRow) {
+        clonedRoot.querySelectorAll<HTMLElement>("[data-pdf-identity]").forEach((identityRow) => {
           identityRow.style.minHeight = "48px";
           identityRow.style.height = "auto";
           identityRow.style.padding = "8px 4px";
@@ -527,8 +521,9 @@ export default function DaDifferenceSheetClient({ sixthOrders, seventhOrders }: 
           identityRow.style.alignItems = "center";
           identityRow.style.borderLeft = "0";
           identityRow.style.borderRight = "0";
+          identityRow.style.borderBottom = "0";
           identityRow.querySelectorAll<HTMLElement>("span").forEach((span) => { span.style.border = "0"; });
-        }
+        });
         clonedRoot.querySelectorAll<HTMLElement>("thead > tr:first-child > th").forEach((header) => {
           header.style.setProperty("background-color", "#43b5d8", "important");
           header.style.color = "#000000";
