@@ -233,6 +233,13 @@ export default function DaDifferenceSheetClient({ sixthOrders, seventhOrders }: 
     ];
     sheet["!cols"] = [{ wch: 8 }, { wch: 11 }, ...Array.from({ length: 12 }, () => ({ wch: 12 }))];
     sheet["!views"] = [{ showGridLines: false }];
+    const employeeTables = Array.from(sheetRef.current?.querySelectorAll<HTMLElement>("[data-pdf-employee-table]") ?? []);
+    const firstEmployeeTable = employeeTables[0]?.getBoundingClientRect();
+    const lastEmployeeTable = employeeTables[employeeTables.length - 1]?.getBoundingClientRect();
+    const employeeTablesHeight = firstEmployeeTable && lastEmployeeTable ? lastEmployeeTable.bottom - firstEmployeeTable.top : 0;
+    const employeeTablesWidth = employeeTables[0]?.querySelector<HTMLElement>("table")?.getBoundingClientRect().width ?? firstEmployeeTable?.width ?? 0;
+    const excelOrientation = employeeTablesHeight > employeeTablesWidth ? "portrait" : "landscape";
+    sheet["!pageSetup"] = { orientation: excelOrientation, paperSize: 9, fitToWidth: 1, fitToHeight: 0 };
     const cellBorder = { top: { style: "thin", color: { rgb: "000000" } }, bottom: { style: "thin", color: { rgb: "000000" } }, left: { style: "thin", color: { rgb: "000000" } }, right: { style: "thin", color: { rgb: "000000" } } };
     const styleRows = (start: number, end: number, fill: string, bold = true) => {
       for (let row = start; row <= end; row += 1) {
@@ -612,13 +619,13 @@ export default function DaDifferenceSheetClient({ sixthOrders, seventhOrders }: 
     const portraitContentHeight = 841.89 - 40 - signatureSpace;
     const landscapeUsableWidth = 841.89 - 40;
     const landscapeContentHeight = 595.28 - 40 - signatureSpace;
-    const firstContentHeight = pdfEmployeeBounds[0]?.bottom ?? canvas.height;
-    const portraitScale = Math.min(portraitUsableWidth / canvas.width, portraitContentHeight / firstContentHeight);
-    const landscapeScale = Math.min(landscapeUsableWidth / canvas.width, landscapeContentHeight / firstContentHeight);
-    const firstOrientation = landscapeScale > portraitScale ? "landscape" : "portrait";
-    const usablePageWidth = firstOrientation === "landscape" ? landscapeUsableWidth : portraitUsableWidth;
-    const contentPageHeight = firstOrientation === "landscape" ? landscapeContentHeight : portraitContentHeight;
-    const maxCanvasPageHeight = canvas.width * contentPageHeight / usablePageWidth;
+    const allEmployeesHeight = pdfEmployeeBounds.length > 0
+      ? pdfEmployeeBounds[pdfEmployeeBounds.length - 1].bottom
+      : canvas.height;
+    const landscapeMaxCanvasPageHeight = canvas.width * landscapeContentHeight / landscapeUsableWidth;
+    const portraitMaxCanvasPageHeight = canvas.width * portraitContentHeight / portraitUsableWidth;
+    const firstOrientation = allEmployeesHeight <= landscapeMaxCanvasPageHeight ? "landscape" : "portrait";
+    const maxCanvasPageHeight = firstOrientation === "landscape" ? landscapeMaxCanvasPageHeight : portraitMaxCanvasPageHeight;
     const pageRanges: Array<{ top: number; height: number; repeatHeader: boolean }> = [];
     if (pdfEmployeeBounds.length === 0) {
       pageRanges.push({ top: 0, height: canvas.height, repeatHeader: false });
