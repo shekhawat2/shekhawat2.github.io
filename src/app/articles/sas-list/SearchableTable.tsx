@@ -1571,7 +1571,6 @@ export default function SearchableTable({
                       const query = departmentSearch.trim().toLowerCase();
                       return !query || query.split(/\s+/).every((token) => option.toLowerCase().includes(token));
                     })
-                    .slice(0, 100)
                     .map((option) => (
                       <button
                         key={option}

@@ -331,7 +331,7 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
         })
       : postingOptions;
 
-    return filtered.slice(0, 60);
+    return filtered;
   }, [postingOptions, formValues, presentPostingHeader]);
 
   const filteredRowOptions = useMemo(() => {
