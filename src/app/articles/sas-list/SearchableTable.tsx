@@ -35,6 +35,21 @@ const inFlightRowRequests = new Map<string, Promise<RsacsApiResponse>>();
 const inFlightAbortControllers = new Map<string, AbortController>();
 const searchResultsCache = new Map<string, RsacsApiResponse>();
 
+function joiningDateToInput(value: string): string {
+  const trimmed = value.trim();
+  const slashMatch = trimmed.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (slashMatch) {
+    const [, day, month, year] = slashMatch;
+    return `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
+  }
+  return /^\d{4}-\d{2}-\d{2}$/.test(trimmed) ? trimmed : "";
+}
+
+function joiningDateFromInput(value: string): string {
+  const match = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return match ? `${match[3]}/${match[2]}/${match[1]}` : value;
+}
+
 function getCadreFilterKey(row: RsacsRow, headers: string[]): Exclude<CadreFilter, "all"> | null {
   const postHeader = headers.find((header) => header.toLowerCase().replace(/[^a-z0-9]/g, "") === "post");
   const post = String(postHeader ? row[postHeader] : "").toLowerCase().replace(/\s+/g, " ").trim();
@@ -186,6 +201,289 @@ export default function SearchableTable({
   // matched rows for the current search) so the sort applies to the whole
   // list rather than just the incrementally-loaded/visible rows.
   const [fullRows, setFullRows] = useState<RsacsRow[] | null>(null);
+  const [departmentModal, setDepartmentModal] = useState<{
+    row: RsacsRow;
+    rowKey: string;
+    serialNumber: string;
+    name: string;
+    presentPosting: string;
+    joiningDate: string;
+  } | null>(null);
+  const [departmentOptions, setDepartmentOptions] = useState<string[]>([]);
+  const [departmentSearch, setDepartmentSearch] = useState("");
+  const [selectedDepartment, setSelectedDepartment] = useState("");
+  const [joiningDate, setJoiningDate] = useState("");
+  const [departmentLoading, setDepartmentLoading] = useState(false);
+  const [departmentError, setDepartmentError] = useState("");
+  const [departmentSubmitting, setDepartmentSubmitting] = useState(false);
+  const [pendingDepartmentRequest, setPendingDepartmentRequest] = useState<{
+    id: string;
+    editedFields: string[];
+  } | null>(null);
+  const [pendingDepartmentLoading, setPendingDepartmentLoading] = useState(false);
+  const [requestUpdateChecked, setRequestUpdateChecked] = useState(false);
+  const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const longPressTriggeredRef = useRef(false);
+
+  const openDepartmentModal = useCallback((row: RsacsRow) => {
+    const serialHeader =
+      headers.find((header) => header.toLowerCase().replace(/[^a-z0-9]/g, "") === "sno") ??
+      headers.find((header) => /serial|sno|srno/i.test(header)) ??
+      "";
+    const nameHeader = headers.find((header) => header.toLowerCase().replace(/[^a-z0-9]/g, "") === "name") ?? "";
+    const presentPostingHeader = headers.find((header) => {
+      const normalized = header.toLowerCase().replace(/[^a-z0-9]/g, "");
+      return normalized === "presentposting" || normalized === "present_posting";
+    }) ?? "";
+    const joiningHeader = headers.find((header) => {
+      const normalized = header.toLowerCase().replace(/[^a-z0-9]/g, "");
+      return normalized === "joiningatpresentposting" || normalized.includes("joiningpresentposting");
+    }) ?? "";
+    const serialNumber = String(serialHeader ? row[serialHeader] ?? "" : "").trim();
+    const name = String(nameHeader ? row[nameHeader] ?? "" : "").trim();
+    const presentPosting = String(presentPostingHeader ? row[presentPostingHeader] ?? "" : "").trim();
+    const joiningDateValue = String(joiningHeader ? row[joiningHeader] ?? "" : "").trim();
+
+    let rowKey = "-1";
+    const matchedIndex = allRows.findIndex((candidate) =>
+      headers.every((header) => String(candidate[header] ?? "") === String(row[header] ?? ""))
+    );
+    if (matchedIndex >= 0) rowKey = String(matchedIndex);
+
+    setDepartmentModal({
+      row,
+      rowKey,
+      serialNumber,
+      name,
+      presentPosting,
+      joiningDate: joiningDateValue,
+    });
+    setSelectedDepartment(presentPosting);
+    setJoiningDate(joiningDateToInput(joiningDateValue));
+    setDepartmentSearch("");
+    setDepartmentError("");
+    setPendingDepartmentRequest(null);
+    setPendingDepartmentLoading(true);
+    setRequestUpdateChecked(false);
+  }, [allRows, headers]);
+
+  useEffect(() => {
+    return () => {
+      if (longPressTimerRef.current) clearTimeout(longPressTimerRef.current);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!departmentModal) return;
+
+    let cancelled = false;
+    setPendingDepartmentLoading(true);
+
+    void (async () => {
+      try {
+        const params = new URLSearchParams({
+          rowKey: departmentModal.rowKey,
+          serialNumber: departmentModal.serialNumber,
+        });
+        const response = await fetch(`/api/rsacs/pending-edit?${params.toString()}`, {
+          cache: "no-store",
+        });
+        if (!response.ok) throw new Error("Could not check pending requests.");
+        const data = (await response.json()) as {
+          pendingEditRequest?: {
+            id: string;
+            editedFields: string[];
+          } | null;
+        };
+        if (!cancelled) {
+          setPendingDepartmentRequest(data.pendingEditRequest ?? null);
+        }
+      } catch {
+        if (!cancelled) setPendingDepartmentRequest(null);
+      } finally {
+        if (!cancelled) setPendingDepartmentLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [departmentModal]);
+
+  useEffect(() => {
+    if (!departmentModal) return;
+
+    let cancelled = false;
+    setDepartmentLoading(true);
+
+    void (async () => {
+      try {
+        const response = await fetch("/postsanctioned/postsanctioned-snapshot.json", {
+          cache: "force-cache",
+        });
+        if (!response.ok) throw new Error("Could not load department list.");
+
+        const data = (await response.json()) as {
+          rows: Record<string, string>[];
+        };
+        if (cancelled) return;
+
+        const fieldNames = ["Office", "Office Name", "Office/Department", "Department", "Office_Name"];
+        const values = new Set<string>();
+        for (const row of data.rows ?? []) {
+          for (const header of Object.keys(row)) {
+            if (!fieldNames.some((name) => name.toLowerCase() === header.toLowerCase())) continue;
+            const value = String(row[header] ?? "").trim();
+            if (value) values.add(value);
+          }
+        }
+
+        setDepartmentOptions(Array.from(values).sort((a, b) => a.localeCompare(b)));
+        setDepartmentError("");
+      } catch (error) {
+        if (!cancelled) {
+          setDepartmentError(error instanceof Error ? error.message : "Could not load department list.");
+        }
+      } finally {
+        if (!cancelled) setDepartmentLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [departmentModal]);
+
+  const submitDepartmentUpdate = useCallback(async () => {
+    if (!departmentModal || departmentSubmitting) return;
+    if (pendingDepartmentLoading) {
+      setDepartmentError("Checking for an existing request. Please wait.");
+      return;
+    }
+    if (pendingDepartmentRequest && !requestUpdateChecked) {
+      setDepartmentError("A request is already pending for this person. Check the update-request box before submitting a replacement.");
+      return;
+    }
+
+    const presentPostingHeader =
+      headers.find((header) => {
+        const normalized = header.toLowerCase().replace(/[^a-z0-9]/g, "");
+        return normalized === "presentposting" || normalized === "present_posting";
+      }) ?? "";
+    const joiningHeader =
+      headers.find((header) => {
+        const normalized = header.toLowerCase().replace(/[^a-z0-9]/g, "");
+        return normalized === "joiningatpresentposting" || normalized.includes("joiningpresentposting");
+      }) ?? "";
+    if (!presentPostingHeader) {
+      setDepartmentError("Present Posting column was not found in the SAS list.");
+      return;
+    }
+
+    const department = selectedDepartment.trim();
+    const normalizedDepartment = department.toLowerCase().replace(/\s+/g, " ").trim();
+    const originalDepartment = departmentModal.presentPosting.trim();
+    const normalizedOriginalDepartment = originalDepartment.toLowerCase().replace(/\s+/g, " ").trim();
+    const departmentChanged =
+      normalizedDepartment !== normalizedOriginalDepartment;
+    const joiningDateValue = joiningDate.trim();
+    const dateChanged =
+      joiningHeader
+        ? joiningDateValue !== joiningDateToInput(departmentModal.joiningDate)
+        : false;
+
+    if (!departmentChanged) {
+      setDepartmentError("Select the current department before submitting.");
+      return;
+    }
+    if (departmentChanged && !departmentOptions.some((option) =>
+      option.toLowerCase().replace(/\s+/g, " ").trim() === normalizedDepartment
+    )) {
+      setDepartmentError("Please select a department from the list.");
+      return;
+    }
+
+    const originalRow = departmentModal.row;
+    const updatedRow = {
+      ...originalRow,
+    };
+    if (departmentChanged) updatedRow[presentPostingHeader] = department;
+    if (dateChanged && joiningHeader) {
+      updatedRow[joiningHeader] = joiningDateFromInput(joiningDateValue);
+    }
+    const serialHeader =
+      headers.find((header) => header.toLowerCase().replace(/[^a-z0-9]/g, "") === "sno") ??
+      headers.find((header) => /serial|sno|srno/i.test(header)) ??
+      "";
+    const serialNumber = String(serialHeader ? originalRow[serialHeader] ?? departmentModal.serialNumber : departmentModal.serialNumber).trim();
+    const rowLabel = `S.No. ${serialNumber}${departmentModal.name ? ` | ${departmentModal.name}` : ""}`;
+    const reasonParts: string[] = [];
+    if (departmentChanged) {
+      reasonParts.push(`Current posted department updated from "${originalDepartment}" to "${department}".`);
+    }
+    if (dateChanged) {
+      reasonParts.push(`Joining date at present posting updated from "${departmentModal.joiningDate}" to "${joiningDateFromInput(joiningDate.trim())}".`);
+    }
+    const reason = reasonParts.join(" ");
+    const payload = {
+      selectedRowKey: departmentModal.rowKey,
+      serialNumber,
+      rowLabel,
+      reason,
+      originalRow,
+      updatedRow,
+    };
+    const message = [
+      "SAS Department Update Request",
+      `Selected Row: ${departmentModal.rowKey}`,
+      `Serial Number: ${serialNumber}`,
+      `Row Label: ${rowLabel}`,
+      "Original row:",
+      ...Object.entries(originalRow).map(([key, value]) => `- ${key}: ${String(value)}`),
+      "Requested updated row:",
+      ...(departmentChanged ? [`- ${presentPostingHeader}: ${department}`] : []),
+      ...(dateChanged && joiningHeader ? [`- ${joiningHeader}: ${joiningDateFromInput(joiningDate.trim())}`] : []),
+      `Reason: ${reason}`,
+      "REQUEST_EDIT_PAYLOAD_START",
+      JSON.stringify(payload),
+      "REQUEST_EDIT_PAYLOAD_END",
+    ].join("\n");
+
+    setDepartmentSubmitting(true);
+    setDepartmentError("");
+    try {
+      const response = await fetch("/api/feedback", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: "edit-request",
+          message,
+          replacePrevious: Boolean(pendingDepartmentRequest && requestUpdateChecked),
+        }),
+      });
+      if (!response.ok) {
+        const data = (await response.json().catch(() => null)) as { error?: string } | null;
+        throw new Error(data?.error ?? "Failed to submit department update.");
+      }
+      setDepartmentModal(null);
+      onShowToast?.(`Department update request submitted: ${department}`);
+    } catch (error) {
+      setDepartmentError(error instanceof Error ? error.message : "Failed to submit department update.");
+    } finally {
+      setDepartmentSubmitting(false);
+    }
+  }, [
+    departmentModal,
+    departmentSubmitting,
+    departmentOptions,
+    headers,
+    joiningDate,
+    selectedDepartment,
+    pendingDepartmentLoading,
+    pendingDepartmentRequest,
+    requestUpdateChecked,
+    onShowToast,
+  ]);
 
   // Initialize search from URL params on mount
   useEffect(() => {
@@ -1122,12 +1420,43 @@ export default function SearchableTable({
               normalizedHeader === "presentposting" && oiValue
                 ? `/articles/post-sanctioned?oi=${encodeURIComponent(oiValue)}`
                 : null;
+            const isPresentPosting = normalizedHeader === "presentposting";
+            const isJoiningPresentPosting =
+              normalizedHeader === "joiningatpresentposting" ||
+              normalizedHeader.includes("joiningpresentposting");
+            const isPostingEditCell = isPresentPosting || isJoiningPresentPosting;
 
             return (
               <td
                 key={`${rowIndex}-${header}`}
                 className="border-r border-orange-100 px-1.5 py-1 align-top overflow-hidden text-slate-900 last:border-r-0 dark:border-orange-900/60 dark:text-slate-100 sm:px-3 sm:py-1.5"
                 style={{ minWidth: `${columnWidths[idx]?.minWidth}px`, width: `${columnWidths[idx]?.percentage}%` }}
+                onContextMenu={isPostingEditCell ? (event) => {
+                  event.preventDefault();
+                  openDepartmentModal(row);
+                } : undefined}
+                onTouchStart={isPostingEditCell ? () => {
+                  longPressTriggeredRef.current = false;
+                  if (longPressTimerRef.current) clearTimeout(longPressTimerRef.current);
+                  longPressTimerRef.current = setTimeout(() => {
+                    longPressTriggeredRef.current = true;
+                    openDepartmentModal(row);
+                    if (navigator.vibrate) navigator.vibrate(30);
+                  }, 550);
+                } : undefined}
+                onTouchMove={isPostingEditCell ? () => {
+                  if (longPressTimerRef.current) {
+                    clearTimeout(longPressTimerRef.current);
+                    longPressTimerRef.current = null;
+                  }
+                } : undefined}
+                onTouchEnd={isPostingEditCell ? (event) => {
+                  if (longPressTimerRef.current) {
+                    clearTimeout(longPressTimerRef.current);
+                    longPressTimerRef.current = null;
+                  }
+                  if (longPressTriggeredRef.current) event.preventDefault();
+                } : undefined}
               >
                 {officeHref ? (
                   <Link
@@ -1147,11 +1476,136 @@ export default function SearchableTable({
           })}
         </tr>
       )),
-    [columnWidths, oiHeader, visibleHeaders, visibleRows]
+    [columnWidths, oiHeader, openDepartmentModal, visibleHeaders, visibleRows]
   );
 
   return (
     <section className="not-prose mx-1 rounded-lg border border-orange-200 bg-gradient-to-br from-orange-50 via-white to-amber-50 px-1 py-3 shadow-lg shadow-orange-100 dark:border-orange-900/70 dark:from-orange-950 dark:via-slate-950 dark:to-amber-950 dark:shadow-black/30">
+      {departmentModal ? (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 p-2 sm:items-center sm:p-4"
+          role="presentation"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setDepartmentModal(null);
+          }}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="department-update-title"
+            className="max-h-[85vh] w-full max-w-lg overflow-hidden rounded-2xl border border-orange-200 bg-white shadow-2xl dark:border-orange-800 dark:bg-slate-900"
+          >
+            <div className="border-b border-orange-100 px-4 py-3 dark:border-orange-900/60">
+              <h2 id="department-update-title" className="font-bold text-slate-900 dark:text-slate-100">
+                Update Posting Details
+              </h2>
+              <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
+                {departmentModal.name ? `${departmentModal.name} - ` : ""}
+                S.No. {departmentModal.serialNumber || "N/A"}
+              </p>
+            </div>
+            <div className="space-y-3 p-4">
+              <label className="block space-y-1">
+                <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                  Joining Date at Present Posting <span className="font-normal">(Optional)</span>
+                </span>
+                <input
+                  type="date"
+                  value={joiningDate}
+                  onChange={(event) => setJoiningDate(event.target.value)}
+                  min="1900-01-01"
+                  max="2099-12-31"
+                  className="w-full rounded-lg border border-orange-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-orange-500 dark:border-orange-700 dark:bg-slate-950 dark:text-slate-100"
+                />
+                <span className="block text-[11px] text-slate-500 dark:text-slate-400">
+                  Saved as DD/MM/YYYY. Leave unchanged if the joining date is correct.
+                </span>
+              </label>
+              <input
+                autoFocus
+                value={departmentSearch}
+                onChange={(event) => setDepartmentSearch(event.target.value)}
+                placeholder="Required: Search department or office..."
+                className="w-full rounded-lg border border-orange-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-orange-500 dark:border-orange-700 dark:bg-slate-950 dark:text-slate-100"
+              />
+              {pendingDepartmentLoading ? (
+                <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600 dark:border-slate-700 dark:bg-slate-950/50 dark:text-slate-400">
+                  Checking for an existing request...
+                </p>
+              ) : pendingDepartmentRequest ? (
+                <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
+                  <input
+                    type="checkbox"
+                    checked={requestUpdateChecked}
+                    onChange={(event) => setRequestUpdateChecked(event.target.checked)}
+                    className="mt-0.5 h-4 w-4 rounded border-amber-400 text-orange-600 focus:ring-orange-500"
+                  />
+                  <span>
+                    A request is already pending for this person.
+                    Check this box only if you want to replace it with an updated request.
+                  </span>
+                </label>
+              ) : null}
+              {departmentLoading ? (
+                <p className="py-3 text-sm text-slate-500 dark:text-slate-400">Loading departments...</p>
+              ) : departmentError ? (
+                <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300">
+                  {departmentError}
+                </p>
+              ) : (
+                <div className="max-h-72 overflow-y-auto rounded-lg border border-orange-100 dark:border-orange-900/60">
+                  {departmentOptions
+                    .filter((option) => {
+                      const query = departmentSearch.trim().toLowerCase();
+                      return !query || query.split(/\s+/).every((token) => option.toLowerCase().includes(token));
+                    })
+                    .slice(0, 100)
+                    .map((option) => (
+                      <button
+                        key={option}
+                        type="button"
+                        disabled={departmentSubmitting}
+                        onClick={() => {
+                          setSelectedDepartment(option);
+                          setDepartmentSearch(option);
+                        }}
+                        className={`block w-full border-b border-orange-100 px-3 py-2 text-left text-sm last:border-b-0 disabled:opacity-60 dark:border-orange-900/60 ${
+                          selectedDepartment === option
+                            ? "bg-orange-100 font-semibold text-orange-900 dark:bg-orange-950/50 dark:text-orange-200"
+                            : "text-slate-800 hover:bg-orange-50 dark:text-slate-100 dark:hover:bg-orange-950/30"
+                        }`}
+                      >
+                        {option}
+                      </button>
+                    ))}
+                </div>
+              )}
+            </div>
+            <div className="flex justify-end gap-2 border-t border-orange-100 px-4 py-3 dark:border-orange-900/60">
+              <button
+                type="button"
+                onClick={() => void submitDepartmentUpdate()}
+                disabled={
+                  departmentSubmitting ||
+                  pendingDepartmentLoading ||
+                  Boolean(pendingDepartmentRequest && !requestUpdateChecked)
+                }
+                className="rounded-md bg-orange-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-orange-700 disabled:opacity-60"
+              >
+                {departmentSubmitting ? "Submitting..." : "Submit Update Request"}
+              </button>
+              <button
+                type="button"
+                onClick={() => setDepartmentModal(null)}
+                disabled={departmentSubmitting}
+                className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-60 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
       <div className="mb-3 flex flex-col gap-1 sm:mb-4 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
         <div className="flex items-center gap-2">
           <h2 className="text-base font-bold text-orange-700 dark:text-orange-300 sm:text-xl max-[1024px]:landscape:text-base">
