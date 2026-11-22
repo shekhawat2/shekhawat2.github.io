@@ -393,6 +393,7 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
       const params = new URLSearchParams({
         rowKey: selectedRowKey,
         serialNumber: currentSerialNumber,
+        linkNumber: String(selectedRow?.[linkNoHeader] ?? "").trim(),
       });
       const response = await fetch(`/api/rsacs/pending-edit?${params.toString()}`, {
         cache: "no-store",
@@ -428,7 +429,7 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
         setPendingRequestLoading(false);
       }
     }
-  }, [sheet, selectedRowKey, currentSerialNumber]);
+  }, [sheet, selectedRowKey, currentSerialNumber, selectedRow, linkNoHeader]);
 
   useEffect(() => {
     if (!sheet || !selectedRowKey || !currentSerialNumber) {
@@ -675,6 +676,7 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
     const structuredPayload = {
       selectedRowKey,
       serialNumber,
+      linkNumber: String(latestSelectedRow[linkNoHeader] || "").trim(),
       rowLabel,
       reason: reason.trim(),
       originalRow: Object.fromEntries(sheet.headers.map((header) => [header, latestSelectedRow[header] || ""])),

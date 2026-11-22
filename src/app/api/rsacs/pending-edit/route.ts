@@ -30,17 +30,18 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   const selectedRowKey = url.searchParams.get("rowKey") || "";
   const serialNumber = url.searchParams.get("serialNumber") || "";
+  const linkNumber = url.searchParams.get("linkNumber") || "";
 
-  if (!selectedRowKey && !serialNumber) {
+  if (!selectedRowKey && !serialNumber && !linkNumber) {
     return NextResponse.json(
-      { error: "rowKey or serialNumber is required." },
+      { error: "rowKey, serialNumber, or linkNumber is required." },
       { status: 400, headers: NO_STORE_HEADERS }
     );
   }
 
   const workerBaseUrl = (process.env.NEXT_PUBLIC_WORKER_BASE_URL || "").trim().replace(/\/+$/, "");
   
-  if (workerBaseUrl) {
+  if (workerBaseUrl && !linkNumber) {
     const workerUrl = `${workerBaseUrl}/api/rsacs/pending-edit?${url.search}`;
     try {
       const workerResponse = await fetchWithTimeout(workerUrl, {
@@ -60,6 +61,7 @@ export async function GET(req: Request) {
   const pendingEditRequest = await getPendingEditRequestForRow({
     selectedRowKey,
     serialNumber,
+    linkNumber,
   });
 
   return NextResponse.json({ pendingEditRequest }, { status: 200, headers: NO_STORE_HEADERS });

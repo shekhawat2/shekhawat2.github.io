@@ -94,6 +94,7 @@ function normalizeFeedbackRecord(item: unknown): FeedbackRecord | null {
 type StructuredEditPayload = {
   selectedRowKey?: string;
   serialNumber?: string;
+  linkNumber?: string;
   originalRow?: Record<string, string>;
   updatedRow?: Record<string, string>;
 };
@@ -207,6 +208,24 @@ function getChangedFieldsComparedToBaseline(
 }
 
 function isSamePendingRow(a: StructuredEditPayload, b: StructuredEditPayload): boolean {
+  const getLinkNumber = (payload: StructuredEditPayload): string => {
+    const explicit = String(payload.linkNumber ?? "").trim();
+    if (explicit) return normalizeCell(explicit);
+
+    const row = payload.updatedRow ?? payload.originalRow ?? {};
+    for (const [header, value] of Object.entries(row)) {
+      const normalizedHeader = header.toLowerCase().replace(/[^a-z0-9]/g, "");
+      if (normalizedHeader === "linkno" || normalizedHeader === "linknumber" || normalizedHeader === "link") {
+        return normalizeCell(String(value ?? ""));
+      }
+    }
+    return "";
+  };
+
+  const aLink = getLinkNumber(a);
+  const bLink = getLinkNumber(b);
+  if (aLink && bLink) return aLink === bLink;
+
   const aRowKey = String(a.selectedRowKey ?? "").trim();
   const bRowKey = String(b.selectedRowKey ?? "").trim();
   const aSerial = String(a.serialNumber ?? "").trim();
@@ -239,10 +258,12 @@ function findPendingPayloadForSameRow(
 export async function getPendingEditRequestForRow(params: {
   selectedRowKey?: string;
   serialNumber?: string;
+  linkNumber?: string;
 }): Promise<PendingEditRequest | null> {
   const existing = await readFeedbackList({ forceFresh: true });
   const rowKey = String(params.selectedRowKey ?? "").trim();
   const serialNumber = String(params.serialNumber ?? "").trim();
+  const linkNumber = normalizeCell(String(params.linkNumber ?? ""));
 
   for (const item of existing) {
     if (item.type !== "edit-request" || item.status !== "pending") {
@@ -264,10 +285,20 @@ export async function getPendingEditRequestForRow(params: {
 
     const payloadRowKey = String(payload.selectedRowKey ?? "").trim();
     const payloadSerialNumber = String(payload.serialNumber ?? "").trim();
+    const payloadLinkNumber =
+      String(payload.linkNumber ?? "").trim() ||
+      Object.entries(payload.originalRow ?? {}).find(([header]) => {
+        const normalizedHeader = header.toLowerCase().replace(/[^a-z0-9]/g, "");
+        return normalizedHeader === "linkno" || normalizedHeader === "linknumber" || normalizedHeader === "link";
+      })?.[1]?.trim() ||
+      "";
 
-    // Prefer exact row-key matching when available.
-    // Fallback to serial-number matching only when row key is not provided.
-    if (rowKey !== "") {
+    // Link number uniquely identifies a person. Prefer it over row index or serial.
+    if (linkNumber !== "") {
+      if (normalizeCell(payloadLinkNumber) !== normalizeCell(linkNumber)) {
+        continue;
+      }
+    } else if (rowKey !== "") {
       if (payloadRowKey !== rowKey) {
         continue;
       }

@@ -205,6 +205,7 @@ export default function SearchableTable({
     row: RsacsRow;
     rowKey: string;
     serialNumber: string;
+    linkNumber: string;
     name: string;
     presentPosting: string;
     joiningDate: string;
@@ -231,6 +232,13 @@ export default function SearchableTable({
       headers.find((header) => /serial|sno|srno/i.test(header)) ??
       "";
     const nameHeader = headers.find((header) => header.toLowerCase().replace(/[^a-z0-9]/g, "") === "name") ?? "";
+    const linkNoHeader =
+      headers.find((header) => {
+        const normalized = header.toLowerCase().replace(/[^a-z0-9]/g, "");
+        return normalized === "linkno" || normalized === "linknumber";
+      }) ??
+      headers.find((header) => /link/i.test(header)) ??
+      "";
     const presentPostingHeader = headers.find((header) => {
       const normalized = header.toLowerCase().replace(/[^a-z0-9]/g, "");
       return normalized === "presentposting" || normalized === "present_posting";
@@ -241,6 +249,7 @@ export default function SearchableTable({
     }) ?? "";
     const serialNumber = String(serialHeader ? row[serialHeader] ?? "" : "").trim();
     const name = String(nameHeader ? row[nameHeader] ?? "" : "").trim();
+    const linkNumber = String(linkNoHeader ? row[linkNoHeader] ?? "" : "").trim();
     const presentPosting = String(presentPostingHeader ? row[presentPostingHeader] ?? "" : "").trim();
     const joiningDateValue = String(joiningHeader ? row[joiningHeader] ?? "" : "").trim();
 
@@ -254,6 +263,7 @@ export default function SearchableTable({
       row,
       rowKey,
       serialNumber,
+      linkNumber,
       name,
       presentPosting,
       joiningDate: joiningDateValue,
@@ -284,6 +294,7 @@ export default function SearchableTable({
         const params = new URLSearchParams({
           rowKey: departmentModal.rowKey,
           serialNumber: departmentModal.serialNumber,
+          linkNumber: departmentModal.linkNumber,
         });
         const response = await fetch(`/api/rsacs/pending-edit?${params.toString()}`, {
           cache: "no-store",
@@ -428,6 +439,7 @@ export default function SearchableTable({
     const payload = {
       selectedRowKey: departmentModal.rowKey,
       serialNumber,
+      linkNumber: departmentModal.linkNumber,
       rowLabel,
       reason,
       originalRow,
