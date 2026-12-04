@@ -2,12 +2,53 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import SearchableTable from "./SearchableTable";
 import BirthdayBanner from "@/components/BirthdayBanner";
 
 const RSACS_RELATIVE_DIR = "files/rsacs";
 const POSTING_UPDATE_NOTICE_KEY = "sas-posting-update-notice-v1";
+const postingNoticeListeners = new Set<() => void>();
+let postingNoticeDismissed = false;
+let postingNoticeManuallyShown = false;
+
+function subscribeToPostingNotice(listener: () => void) {
+  postingNoticeListeners.add(listener);
+  window.addEventListener("storage", listener);
+  return () => {
+    postingNoticeListeners.delete(listener);
+    window.removeEventListener("storage", listener);
+  };
+}
+
+function getPostingNoticeSnapshot() {
+  if (postingNoticeManuallyShown) return true;
+  if (postingNoticeDismissed) return false;
+  try {
+    return localStorage.getItem(POSTING_UPDATE_NOTICE_KEY) !== "seen";
+  } catch (error) {
+    console.error("Could not read the posting update notice preference:", error);
+    return true;
+  }
+}
+
+const getPostingNoticeServerSnapshot = () => false;
+
+function showPostingNotice() {
+  postingNoticeManuallyShown = true;
+  postingNoticeListeners.forEach((listener) => listener());
+}
+
+function dismissPostingNotice() {
+  postingNoticeManuallyShown = false;
+  postingNoticeDismissed = true;
+  try {
+    localStorage.setItem(POSTING_UPDATE_NOTICE_KEY, "seen");
+  } catch (error) {
+    console.error("Could not save the posting update notice preference:", error);
+  }
+  postingNoticeListeners.forEach((listener) => listener());
+}
 
 type CadreFilter = "all" | "aao1" | "aao2" | "jra";
 
@@ -16,29 +57,19 @@ export default function SasListClient() {
   const initialSearch = searchParams.get("q") ?? undefined;
   const initialCadre = (searchParams.get("cadre") as CadreFilter) ?? "all";
   const [toast, setToast] = useState<{ message: string; source: "cloudflare" | "info" } | null>(null);
-  const [showPostingUpdateNotice, setShowPostingUpdateNotice] = useState(false);
-  const [highlightNoticeButton, setHighlightNoticeButton] = useState(false);
+  const showPostingUpdateNotice = useSyncExternalStore(
+    subscribeToPostingNotice,
+    getPostingNoticeSnapshot,
+    getPostingNoticeServerSnapshot
+  );
+  const [highlightNoticeButton, setHighlightNoticeButton] = useState(true);
   const toastTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const dismissPostingUpdateNotice = useCallback(() => {
-    try {
-      localStorage.setItem(POSTING_UPDATE_NOTICE_KEY, "seen");
-    } catch {}
-    setShowPostingUpdateNotice(false);
+    dismissPostingNotice();
   }, []);
 
   useEffect(() => {
-    try {
-      if (localStorage.getItem(POSTING_UPDATE_NOTICE_KEY) !== "seen") {
-        setShowPostingUpdateNotice(true);
-      }
-    } catch {
-      setShowPostingUpdateNotice(true);
-    }
-  }, []);
-
-  useEffect(() => {
-    setHighlightNoticeButton(true);
     const timeout = window.setTimeout(() => {
       setHighlightNoticeButton(false);
     }, 8000);
@@ -174,7 +205,7 @@ export default function SasListClient() {
           <div className="flex items-center gap-1.5">
             <button
               type="button"
-              onClick={() => setShowPostingUpdateNotice(true)}
+              onClick={showPostingNotice}
               aria-label="Show update notification"
               title="Show update notification"
               className={`relative inline-flex items-center rounded-md border border-orange-300 bg-orange-100 px-2 py-1 text-xs font-semibold text-orange-800 transition hover:bg-orange-200 dark:border-orange-700 dark:bg-orange-950/70 dark:text-orange-200 dark:hover:bg-orange-900/70 ${

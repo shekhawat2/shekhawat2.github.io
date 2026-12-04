@@ -1,7 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { buildRsacsRowsApiUrl, fetchRsacsAllRows, getRsacsClientCache } from "@/lib/rsacs-client";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import {
+  buildRsacsRowsApiUrl,
+  fetchRsacsAllRows,
+  getRsacsClientCache,
+  subscribeToRsacsClientCache,
+} from "@/lib/rsacs-client";
 import { formatDateTime, formatTime } from "@/lib/time";
 
 type SheetData = {
@@ -72,8 +77,18 @@ function normalizeOfficeValue(value: string): string {
 }
 
 export default function RequestEditForm({ initialData }: { initialData?: SheetData }) {
-  const [sheet, setSheet] = useState<SheetData | null>(initialData ?? null);
-  const [loadingData, setLoadingData] = useState(!initialData);
+  const [loadedSheet, setSheet] = useState<SheetData | null>(initialData ?? null);
+  const cachedClientData = useSyncExternalStore(subscribeToRsacsClientCache, getRsacsClientCache, () => null);
+  const cachedSheet = useMemo(
+    () => cachedClientData ? { headers: cachedClientData.headers, rows: cachedClientData.rows } : null,
+    [cachedClientData]
+  );
+  const sheet = loadedSheet ?? cachedSheet;
+  const updateSheet = useCallback((updater: (current: SheetData | null) => SheetData | null) => {
+    setSheet((current) => updater(current ?? cachedSheet));
+  }, [cachedSheet]);
+  const [isLoadingData, setLoadingData] = useState(!initialData);
+  const loadingData = !sheet && isLoadingData;
   const [dataError, setDataError] = useState("");
 
   const [selectedRowKey, setSelectedRowKey] = useState("");
@@ -129,10 +144,7 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
   }, []);
 
   const getCurrentRsacsVersion = useCallback(() => {
-    if (typeof window === "undefined") {
-      return "";
-    }
-
+    if (typeof window === "undefined") return "";
     try {
       return localStorage.getItem("rsacs_data_version") || "";
     } catch {
@@ -166,23 +178,18 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
       const cachedVersion = cached?.version || "";
       const hasFreshCachedSnapshot = Boolean(cached && cachedVersion && currentVersion && cachedVersion === currentVersion);
       if (cached && hasFreshCachedSnapshot) {
-        setSheet({ headers: cached.headers, rows: cached.rows });
-        setLoadingData(false);
-
         if (!cached.isPartial) {
-          const doBackgroundSync = async () => {
+          void (async () => {
             try {
-              const prevVersion = getCurrentRsacsVersion();
+              const previousVersion = getCurrentRsacsVersion();
               const apiData = await fetchRsacsAllRows();
               if (cancelled) return;
-              const newVersion = getCurrentRsacsVersion();
-              if (newVersion && prevVersion !== newVersion) {
+              const nextVersion = getCurrentRsacsVersion();
+              if (nextVersion && previousVersion !== nextVersion) {
                 setSheet({ headers: apiData.headers, rows: apiData.rows });
               }
             } catch {}
-          };
-
-          void doBackgroundSync();
+          })();
         }
 
         return () => {
@@ -367,11 +374,12 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
     return (selectedRow[serialHeader] || "").trim();
   }, [selectedRow, serialHeader]);
 
-  const refreshPendingRequest = useCallback(async (options?: { forceLoading?: boolean }): Promise<PendingEditRequest | null> => {
+  const fetchPendingRequestSnapshot = useCallback(async (): Promise<{
+    requestSeq: number;
+    pending: PendingEditRequest | null;
+  } | undefined> => {
     if (!sheet || !selectedRowKey || !currentSerialNumber) {
-      setPendingEditRequest(null);
-      setPendingRequestLoading(false);
-      return null;
+      return undefined;
     }
 
     // Cancel any previous in-flight request
@@ -382,12 +390,6 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
     const abortController = new AbortController();
     pendingCheckAbortControllerRef.current = abortController;
     const requestSeq = ++pendingCheckRequestSeqRef.current;
-
-    // Only show loading on first check of a new row, not on subsequent polls
-    const shouldShowLoading = options?.forceLoading || !hasCheckedPendingRef.current;
-    if (shouldShowLoading) {
-      setPendingRequestLoading(true);
-    }
 
     try {
       const params = new URLSearchParams({
@@ -401,47 +403,48 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
       });
 
       // Ignore stale responses from older overlapping requests.
-      if (requestSeq !== pendingCheckRequestSeqRef.current) {
-        return null;
-      }
+      if (requestSeq !== pendingCheckRequestSeqRef.current) return undefined;
 
       if (!response.ok) {
-        setPendingEditRequest(null);
-        return null;
+        return { requestSeq, pending: null };
       }
 
       const data = (await response.json()) as { pendingEditRequest?: PendingEditRequest | null };
-      const pending = data.pendingEditRequest ?? null;
-      setPendingEditRequest(pending);
-      setLastPendingCheckTime(Date.now());
-      hasCheckedPendingRef.current = true;
-      return pending;
+      if (requestSeq !== pendingCheckRequestSeqRef.current) return undefined;
+      return { requestSeq, pending: data.pendingEditRequest ?? null };
     } catch (err) {
       // Ignore abort errors (expected when row selection changes)
       if (err instanceof Error && err.name !== "AbortError") {
-        if (requestSeq === pendingCheckRequestSeqRef.current) {
-          setPendingEditRequest(null);
-        }
+        if (requestSeq === pendingCheckRequestSeqRef.current) return { requestSeq, pending: null };
       }
-      return null;
-    } finally {
-      if (shouldShowLoading && requestSeq === pendingCheckRequestSeqRef.current) {
-        setPendingRequestLoading(false);
-      }
+      return undefined;
     }
   }, [sheet, selectedRowKey, currentSerialNumber, selectedRow, linkNoHeader]);
 
+  const refreshPendingRequest = useCallback(async (): Promise<PendingEditRequest | null> => {
+    const result = await fetchPendingRequestSnapshot();
+    if (!result || result.requestSeq !== pendingCheckRequestSeqRef.current) return null;
+
+    setPendingEditRequest(result.pending);
+    setLastPendingCheckTime(Date.now());
+    hasCheckedPendingRef.current = true;
+    setPendingRequestLoading(false);
+    return result.pending;
+  }, [fetchPendingRequestSnapshot]);
+
   useEffect(() => {
     if (!sheet || !selectedRowKey || !currentSerialNumber) {
-      setPendingEditRequest(null);
-      setPendingRequestLoading(false);
-      setLastPendingCheckTime(null);
-      hasCheckedPendingRef.current = false;
       return;
     }
 
-    void refreshPendingRequest();
-  }, [sheet, selectedRowKey, currentSerialNumber, refreshPendingRequest]);
+    void fetchPendingRequestSnapshot().then((result) => {
+      if (!result || result.requestSeq !== pendingCheckRequestSeqRef.current) return;
+      setPendingEditRequest(result.pending);
+      setLastPendingCheckTime(Date.now());
+      hasCheckedPendingRef.current = true;
+      setPendingRequestLoading(false);
+    });
+  }, [sheet, selectedRowKey, currentSerialNumber, fetchPendingRequestSnapshot]);
 
   // We intentionally do NOT poll frequently. Per requirements we only check
   // for pending edits on initial load (handled above) and immediately
@@ -454,33 +457,6 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
       }
     };
   }, []);
-
-  const applySelectedRow = useCallback(
-    (value: string) => {
-      setSelectedRowKey(value);
-      setError("");
-      setSuccess("");
-      resetPendingState();
-
-      if (!sheet) return;
-      const row = sheet.rows[Number(value)];
-      if (!row) {
-        setFormValues({});
-        return;
-      }
-
-      const initialValues = Object.fromEntries(
-        sheet.headers.map((header) => {
-          const value = row[header] ?? "";
-          return [header, value];
-        })
-      );
-      setFormValues(initialValues);
-      setRowSearchText(rowLabelByKey.get(value) ?? "");
-      setShowRowSuggestions(false);
-    },
-    [sheet, rowLabelByKey, resetPendingState]
-  );
 
   const handleRowSearchChange = useCallback((value: string) => {
     setRowSearchText(value);
@@ -606,6 +582,45 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
     }
   }, [selectedRowKey, showToast]);
 
+  const applySelectedRow = useCallback(
+    (value: string) => {
+      setSelectedRowKey(value);
+      setError("");
+      setSuccess("");
+      resetPendingState();
+
+      if (!sheet) return;
+      const row = sheet.rows[Number(value)];
+      if (!row) {
+        setFormValues({});
+        return;
+      }
+
+      const rowIndex = Number(value);
+      const headersSnapshot = sheet.headers;
+      const requestSeq = ++lastSelectedRowSyncSeqRef.current;
+      if ((row[serialHeader] || "").trim()) {
+        setPendingRequestLoading(true);
+      }
+      setFormValues(Object.fromEntries(headersSnapshot.map((header) => [header, row[header] ?? ""])));
+      setRowSearchText(rowLabelByKey.get(value) ?? "");
+      setShowRowSuggestions(false);
+
+      void fetchLatestSelectedRowSnapshot(value).then((latestRow) => {
+        if (!latestRow || requestSeq !== lastSelectedRowSyncSeqRef.current) return;
+        updateSheet((current) => {
+          if (!current) return current;
+          const nextRows = [...current.rows];
+          nextRows[rowIndex] = latestRow;
+          return { ...current, rows: nextRows };
+        });
+        setFormValues(Object.fromEntries(headersSnapshot.map((header) => [header, latestRow[header] ?? ""])));
+        setRowSearchText(buildRowLabel(latestRow, rowIndex));
+      });
+    },
+    [sheet, rowLabelByKey, resetPendingState, fetchLatestSelectedRowSnapshot, buildRowLabel, updateSheet, serialHeader]
+  );
+
   const handleSubmit = useCallback(async () => {
     setError("");
     setSuccess("");
@@ -621,7 +636,8 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
     }
 
     // Re-check pending edits just before submission (strict: no frequent polling)
-    const latestPending = await refreshPendingRequest({ forceLoading: true });
+    setPendingRequestLoading(true);
+    const latestPending = await refreshPendingRequest();
     const latestSelectedRow = selectedRow;
     const baselineRow = latestPending?.updatedRow ?? pendingEditRequest?.updatedRow ?? latestSelectedRow;
 
@@ -730,7 +746,8 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
         };
 
         if (res.status === 409) {
-          const latestPending = await refreshPendingRequest({ forceLoading: true });
+          setPendingRequestLoading(true);
+          const latestPending = await refreshPendingRequest();
 
           // If pending fetch lags behind conflict detection, show a minimal pending card
           // so the replace checkbox is still available immediately.
@@ -776,82 +793,39 @@ export default function RequestEditForm({ initialData }: { initialData?: SheetDa
 
       // Reconcile with server shortly after write is persisted.
       window.setTimeout(() => {
-        void refreshPendingRequest({ forceLoading: true });
+        setPendingRequestLoading(true);
+        void refreshPendingRequest();
       }, 250);
     } catch {
       setError("Network error. Please try again.");
     } finally {
       setSubmitting(false);
     }
-  }, [selectedRow, selectedRowKey, reason, sheet, formValues, name, email, serialHeader, rowLabelByKey, replacePreviousPending, pendingEditRequest, refreshPendingRequest, presentPostingHeader, normalizedPostingOptions, postingOptionsLoading, postingOptionsError]);
-
-  const syncSelectedRowWithLatest = useCallback(
-    async (
-      rowKey: string,
-      headersSnapshot: string[],
-      options?: { overwriteFormValues?: boolean }
-    ) => {
-      if (!rowKey || headersSnapshot.length === 0) {
-        return;
-      }
-
-      const requestSeq = ++lastSelectedRowSyncSeqRef.current;
-      const latestRow = await fetchLatestSelectedRowSnapshot(rowKey);
-      if (!latestRow) {
-        return;
-      }
-
-      if (requestSeq !== lastSelectedRowSyncSeqRef.current) {
-        return;
-      }
-
-      const rowIndex = Number(rowKey);
-      setSheet((current) => {
-        if (!current) {
-          return current;
-        }
-
-        const nextRows = [...current.rows];
-        nextRows[rowIndex] = latestRow;
-        return {
-          ...current,
-          rows: nextRows,
-        };
-      });
-
-      if (options?.overwriteFormValues !== false) {
-        setFormValues(
-          Object.fromEntries(
-            headersSnapshot.map((header) => {
-                    return [header, latestRow[header] ?? ""];
-                  })
-          )
-        );
-      }
-
-      setRowSearchText(buildRowLabel(latestRow, rowIndex));
-    },
-    [fetchLatestSelectedRowSnapshot, buildRowLabel]
-  );
+  }, [selectedRow, selectedRowKey, reason, sheet, formValues, name, email, serialHeader, rowLabelByKey, linkNoHeader, replacePreviousPending, pendingEditRequest, refreshPendingRequest, presentPostingHeader, normalizedPostingOptions, postingOptionsLoading, postingOptionsError]);
 
   useEffect(() => {
     const previousPending = previousPendingEditRef.current;
     const hasAcceptedTransition = Boolean(previousPending && !pendingEditRequest);
 
     if (hasAcceptedTransition && selectedRowKey && sheet?.headers?.length) {
-      void syncSelectedRowWithLatest(selectedRowKey, sheet.headers, { overwriteFormValues: true });
+      const requestSeq = ++lastSelectedRowSyncSeqRef.current;
+      const headersSnapshot = sheet.headers;
+      const rowIndex = Number(selectedRowKey);
+      void fetchLatestSelectedRowSnapshot(selectedRowKey).then((latestRow) => {
+        if (!latestRow || requestSeq !== lastSelectedRowSyncSeqRef.current) return;
+        updateSheet((current) => {
+          if (!current) return current;
+          const nextRows = [...current.rows];
+          nextRows[rowIndex] = latestRow;
+          return { ...current, rows: nextRows };
+        });
+        setFormValues(Object.fromEntries(headersSnapshot.map((header) => [header, latestRow[header] ?? ""])));
+        setRowSearchText(buildRowLabel(latestRow, rowIndex));
+      });
     }
 
     previousPendingEditRef.current = pendingEditRequest;
-  }, [pendingEditRequest, selectedRowKey, sheet?.headers, syncSelectedRowWithLatest]);
-
-  useEffect(() => {
-    if (!selectedRowKey || !sheet?.headers?.length) {
-      return;
-    }
-
-    void syncSelectedRowWithLatest(selectedRowKey, sheet.headers, { overwriteFormValues: true });
-  }, [selectedRowKey, sheet?.headers, syncSelectedRowWithLatest]);
+  }, [pendingEditRequest, selectedRowKey, sheet?.headers, fetchLatestSelectedRowSnapshot, buildRowLabel, updateSheet]);
 
   if (loadingData) {
     return (

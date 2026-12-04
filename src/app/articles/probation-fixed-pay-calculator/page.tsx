@@ -381,35 +381,26 @@ export default function ProbationFixedPayCalculatorPage() {
   const [eolCalMonth, setEolCalMonth] = useState(0);
   const [eolCalView, setEolCalView] = useState<"days" | "months" | "years">("days");
   const [eolCalYearRangeStart, setEolCalYearRangeStart] = useState(2000);
-  const eolCalAnchorRef = useRef<HTMLButtonElement | null>(null);
+  const [eolCalAnchorEl, setEolCalAnchorEl] = useState<HTMLElement | null>(null);
 
-  // When EOL section is enabled for the first time, auto-fill the first period's
-  // From date with the appointment date and To date with the same date.
-  // When EOL section is disabled, clear all periods.
-  // NOTE: Using functional setState to avoid infinite loop from eolPeriods in deps
-  useEffect(() => {
-    if (!showEolSection) {
+  const syncEmptyEolPeriodWithJoiningDate = (dateInput: string) => {
+    if (dateInput.length !== 10) return;
+    setEolPeriods((prev) => {
+      if (prev.length === 1 && !prev[0].from && !prev[0].to) {
+        return [{ from: dateInput, to: dateInput }];
+      }
+      return prev;
+    });
+  };
+
+  const handleEolSectionChange = (enabled: boolean) => {
+    setShowEolSection(enabled);
+    if (!enabled) {
       setEolPeriods([{ from: "", to: "" }]);
     } else {
-      setEolPeriods((prev) => {
-        if (prev.length === 1 && !prev[0].from && !prev[0].to && joiningDateInput.length === 10) {
-          return [{ from: joiningDateInput, to: joiningDateInput }];
-        }
-        return prev;
-      });
+      syncEmptyEolPeriodWithJoiningDate(joiningDateInput);
     }
-  }, [showEolSection, joiningDateInput]);
-  // Also auto-fill when joining date changes and EOL section is showing with only the first empty row
-  useEffect(() => {
-    if (showEolSection && joiningDateInput.length === 10) {
-      setEolPeriods((prev) => {
-        if (prev.length === 1 && !prev[0].from && !prev[0].to) {
-          return [{ from: joiningDateInput, to: joiningDateInput }];
-        }
-        return prev;
-      });
-    }
-  }, [joiningDateInput, showEolSection]);
+  };
 
   const updateEolPeriod = (index: number, field: "from" | "to", value: string) => {
     const inputRef = eolInputRefs.current[index]?.[field === "from" ? 0 : 1];
@@ -457,22 +448,6 @@ export default function ProbationFixedPayCalculatorPage() {
   // to avoid React batching overriding our change.
   const pre2013GpTrackerRef = useRef<number | null>(null);
   const prevJoiningDateRef = useRef(joiningDate);
-  // Auto-select matching level when grade pay changes
-  const prevGradePayRef = useRef(gradePay);
-  useEffect(() => {
-    if (prevGradePayRef.current === gradePay) return;
-    prevGradePayRef.current = gradePay;
-    const gpNum = Number(gradePay);
-    if (!gpNum) return;
-    const mappings = GRADE_PAY_LEVEL_MAPPINGS.filter((m) => m.gradePay === gpNum);
-    if (mappings.length > 0) {
-      const validLevels = mappings.map((m) => m.level);
-      if (!validLevels.includes(level)) {
-        setLevel(validLevels[0]);
-      }
-    }
-  }, [gradePay, level]);
-
   const handleDateChange = (value: string) => {
     const cursorPosition = dateInputRef.current?.selectionStart || 0;
     const formatted = formatDateInput(value, joiningDateInput);
@@ -498,6 +473,7 @@ export default function ProbationFixedPayCalculatorPage() {
 
     setJoiningDateInput(formatted);
     setJoiningDate(newJoiningDate);
+    if (showEolSection) syncEmptyEolPeriodWithJoiningDate(formatted);
 
     if (parsedDate) {
       setUseLevelSelector(parsedDate >= SEVENTH_PAY_TABLE_START);
@@ -534,13 +510,27 @@ export default function ProbationFixedPayCalculatorPage() {
       setJoiningDate(sel);
       setJoiningDateInput(isoToDisplayDate(sel));
       setJoiningDateError("");
+      if (showEolSection) syncEmptyEolPeriodWithJoiningDate(isoToDisplayDate(sel));
     }
     setCalAnchorEl(null);
-  }, [calYear, calMonth]);
+  }, [calYear, calMonth, showEolSection]);
+
+  const selectedDate = parseLocalDate(joiningDateInput);
+  const completionDate = selectedDate ? addDays(addYears(selectedDate, 2), -1) : null;
+  const currentGradePayOptions = useMemo(() => getGradePayOptionsForDate(selectedDate ?? null), [selectedDate]);
+  const effectiveGradePay =
+    currentGradePayOptions.length > 0 && !currentGradePayOptions.includes(Number(gradePay))
+      ? String(currentGradePayOptions[0])
+      : gradePay;
+  const gradePayLevelMappings = GRADE_PAY_LEVEL_MAPPINGS.filter((mapping) => mapping.gradePay === Number(effectiveGradePay));
+  const effectiveLevel =
+    gradePayLevelMappings.length > 0 && !gradePayLevelMappings.some((mapping) => mapping.level === level)
+      ? gradePayLevelMappings[0].level
+      : level;
 
   const calculation = useMemo((): CalculationResult => {
     const parsedDate = parseLocalDate(joiningDateInput);
-    const gradePayNumber = Number(gradePay);
+    const gradePayNumber = Number(effectiveGradePay);
 
     if (!parsedDate) {
       return { error: "Please enter appointment date in DD/MM/YYYY format.", row: null, timeline: [], regime: null };
@@ -551,9 +541,9 @@ export default function ProbationFixedPayCalculatorPage() {
     }
 
     if (parsedDate >= SEVENTH_PAY_TABLE_START) {
-      const levelRow = LEVEL_FIXED_PAY_ROWS.find((r) => r.level === level);
+      const levelRow = LEVEL_FIXED_PAY_ROWS.find((r) => r.level === effectiveLevel);
       if (!levelRow) {
-        return { error: `Level ${level} not found in fixed pay data.`, row: null, timeline: [], regime: "seventh" };
+        return { error: `Level ${effectiveLevel} not found in fixed pay data.`, row: null, timeline: [], regime: "seventh" };
       }
       const timeline = buildLevelTimeline(levelRow, parsedDate);
       return { error: null, row: levelRow, timeline, regime: "seventh" };
@@ -574,7 +564,7 @@ export default function ProbationFixedPayCalculatorPage() {
       const gp = getEffectivePost2013GradePay(row);
       const mappings = GRADE_PAY_LEVEL_MAPPINGS.filter((m) => m.gradePay === gp);
       if (mappings.length > 0) {
-        const resolvedLevel = mappings.find((m) => m.level === level) ? level : mappings[0].level;
+        const resolvedLevel = mappings.find((m) => m.level === effectiveLevel) ? effectiveLevel : mappings[0].level;
         levelRow = LEVEL_FIXED_PAY_ROWS.find((r) => r.level === resolvedLevel);
       }
     }
@@ -585,11 +575,7 @@ export default function ProbationFixedPayCalculatorPage() {
     }
 
     return { error: null, row, timeline, regime: "sixth" };
-  }, [gradePay, level, joiningDateInput]);
-
-  const selectedDate = parseLocalDate(joiningDateInput);
-  const completionDate = selectedDate ? addDays(addYears(selectedDate, 2), -1) : null;
-  const currentGradePayOptions = useMemo(() => getGradePayOptionsForDate(selectedDate ?? null), [selectedDate]);
+  }, [effectiveGradePay, effectiveLevel, joiningDateInput]);
 
   // Compute EOL-based probation extension per the 25.10.2019 FD order.
   // All EOL days are summed together first, then a single rule (based on the
@@ -696,7 +682,7 @@ export default function ProbationFixedPayCalculatorPage() {
   const extendedTimeline = useMemo(() => {
     if (!selectedDate || !extendedCompletionDate) return calculation.timeline;
     if (calculation.regime === "seventh") {
-      const levelRow = LEVEL_FIXED_PAY_ROWS.find((r) => r.level === level);
+      const levelRow = LEVEL_FIXED_PAY_ROWS.find((r) => r.level === effectiveLevel);
       if (levelRow) {
         return buildLevelTimeline(levelRow, selectedDate, extendedCompletionDate);
       }
@@ -709,28 +695,22 @@ export default function ProbationFixedPayCalculatorPage() {
         const gp = getEffectivePost2013GradePay(row);
         const mappings = GRADE_PAY_LEVEL_MAPPINGS.filter((m) => m.gradePay === gp);
         if (mappings.length > 0) {
-          const resolvedLevel = mappings.find((m) => m.level === level) ? level : mappings[0].level;
+          const resolvedLevel = mappings.find((m) => m.level === effectiveLevel) ? effectiveLevel : mappings[0].level;
           levelRow = LEVEL_FIXED_PAY_ROWS.find((r) => r.level === resolvedLevel);
         }
       }
       return buildSixthPayTimeline(row, selectedDate, levelRow, extendedCompletionDate);
     }
     return calculation.timeline;
-  }, [selectedDate, extendedCompletionDate, calculation.regime, calculation.row, calculation.timeline, level]);
+  }, [selectedDate, extendedCompletionDate, calculation.regime, calculation.row, calculation.timeline, effectiveLevel]);
 
   const currentFixedPay = extendedTimeline[0]?.fixedPay ?? null;
   // Keep pre2013GpTrackerRef in sync
   useEffect(() => {
     if (selectedDate && selectedDate < new Date(2013, 6, 1)) {
-      pre2013GpTrackerRef.current = Number(gradePay);
+      pre2013GpTrackerRef.current = Number(effectiveGradePay);
     }
-  }, [selectedDate, gradePay]);
-  useEffect(() => {
-    const gpNum = Number(gradePay);
-    if (currentGradePayOptions.length > 0 && !currentGradePayOptions.includes(gpNum)) {
-      setGradePay(String(currentGradePayOptions[0]));
-    }
-  }, [currentGradePayOptions, gradePay]);
+  }, [selectedDate, effectiveGradePay]);
 
   const appointmentGrid = useMemo(() => {
     if (!openCal || calView !== "days") return [];
@@ -1025,7 +1005,7 @@ export default function ProbationFixedPayCalculatorPage() {
                   </label>
                   <TextField
                     id="pay-level"
-                    value={level}
+                    value={effectiveLevel}
                     onChange={(event) => setLevel(event.target.value)}
                     size="small"
                     fullWidth
@@ -1112,7 +1092,7 @@ export default function ProbationFixedPayCalculatorPage() {
                   <div className="space-y-2">
                     <TextField
                       id="grade-pay"
-                      value={gradePay}
+                      value={effectiveGradePay}
                       onChange={(event) => setGradePay(event.target.value)}
                       size="small"
                       fullWidth
@@ -1195,7 +1175,7 @@ export default function ProbationFixedPayCalculatorPage() {
             </div>
           </div>
           {(() => {
-            const gpNum = Number(gradePay);
+            const gpNum = Number(effectiveGradePay);
             if (!gpNum || useLevelSelector) return null;
             const mappings = GRADE_PAY_LEVEL_MAPPINGS.filter((m) => m.gradePay === gpNum);
             if (mappings.length <= 1) return null;
@@ -1211,7 +1191,7 @@ export default function ProbationFixedPayCalculatorPage() {
                 <div className="flex flex-wrap gap-2 p-3">
                   {mappings.map((m) => {
                     const levelRow = LEVEL_FIXED_PAY_ROWS.find((r) => r.level === m.level);
-                    const isSelected = level === m.level;
+                    const isSelected = effectiveLevel === m.level;
                     return (
                       <label key={m.level} className={`flex items-center gap-2 px-4 py-2.5 rounded-lg cursor-pointer transition-all duration-200 border-2 select-none ${isSelected ? "border-indigo-500 dark:border-indigo-400 bg-white dark:bg-indigo-900/60 shadow-md scale-[1.02]" : "border-gray-200 dark:border-gray-700 bg-white/80 dark:bg-gray-800/80 hover:border-indigo-300 dark:hover:border-indigo-600 hover:shadow-sm"}`}>
                         <div className={`w-4 h-4 rounded-full border-2 flex items-center justify-center transition-colors ${isSelected ? "border-indigo-500 dark:border-indigo-400" : "border-gray-400 dark:border-gray-500"}`}>
@@ -1236,7 +1216,7 @@ export default function ProbationFixedPayCalculatorPage() {
                 type="checkbox"
                 id="show-eol"
                 checked={showEolSection}
-                onChange={(e) => setShowEolSection(e.target.checked)}
+                onChange={(e) => handleEolSectionChange(e.target.checked)}
                 className="w-3.5 h-3.5 text-violet-600 bg-white dark:bg-gray-800 border-gray-300 dark:border-gray-600 rounded focus:ring-violet-500 focus:ring-1"
               />
               <label htmlFor="show-eol" className="text-base font-semibold text-gray-800 dark:text-gray-200 cursor-pointer select-none">
@@ -1285,7 +1265,7 @@ export default function ProbationFixedPayCalculatorPage() {
                                       setEolCalYear(parsed ? parsed.getFullYear() : 2020);
                                       setEolCalMonth(parsed ? parsed.getMonth() : 0);
                                       setEolCalOpen({ index, field: "from" });
-                                      eolCalAnchorRef.current = event.currentTarget as unknown as HTMLButtonElement;
+                                      setEolCalAnchorEl(event.currentTarget.parentElement);
                                     }}
                                   />
                                 </InputAdornment>
@@ -1337,7 +1317,7 @@ export default function ProbationFixedPayCalculatorPage() {
                                       setEolCalYear(parsed ? parsed.getFullYear() : 2020);
                                       setEolCalMonth(parsed ? parsed.getMonth() : 0);
                                       setEolCalOpen({ index, field: "to" });
-                                      eolCalAnchorRef.current = event.currentTarget as unknown as HTMLButtonElement;
+                                      setEolCalAnchorEl(event.currentTarget.parentElement);
                                     }}
                                   />
                                 </InputAdornment>
@@ -1416,8 +1396,8 @@ export default function ProbationFixedPayCalculatorPage() {
         <Popover
 
           open={eolCalOpen !== null}
-          anchorEl={eolCalAnchorRef.current}
-          onClose={() => { setEolCalOpen(null); setEolCalView("days"); }}
+          anchorEl={eolCalAnchorEl}
+          onClose={() => { setEolCalOpen(null); setEolCalAnchorEl(null); setEolCalView("days"); }}
           anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
           transformOrigin={{ vertical: "top", horizontal: "left" }}
           disableScrollLock

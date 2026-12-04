@@ -412,7 +412,7 @@ export async function POST(req: Request) {
     });
     await writeFeedbackList(updatedFeedback);
 
-    revalidateTag("accepted-edits");
+    revalidateTag("accepted-edits", { expire: 0 });
     return NextResponse.json({ action, scope: "pending", moved: moved.length, ids }, { status: 200 });
   }
 
@@ -427,7 +427,7 @@ export async function POST(req: Request) {
   }
 
   if (finalScope === "accepted") {
-    revalidateTag("accepted-edits");
+    revalidateTag("accepted-edits", { expire: 0 });
     await triggerWorkerRsacsRefresh();
   }
 

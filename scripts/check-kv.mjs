@@ -17,7 +17,7 @@ function loadDotenv(file = path.join(process.cwd(), '.env')) {
       }
       process.env[key] = process.env[key] ?? value;
     }
-  } catch (e) {
+  } catch {
     // ignore
   }
 }

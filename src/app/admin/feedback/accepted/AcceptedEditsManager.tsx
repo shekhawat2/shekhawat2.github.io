@@ -17,6 +17,40 @@ type AcceptedEditsManagerProps = {
   acceptedItems: AcceptedEditSummary[];
 };
 
+function ActionPill({
+  label,
+  tone,
+  onClick,
+  disabled,
+  busyLabel,
+  className = "",
+}: {
+  label: string;
+  tone: "emerald" | "teal" | "rose";
+  onClick: () => void;
+  disabled: boolean;
+  busyLabel?: string;
+  className?: string;
+}) {
+  const palette =
+    tone === "rose"
+      ? "border-rose-500 bg-rose-600 text-white hover:bg-rose-700 dark:border-rose-400 dark:bg-rose-700 dark:hover:bg-rose-600"
+      : tone === "teal"
+        ? "border-teal-400 bg-teal-50 text-teal-700 hover:bg-teal-100 dark:border-teal-600 dark:bg-teal-950 dark:text-teal-300 dark:hover:bg-teal-900"
+        : "border-emerald-400 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-600 dark:bg-emerald-950 dark:text-emerald-300 dark:hover:bg-emerald-900";
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className={`h-8 flex items-center justify-center rounded-md border px-3 text-sm font-semibold leading-none disabled:cursor-not-allowed disabled:border-slate-300 disabled:bg-slate-200 disabled:text-slate-500 dark:disabled:border-slate-700 dark:disabled:bg-slate-800 dark:disabled:text-slate-500 ${palette} ${className}`}
+    >
+      {busyLabel ?? label}
+    </button>
+  );
+}
+
 export function AcceptedEditsManager({ acceptedItems }: AcceptedEditsManagerProps) {
   const router = useRouter();
   const { toast, showToast } = useToast();
@@ -112,40 +146,6 @@ export function AcceptedEditsManager({ acceptedItems }: AcceptedEditsManagerProp
     } finally {
       setBusyAction(null);
     }
-  };
-
-  const ActionPill = ({
-    label,
-    tone,
-    onClick,
-    disabled,
-    busyLabel,
-    className = "",
-  }: {
-    label: string;
-    tone: "emerald" | "teal" | "rose";
-    onClick: () => void;
-    disabled: boolean;
-    busyLabel?: string;
-    className?: string;
-  }) => {
-    const palette =
-      tone === "rose"
-        ? "border-rose-500 bg-rose-600 text-white hover:bg-rose-700 dark:border-rose-400 dark:bg-rose-700 dark:hover:bg-rose-600"
-        : tone === "teal"
-          ? "border-teal-400 bg-teal-50 text-teal-700 hover:bg-teal-100 dark:border-teal-600 dark:bg-teal-950 dark:text-teal-300 dark:hover:bg-teal-900"
-          : "border-emerald-400 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:border-emerald-600 dark:bg-emerald-950 dark:text-emerald-300 dark:hover:bg-emerald-900";
-
-    return (
-      <button
-        type="button"
-        onClick={onClick}
-        disabled={disabled}
-        className={`h-8 flex items-center justify-center rounded-md border px-3 text-sm font-semibold leading-none disabled:cursor-not-allowed disabled:border-slate-300 disabled:bg-slate-200 disabled:text-slate-500 dark:disabled:border-slate-700 dark:disabled:bg-slate-800 dark:disabled:text-slate-500 ${palette} ${className}`}
-      >
-        {busyLabel ?? label}
-      </button>
-    );
   };
 
   return (

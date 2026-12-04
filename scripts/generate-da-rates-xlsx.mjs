@@ -397,7 +397,6 @@ async function buildRows(files) {
     const pdfFallbackRate = parseNewRate(pdfCompactText);
     const pdfRateEntries = extractRateEntries(pdfCompactText, pdfFallbackRate, pdfEffectiveFrom);
 
-    let chosenText = pdfText;
     let chosenCompactText = pdfCompactText;
     let chosenRateEntries = pdfRateEntries;
 
@@ -410,7 +409,6 @@ async function buildRows(files) {
         const ocrFallbackRate = parseNewRate(ocrCompactText);
         const ocrRateEntries = extractRateEntries(ocrCompactText, ocrFallbackRate, ocrEffectiveFrom);
         if (ocrRateEntries.length > chosenRateEntries.length) {
-          chosenText = ocrText;
           chosenCompactText = ocrCompactText;
           chosenRateEntries = ocrRateEntries;
         }

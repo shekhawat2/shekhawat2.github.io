@@ -355,6 +355,69 @@ function resolveStartingCommission(joiningDate: Date): Commission {
   return "seventh";
 }
 
+function getMappedPostInputs(
+  post: PostPayFixation | null,
+  joiningDate: string,
+  pay1989Tables: Record<string, Pay1989Scale>,
+  fifthTables: Record<string, FifthScale>,
+  seventhData: SeventhFixationData | null
+): Partial<{
+  pay1989RevisedKey: string;
+  fifthScaleNo: string;
+  sixthGradePay: string;
+  seventhLevel: string;
+  seventhBasic: string;
+}> {
+  const date = parseInputDate(joiningDate);
+  if (!post || !date) return {};
+
+  const commission = resolveStartingCommission(date);
+  if (commission === "pay1989") {
+    const options = Object.values(pay1989Tables)
+      .map((table) => ({
+        key: `${table.revisedScale}||${table.revisedRange}`,
+        revisedScale: String(table.revisedScale),
+        revisedRange: table.revisedRange,
+      }))
+      .filter((option, index, all) => all.findIndex((item) => item.key === option.key) === index)
+      .sort((a, b) => a.revisedScale.localeCompare(b.revisedScale, undefined, { numeric: true, sensitivity: "base" }) ||
+        a.revisedRange.localeCompare(b.revisedRange, undefined, { numeric: true, sensitivity: "base" }));
+    const revisedScale = post.pay1989?.revisedScale;
+    const revisedRange = post.pay1989?.revisedRange;
+    if (revisedScale && revisedRange) {
+      const exact = `${revisedScale}||${revisedRange}`;
+      if (options.some((option) => option.key === exact)) return { pay1989RevisedKey: exact };
+    }
+    if (revisedScale) {
+      const match = options.find((option) => option.revisedScale === revisedScale);
+      if (match) return { pay1989RevisedKey: match.key };
+    }
+  }
+
+  if (commission === "fifth") {
+    const mappedScale =
+      date >= FIFTH_REVISED_ORDER_EFFECTIVE_DATE && post["fifth-1"]?.scaleNo
+        ? post["fifth-1"].scaleNo
+        : post.fifth?.scaleNo;
+    if (mappedScale && fifthTables[mappedScale]) return { fifthScaleNo: mappedScale };
+  }
+
+  if (commission === "sixth") {
+    const mappedGp = post.sixth?.gradePay;
+    if (mappedGp && Number.isFinite(mappedGp)) return { sixthGradePay: String(mappedGp) };
+  }
+
+  if (commission === "seventh") {
+    const mappedLevel = post.seventh?.level;
+    const steps = mappedLevel ? seventhData?.payMatrix[mappedLevel]?.steps : undefined;
+    if (mappedLevel && steps) {
+      return { seventhLevel: mappedLevel, seventhBasic: String(steps[0] ?? "") };
+    }
+  }
+
+  return {};
+}
+
 function getNextCommissionDate(commission: Commission): Date | null {
   if (commission === "pay1989") return FIFTH_START;
   if (commission === "fifth") return SIXTH_START;
@@ -1022,11 +1085,17 @@ export default function PayFixationIncrementCalculatorPage() {
         setSeventhBasic(firstStep !== undefined ? String(firstStep) : "");
 
         const selectablePosts = posts.filter((post) => !post.promotionOnly && post.id !== PRINCIPAL_POST_ID);
+        const defaultPost = selectablePosts.find((post) => post.id === "state-education-service-teacher-grade3") ?? selectablePosts[0];
+        const defaultMapping = getMappedPostInputs(defaultPost ?? null, defaultJoiningDate, p89, f, sv);
         if (selectablePosts.length) {
-          const defaultPost = selectablePosts.find((post) => post.id === "state-education-service-teacher-grade3") ?? selectablePosts[0];
           setSelectedPostId((prev) => (
             prev && selectablePosts.some((post) => post.id === prev) ? prev : defaultPost.id
           ));
+          if (defaultMapping.pay1989RevisedKey) setPay1989RevisedKey(defaultMapping.pay1989RevisedKey);
+          if (defaultMapping.fifthScaleNo) setFifthScaleNo(defaultMapping.fifthScaleNo);
+          if (defaultMapping.sixthGradePay) setSixthGradePay(defaultMapping.sixthGradePay);
+          if (defaultMapping.seventhLevel) setSeventhLevel(defaultMapping.seventhLevel);
+          if (defaultMapping.seventhBasic !== undefined) setSeventhBasic(defaultMapping.seventhBasic);
         } else {
           setSelectedPostId(OTHER_POST_ID);
         }
@@ -1034,7 +1103,7 @@ export default function PayFixationIncrementCalculatorPage() {
         const p89Keys = Object.keys(p89).sort((a, b) => Number(a) - Number(b));
         if (p89Keys.length) {
           const first = p89[p89Keys[0]];
-          if (first) {
+          if (first && !defaultMapping.pay1989RevisedKey) {
             setPay1989RevisedKey(`${first.revisedScale}||${first.revisedRange}`);
           }
         }
@@ -1097,17 +1166,13 @@ export default function PayFixationIncrementCalculatorPage() {
     [pay1989Tables]
   );
 
+  const effectivePay1989RevisedKey = pay1989RevisedOptions.some((opt) => opt.key === pay1989RevisedKey)
+    ? pay1989RevisedKey
+    : pay1989RevisedOptions[0]?.key ?? "";
   const selectedPay1989Revised = useMemo(
-    () => pay1989RevisedOptions.find((opt) => opt.key === pay1989RevisedKey) ?? null,
-    [pay1989RevisedKey, pay1989RevisedOptions]
+    () => pay1989RevisedOptions.find((opt) => opt.key === effectivePay1989RevisedKey) ?? null,
+    [effectivePay1989RevisedKey, pay1989RevisedOptions]
   );
-
-  useEffect(() => {
-    if (!pay1989RevisedOptions.length) return;
-    if (!pay1989RevisedKey || !pay1989RevisedOptions.some((opt) => opt.key === pay1989RevisedKey)) {
-      setPay1989RevisedKey(pay1989RevisedOptions[0].key);
-    }
-  }, [pay1989RevisedOptions, pay1989RevisedKey]);
 
   const pay1989Basics = useMemo(() => {
     if (!selectedPay1989Revised) return [] as number[];
@@ -1127,20 +1192,16 @@ export default function PayFixationIncrementCalculatorPage() {
     [seventhData]
   );
 
+  const effectiveSeventhLevel = seventhLevels.includes(seventhLevel) ? seventhLevel : seventhLevels[0] ?? "";
   const seventhBasics = useMemo(
-    () => (seventhLevel ? seventhData?.payMatrix[seventhLevel]?.steps ?? [] : []),
-    [seventhData, seventhLevel]
+    () => (effectiveSeventhLevel ? seventhData?.payMatrix[effectiveSeventhLevel]?.steps ?? [] : []),
+    [seventhData, effectiveSeventhLevel]
   );
-
-  useEffect(() => {
-    if (!seventhLevels.length) return;
-    const nextLevel = seventhLevels.includes(seventhLevel) ? seventhLevel : seventhLevels[0];
-    if (nextLevel !== seventhLevel) setSeventhLevel(nextLevel);
-
-    const steps = seventhData?.payMatrix[nextLevel]?.steps ?? [];
-    if (!steps.length) return;
-    if (!steps.includes(Number(seventhBasic))) setSeventhBasic(String(steps[0]));
-  }, [seventhBasic, seventhData, seventhLevel, seventhLevels]);
+  const effectiveSeventhBasic = seventhBasics.includes(Number(seventhBasic))
+    ? seventhBasic
+    : seventhBasics.length
+      ? String(seventhBasics[0])
+      : "";
 
   const fifthToSixthCandidates = useMemo(() => {
     if (!Object.keys(fifthTables).length || !Object.keys(sixthTables).length) {
@@ -1149,13 +1210,9 @@ export default function PayFixationIncrementCalculatorPage() {
     return getFifthToSixthCandidates(fifthScaleNo, fifthTables, sixthTables);
   }, [fifthScaleNo, fifthTables, sixthTables]);
 
-  useEffect(() => {
-    if (!sixthTableOverride) return;
-    const valid = fifthToSixthCandidates.some((item) => item.tableNo === sixthTableOverride);
-    if (!valid) {
-      setSixthTableOverride("");
-    }
-  }, [fifthToSixthCandidates, sixthTableOverride]);
+  const effectiveSixthTableOverride = fifthToSixthCandidates.some((item) => item.tableNo === sixthTableOverride)
+    ? sixthTableOverride
+    : "";
 
   const handleJoiningDateInputChange = (rawValue: string) => {
     const previousValue = joiningDateInput;
@@ -1174,6 +1231,7 @@ export default function PayFixationIncrementCalculatorPage() {
       if (parsed) {
         const iso = dateToIso(parsed);
         setJoiningDate((prev) => (prev === iso ? prev : iso));
+        applyPostMapping(selectedPostId, iso);
       }
     }, 800);
   };
@@ -1193,6 +1251,7 @@ export default function PayFixationIncrementCalculatorPage() {
       const iso = dateToIso(parsed);
       setJoiningDate(iso);
       setJoiningDateInput(isoToDisplayDate(iso));
+      applyPostMapping(selectedPostId, iso);
       const retirementParsed = parseDisplayDate(retirementDateInput);
       if (retirementParsed && retirementParsed < parsed) {
         setRetirementDateError("Retirement date must be on or after joining date");
@@ -1313,6 +1372,24 @@ export default function PayFixationIncrementCalculatorPage() {
     () => postPayFixations.find((post) => post.id === selectedPostId) ?? null,
     [postPayFixations, selectedPostId]
   );
+  const applyPostMapping = (postId: string, joiningDateValue: string) => {
+    const mapped = getMappedPostInputs(
+      postPayFixations.find((post) => post.id === postId) ?? null,
+      joiningDateValue,
+      pay1989Tables,
+      fifthTables,
+      seventhData
+    );
+    if (mapped.pay1989RevisedKey) setPay1989RevisedKey(mapped.pay1989RevisedKey);
+    if (mapped.fifthScaleNo) setFifthScaleNo(mapped.fifthScaleNo);
+    if (mapped.sixthGradePay) setSixthGradePay(mapped.sixthGradePay);
+    if (mapped.seventhLevel) setSeventhLevel(mapped.seventhLevel);
+    if (mapped.seventhBasic !== undefined) setSeventhBasic(mapped.seventhBasic);
+  };
+  const handlePostSelectionChange = (postId: string) => {
+    setSelectedPostId(postId);
+    applyPostMapping(postId, joiningDate);
+  };
   const activeQualificationConfig = useMemo(() => {
     if (!selectedPost || !startCommission) return null;
     if (startCommission === "pay1989") {
@@ -1327,108 +1404,44 @@ export default function PayFixationIncrementCalculatorPage() {
     () => activeQualificationConfig?.options ?? [],
     [activeQualificationConfig]
   );
+  const effectiveQualificationMode =
+    qualificationMode !== "none" && qualificationOptions.some((opt) => opt.id === qualificationMode)
+      ? qualificationMode
+      : "none";
   const selectedQualificationOption = useMemo(
     () =>
-      qualificationMode === "none"
+      effectiveQualificationMode === "none"
         ? null
-        : qualificationOptions.find((opt) => opt.id === qualificationMode) ?? null,
-    [qualificationMode, qualificationOptions]
+        : qualificationOptions.find((opt) => opt.id === effectiveQualificationMode) ?? null,
+    [effectiveQualificationMode, qualificationOptions]
   );
   const fifthTransitionQualificationFloor = useMemo(() => {
-    if (!selectedPost || qualificationMode === "none") return null;
+    if (!selectedPost || effectiveQualificationMode === "none") return null;
     const option = (selectedPost.qualificationFifth?.options ?? []).find(
-      (opt) => opt.id === qualificationMode
+      (opt) => opt.id === effectiveQualificationMode
     );
     if (!option?.entryBasicFloor || option.entryBasicFloor <= 0) return null;
     return option.entryBasicFloor;
-  }, [selectedPost, qualificationMode]);
+  }, [selectedPost, effectiveQualificationMode]);
 
-  useEffect(() => {
-    if (qualificationMode !== "none" && !qualificationOptions.some((opt) => opt.id === qualificationMode)) {
-      setQualificationMode("none");
-    }
-  }, [qualificationMode, qualificationOptions]);
-
-  useEffect(() => {
-    if (selectedPostId === OTHER_POST_ID) return;
-    if (!selectedPost || !startCommission) return;
-
-    if (startCommission === "pay1989") {
-      const revisedScale = selectedPost.pay1989?.revisedScale;
-      const revisedRange = selectedPost.pay1989?.revisedRange;
-      if (revisedScale && revisedRange) {
-        const key = `${revisedScale}||${revisedRange}`;
-        if (pay1989RevisedOptions.some((opt) => opt.key === key)) {
-          setPay1989RevisedKey(key);
-          return;
-        }
-      }
-
-      if (revisedScale) {
-        const matchByScale = pay1989RevisedOptions.find((opt) => opt.revisedScale === revisedScale);
-        if (matchByScale) {
-          setPay1989RevisedKey(matchByScale.key);
-        }
-      }
-      return;
-    }
-
-    if (startCommission === "fifth") {
-      const joinDate = parseInputDate(joiningDate);
-      const mappedScale =
-        joinDate && joinDate >= FIFTH_REVISED_ORDER_EFFECTIVE_DATE && selectedPost["fifth-1"]?.scaleNo
-          ? selectedPost["fifth-1"]?.scaleNo
-          : selectedPost.fifth?.scaleNo;
-      if (mappedScale && fifthTables[mappedScale]) {
-        setFifthScaleNo(mappedScale);
-      }
-      return;
-    }
-
-    if (startCommission === "sixth") {
-      const mappedGp = selectedPost.sixth?.gradePay;
-      if (mappedGp && Number.isFinite(mappedGp)) {
-        setSixthGradePay(String(mappedGp));
-      }
-      return;
-    }
-
-    if (startCommission === "seventh") {
-      const mappedLevel = selectedPost.seventh?.level;
-      if (mappedLevel && seventhData?.payMatrix[mappedLevel]) {
-        setSeventhLevel(mappedLevel);
-        setSeventhBasic(String(seventhData.payMatrix[mappedLevel].steps[0] ?? ""));
-      }
-    }
-  }, [selectedPostId, selectedPost, startCommission, pay1989RevisedOptions, fifthTables, joiningDate, seventhData]);
-
-  useEffect(() => {
-    if (selectedPostId === OTHER_POST_ID) return;
-    if (startCommission !== "pay1989") return;
-    if (!pay1989Basics.length) return;
-
-    let floorBasic = pay1989Basics[0];
-    if (selectedQualificationOption?.entryBasicFloor && selectedQualificationOption.entryBasicFloor > 0) {
-      floorBasic = selectedQualificationOption.entryBasicFloor;
-    }
-
-    const firstBasic = String(getFirstBasicAtOrAbove(pay1989Basics, floorBasic));
-    if (pay1989Basic !== firstBasic) {
-      setPay1989Basic(firstBasic);
-    }
-  }, [selectedPostId, startCommission, pay1989Basics, pay1989Basic, selectedQualificationOption]);
-
-  useEffect(() => {
-    if (startCommission !== "fifth") return;
-    if (!fifthBasics.length) return;
-    const floorBasic =
-      selectedQualificationOption?.entryBasicFloor && selectedQualificationOption.entryBasicFloor > 0
-        ? selectedQualificationOption.entryBasicFloor
-        : fifthBasics[0];
-    const firstBasic = String(getFirstBasicAtOrAbove(fifthBasics, floorBasic));
-    if (fifthBasic === firstBasic) return;
-    setFifthBasic(firstBasic);
-  }, [fifthScaleNo, fifthBasics, fifthBasic, startCommission, selectedQualificationOption]);
+  const effectivePay1989Basic =
+    selectedPostId !== OTHER_POST_ID && startCommission === "pay1989" && pay1989Basics.length
+      ? String(getFirstBasicAtOrAbove(
+        pay1989Basics,
+        selectedQualificationOption?.entryBasicFloor && selectedQualificationOption.entryBasicFloor > 0
+          ? selectedQualificationOption.entryBasicFloor
+          : pay1989Basics[0]
+      ))
+      : pay1989Basic;
+  const effectiveFifthBasic =
+    startCommission === "fifth" && fifthBasics.length
+      ? String(getFirstBasicAtOrAbove(
+        fifthBasics,
+        selectedQualificationOption?.entryBasicFloor && selectedQualificationOption.entryBasicFloor > 0
+          ? selectedQualificationOption.entryBasicFloor
+          : fifthBasics[0]
+      ))
+      : fifthBasic;
 
   const calculation = useMemo(() => {
     if (loading || loadError || !seventhData) {
@@ -1596,7 +1609,7 @@ export default function PayFixationIncrementCalculatorPage() {
         };
       }
 
-      const basic = Number(pay1989Basic);
+      const basic = Number(effectivePay1989Basic);
       if (!Number.isFinite(basic) || basic <= 0 || !pay1989Basics.includes(basic)) {
         return {
           error: "Select a valid 1989 revised basic pay.",
@@ -1605,7 +1618,7 @@ export default function PayFixationIncrementCalculatorPage() {
       }
       state = { commission: "pay1989", basic };
     } else if (commission === "fifth") {
-      const basic = Number(fifthBasic);
+      const basic = Number(effectiveFifthBasic);
       if (!Number.isFinite(basic) || basic <= 0 || !fifthBasics.includes(basic)) {
         return {
           error: "Select a valid Fifth CPC basic pay.",
@@ -1624,9 +1637,9 @@ export default function PayFixationIncrementCalculatorPage() {
       }
       state = { commission: "sixth", basic, gradePay: gp, total: basic + gp };
     } else {
-      const basic = Number(seventhBasic);
-      const steps = seventhData.payMatrix[seventhLevel]?.steps ?? [];
-      if (!seventhLevel || !Number.isFinite(basic) || !steps.includes(basic)) {
+      const basic = Number(effectiveSeventhBasic);
+      const steps = seventhData.payMatrix[effectiveSeventhLevel]?.steps ?? [];
+      if (!effectiveSeventhLevel || !Number.isFinite(basic) || !steps.includes(basic)) {
         return {
           error: "Select a valid Seventh CPC level and basic pay.",
           result: null as CalculationOutput | null,
@@ -1636,7 +1649,7 @@ export default function PayFixationIncrementCalculatorPage() {
       const seventhState: PayState = {
         commission: "seventh",
         basic,
-        level: seventhLevel,
+        level: effectiveSeventhLevel,
         total: basic,
       };
       const seventhTimeline: TimelineEntry[] = [
@@ -1645,7 +1658,7 @@ export default function PayFixationIncrementCalculatorPage() {
           event: "Starting point",
           commission: "SEVENTH",
           basic,
-          level: seventhLevel,
+          level: effectiveSeventhLevel,
           total: basic,
         },
       ];
@@ -2289,7 +2302,7 @@ export default function PayFixationIncrementCalculatorPage() {
           currentFifthScaleNo,
           fifthTables,
           sixthTables,
-          sixthTableOverride || undefined
+          effectiveSixthTableOverride || undefined
         );
 
         if (!fixedToSixth) {
@@ -2305,7 +2318,7 @@ export default function PayFixationIncrementCalculatorPage() {
               fifthCounterfactualAtSep2006.scaleNo,
               fifthTables,
               sixthTables,
-              sixthTableOverride || undefined
+              effectiveSixthTableOverride || undefined
             ) ?? fixedToSixth
           : fixedToSixth;
 
@@ -3239,7 +3252,7 @@ export default function PayFixationIncrementCalculatorPage() {
           currentFifthScaleNo,
           fifthTables,
           sixthTables,
-          sixthTableOverride || undefined
+          effectiveSixthTableOverride || undefined
         );
         if (!fixed) {
           return {
@@ -3947,11 +3960,11 @@ export default function PayFixationIncrementCalculatorPage() {
       },
     };
   }, [
-    pay1989Basic,
+    effectivePay1989Basic,
     pay1989Basics,
     pay1989Tables,
     selectedPay1989Revised,
-    fifthBasic,
+    effectiveFifthBasic,
     fifthBasics,
     fifthScaleNo,
     fifthTables,
@@ -3962,16 +3975,16 @@ export default function PayFixationIncrementCalculatorPage() {
     seventhData,
     sixthBasic,
     sixthGradePay,
-    sixthTableOverride,
+    effectiveSixthTableOverride,
     sixthTables,
-    seventhBasic,
+    effectiveSeventhBasic,
     pay1989RevisedOptions,
     postPayFixations,
     selectedPost,
     selectedQualificationOption,
     fifthTransitionQualificationFloor,
     promotions,
-    seventhLevel,
+    effectiveSeventhLevel,
   ]);
 
   return (
@@ -4028,6 +4041,7 @@ export default function PayFixationIncrementCalculatorPage() {
                     const iso = e.target.value;
                     setJoiningDate(iso);
                     setJoiningDateInput(isoToDisplayDate(iso));
+                    applyPostMapping(selectedPostId, iso);
                     setJoiningDateError(validateDisplayDate(isoToDisplayDate(iso)));
                   }}
                   className="absolute opacity-0 w-0 h-0 pointer-events-none"
@@ -4131,7 +4145,7 @@ export default function PayFixationIncrementCalculatorPage() {
               <select
                 id="post-select"
                 value={selectedPostId}
-                onChange={(e) => setSelectedPostId(e.target.value)}
+                onChange={(e) => handlePostSelectionChange(e.target.value)}
                 className="mt-1 w-full rounded-lg border-2 border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-3 text-gray-900 dark:text-gray-100"
               >
                 {postPayFixations
@@ -4158,7 +4172,7 @@ export default function PayFixationIncrementCalculatorPage() {
                 </label>
                 <select
                   id="qualification-mode"
-                  value={qualificationMode}
+                  value={effectiveQualificationMode}
                   onChange={(e) => setQualificationMode(e.target.value as QualificationMode)}
                   className="mt-1 w-full rounded-lg border-2 border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 px-3 py-3 text-gray-900 dark:text-gray-100"
                 >
@@ -4283,7 +4297,13 @@ export default function PayFixationIncrementCalculatorPage() {
                 <select
                   id="fifth-scale"
                   value={fifthScaleNo}
-                  onChange={(e) => setFifthScaleNo(e.target.value)}
+                  onChange={(e) => {
+                    const nextScaleNo = e.target.value;
+                    setFifthScaleNo(nextScaleNo);
+                    if (!getFifthToSixthCandidates(nextScaleNo, fifthTables, sixthTables).some((item) => item.tableNo === sixthTableOverride)) {
+                      setSixthTableOverride("");
+                    }
+                  }}
                   className="mt-1 w-full rounded-lg border-2 border-indigo-300 dark:border-indigo-700 bg-white dark:bg-gray-800 px-3 py-2 text-gray-900 dark:text-gray-100"
                 >
                   {fifthScaleOptions.map((scaleNo) => (
@@ -4299,7 +4319,7 @@ export default function PayFixationIncrementCalculatorPage() {
                 </label>
                 <select
                   id="fifth-basic"
-                  value={fifthBasic}
+                  value={effectiveFifthBasic}
                   onChange={(e) => setFifthBasic(e.target.value)}
                   className="mt-1 w-full rounded-lg border-2 border-indigo-300 dark:border-indigo-700 bg-white dark:bg-gray-800 px-3 py-2 text-gray-900 dark:text-gray-100"
                 >
@@ -4324,7 +4344,7 @@ export default function PayFixationIncrementCalculatorPage() {
                   </label>
                   <select
                     id="sixth-table-override"
-                    value={sixthTableOverride}
+                    value={effectiveSixthTableOverride}
                     onChange={(e) => setSixthTableOverride(e.target.value)}
                     className="mt-1 w-full sm:w-[28rem] rounded-lg border-2 border-amber-300 dark:border-amber-700 bg-white dark:bg-gray-800 px-3 py-2 text-gray-900 dark:text-gray-100"
                   >
@@ -4348,7 +4368,7 @@ export default function PayFixationIncrementCalculatorPage() {
                 </label>
                 <select
                   id="p89-scale"
-                  value={pay1989RevisedKey}
+                  value={effectivePay1989RevisedKey}
                   onChange={(e) => setPay1989RevisedKey(e.target.value)}
                   className="mt-1 w-full rounded-lg border-2 border-sky-300 dark:border-sky-700 bg-white dark:bg-gray-800 px-3 py-2 text-gray-900 dark:text-gray-100"
                 >
@@ -4365,7 +4385,7 @@ export default function PayFixationIncrementCalculatorPage() {
                 </label>
                 <select
                   id="p89-basic"
-                  value={pay1989Basic}
+                  value={effectivePay1989Basic}
                   onChange={(e) => setPay1989Basic(e.target.value)}
                   className="mt-1 w-full rounded-lg border-2 border-sky-300 dark:border-sky-700 bg-white dark:bg-gray-800 px-3 py-2 text-gray-900 dark:text-gray-100"
                 >
@@ -4419,7 +4439,7 @@ export default function PayFixationIncrementCalculatorPage() {
                 </label>
                 <select
                   id="seventh-level"
-                  value={seventhLevel}
+                  value={effectiveSeventhLevel}
                   onChange={(e) => {
                     const level = e.target.value;
                     setSeventhLevel(level);
@@ -4438,7 +4458,7 @@ export default function PayFixationIncrementCalculatorPage() {
                 </label>
                 <select
                   id="seventh-basic"
-                  value={seventhBasic}
+                  value={effectiveSeventhBasic}
                   onChange={(e) => setSeventhBasic(e.target.value)}
                   className="mt-1 w-full rounded-lg border-2 border-violet-300 dark:border-violet-700 bg-white dark:bg-gray-800 px-3 py-2 text-gray-900 dark:text-gray-100"
                 >

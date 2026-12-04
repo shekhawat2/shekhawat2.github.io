@@ -35,7 +35,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
 
-  revalidateTag(GDRIVE_FILES_CACHE_TAG);
+  revalidateTag(GDRIVE_FILES_CACHE_TAG, { expire: 0 });
   revalidatePath("/gdrive");
 
   await triggerWorkerRefresh(configuredSecret);

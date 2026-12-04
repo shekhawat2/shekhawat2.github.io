@@ -32,8 +32,28 @@ function getCadreFilterKey(row: PostSanctionedRow): CadreFilter | "all" {
 }
 
 export default function PostSanctionedClient() {
-  const [searchInput, setSearchInput] = useState("");
-  const [searchQuery, setSearchQuery] = useState("");
+  const searchParams = useSearchParams();
+  const oi = (searchParams.get("oi") ?? "").trim();
+  const query = (searchParams.get("q") ?? "").trim();
+
+  return (
+    <PostSanctionedContent
+      key={`${oi}::${query}`}
+      initialOfficeId={oi}
+      initialQuery={query}
+    />
+  );
+}
+
+function PostSanctionedContent({
+  initialOfficeId,
+  initialQuery,
+}: {
+  initialOfficeId: string;
+  initialQuery: string;
+}) {
+  const [searchInput, setSearchInput] = useState(initialOfficeId || initialQuery);
+  const [searchQuery, setSearchQuery] = useState(initialOfficeId ? "" : initialQuery.toLowerCase());
   const [headers, setHeaders] = useState<string[]>([]);
   const [displayHeaders, setDisplayHeaders] = useState<string[]>([]);
   const [allRows, setAllRows] = useState<PostSanctionedRow[]>([]);
@@ -52,25 +72,7 @@ export default function PostSanctionedClient() {
   // Internal linking support (used by the SAS list page):
   //   /articles/post-sanctioned?oi=<office id> -> shows that exact office from the snapshot
   //   /articles/post-sanctioned?q=<text>       -> simply prefills the search box
-  const searchParams = useSearchParams();
-  const [oiFilter, setOiFilter] = useState("");
-  const appliedParamsRef = useRef("");
-  useEffect(() => {
-    const oi = (searchParams.get("oi") ?? "").trim();
-    const q = (searchParams.get("q") ?? "").trim();
-    const paramKey = `${oi}::${q}`;
-    if (appliedParamsRef.current === paramKey) return;
-    appliedParamsRef.current = paramKey;
-    if (oi) {
-      setOiFilter(oi);
-      setSearchInput(oi);
-      setSearchQuery("");
-    } else if (q) {
-      setOiFilter("");
-      setSearchInput(q);
-      setSearchQuery(q.toLowerCase());
-    }
-  }, [searchParams]);
+  const [oiFilter, setOiFilter] = useState(initialOfficeId);
 
   // JRA drill-down: clicking a JRA count opens a panel listing the JRA staff
   // (from the RSACS cadre list) whose office id matches that row.

@@ -10,7 +10,7 @@ if (!fs.existsSync(tmpBase)) fs.mkdirSync(tmpBase, { recursive: true });
 function run(cmd, args, opts = {}) {
   try {
     return execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], ...opts });
-  } catch (err) {
+  } catch {
     return '';
   }
 }
@@ -37,7 +37,7 @@ for (const file of files) {
   // remove previous outputs
   try { fs.rmSync(prefix + '-1.png'); } catch {}
 
-  const ppmOut = run('pdftoppm', ['-r', '300', '-f', '1', '-l', '1', '-png', pdfPath, prefix]);
+  run('pdftoppm', ['-r', '300', '-f', '1', '-l', '1', '-png', pdfPath, prefix]);
   const imgPath = prefix + '-1.png';
   if (!fs.existsSync(imgPath)) {
     console.log('  pdftoppm failed to produce image, skipping');

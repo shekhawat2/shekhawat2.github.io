@@ -1,21 +1,25 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 import { formatDateTime } from "@/lib/time";
 
 interface LastUpdatedProps {
   timestamp?: string;
 }
 
-export default function LastUpdated({ timestamp }: LastUpdatedProps) {
-  const [mounted, setMounted] = useState(false);
-  const [formattedTime, setFormattedTime] = useState<string>("");
+const subscribeToHydration = () => () => {};
+const getClientHydrationSnapshot = () => true;
+const getServerHydrationSnapshot = () => false;
 
-  useEffect(() => {
-    setMounted(true);
-    if (timestamp) {
-      setFormattedTime(
-        formatDateTime(timestamp, {
+export default function LastUpdated({ timestamp }: LastUpdatedProps) {
+  const mounted = useSyncExternalStore(
+    subscribeToHydration,
+    getClientHydrationSnapshot,
+    getServerHydrationSnapshot
+  );
+  const formattedTime = useMemo(
+    () => timestamp
+      ? formatDateTime(timestamp, {
           year: "numeric",
           month: "short",
           day: "numeric",
@@ -23,9 +27,9 @@ export default function LastUpdated({ timestamp }: LastUpdatedProps) {
           minute: "2-digit",
           hour12: true,
         })
-      );
-    }
-  }, [timestamp]);
+      : "",
+    [timestamp]
+  );
 
   if (!mounted || !formattedTime) return null;
 

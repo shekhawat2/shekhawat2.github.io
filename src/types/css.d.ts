@@ -10,7 +10,3 @@ declare module '*.less';
 declare module '*.module.less';
 declare module '*.styl';
 declare module '*.module.styl';
-declare module '*.svg' {
-  const src: string;
-  export default src;
-}

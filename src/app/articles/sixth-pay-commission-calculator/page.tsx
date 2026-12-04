@@ -278,19 +278,16 @@ export default function SixthPayCommissionCalculator() {
     });
   }, []);
 
-  // When user selects Initial Fixation, make sure tables section is visible for reference
-  useEffect(() => {
-    if (payAsOnDate === 'initial') {
+  const handlePayAsOnDateChange = (nextDate: PayAsOnDate) => {
+    setPayAsOnDate(nextDate);
+    if (nextDate === "initial") {
       setTablesSectionVisible(true);
-
-      // clear normal mode values
       setBasicPay("");
       setScaleNo("");
     } else {
-      // clear initial fixation values
       setInitialTotalPay("");
     }
-  }, [payAsOnDate]);
+  };
 
   // Intersection Observer for lazy loading tables section
   useEffect(() => {
@@ -493,7 +490,7 @@ export default function SixthPayCommissionCalculator() {
               <select
                 id="pay-as-on-date"
                 value={payAsOnDate}
-                onChange={(e) => setPayAsOnDate(e.target.value as PayAsOnDate)}
+                onChange={(e) => handlePayAsOnDateChange(e.target.value as PayAsOnDate)}
                 className="w-full px-3 py-1.5 bg-white dark:bg-gray-800 border-2 border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-gray-100 font-medium text-sm focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 transition-colors"
               >
                 {PAY_AS_ON_DATE_OPTIONS.map((option) => (

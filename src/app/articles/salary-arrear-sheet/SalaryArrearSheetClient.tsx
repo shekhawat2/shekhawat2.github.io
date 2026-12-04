@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import * as XLSX from "xlsx-js-style";
 import jsPDF from "jspdf";
 import html2canvas from "html2canvas";
@@ -138,23 +138,20 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
   const [dueCommission, setDueCommission] = useState<Commission>("none");
 
   const months = useMemo(() => monthRange(from, to), [from, to]);
-  useEffect(() => {
-    if (inputMode !== "monthly" || months.length === 0) return;
-    setMonthlyAmounts((current) => {
-      let changed = false;
-      const next = { ...current };
-      for (const month of months) {
-        if (!next[month]) {
-          const monthAmounts = { ...sameAmounts };
-          if (drawnCommission !== "none") monthAmounts.drawnDaPercent = String(activeRate(drawnCommission === "sixth" ? sixthOrders : seventhOrders, month));
-          if (dueCommission !== "none") monthAmounts.dueDaPercent = String(activeRate(dueCommission === "sixth" ? sixthOrders : seventhOrders, month));
-          next[month] = monthAmounts;
-          changed = true;
-        }
+  const defaultMonthlyAmounts = useMemo(
+    () => Object.fromEntries(months.map((month) => {
+      const amounts = { ...sameAmounts };
+      if (drawnCommission !== "none") {
+        amounts.drawnDaPercent = String(activeRate(drawnCommission === "sixth" ? sixthOrders : seventhOrders, month));
       }
-      return changed ? next : current;
-    });
-  }, [inputMode, months, sameAmounts, drawnCommission, dueCommission, sixthOrders, seventhOrders]);
+      if (dueCommission !== "none") {
+        amounts.dueDaPercent = String(activeRate(dueCommission === "sixth" ? sixthOrders : seventhOrders, month));
+      }
+      return [month, amounts];
+    })) as Record<string, MonthlyAmounts>,
+    [drawnCommission, dueCommission, months, sameAmounts, sixthOrders, seventhOrders]
+  );
+  const amountsForMonth = (month: string) => monthlyAmounts[month] ?? defaultMonthlyAmounts[month] ?? sameAmounts;
 
   const updateCommission = (side: "drawn" | "due", nextCommission: Commission) => {
     if (side === "drawn") setDrawnCommission(nextCommission);
@@ -166,14 +163,14 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
     setMonthlyAmounts((current) => {
       const next = { ...current };
       for (const month of months) {
-        next[month] = { ...(next[month] ?? sameAmounts), [field]: String(activeRate(orders, month)) };
+        next[month] = { ...(next[month] ?? defaultMonthlyAmounts[month] ?? sameAmounts), [field]: String(activeRate(orders, month)) };
       }
       return next;
     });
   };
 
   const rows: SalaryRow[] = months.map((month) => {
-    const amounts = inputMode === "same" ? sameAmounts : monthlyAmounts[month] ?? blankAmounts();
+    const amounts = inputMode === "same" ? sameAmounts : amountsForMonth(month);
     const { payableDays, daysInMonth } = monthDays(month, from, to);
     const monthlyDrawnBasic = toAmount(amounts.drawnBasic);
     const monthlyDueBasic = toAmount(amounts.dueBasic);
@@ -224,7 +221,7 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
     arrear: sum.arrear + row.arrear,
     netArrear: sum.netArrear + row.netArrear,
   }), { drawnBasic: 0, drawnDa: 0, drawnHra: 0, drawnTotal: 0, dueBasic: 0, dueDa: 0, dueHra: 0, dueTotal: 0, drawnGpf: 0, drawnSi: 0, drawnItax: 0, drawnRghs: 0, dueGpf: 0, dueSi: 0, dueItax: 0, dueRghs: 0, drawnDeductions: 0, dueDeductions: 0, drawnNet: 0, dueNet: 0, arrear: 0, netArrear: 0 });
-  const activeAmounts = inputMode === "same" ? [sameAmounts] : months.map((month) => monthlyAmounts[month]).filter((amounts): amounts is MonthlyAmounts => Boolean(amounts));
+  const activeAmounts = inputMode === "same" ? [sameAmounts] : months.map(amountsForMonth);
   const deductionColumns = [
     { key: "Gpf", label: "GPF", drawn: "drawnGpf", due: "dueGpf", drawnValue: "drawnGpfAmount", dueValue: "dueGpfAmount", totalDrawn: "drawnGpf", totalDue: "dueGpf" },
     { key: "Si", label: "SI", drawn: "drawnSi", due: "dueSi", drawnValue: "drawnSiAmount", dueValue: "dueSiAmount", totalDrawn: "drawnSi", totalDue: "dueSi" },
@@ -284,7 +281,7 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
       const next = { ...current };
       for (const laterMonth of months) {
         if (laterMonth < month) continue;
-        next[laterMonth] = { ...(current[laterMonth] ?? blankAmounts()), [field]: value };
+        next[laterMonth] = { ...(current[laterMonth] ?? defaultMonthlyAmounts[laterMonth] ?? sameAmounts), [field]: value };
       }
       return next;
     });
@@ -785,7 +782,7 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
             type="text"
             inputMode="decimal"
             placeholder={suffix ? "50" : "0"}
-            value={monthlyAmounts[month]?.[field] ?? ""}
+            value={amountsForMonth(month)[field]}
             onChange={(event) => updateAmount(month, field, numericInput(event.target.value))}
             className={`${isBasicPay ? "w-full min-w-0 px-2" : suffix ? "min-w-0 flex-1 px-1" : "w-full min-w-0 px-1"} rounded border border-slate-300 bg-white py-2 text-center text-xs font-normal text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:border-sky-400 dark:focus:ring-sky-400/30 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500 dark:disabled:bg-slate-700 dark:disabled:text-slate-300`}
           />
@@ -804,7 +801,7 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
           type="text"
           inputMode="decimal"
           placeholder={suffix ? "0" : "0 or formula"}
-          value={monthlyAmounts[month]?.[field] ?? ""}
+          value={amountsForMonth(month)[field]}
           onChange={(event) => updateAmount(month, field, numericInput(event.target.value))}
           className="w-full min-w-0 rounded border border-slate-300 bg-white px-1.5 py-1.5 text-xs font-normal text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/30 dark:border-slate-600 dark:bg-slate-800 dark:text-slate-100 dark:placeholder:text-slate-500"
         />

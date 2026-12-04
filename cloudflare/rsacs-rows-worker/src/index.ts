@@ -8,16 +8,6 @@ interface RsacsRow {
   [key: string]: string;
 }
 
-interface PostSanctionedSnapshot {
-  name: string;
-  version: string;
-  headers: string[];
-  displayHeaders: string[];
-  rows: RsacsRow[];
-  searchableRows: string[];
-  totalCounts: { aao1: number; aao2: number; jra: number };
-}
-
 interface RsacsSnapshot {
   name: string;
   version: string;
@@ -44,11 +34,6 @@ interface CachedSnapshot {
   signature: string;
 }
 
-interface CachedPublishedEdits {
-  items: AcceptedEditRecord[];
-  loadedAt: number;
-}
-
 interface CachedRouteResponse {
   payload: RsacsRowsResponse;
   expiresAt: number;
@@ -66,10 +51,6 @@ interface DriveFile {
   name: string;
   webViewLink: string;
   mimeType: string;
-}
-
-interface DriveFilesResponse {
-  files: DriveFile[];
 }
 
 interface CachedDriveFiles {
@@ -130,10 +111,6 @@ const routeResponseCache = new Map<string, CachedRouteResponse>();
 const searchResultsCache = new Map<string, CachedSearchResult>();
 let driveFilesCache: CachedDriveFiles | null = null;
 const birthdayResponseCache = new Map<string, CachedBirthdayResponse>();
-let postSanctionedSnapshotCache: { snapshot: PostSanctionedSnapshot; loadedAt: number } | null = null;
-const postSanctionedRouteCache = new Map<string, { payload: unknown; expiresAt: number }>();
-const postSanctionedSearchCache = new Map<string, { indices: number[]; matchedRows: number; expiresAt: number }>();
-
 type AcceptedEditRecord = {
   id: string;
   acceptedAt: string;
@@ -598,34 +575,6 @@ async function loadSnapshot(env: Env): Promise<RsacsSnapshot> {
   return mergedSnapshot;
 }
 
-function getCandidateRowIndices(searchTokenIndex: Record<string, number[]>, searchTokens: string[]): number[] | null {
-  const uniqueTokens = Array.from(new Set(searchTokens.filter(Boolean)));
-  if (uniqueTokens.length === 0) {
-    return [];
-  }
-
-  const buckets = uniqueTokens
-    .map((token) => searchTokenIndex[token])
-    .filter((bucket): bucket is number[] => Array.isArray(bucket));
-
-  if (buckets.length !== uniqueTokens.length) {
-    return null;
-  }
-
-  buckets.sort((left, right) => left.length - right.length);
-  let candidates = new Set(buckets[0]);
-
-  for (let i = 1; i < buckets.length; i += 1) {
-    const bucketSet = new Set(buckets[i]);
-    candidates = new Set(Array.from(candidates).filter((index) => bucketSet.has(index)));
-    if (candidates.size === 0) {
-      break;
-    }
-  }
-
-  return Array.from(candidates).sort((a, b) => a - b);
-}
-
 function getResponseCacheTtlMs(allRowsRequested: boolean): number {
   return allRowsRequested ? 30_000 : 15_000;
 }
@@ -980,7 +929,7 @@ async function handleInternalRefreshRequest(request: Request, env: Env): Promise
   });
 }
 
-export default {
+const worker = {
   async scheduled(_event: { scheduledTime: number }, env: Env, ctx: { waitUntil(promise: Promise<unknown>): void }): Promise<void> {
     ctx.waitUntil((async () => {
       const istNow = getIstNow();
@@ -1072,3 +1021,5 @@ export default {
     }
   },
 };
+
+export default worker;

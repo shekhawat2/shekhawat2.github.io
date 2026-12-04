@@ -21,8 +21,12 @@ type SearchResult = {
 };
 
 export default function Navbar() {
-  const router = useRouter();
   const pathname = usePathname();
+  return <NavbarContent key={pathname} />;
+}
+
+function NavbarContent() {
+  const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
@@ -34,18 +38,17 @@ export default function Navbar() {
     [searchOpen, query]
   );
 
-  useEffect(() => {
-    setMobileOpen(false);
-    setSearchOpen(false);
-  }, [pathname]);
+  const handleSearchInputChange = (value: string) => {
+    setQuery(value);
+    if (value.trim().length < 2) {
+      setResults([]);
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
     const q = query.trim();
-    if (q.length < 2) {
-      setResults([]);
-      setLoading(false);
-      return;
-    }
+    if (q.length < 2) return;
 
     let cancelled = false;
     const timer = setTimeout(async () => {
@@ -93,7 +96,7 @@ export default function Navbar() {
           type="text"
           value={query}
           onFocus={() => setSearchOpen(true)}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => handleSearchInputChange(e.target.value)}
           placeholder="Search across website..."
           className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
         />
@@ -155,7 +158,7 @@ export default function Navbar() {
             <input
               type="text"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={(e) => handleSearchInputChange(e.target.value)}
               onFocus={() => setSearchOpen(true)}
               placeholder="Search across website..."
               className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"

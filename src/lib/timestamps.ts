@@ -64,7 +64,7 @@ function getDirectoryLatestTimestamp(dirPath: string): string | undefined {
 
 function getPageTimestamp(filePath: string): string {
   try {
-    const fullPath = path.join(process.cwd(), filePath);
+    const fullPath = path.join(process.cwd(), "src/app", filePath);
     const content = fs.readFileSync(fullPath, "utf-8");
 
     if (filePath.endsWith(".mdx")) {
@@ -80,7 +80,7 @@ function getPageTimestamp(filePath: string): string {
       }
     }
 
-    const gitDate = getGitTimestamp(filePath);
+    const gitDate = getGitTimestamp(`src/app/${filePath}`);
     if (gitDate) {
       return gitDate;
     }
@@ -94,11 +94,11 @@ function getPageTimestamp(filePath: string): string {
 
 export const getAllPageTimestamps = cache((): Record<string, string> => {
   const timestamps: Record<string, string> = {
-    "/": getPageTimestamp("src/app/page.tsx"),
-    "/about": getPageTimestamp("src/app/about/page.tsx"),
-    "/articles": getPageTimestamp("src/app/articles/page.tsx"),
+    "/": getPageTimestamp("page.tsx"),
+    "/about": getPageTimestamp("about/page.tsx"),
+    "/articles": getPageTimestamp("articles/page.tsx"),
     "/content": (() => {
-      const pageTime = getPageTimestamp("src/app/content/page.tsx");
+      const pageTime = getPageTimestamp("content/page.tsx");
       const booksTime = getDirectoryLatestTimestamp(path.join(process.cwd(), "public/files/books"));
       const formatsTime = getDirectoryLatestTimestamp(path.join(process.cwd(), "public/files/formats"));
       let latest = pageTime;
@@ -106,11 +106,12 @@ export const getAllPageTimestamps = cache((): Record<string, string> => {
       latest = getLatestTimestamp(latest, formatsTime) || latest;
       return latest;
     })(),
-    "/gdrive": getPageTimestamp("src/app/gdrive/page.tsx"),
-    "/guidelines": getPageTimestamp("src/app/guidelines/page.tsx"),
-    "/player": getPageTimestamp("src/app/player/page.tsx"),
-    "/sna2025": getPageTimestamp("src/app/sna2025/page.tsx"),
-    "/feedback": getPageTimestamp("src/app/feedback/page.tsx"),
+    "/gdrive": getPageTimestamp("gdrive/page.tsx"),
+    "/guidelines": getPageTimestamp("guidelines/page.tsx"),
+    "/player": getPageTimestamp("player/page.tsx"),
+    "/sna2025": getPageTimestamp("sna2025/page.tsx"),
+    "/sna-grants": getPageTimestamp("sna-grants/page.tsx"),
+    "/feedback": getPageTimestamp("feedback/page.tsx"),
   };
 
   const articlesDir = path.join(process.cwd(), "src/app/articles");
@@ -118,7 +119,7 @@ export const getAllPageTimestamps = cache((): Record<string, string> => {
     const articleFiles = fs.readdirSync(articlesDir).filter((file) => file.endsWith(".mdx"));
     for (const file of articleFiles) {
       const slug = file.replace(/\.mdx$/, "");
-      timestamps[`/articles/${slug}`] = getPageTimestamp(`src/app/articles/${file}`);
+      timestamps[`/articles/${slug}`] = getPageTimestamp(`articles/${file}`);
     }
   }
 
@@ -136,8 +137,8 @@ export const getAllPageTimestamps = cache((): Record<string, string> => {
   ];
 
   for (const subdir of articleSubdirs) {
-    const pagePath = `src/app/articles/${subdir}/page.tsx`;
-    if (fs.existsSync(path.join(process.cwd(), pagePath))) {
+    const pagePath = `articles/${subdir}/page.tsx`;
+    if (fs.existsSync(path.join(process.cwd(), "src/app", pagePath))) {
       timestamps[`/articles/${subdir}`] = getPageTimestamp(pagePath);
     }
   }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, usePathname } from "next/navigation";
-import { ReactNode, useRef, useState, useCallback, useEffect } from "react";
+import { ReactNode, useRef, useState, useCallback } from "react";
 import PageWrapper from "./PageWrapper";
 
 const NAVBAR_ROUTES = ["/", "/articles", "/content", "/gdrive", "/feedback", "/about"];
@@ -12,7 +12,10 @@ export default function GestureLayout({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const touchStart = useRef({ x: 0, y: 0 });
   const touchEnd = useRef({ x: 0, y: 0 });
-  const [direction, setDirection] = useState<"left" | "right" | null>(null);
+  const [navigation, setNavigation] = useState<{
+    pathname: string;
+    direction: "left" | "right";
+  } | null>(null);
   
   // Only allow swipes on navbar pages
   const isNavbarRoute = NAVBAR_ROUTES.includes(pathname);
@@ -42,18 +45,18 @@ export default function GestureLayout({ children }: { children: ReactNode }) {
 
     if (absX > SWIPE_THRESHOLD && absX > absY) {
       if (deltaX < 0 && currentIndex < NAVBAR_ROUTES.length - 1) {
-        setDirection("left");
-        router.push(NAVBAR_ROUTES[currentIndex + 1]);
+        const nextPath = NAVBAR_ROUTES[currentIndex + 1];
+        setNavigation({ pathname: nextPath, direction: "left" });
+        router.push(nextPath);
       } else if (deltaX > 0 && currentIndex > 0) {
-        setDirection("right");
-        router.push(NAVBAR_ROUTES[currentIndex - 1]);
+        const nextPath = NAVBAR_ROUTES[currentIndex - 1];
+        setNavigation({ pathname: nextPath, direction: "right" });
+        router.push(nextPath);
       }
     }
   }, [isNavbarRoute, pathname, router]);
 
-  useEffect(() => {
-    setDirection(null);
-  }, [pathname]);
+  const direction = navigation?.pathname === pathname ? navigation.direction : null;
 
   return (
     <div

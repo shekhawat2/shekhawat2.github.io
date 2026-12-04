@@ -60,15 +60,13 @@ export default function BirthdayBanner() {
   // Banner's viewport Y at open time, so the popover grows from there
   const [fromY, setFromY] = useState(0);
 
-  const [cy, setCy] = useState(new Date(Date.now() + IST).getUTCFullYear());
-  const [cm, setCm] = useState(new Date(Date.now() + IST).getUTCMonth());
+  const [cy, setCy] = useState(0);
+  const [cm, setCm] = useState(0);
   const [sel, setSel] = useState<string | null>(null);
   const [selB, setSelB] = useState<Birthday[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [shift, setShift] = useState(0);
   // Preloaded calendar state (today) so opening is instant
-  const [preCy, setPreCy] = useState(new Date(Date.now() + IST).getUTCFullYear());
-  const [preCm, setPreCm] = useState(new Date(Date.now() + IST).getUTCMonth());
   const [preSel, setPreSel] = useState<string | null>(null);
   const [preSelB, setPreSelB] = useState<Birthday[] | null>(null);
 
@@ -85,10 +83,6 @@ export default function BirthdayBanner() {
       const d = await fetchBirthdays(istDateKey());
       if (cancel) return;
       setBdays(d);
-      // Preload calendar with today's data
-      const n = new Date(Date.now() + IST);
-      setPreCy(n.getUTCFullYear());
-      setPreCm(n.getUTCMonth());
       const tk = istDateKey();
       setPreSel(tk);
       const td = await fetchBirthdays(tk);
@@ -120,6 +114,8 @@ export default function BirthdayBanner() {
   }, [text]);
 
   const openPopover = useCallback(() => {
+    const now = new Date(Date.now() + IST);
+    const todayKey = istDateKey();
     const r = bannerRef.current?.getBoundingClientRect();
     if (r) {
       setBx({ left: r.left + 12, w: Math.min(380, r.width - 24) });
@@ -128,9 +124,24 @@ export default function BirthdayBanner() {
     }
     setShift(0);
     setOpen(true);
-    // Use preloaded data for instant open (no network wait)
-    setCy(preCy); setCm(preCm); setSel(preSel); setSelB(preSelB); setLoading(false);
-  }, [preCy, preCm, preSel, preSelB]);
+    setCy(now.getUTCFullYear());
+    setCm(now.getUTCMonth());
+    setSel(todayKey);
+    if (preSel === todayKey) {
+      setSelB(preSelB);
+      setLoading(false);
+    } else if (bdays) {
+      setSelB(bdays);
+      setLoading(false);
+    } else {
+      setSelB(null);
+      setLoading(true);
+      void fetchBirthdays(todayKey).then((data) => {
+        setSelB(data);
+        setLoading(false);
+      });
+    }
+  }, [bdays, preSel, preSelB]);
 
   const close = useCallback(() => { setOpen(false); setSel(null); setSelB(null); setLoading(false); }, []);
 

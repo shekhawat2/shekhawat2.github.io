@@ -9,7 +9,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   }
 
-  revalidateTag("birthdays");
+  revalidateTag("birthdays", { expire: 0 });
   revalidatePath("/articles/sas-list");
 
   return NextResponse.json({ ok: true });

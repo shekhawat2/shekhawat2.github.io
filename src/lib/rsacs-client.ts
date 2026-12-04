@@ -95,6 +95,14 @@ export async function fetchRsacsAllRows(signal?: AbortSignal, options?: { force?
 }
 
 let clientCache: RsacsClientCacheData | null = null;
+const clientCacheListeners = new Set<() => void>();
+
+export function subscribeToRsacsClientCache(listener: () => void) {
+  clientCacheListeners.add(listener);
+  return () => {
+    clientCacheListeners.delete(listener);
+  };
+}
 
 export function setRsacsClientCache(data: RsacsClientCacheData) {
   clientCache = data;
@@ -104,6 +112,7 @@ export function setRsacsClientCache(data: RsacsClientCacheData) {
       rsacsWindow.__RSACS_INITIAL_DATA = data;
     } catch {}
   }
+  clientCacheListeners.forEach((listener) => listener());
 }
 
 export function getRsacsClientCache(): RsacsClientCacheData | null {

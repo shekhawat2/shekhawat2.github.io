@@ -351,6 +351,7 @@ export default function VideoPlayer({ src, autoPlay = true }: VideoPlayerProps) 
   const isNearLiveEdge = liveLagSeconds < 2;
   const showJumpToLiveMenuAction = isLive && !isNearLiveEdge;
   const hasMenuActions = showJumpToLiveMenuAction;
+  const isControlsMenuVisible = hasMenuActions && isControlsMenuOpen;
   const currentTimeLabel = formatClock(currentTime);
   const durationLabel = Number.isFinite(duration)
     ? formatClock(duration)
@@ -600,7 +601,7 @@ export default function VideoPlayer({ src, autoPlay = true }: VideoPlayerProps) 
   }, []);
 
   useEffect(() => {
-    if (!isControlsMenuOpen || typeof document === "undefined") {
+    if (!isControlsMenuVisible || typeof document === "undefined") {
       return;
     }
 
@@ -624,13 +625,7 @@ export default function VideoPlayer({ src, autoPlay = true }: VideoPlayerProps) 
       document.removeEventListener("mousedown", handlePointerDown);
       document.removeEventListener("keydown", handleEscape);
     };
-  }, [isControlsMenuOpen]);
-
-  useEffect(() => {
-    if (!hasMenuActions && isControlsMenuOpen) {
-      setIsControlsMenuOpen(false);
-    }
-  }, [hasMenuActions, isControlsMenuOpen]);
+  }, [isControlsMenuVisible]);
 
   useEffect(() => {
     if (!videoNode.current) return;
@@ -1177,13 +1172,13 @@ export default function VideoPlayer({ src, autoPlay = true }: VideoPlayerProps) 
                     }}
                     aria-label="Open player menu"
                     title="Player menu"
-                    aria-expanded={isControlsMenuOpen}
+                    aria-expanded={isControlsMenuVisible}
                     className={iconButtonClass}
                   >
                     <MenuIcon />
                   </button>
 
-                  {isControlsMenuOpen && (
+                  {isControlsMenuVisible && (
                     <div className={menuPanelClass}>
                       <p className={menuHeadingClass}>Playback Menu</p>
                       {showJumpToLiveMenuAction && (

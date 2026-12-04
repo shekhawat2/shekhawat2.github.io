@@ -47,7 +47,7 @@ for (const file of files) {
   ];
   
   console.log('  Running ocrmypdf with hin+eng support...');
-  const ocrResult = run('ocrmypdf', ocrCmd, { silent: false });
+  run('ocrmypdf', ocrCmd, { silent: false });
   
   // Extract text from first 4 pages using pdftotext (now improved by ocrmypdf)
   console.log('  Extracting text from pages 1-4...');

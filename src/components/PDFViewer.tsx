@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { getDocument, GlobalWorkerOptions } from "pdfjs-dist/legacy/build/pdf";
+import { getDocument, GlobalWorkerOptions } from "pdfjs-dist/legacy/build/pdf.mjs";
 
 // Minimal local PDF types to avoid `any` in this component.
 type PageViewport = { width: number; height: number };
@@ -36,18 +36,17 @@ export default function PDFViewer({ src, className, initialZoom = 1 }: Props) {
   const [isSearching, setIsSearching] = useState(false);
   const [numPages, setNumPages] = useState<number>(0);
   const [, setCurrentSearchIndex] = useState<number>(-1);
-  const [error, setError] = useState<string | null>(null);
+  const [renderFailure, setRenderFailure] = useState<{ src: string; message: string } | null>(null);
+  const error = renderFailure?.src === src ? renderFailure.message : null;
 
   const renderPdf = useCallback(async () => {
     // Ensure worker is set synchronously before calling getDocument
     try {
       GlobalWorkerOptions.workerSrc = GlobalWorkerOptions.workerSrc ||
-        "https://unpkg.com/pdfjs-dist@5.6.205/legacy/build/pdf.worker.min.mjs";
+        "https://unpkg.com/pdfjs-dist@6.5.438/legacy/build/pdf.worker.min.mjs";
     } catch {
       // ignore if GlobalWorkerOptions isn't available yet
     }
-
-    setError(null);
 
     const container = containerRef.current;
     if (!container) return;
@@ -125,7 +124,7 @@ export default function PDFViewer({ src, className, initialZoom = 1 }: Props) {
       container.replaceChildren(wrapper);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      setError(msg);
+      setRenderFailure({ src, message: msg });
       console.error("PDFViewer render error:", err);
     }
   }, [src, zoom]);
@@ -151,6 +150,7 @@ export default function PDFViewer({ src, className, initialZoom = 1 }: Props) {
   }, [renderPdf]);
 
   function changeZoom(delta: number) {
+    setRenderFailure(null);
     setZoom((z) => {
       const next = Math.min(4, Math.max(0.25, +(z + delta).toFixed(2)));
       lastWidthRef.current = null;
@@ -159,6 +159,7 @@ export default function PDFViewer({ src, className, initialZoom = 1 }: Props) {
   }
 
   function fitWidth() {
+    setRenderFailure(null);
     setZoom(1);
     lastWidthRef.current = null;
   }

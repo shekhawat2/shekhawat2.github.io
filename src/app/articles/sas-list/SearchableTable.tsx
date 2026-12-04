@@ -165,12 +165,12 @@ export default function SearchableTable({
 }) {
   const isPreloadingData = false;
   const [searchInput, setSearchInput] = useState(initialSearch ?? "");
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState((initialSearch ?? "").trim().toLowerCase());
   const [sheetName, setSheetName] = useState(initialData?.name ?? "RSACS Cadre List");
   const [headers, setHeaders] = useState<string[]>(initialData?.headers ?? []);
   const [allRows, setAllRows] = useState<RsacsRow[]>(initialData?.rows ?? []);
   const [totalRows, setTotalRows] = useState(initialData?.totalRows ?? 0);
-  const [counts, setCounts] = useState(initialData?.counts ?? {
+  const [serverCounts, setServerCounts] = useState(initialData?.counts ?? {
     aao1: 0,
     aao2: 0,
     jra: 0,
@@ -182,7 +182,9 @@ export default function SearchableTable({
   });
   const [serverSearchRows, setServerSearchRows] = useState<RsacsRow[] | null>(null);
   const [serverSearchMatchedRows, setServerSearchMatchedRows] = useState(0);
-  const [isServerSearchLoading, setIsServerSearchLoading] = useState(false);
+  const [isServerSearchLoading, setIsServerSearchLoading] = useState(
+    (initialSearch ?? "").trim().length >= MIN_SERVER_SEARCH_CHARS
+  );
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [isInitialLoading, setIsInitialLoading] = useState(!initialData);
   const [displayCount, setDisplayCount] = useState(initialData ? Math.min(DISPLAY_INITIAL, initialData.rows.length) : 0);
@@ -192,6 +194,8 @@ export default function SearchableTable({
   const searchRequestVersionRef = useRef(0);
   const baseFetchOffsetRef = useRef(initialData?.rows.length ?? 0);
   const useServerSearch = searchQuery.length >= MIN_SERVER_SEARCH_CHARS;
+  const isServerSearchMode = searchQuery !== "" && useServerSearch;
+  const counts = isServerSearchMode && serverSearchRows ? serverCounts : allCounts;
   const normalizedSearchInput = searchInput.trim().toLowerCase();
   const [sortColumn, setSortColumn] = useState<string | null>(null);
   const [sortDirection, setSortDirection] = useState<"asc" | "desc">("asc");
@@ -200,7 +204,7 @@ export default function SearchableTable({
   // When sorting is active we fetch the COMPLETE dataset (all rows, or all
   // matched rows for the current search) so the sort applies to the whole
   // list rather than just the incrementally-loaded/visible rows.
-  const [fullRows, setFullRows] = useState<RsacsRow[] | null>(null);
+  const [fullRowsResult, setFullRowsResult] = useState<{ key: string; rows: RsacsRow[] } | null>(null);
   const [departmentModal, setDepartmentModal] = useState<{
     row: RsacsRow;
     rowKey: string;
@@ -274,6 +278,7 @@ export default function SearchableTable({
     setDepartmentError("");
     setPendingDepartmentRequest(null);
     setPendingDepartmentLoading(true);
+    setDepartmentLoading(true);
     setRequestUpdateChecked(false);
   }, [allRows, headers]);
 
@@ -287,7 +292,6 @@ export default function SearchableTable({
     if (!departmentModal) return;
 
     let cancelled = false;
-    setPendingDepartmentLoading(true);
 
     void (async () => {
       try {
@@ -325,7 +329,6 @@ export default function SearchableTable({
     if (!departmentModal) return;
 
     let cancelled = false;
-    setDepartmentLoading(true);
 
     void (async () => {
       try {
@@ -497,13 +500,6 @@ export default function SearchableTable({
     onShowToast,
   ]);
 
-  // Initialize search from URL params on mount
-  useEffect(() => {
-    if (initialSearch) {
-      setSearchInput(initialSearch);
-    }
-  }, [initialSearch]);
-
   const copySearchLink = useCallback(() => {
     const params = new URLSearchParams();
     if (searchInput.trim()) {
@@ -523,10 +519,13 @@ export default function SearchableTable({
   const selectCadre = useCallback((filter: CadreFilter) => {
     setCadreFilter(filter);
     setCadreRows(null);
-    setFullRows(null);
+    setFullRowsResult(null);
     // Cadre buttons are a focused view, so do not retain a text-search filter.
     setSearchInput("");
     setSearchQuery("");
+    setServerSearchRows(null);
+    setServerSearchMatchedRows(0);
+    setIsServerSearchLoading(false);
     setDisplayCount(DISPLAY_INITIAL);
   }, []);
 
@@ -557,7 +556,20 @@ export default function SearchableTable({
   // Debounce user input into an actual search query used by effects and fetches.
   useEffect(() => {
     const t = window.setTimeout(() => {
-      setSearchQuery(searchInput.trim().toLowerCase());
+      const nextQuery = searchInput.trim().toLowerCase();
+      setSearchQuery(nextQuery);
+      setFullRowsResult(null);
+
+      if (nextQuery.length >= MIN_SERVER_SEARCH_CHARS) {
+        setIsServerSearchLoading(true);
+        setDisplayCount(DISPLAY_INITIAL);
+        return;
+      }
+
+      setServerSearchRows(null);
+      setServerSearchMatchedRows(0);
+      setIsServerSearchLoading(false);
+      setDisplayCount(DISPLAY_INITIAL);
     }, SEARCH_DEBOUNCE_MS);
     return () => window.clearTimeout(t);
   }, [searchInput]);
@@ -576,7 +588,7 @@ export default function SearchableTable({
           setHeaders(data.headers);
           setAllRows(data.rows);
           setTotalRows(data.totalRows);
-          setCounts(data.counts);
+          setServerCounts(data.counts);
           setAllCounts(data.counts);
           setDisplayCount(Math.min(DISPLAY_INITIAL, data.rows.length));
           baseFetchOffsetRef.current = data.rows.length;
@@ -603,8 +615,6 @@ export default function SearchableTable({
           }
         }
       })();
-    } else {
-      setIsInitialLoading(false);
     }
 
     return () => {
@@ -632,8 +642,8 @@ export default function SearchableTable({
   // We'll offload building searchables and running local queries to a WebWorker.
   const workerRef = useRef<Worker | null>(null);
   const lastSentCountRef = useRef(0);
-  const [localFilteredIndices, setLocalFilteredIndices] = useState<number[]>([]);
-  const lastNonEmptyIndicesRef = useRef<number[]>([]);
+  const [localSearchResult, setLocalSearchResult] = useState<{ query: string; indices: number[] } | null>(null);
+  const [lastNonEmptyIndices, setLastNonEmptyIndices] = useState<number[]>([]);
 
   useEffect(() => {
     // Create worker from blob
@@ -718,9 +728,9 @@ export default function SearchableTable({
       const msg = ev.data;
       if (msg?.type === 'result') {
         const indices = msg.indices || [];
-        setLocalFilteredIndices(indices);
+        setLocalSearchResult({ query: msg.q, indices });
         if (indices.length > 0) {
-          lastNonEmptyIndicesRef.current = indices;
+          setLastNonEmptyIndices(indices);
         }
       }
       // ignore appended/reset acknowledgements
@@ -764,31 +774,28 @@ export default function SearchableTable({
     inFlightAbortControllers.set('search', controller);
 
     if (!searchQuery || !useServerSearch) {
-      setServerSearchRows(null);
-      setServerSearchMatchedRows(0);
-      setIsServerSearchLoading(false);
-      setCounts(allCounts);
-      setDisplayCount((current) => Math.min(Math.max(current, DISPLAY_INITIAL), allRows.length));
       controller.abort();
-      return;
+      return () => {
+        controller.abort();
+        inFlightAbortControllers.delete("search");
+      };
     }
 
-    setIsServerSearchLoading(true);
-    setDisplayCount(DISPLAY_INITIAL);
+    let cancelled = false;
 
     void (async () => {
       try {
         const data = await fetchRsacsRowsWithToast(searchQuery, 0, BACKGROUND_PREFETCH_SIZE, controller.signal);
-        if (requestVersion !== searchRequestVersionRef.current) {
+        if (cancelled || requestVersion !== searchRequestVersionRef.current) {
           return;
         }
 
         setServerSearchRows(data.rows);
         setServerSearchMatchedRows(data.matchedRows);
-        setCounts(data.counts);
+        setServerCounts(data.counts);
         setDisplayCount(Math.min(DISPLAY_INITIAL, data.rows.length));
       } catch (error) {
-        if (requestVersion !== searchRequestVersionRef.current || error instanceof DOMException) {
+        if (cancelled || requestVersion !== searchRequestVersionRef.current || error instanceof DOMException) {
           return;
         }
 
@@ -802,19 +809,17 @@ export default function SearchableTable({
     })();
 
     return () => {
+      cancelled = true;
       controller.abort();
       inFlightAbortControllers.delete('search');
     };
-  }, [allCounts, allRows.length, searchQuery, useServerSearch, fetchRsacsRowsWithToast]);
-
-  const isServerSearchMode = searchQuery !== "" && useServerSearch;
+  }, [searchQuery, useServerSearch, fetchRsacsRowsWithToast]);
 
   // The initial response is intentionally paginated. Fetch the complete dataset
   // before applying an exact cadre filter so a count button always shows every
   // member of that cadre, not just the rows that have loaded so far.
   useEffect(() => {
     if (cadreFilter === "all") {
-      setCadreRows(null);
       return;
     }
 
@@ -836,49 +841,26 @@ export default function SearchableTable({
     };
   }, [cadreFilter]);
 
-  // Ask worker to run queries for local filtering. Keep indices in `localFilteredIndices`.
+  // Ask worker to run queries for local filtering.
   useEffect(() => {
     const worker = workerRef.current;
 
-    if (isServerSearchMode) {
-      // server mode: clear local indices
-      setLocalFilteredIndices([]);
-      return;
-    }
-
-    if (!normalizedSearchInput) {
-      // show all indices
-      setLocalFilteredIndices(allRows.map((_, i) => i));
-      return;
-    }
-
-    if (worker) {
+    if (!isServerSearchMode && normalizedSearchInput && worker) {
       worker.postMessage({ type: 'query', q: normalizedSearchInput });
-      return;
     }
-
-    // fallback: main-thread scan (should rarely run)
-    const tokens = normalizedSearchInput.split(/\s+/).filter(Boolean);
-    if (tokens.length === 0) {
-      setLocalFilteredIndices(allRows.map((_, i) => i));
-      return;
-    }
-
-    const indices: number[] = [];
-    for (let i = 0; i < allRows.length; i++) {
-      const row = allRows[i];
-      const searchable = headers.map((h) => (row[h] || '').toLowerCase()).join(' ');
-      let ok = true;
-      for (let t = 0; t < tokens.length; t++) {
-        if (!searchable.includes(tokens[t])) {
-          ok = false;
-          break;
-        }
-      }
-      if (ok) indices.push(i);
-    }
-    setLocalFilteredIndices(indices);
   }, [normalizedSearchInput, isServerSearchMode, allRows, headers]);
+
+  const localFilteredIndices = useMemo(() => {
+    if (isServerSearchMode) return [];
+    if (!normalizedSearchInput) return allRows.map((_, index) => index);
+    if (localSearchResult) return localSearchResult.indices;
+
+    const tokens = normalizedSearchInput.split(/\s+/).filter(Boolean);
+    return allRows.flatMap((row, index) => {
+      const searchable = headers.map((header) => (row[header] || "").toLowerCase()).join(" ");
+      return tokens.every((token) => searchable.includes(token)) ? [index] : [];
+    });
+  }, [allRows, headers, isServerSearchMode, localSearchResult, normalizedSearchInput]);
 
   // Always show local results immediately; overlay with server results when ready.
   // While the local worker is searching, keep showing the last non-empty result set
@@ -886,33 +868,22 @@ export default function SearchableTable({
   const localRows = localFilteredIndices.map((i) => allRows[i]).filter(Boolean);
   // If worker returns empty for a non-empty query, prefer the last non-empty result
   // to avoid flashing "0 results" between keystrokes.
-  const hasFallback = lastNonEmptyIndicesRef.current.length > 0 && normalizedSearchInput.length > 0;
-  const displayLocalRows = (localRows.length === 0 && hasFallback) ? lastNonEmptyIndicesRef.current.map((i) => allRows[i]).filter(Boolean) : localRows;
+  const hasFallback = lastNonEmptyIndices.length > 0 && normalizedSearchInput.length > 0;
+  const displayLocalRows = (localRows.length === 0 && hasFallback) ? lastNonEmptyIndices.map((i) => allRows[i]).filter(Boolean) : localRows;
 
   const rows = isServerSearchMode && serverSearchRows ? serverSearchRows : displayLocalRows;
-  const matchedRows = isServerSearchMode && serverSearchRows ? serverSearchMatchedRows : (displayLocalRows.length === 0 && hasFallback ? lastNonEmptyIndicesRef.current.length : localFilteredIndices.length);
+  const matchedRows = isServerSearchMode && serverSearchRows ? serverSearchMatchedRows : (displayLocalRows.length === 0 && hasFallback ? lastNonEmptyIndices.length : localFilteredIndices.length);
 
   // Fetch the COMPLETE dataset when a sort is active (so sorting applies to the
   // whole list) or when a cadre filter is combined with a search (so the search
   // runs inside that cadre with exact counts, instead of being ignored).
   // `fullRows` overrides `rows` for display while it is set.
   const needsCompleteSet = Boolean(sortColumn) || (cadreFilter !== "all" && isServerSearchMode);
-  const completeSetInputsRef = useRef("");
+  const completeSetKey = `${isServerSearchMode ? "server" : "local"}::${searchQuery}::${cadreFilter}`;
+  const fullRows = fullRowsResult?.key === completeSetKey ? fullRowsResult.rows : null;
 
   useEffect(() => {
-    if (!needsCompleteSet) {
-      completeSetInputsRef.current = "";
-      setFullRows(null);
-      return;
-    }
-
-    // Drop stale results when the data-defining inputs change (search text or
-    // cadre). Pure sorting changes reuse the already-fetched set.
-    const dataInputs = `${isServerSearchMode ? "server" : "local"}::${searchQuery}::${cadreFilter}`;
-    if (completeSetInputsRef.current !== dataInputs) {
-      completeSetInputsRef.current = dataInputs;
-      setFullRows(null);
-    }
+    if (!needsCompleteSet) return;
 
     let cancelled = false;
     const controller = new AbortController();
@@ -937,14 +908,15 @@ export default function SearchableTable({
           }
         }
 
-        setFullRows(
-          cadreFilter === "all"
+        setFullRowsResult({
+          key: completeSetKey,
+          rows: cadreFilter === "all"
             ? completeRows
-            : completeRows.filter((row) => getCadreFilterKey(row, data.headers) === cadreFilter)
-        );
+            : completeRows.filter((row) => getCadreFilterKey(row, data.headers) === cadreFilter),
+        });
       } catch {
         if (!cancelled) {
-          setFullRows(null);
+          setFullRowsResult((current) => current?.key === completeSetKey ? null : current);
         }
       }
     })();
@@ -954,7 +926,7 @@ export default function SearchableTable({
       controller.abort();
       inFlightAbortControllers.delete("sort-full");
     };
-  }, [needsCompleteSet, sortColumn, isServerSearchMode, searchQuery, onSourceDetected, cadreFilter]);
+  }, [needsCompleteSet, completeSetKey, sortColumn, isServerSearchMode, searchQuery, onSourceDetected, cadreFilter]);
 
   // The dataset that sorting/display should operate on: the complete fetched set
   // when sorting or when a cadre filter is combined with a search; otherwise the
@@ -1126,7 +1098,7 @@ export default function SearchableTable({
           });
 
           setServerSearchMatchedRows(data.matchedRows);
-          setCounts(data.counts);
+          setServerCounts(data.counts);
           setDisplayCount((current) => current + Math.min(LOAD_MORE_SIZE, data.rows.length));
         } catch {
           // noop
@@ -1154,7 +1126,7 @@ export default function SearchableTable({
 
           setAllRows((current) => [...current, ...data.rows]);
           setTotalRows(data.totalRows);
-          setCounts(data.counts);
+          setServerCounts(data.counts);
           setAllCounts(data.counts);
           baseFetchOffsetRef.current = fetchOffset + data.rows.length;
           setDisplayCount((current) => current + Math.min(LOAD_MORE_SIZE, data.rows.length));
@@ -1166,87 +1138,6 @@ export default function SearchableTable({
       })();
     }
   }, [displayCount, isInitialLoading, isLoadingMore, isServerSearchLoading, isServerSearchMode, matchedRows, rows, searchQuery, totalRows, fetchRsacsRowsWithToast, fullRows]);
-
-  useEffect(() => {
-    if (displayCount <= DISPLAY_INITIAL) {
-      return;
-    }
-
-    // When sorting we already hold the full set; no background fetching needed.
-    if (fullRows) {
-      return;
-    }
-
-    const remainingBufferedRows = rows.length - displayCount;
-    const shouldWarmBuffer = remainingBufferedRows <= LOAD_MORE_SIZE * 2;
-
-    if (!shouldWarmBuffer || isInitialLoading || isServerSearchLoading || isLoadingMore) {
-      return;
-    }
-
-    if (isServerSearchMode && rows.length < matchedRows) {
-      setIsServerSearchLoading(true);
-
-      void (async () => {
-        try {
-          const data = await fetchRsacsRowsWithToast(searchQuery, rows.length, BACKGROUND_PREFETCH_SIZE);
-          if (data.rows.length === 0) {
-            return;
-          }
-
-          setServerSearchRows((current) => {
-            const existing = current ?? [];
-            const seen = new Set(existing.map((r) => String(r.sno ?? JSON.stringify(r))));
-            const appended: typeof existing = [];
-            for (const r of data.rows) {
-              const key = String(r.sno ?? JSON.stringify(r));
-              if (!seen.has(key)) {
-                seen.add(key);
-                appended.push(r);
-              }
-            }
-            return [...existing, ...appended];
-          });
-          setServerSearchMatchedRows(data.matchedRows);
-          setCounts(data.counts);
-        } catch {
-          // noop
-        } finally {
-          setIsServerSearchLoading(false);
-        }
-      })();
-
-      return;
-    }
-
-    if (!isServerSearchMode && rows.length < totalRows) {
-      const fetchOffset = baseFetchOffsetRef.current;
-      if (fetchOffset >= totalRows) {
-        return;
-      }
-
-      setIsLoadingMore(true);
-
-      void (async () => {
-        try {
-          const data = await fetchRsacsRowsWithToast("", fetchOffset, BACKGROUND_PREFETCH_SIZE);
-          if (data.rows.length === 0) {
-            return;
-          }
-
-          setAllRows((current) => [...current, ...data.rows]);
-          setTotalRows(data.totalRows);
-          setCounts(data.counts);
-          setAllCounts(data.counts);
-          baseFetchOffsetRef.current = fetchOffset + data.rows.length;
-        } catch {
-          // noop
-        } finally {
-          setIsLoadingMore(false);
-        }
-      })();
-    }
-  }, [displayCount, isInitialLoading, isLoadingMore, isServerSearchLoading, isServerSearchMode, matchedRows, rows.length, searchQuery, totalRows, fetchRsacsRowsWithToast, fullRows]);
 
   useEffect(() => {
     const hasMoreToDisplay = displayCount < effectiveRows.length;
