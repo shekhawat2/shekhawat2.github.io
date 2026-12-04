@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { isAdminAuthenticated } from "@/lib/admin-auth";
 import { purgeNoOpEditRequests, readFeedbackList } from "@/lib/feedback-store";
 import { FeedbackItemsClient } from "./FeedbackItemsClient";
+import { SnaGrantsRefreshButton } from "./SnaGrantsRefreshButton";
 
 // Enable ISR: revalidate every 5 minutes to reduce serverless invocations
 export const revalidate = 300;
@@ -29,6 +30,7 @@ export default async function AdminFeedbackPage() {
           Admin Feedback Inbox
         </h1>
         <div className="flex flex-wrap gap-2">
+          <SnaGrantsRefreshButton />
           <Link
             href="/admin/feedback/accepted"
             className="rounded-md border border-emerald-400 px-3 py-1.5 text-sm font-semibold text-emerald-700 hover:bg-emerald-50 dark:border-emerald-700 dark:text-emerald-300 dark:hover:bg-emerald-950/30"

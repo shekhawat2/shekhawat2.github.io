@@ -367,14 +367,14 @@ export default function SchoolGrantsSearch() {
       <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
         Source:{" "}
         <a
-          href="https://docs.google.com/spreadsheets/d/1YtvoYQy1VnDUxOqUMiD-CfrQ2ecqHxSlTtsaplTTYz4/edit?gid=1376776623#gid=1376776623"
+          href="https://docs.google.com/spreadsheets/d/1YtvoYQy1VnDUxOqUMiD-CfrQ2ecqHxSlTtsaplTTYz4/edit"
           target="_blank"
           rel="noopener noreferrer"
           className="font-medium text-orange-700 underline underline-offset-2 dark:text-orange-300"
         >
           SPARSH 2026-27 spreadsheet
         </a>
-        {" · "}Data refreshes every 15 minutes.
+        {" · "}Data is cached until refreshed by an admin.
       </p>
 
       {loading ? (

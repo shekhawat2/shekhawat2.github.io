@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { fetchSnaGrantRecords } from "@/lib/sna-grants";
 
 export const runtime = "nodejs";
-export const revalidate = 900;
+export const revalidate = false;
 
 export async function GET() {
   try {

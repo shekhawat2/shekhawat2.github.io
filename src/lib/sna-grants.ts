@@ -4,6 +4,8 @@ import type { SnaGrantField, SnaGrantRecord } from "./sna-grants-types";
 const SHEET_URL =
   "https://docs.google.com/spreadsheets/d/1YtvoYQy1VnDUxOqUMiD-CfrQ2ecqHxSlTtsaplTTYz4/export?format=xlsx";
 
+export const SNA_GRANTS_CACHE_TAG = "sna-grants";
+
 function displayValue(value: unknown, label: string): string {
   if (value === undefined || value === null || value === "") return "";
 
@@ -127,7 +129,10 @@ function addSparshRecords(
 }
 
 export async function fetchSnaGrantRecords(): Promise<SnaGrantRecord[]> {
-  const response = await fetch(SHEET_URL, { next: { revalidate: 900 } });
+  const response = await fetch(SHEET_URL, {
+    cache: "force-cache",
+    next: { tags: [SNA_GRANTS_CACHE_TAG] },
+  });
   if (!response.ok) {
     throw new Error(`Spreadsheet export returned ${response.status}`);
   }
