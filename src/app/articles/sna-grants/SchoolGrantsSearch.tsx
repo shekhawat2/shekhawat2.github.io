@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { SnaGrantRecord } from "@/lib/sna-grants-types";
 
 function formatFieldValue(label: string, value: string) {
@@ -35,6 +35,66 @@ function formatCurrency(value: number) {
   }).format(value);
 }
 
+function ExpandIndicator() {
+  return (
+    <span
+      aria-hidden="true"
+      className="sna-grants-expand-indicator grid size-7 shrink-0 place-items-center rounded-full border border-slate-300 bg-white text-slate-500 shadow-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-400"
+    >
+      <svg
+        className="size-4"
+        viewBox="0 0 20 20"
+        fill="none"
+      >
+        <path
+          d="m5 7.5 5 5 5-5"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </span>
+  );
+}
+
+function DownloadIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      className="size-3.5 shrink-0"
+      viewBox="0 0 20 20"
+      fill="none"
+    >
+      <path
+        d="M10 3v9m0 0 3.5-3.5M10 12 6.5 8.5M4 13v3h12v-3"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function BudgetHeads({ heads }: { heads: string[] }) {
+  if (!heads.length) return null;
+
+  return (
+    <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1">
+      <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Budget head</span>
+      {heads.map((head) => (
+        <span
+          key={head}
+          className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] font-medium text-slate-700 dark:bg-slate-800 dark:text-slate-300"
+        >
+          {head}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 type ActivityGroup = {
   name: string;
   total: number;
@@ -44,6 +104,7 @@ type ActivityGroup = {
 type SubcomponentGroup = {
   name: string;
   total: number;
+  budgetHeads: string[];
   activities: ActivityGroup[];
 };
 
@@ -56,7 +117,13 @@ type ComponentGroup = {
 function groupByGrantHierarchy(records: SnaGrantRecord[]): ComponentGroup[] {
   const components = new Map<
     string,
-    { total: number; subcomponents: Map<string, { total: number; activities: Map<string, ActivityGroup> }> }
+    {
+      total: number;
+      subcomponents: Map<
+        string,
+        { total: number; budgetHeads: Set<string>; activities: Map<string, ActivityGroup> }
+      >;
+    }
   >();
 
   for (const record of records) {
@@ -67,9 +134,11 @@ function groupByGrantHierarchy(records: SnaGrantRecord[]): ComponentGroup[] {
       record.subcomponent ||
       record.fields.find((item) => item.label === "Subcomponent")?.value ||
       "Unspecified subcomponent";
+    const budgetHead = record.fields.find((item) => item.label === "Budget head")?.value;
     const component = components.get(componentName) ?? { total: 0, subcomponents: new Map() };
     const subcomponent = component.subcomponents.get(subcomponentName) ?? {
       total: 0,
+      budgetHeads: new Set<string>(),
       activities: new Map<string, ActivityGroup>(),
     };
     const activity = subcomponent.activities.get(record.grantName) ?? {
@@ -80,6 +149,7 @@ function groupByGrantHierarchy(records: SnaGrantRecord[]): ComponentGroup[] {
 
     component.total += amount;
     subcomponent.total += amount;
+    if (budgetHead) subcomponent.budgetHeads.add(budgetHead);
     activity.total += amount;
     activity.records.push(record);
     subcomponent.activities.set(record.grantName, activity);
@@ -93,6 +163,7 @@ function groupByGrantHierarchy(records: SnaGrantRecord[]): ComponentGroup[] {
     subcomponents: Array.from(component.subcomponents, ([subcomponentName, subcomponent]) => ({
       name: subcomponentName,
       total: subcomponent.total,
+      budgetHeads: Array.from(subcomponent.budgetHeads).sort(),
       activities: Array.from(subcomponent.activities.values()).sort((a, b) => a.name.localeCompare(b.name)),
     })).sort((a, b) => a.name.localeCompare(b.name)),
   })).sort((a, b) => a.name.localeCompare(b.name));
@@ -101,6 +172,7 @@ function groupByGrantHierarchy(records: SnaGrantRecord[]): ComponentGroup[] {
 export default function SchoolGrantsSearch() {
   const [records, setRecords] = useState<SnaGrantRecord[]>([]);
   const [query, setQuery] = useState("");
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const [selectedSchoolKey, setSelectedSchoolKey] = useState<string | null>(null);
   const [suggestionsOpen, setSuggestionsOpen] = useState(false);
   const [activeSuggestion, setActiveSuggestion] = useState(-1);
@@ -151,15 +223,13 @@ export default function SchoolGrantsSearch() {
   }, [records]);
 
   const suggestions = useMemo(() => {
-    const term = query.trim().toLocaleLowerCase();
-    if (term.length < 2 || selectedSchoolKey) return [];
+    const term = selectedSchoolKey ? "" : query.trim().toLocaleLowerCase();
     return schoolOptions
       .filter(
         (school) =>
           school.schoolName.toLocaleLowerCase().includes(term) ||
           school.agencyCode.toLocaleLowerCase().includes(term)
-      )
-      .slice(0, 10);
+      );
   }, [query, schoolOptions, selectedSchoolKey]);
 
   const schoolGroups = useMemo(() => {
@@ -215,8 +285,8 @@ export default function SchoolGrantsSearch() {
       </header>
 
       <section className="mb-6 overflow-hidden rounded-2xl border border-orange-200 bg-gradient-to-br from-orange-50 via-white to-amber-50 shadow-sm dark:border-orange-900/70 dark:from-orange-950/60 dark:via-slate-950 dark:to-amber-950/60">
-        <details>
-          <summary className="grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 px-4 py-4 text-slate-900 dark:text-slate-100 sm:px-6">
+        <details className="sna-grants-disclosure">
+          <summary className="sna-grants-dashboard-summary grid list-none cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 px-4 py-4 text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-orange-500 [&::-webkit-details-marker]:hidden dark:text-slate-100 sm:px-6">
             <div className="min-w-0">
               <h2 className="break-words text-lg font-bold">Kotputli allocation dashboard</h2>
               <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
@@ -227,11 +297,14 @@ export default function SchoolGrantsSearch() {
                     : `${blockSummary.schoolCount} schools · ${blockSummary.activityCount} activity types · ${blockSummary.allocationCount} grant allocations`}
               </p>
             </div>
-            <div className="text-right">
-              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Total school allocations</p>
-              <p className="whitespace-nowrap text-xl font-extrabold tabular-nums text-emerald-700 dark:text-emerald-300">
-                {loading ? "Loading..." : error ? "Unavailable" : formatCurrency(blockSummary.total)}
-              </p>
+            <div className="flex items-center gap-2">
+              <div className="text-right">
+                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Total school allocations</p>
+                <p className="whitespace-nowrap text-xl font-extrabold tabular-nums text-emerald-700 dark:text-emerald-300">
+                  {loading ? "Loading..." : error ? "Unavailable" : formatCurrency(blockSummary.total)}
+                </p>
+              </div>
+              <ExpandIndicator />
             </div>
           </summary>
           <div className="border-t border-orange-200/70 px-4 pb-4 pt-3 dark:border-orange-900/60 sm:px-6 sm:pb-6">
@@ -243,21 +316,25 @@ export default function SchoolGrantsSearch() {
                 {blockSummary.components.map((component) => (
                   <details
                     key={component.name}
-                    className="rounded-xl border border-orange-200 bg-white/80 dark:border-orange-900/70 dark:bg-slate-900/70"
+                    className="sna-grants-disclosure rounded-xl border border-orange-200 bg-white/80 dark:border-orange-900/70 dark:bg-slate-900/70"
                   >
-                    <summary className="grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 px-4 py-3 font-semibold text-slate-800 dark:text-slate-100">
+                    <summary className="grid list-none cursor-pointer grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 px-4 py-3 font-semibold text-slate-800 transition-colors hover:bg-orange-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-orange-500 [&::-webkit-details-marker]:hidden dark:text-slate-100 dark:hover:bg-slate-800">
                       <span className="min-w-0 break-words">{component.name}</span>
                       <span className="whitespace-nowrap text-right tabular-nums text-emerald-700 dark:text-emerald-300">
                         {formatCurrency(component.total)}
                       </span>
+                      <ExpandIndicator />
                     </summary>
                     <div className="space-y-3 border-t border-orange-100 px-4 py-3 dark:border-orange-900/60">
                       {component.subcomponents.map((subcomponent) => (
                         <section key={subcomponent.name} className="rounded-lg bg-orange-50/70 p-3 dark:bg-slate-800/70">
                           <div className="mb-2 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3">
-                            <h3 className="min-w-0 break-words text-sm font-semibold text-slate-800 dark:text-slate-100">
-                              {subcomponent.name}
-                            </h3>
+                            <div className="min-w-0">
+                              <h3 className="break-words text-sm font-semibold text-slate-800 dark:text-slate-100">
+                                {subcomponent.name}
+                              </h3>
+                              <BudgetHeads heads={subcomponent.budgetHeads} />
+                            </div>
                             <span className="whitespace-nowrap text-right text-sm font-semibold tabular-nums text-slate-700 dark:text-slate-200">
                               {formatCurrency(subcomponent.total)}
                             </span>
@@ -291,6 +368,7 @@ export default function SchoolGrantsSearch() {
       </label>
       <div className="relative">
         <input
+          ref={searchInputRef}
           id="school-grant-search"
           type="search"
           role="combobox"
@@ -299,7 +377,11 @@ export default function SchoolGrantsSearch() {
           aria-controls={suggestionsOpen && suggestions.length > 0 ? "school-grant-suggestions" : undefined}
           aria-activedescendant={activeSuggestion >= 0 ? `school-grant-option-${activeSuggestion}` : undefined}
           value={query}
-          onFocus={() => setSuggestionsOpen(true)}
+          onFocus={() => {
+            setSuggestionsOpen(true);
+            setActiveSuggestion(-1);
+          }}
+          onClick={() => setSuggestionsOpen(true)}
           onBlur={() => setSuggestionsOpen(false)}
           onChange={(event) => {
             setQuery(event.target.value);
@@ -327,40 +409,94 @@ export default function SchoolGrantsSearch() {
               setSuggestionsOpen(false);
             }
           }}
-          placeholder="Enter a school name or agency code..."
-          className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-base text-slate-900 shadow-sm outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-400/40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+          placeholder="Choose a school or search by name or agency code..."
+          className="w-full rounded-xl border border-slate-300 bg-white py-3 pl-4 pr-12 text-base text-slate-900 shadow-sm outline-none transition focus:border-orange-500 focus:ring-2 focus:ring-orange-400/40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
         />
-        {suggestionsOpen && suggestions.length ? (
-          <ul
-            id="school-grant-suggestions"
-            role="listbox"
-            className="absolute z-20 mt-1 max-h-72 w-full overflow-y-auto rounded-xl border border-slate-200 bg-white py-1 shadow-xl dark:border-slate-700 dark:bg-slate-900"
+        <button
+          type="button"
+          aria-label={suggestionsOpen ? "Close school list" : "Show all schools"}
+          aria-expanded={suggestionsOpen && suggestions.length > 0}
+          aria-controls={suggestionsOpen && suggestions.length > 0 ? "school-grant-suggestions" : undefined}
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => {
+            setSuggestionsOpen((open) => !open);
+            setActiveSuggestion(-1);
+            searchInputRef.current?.focus();
+          }}
+          className="absolute right-2 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-lg text-orange-700 transition-colors hover:bg-orange-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 dark:text-orange-300 dark:hover:bg-slate-800"
+        >
+          <svg
+            aria-hidden="true"
+            className={`size-5 transition-transform duration-200 ${suggestionsOpen ? "rotate-180" : ""}`}
+            viewBox="0 0 20 20"
+            fill="none"
           >
-            {suggestions.map((school, index) => (
-              <li key={school.key} role="presentation">
-                <button
-                  id={`school-grant-option-${index}`}
-                  type="button"
-                  role="option"
-                  aria-selected={activeSuggestion === index}
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => chooseSchool(school.key)}
-                  className={`flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-sm ${
-                    activeSuggestion === index
-                      ? "bg-orange-100 text-orange-950 dark:bg-orange-950 dark:text-orange-100"
-                      : "text-slate-800 hover:bg-orange-50 dark:text-slate-200 dark:hover:bg-slate-800"
-                  }`}
+            <path
+              d="m5 7.5 5 5 5-5"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        </button>
+        {suggestionsOpen && suggestions.length ? (
+          <div className="absolute z-20 mt-1 w-full overflow-hidden rounded-xl border border-orange-200 bg-white shadow-xl shadow-slate-900/10 dark:border-slate-700 dark:bg-slate-900 dark:shadow-black/30">
+            <div className="flex items-center justify-between gap-2 border-b border-orange-100 bg-gradient-to-r from-orange-50 to-white px-3 py-2 dark:border-slate-800 dark:from-orange-950/40 dark:to-slate-900">
+              <span className="flex min-w-0 items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200">
+                <svg
+                  aria-hidden="true"
+                  className="size-4 shrink-0 text-orange-600 dark:text-orange-300"
+                  viewBox="0 0 20 20"
+                  fill="none"
                 >
-                  <span className="font-medium">{school.schoolName}</span>
-                  {school.agencyCode ? (
-                    <span className="shrink-0 text-xs text-slate-500 dark:text-slate-400">
-                      {school.agencyCode}
-                    </span>
-                  ) : null}
-                </button>
-              </li>
-            ))}
-          </ul>
+                  <path
+                    d="m3 8 7-4 7 4M5 9v7h10V9M8 16v-4h4v4"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+                <span className="truncate">Choose a school</span>
+              </span>
+              <span className="shrink-0 rounded-full border border-orange-200 bg-orange-50 px-2 py-0.5 text-[10px] font-bold text-orange-800 dark:border-orange-900 dark:bg-orange-950/60 dark:text-orange-200">
+                {suggestions.length === schoolOptions.length
+                  ? `${suggestions.length} schools`
+                  : `${suggestions.length} matches`}
+              </span>
+            </div>
+            <ul
+              id="school-grant-suggestions"
+              role="listbox"
+              className="max-h-[42vh] overscroll-contain overflow-y-auto p-1.5 sm:max-h-80"
+            >
+              {suggestions.map((school, index) => (
+                <li key={school.key} role="presentation">
+                  <button
+                    id={`school-grant-option-${index}`}
+                    type="button"
+                    role="option"
+                    aria-selected={activeSuggestion === index}
+                    onMouseDown={(event) => event.preventDefault()}
+                    onClick={() => chooseSchool(school.key)}
+                    className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-[13px] leading-5 transition-colors sm:px-3 sm:text-sm ${
+                      activeSuggestion === index
+                        ? "bg-orange-100 text-orange-950 dark:bg-orange-950/70 dark:text-orange-100"
+                        : "text-slate-800 hover:bg-orange-50 dark:text-slate-200 dark:hover:bg-slate-800"
+                    }`}
+                  >
+                    <span className="min-w-0 break-words font-medium">{school.schoolName}</span>
+                    {school.agencyCode ? (
+                      <span className="max-w-[38%] shrink-0 truncate rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-500 dark:bg-slate-800 dark:text-slate-400">
+                        {school.agencyCode}
+                      </span>
+                    ) : null}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
         ) : null}
       </div>
 
@@ -401,6 +537,7 @@ export default function SchoolGrantsSearch() {
           </p>
           {schoolGroups.map((schoolRecords) => {
             const first = schoolRecords[0];
+            const agencyName = first.fields.find((item) => item.label === "Agency name as per SNA")?.value;
             const schoolTotal = schoolRecords.reduce((sum, record) => sum + amountValue(record.amount), 0);
             const components = groupByGrantHierarchy(schoolRecords);
             return (
@@ -412,6 +549,11 @@ export default function SchoolGrantsSearch() {
                   <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
                     {first.schoolName}
                   </h2>
+                  {agencyName ? (
+                    <p className="mt-1 text-sm text-slate-700 dark:text-slate-300">
+                      <span className="font-medium">Agency name as per SNA SPARSH:</span> {agencyName}
+                    </p>
+                  ) : null}
                   {first.agencyCode ? (
                     <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                       Agency code: {first.agencyCode}
@@ -443,9 +585,12 @@ export default function SchoolGrantsSearch() {
                             className="rounded-lg border border-slate-200 dark:border-slate-800"
                           >
                             <header className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 border-b border-slate-100 px-3 py-2.5 dark:border-slate-800">
-                              <h4 className="min-w-0 break-words text-sm font-semibold text-slate-800 dark:text-slate-200">
-                                {subcomponent.name}
-                              </h4>
+                              <div className="min-w-0">
+                                <h4 className="break-words text-sm font-semibold text-slate-800 dark:text-slate-200">
+                                  {subcomponent.name}
+                                </h4>
+                                <BudgetHeads heads={subcomponent.budgetHeads} />
+                              </div>
                               <span className="whitespace-nowrap text-right text-sm font-semibold tabular-nums text-slate-700 dark:text-slate-300">
                                 {formatCurrency(subcomponent.total)}
                               </span>
@@ -454,19 +599,27 @@ export default function SchoolGrantsSearch() {
                               {subcomponent.activities.map((activity) => (
                                 <details
                                   key={activity.name}
-                                  className="rounded-lg border border-slate-200 p-3 dark:border-slate-800"
+                                  className="sna-grants-disclosure rounded-lg border border-slate-200 p-3 dark:border-slate-800"
                                 >
-                                  <summary className="grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 text-sm text-slate-900 dark:text-slate-100">
+                                  <summary className="grid list-none cursor-pointer grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 text-sm text-slate-900 transition-colors hover:text-orange-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 dark:text-slate-100 dark:hover:text-orange-300 [&::-webkit-details-marker]:hidden">
                                     <span className="min-w-0 break-words font-medium">{activity.name}</span>
                                     <span className="whitespace-nowrap text-right font-bold tabular-nums text-emerald-700 dark:text-emerald-300">
                                       {formatCurrency(activity.total)}
                                     </span>
+                                    <ExpandIndicator />
                                   </summary>
                                   <div className="space-y-4 pt-3">
                                     {activity.records.map((record) => {
                                       const detailFields = record.fields.filter(
                                         (item) =>
-                                          !["Component", "Subcomponent", "Grant amount"].includes(item.label)
+                                          ![
+                                            "School name in SPARSH",
+                                            "Agency name as per SNA",
+                                            "Component",
+                                            "Subcomponent",
+                                            "Budget head",
+                                            "Grant amount",
+                                          ].includes(item.label)
                                       );
                                       return (
                                         <div
@@ -474,13 +627,13 @@ export default function SchoolGrantsSearch() {
                                           className="border-t border-slate-100 pt-3 first:border-0 first:pt-0 dark:border-slate-800"
                                         >
                                           {detailFields.length ? (
-                                            <dl className="grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-2">
+                                            <dl className="grid grid-cols-3 gap-x-2">
                                               {detailFields.map((item, index) => (
                                                 <div key={`${item.label}-${index}`} className="min-w-0">
-                                                  <dt className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                                                  <dt className="text-[10px] font-medium leading-tight text-slate-500 dark:text-slate-400 sm:text-xs">
                                                     {item.label}
                                                   </dt>
-                                                  <dd className="break-words text-sm text-slate-800 dark:text-slate-200">
+                                                  <dd className="break-words text-xs text-slate-800 dark:text-slate-200">
                                                     {formatFieldValue(item.label, item.value)}
                                                   </dd>
                                                 </div>
@@ -488,15 +641,18 @@ export default function SchoolGrantsSearch() {
                                             </dl>
                                           ) : null}
 
-                                          <div className="mt-3 flex flex-wrap gap-2">
+                                          <div className="mt-3 flex w-full min-w-0 gap-2">
                                             {record.sanctionUrl ? (
                                               <a
                                                 href={record.sanctionUrl}
                                                 target="_blank"
                                                 rel="noopener noreferrer"
-                                                className="rounded-lg bg-orange-600 px-3 py-2 text-xs font-semibold text-white hover:bg-orange-700 dark:bg-orange-500 dark:hover:bg-orange-400"
+                                                aria-label="Download sanction"
+                                                className="flex min-h-10 min-w-0 flex-1 items-center justify-center gap-1.5 overflow-hidden rounded-lg bg-orange-600 px-2 py-2 text-[10px] font-semibold text-white hover:bg-orange-700 dark:bg-orange-500 dark:hover:bg-orange-400 sm:px-3 sm:text-xs"
                                               >
-                                                Download sanction
+                                                <DownloadIcon />
+                                                <span className="truncate sm:hidden">Sanction</span>
+                                                <span className="hidden truncate sm:inline">Download sanction</span>
                                               </a>
                                             ) : null}
                                             {record.guidelinesUrl ? (
@@ -504,9 +660,12 @@ export default function SchoolGrantsSearch() {
                                                 href={record.guidelinesUrl}
                                                 target="_blank"
                                                 rel="noopener noreferrer"
-                                                className="rounded-lg border border-sky-600 px-3 py-2 text-xs font-semibold text-sky-800 hover:bg-sky-50 dark:border-sky-400 dark:text-sky-200 dark:hover:bg-sky-950/50"
+                                                aria-label="Download guideline"
+                                                className="flex min-h-10 min-w-0 flex-1 items-center justify-center gap-1.5 overflow-hidden rounded-lg border border-sky-600 px-2 py-2 text-[10px] font-semibold text-sky-800 hover:bg-sky-50 dark:border-sky-400 dark:text-sky-200 dark:hover:bg-sky-950/50 sm:px-3 sm:text-xs"
                                               >
-                                                Download guideline
+                                                <DownloadIcon />
+                                                <span className="truncate sm:hidden">Guideline</span>
+                                                <span className="hidden truncate sm:inline">Download guideline</span>
                                               </a>
                                             ) : null}
                                           </div>

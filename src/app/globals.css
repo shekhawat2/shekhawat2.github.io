@@ -29,6 +29,35 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+.sna-grants-expand-indicator svg {
+  transition: transform 200ms ease-out;
+}
+
+.sna-grants-disclosure[open] > summary .sna-grants-expand-indicator svg {
+  transform: rotate(180deg);
+}
+
+.sna-grants-dashboard-summary {
+  transition: background-color 150ms ease-out;
+}
+
+.sna-grants-dashboard-summary:hover {
+  background-color: rgb(15 23 42 / 4%);
+}
+
+@media (prefers-color-scheme: dark) {
+  .sna-grants-dashboard-summary:hover {
+    background-color: rgb(255 255 255 / 4%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sna-grants-expand-indicator svg,
+  .sna-grants-dashboard-summary {
+    transition: none;
+  }
+}
+
 a {
   font-weight: 400;
 }

@@ -1,8 +1,9 @@
 import * as XLSX from "xlsx";
 import type { SnaGrantField, SnaGrantRecord } from "./sna-grants-types";
 
+// Version the export URL to bypass Google's stale cached workbook response.
 const SHEET_URL =
-  "https://docs.google.com/spreadsheets/d/1YtvoYQy1VnDUxOqUMiD-CfrQ2ecqHxSlTtsaplTTYz4/export?format=xlsx";
+  "https://docs.google.com/spreadsheets/d/1YtvoYQy1VnDUxOqUMiD-CfrQ2ecqHxSlTtsaplTTYz4/export?format=xlsx&refresh=20261204";
 
 export const SNA_GRANTS_CACHE_TAG = "sna-grants";
 
