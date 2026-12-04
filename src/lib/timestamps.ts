@@ -110,7 +110,7 @@ export const getAllPageTimestamps = cache((): Record<string, string> => {
     "/guidelines": getPageTimestamp("guidelines/page.tsx"),
     "/player": getPageTimestamp("player/page.tsx"),
     "/sna2025": getPageTimestamp("sna2025/page.tsx"),
-    "/sna-grants": getPageTimestamp("sna-grants/page.tsx"),
+    "/articles/sna-grants": getPageTimestamp("articles/sna-grants/page.tsx"),
     "/feedback": getPageTimestamp("feedback/page.tsx"),
   };
 
@@ -134,6 +134,7 @@ export const getAllPageTimestamps = cache((): Record<string, string> => {
     "service-length-calculator",
     "sas-list",
     "pension-rules",
+    "sna-grants",
   ];
 
   for (const subdir of articleSubdirs) {

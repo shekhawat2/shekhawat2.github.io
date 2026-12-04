@@ -93,9 +93,9 @@ function groupByGrantHierarchy(records: SnaGrantRecord[]): ComponentGroup[] {
     subcomponents: Array.from(component.subcomponents, ([subcomponentName, subcomponent]) => ({
       name: subcomponentName,
       total: subcomponent.total,
-      activities: Array.from(subcomponent.activities.values()),
-    })),
-  }));
+      activities: Array.from(subcomponent.activities.values()).sort((a, b) => a.name.localeCompare(b.name)),
+    })).sort((a, b) => a.name.localeCompare(b.name)),
+  })).sort((a, b) => a.name.localeCompare(b.name));
 }
 
 export default function SchoolGrantsSearch() {
@@ -188,6 +188,8 @@ export default function SchoolGrantsSearch() {
     return {
       total: records.reduce((sum, record) => sum + amountValue(record.amount), 0),
       schoolCount: new Set(records.map(schoolKey)).size,
+      activityCount: new Set(records.map((record) => record.grantName)).size,
+      allocationCount: records.length,
       components: groupByGrantHierarchy(records),
     };
   }, [records]);
@@ -212,71 +214,76 @@ export default function SchoolGrantsSearch() {
         </p>
       </header>
 
-      <section className="mb-6 rounded-2xl border border-orange-200 bg-gradient-to-br from-orange-50 via-white to-amber-50 p-4 shadow-sm dark:border-orange-900/70 dark:from-orange-950/60 dark:via-slate-950 dark:to-amber-950/60 sm:p-6">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-              Kotputli block grants summary
-            </h2>
-            <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
-              SPARSH 2026-27 · school activity rows grouped by component and subcomponent. Blank-school block totals are excluded to avoid double-counting.
+      <section className="mb-6 overflow-hidden rounded-2xl border border-orange-200 bg-gradient-to-br from-orange-50 via-white to-amber-50 shadow-sm dark:border-orange-900/70 dark:from-orange-950/60 dark:via-slate-950 dark:to-amber-950/60">
+        <details>
+          <summary className="grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 px-4 py-4 text-slate-900 dark:text-slate-100 sm:px-6">
+            <div className="min-w-0">
+              <h2 className="break-words text-lg font-bold">Kotputli allocation dashboard</h2>
+              <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
+                {loading
+                  ? "Loading school and grant counts..."
+                  : error
+                    ? "Grant counts unavailable."
+                    : `${blockSummary.schoolCount} schools · ${blockSummary.activityCount} activity types · ${blockSummary.allocationCount} grant allocations`}
+              </p>
+            </div>
+            <div className="text-right">
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Total school allocations</p>
+              <p className="whitespace-nowrap text-xl font-extrabold tabular-nums text-emerald-700 dark:text-emerald-300">
+                {loading ? "Loading..." : error ? "Unavailable" : formatCurrency(blockSummary.total)}
+              </p>
+            </div>
+          </summary>
+          <div className="border-t border-orange-200/70 px-4 pb-4 pt-3 dark:border-orange-900/60 sm:px-6 sm:pb-6">
+            <p className="mb-3 text-xs text-slate-600 dark:text-slate-400">
+              SPARSH 2026-27 component and subcomponent totals, based on school allocations. Duplicate blank-school totals are excluded.
             </p>
+            {blockSummary.components.length ? (
+              <div className="space-y-2">
+                {blockSummary.components.map((component) => (
+                  <details
+                    key={component.name}
+                    className="rounded-xl border border-orange-200 bg-white/80 dark:border-orange-900/70 dark:bg-slate-900/70"
+                  >
+                    <summary className="grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 px-4 py-3 font-semibold text-slate-800 dark:text-slate-100">
+                      <span className="min-w-0 break-words">{component.name}</span>
+                      <span className="whitespace-nowrap text-right tabular-nums text-emerald-700 dark:text-emerald-300">
+                        {formatCurrency(component.total)}
+                      </span>
+                    </summary>
+                    <div className="space-y-3 border-t border-orange-100 px-4 py-3 dark:border-orange-900/60">
+                      {component.subcomponents.map((subcomponent) => (
+                        <section key={subcomponent.name} className="rounded-lg bg-orange-50/70 p-3 dark:bg-slate-800/70">
+                          <div className="mb-2 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3">
+                            <h3 className="min-w-0 break-words text-sm font-semibold text-slate-800 dark:text-slate-100">
+                              {subcomponent.name}
+                            </h3>
+                            <span className="whitespace-nowrap text-right text-sm font-semibold tabular-nums text-slate-700 dark:text-slate-200">
+                              {formatCurrency(subcomponent.total)}
+                            </span>
+                          </div>
+                          <ul className="divide-y divide-slate-200/70 border-l-2 border-orange-200 pl-3 dark:divide-slate-700 dark:border-orange-800">
+                            {subcomponent.activities.map((activity) => (
+                              <li
+                                key={activity.name}
+                                className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 py-2 first:pt-0 last:pb-0 text-sm text-slate-700 dark:text-slate-300"
+                              >
+                                <span className="min-w-0 break-words">{activity.name}</span>
+                                <span className="whitespace-nowrap text-right tabular-nums">{formatCurrency(activity.total)}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </section>
+                      ))}
+                    </div>
+                  </details>
+                ))}
+              </div>
+            ) : loading ? (
+              <p className="text-sm text-slate-500 dark:text-slate-400">Loading component totals...</p>
+            ) : null}
           </div>
-          <div className="rounded-xl bg-white/80 px-4 py-3 text-right shadow-sm dark:bg-slate-900/80">
-            <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Total for school allocations</p>
-            <p className="text-xl font-extrabold text-emerald-700 dark:text-emerald-300">
-              {loading ? "Loading..." : error ? "Unavailable" : formatCurrency(blockSummary.total)}
-            </p>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              {loading ? "Loading school and activity counts..." : `${blockSummary.schoolCount} schools · ${records.length} activity entries`}
-            </p>
-          </div>
-        </div>
-
-        {blockSummary.components.length ? (
-          <div className="mt-4 space-y-2">
-            {blockSummary.components.map((component) => (
-              <details
-                key={component.name}
-                className="rounded-xl border border-orange-200 bg-white/80 dark:border-orange-900/70 dark:bg-slate-900/70"
-              >
-                <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2 px-4 py-3 font-semibold text-slate-800 dark:text-slate-100">
-                  <span>{component.name}</span>
-                  <span className="text-emerald-700 dark:text-emerald-300">
-                    {formatCurrency(component.total)}
-                  </span>
-                </summary>
-                <div className="space-y-3 border-t border-orange-100 px-4 py-3 dark:border-orange-900/60">
-                  {component.subcomponents.map((subcomponent) => (
-                    <section key={subcomponent.name} className="rounded-lg bg-orange-50/70 p-3 dark:bg-slate-800/70">
-                      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-                        <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-100">
-                          {subcomponent.name}
-                        </h3>
-                        <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">
-                          {formatCurrency(subcomponent.total)}
-                        </span>
-                      </div>
-                      <ul className="space-y-1.5 border-l-2 border-orange-200 pl-3 dark:border-orange-800">
-                        {subcomponent.activities.map((activity) => (
-                          <li
-                            key={activity.name}
-                            className="flex flex-wrap justify-between gap-2 text-sm text-slate-700 dark:text-slate-300"
-                          >
-                            <span>{activity.name}</span>
-                            <span>{formatCurrency(activity.total)}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </section>
-                  ))}
-                </div>
-              </details>
-            ))}
-          </div>
-        ) : loading ? (
-          <p className="mt-4 text-sm text-slate-500 dark:text-slate-400">Loading component totals...</p>
-        ) : null}
+        </details>
       </section>
 
       <label htmlFor="school-grant-search" className="sr-only">
@@ -410,7 +417,7 @@ export default function SchoolGrantsSearch() {
                       Agency code: {first.agencyCode}
                     </p>
                   ) : null}
-                  <p className="mt-2 text-sm font-semibold text-emerald-700 dark:text-emerald-300">
+                  <p className="mt-2 text-sm font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">
                     {schoolRecords.length} grant{schoolRecords.length === 1 ? "" : "s"} ·{" "}
                     {formatCurrency(schoolTotal)}
                   </p>
@@ -421,11 +428,11 @@ export default function SchoolGrantsSearch() {
                       key={component.name}
                       className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800"
                     >
-                      <header className="flex flex-wrap items-center justify-between gap-2 bg-orange-50 px-4 py-3 dark:bg-orange-950/40">
-                        <h3 className="font-semibold text-slate-900 dark:text-slate-100">
+                      <header className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 bg-orange-50 px-4 py-3 dark:bg-orange-950/40">
+                        <h3 className="min-w-0 break-words font-semibold text-slate-900 dark:text-slate-100">
                           {component.name}
                         </h3>
-                        <span className="font-bold text-emerald-700 dark:text-emerald-300">
+                        <span className="whitespace-nowrap text-right font-bold tabular-nums text-emerald-700 dark:text-emerald-300">
                           {formatCurrency(component.total)}
                         </span>
                       </header>
@@ -435,11 +442,11 @@ export default function SchoolGrantsSearch() {
                             key={subcomponent.name}
                             className="rounded-lg border border-slate-200 dark:border-slate-800"
                           >
-                            <header className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-3 py-2.5 dark:border-slate-800">
-                              <h4 className="text-sm font-semibold text-slate-800 dark:text-slate-200">
+                            <header className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 border-b border-slate-100 px-3 py-2.5 dark:border-slate-800">
+                              <h4 className="min-w-0 break-words text-sm font-semibold text-slate-800 dark:text-slate-200">
                                 {subcomponent.name}
                               </h4>
-                              <span className="text-sm font-semibold text-slate-700 dark:text-slate-300">
+                              <span className="whitespace-nowrap text-right text-sm font-semibold tabular-nums text-slate-700 dark:text-slate-300">
                                 {formatCurrency(subcomponent.total)}
                               </span>
                             </header>
@@ -449,9 +456,9 @@ export default function SchoolGrantsSearch() {
                                   key={activity.name}
                                   className="rounded-lg border border-slate-200 p-3 dark:border-slate-800"
                                 >
-                                  <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-2 text-sm text-slate-900 dark:text-slate-100">
-                                    <span className="font-medium">{activity.name}</span>
-                                    <span className="font-bold text-emerald-700 dark:text-emerald-300">
+                                  <summary className="grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 text-sm text-slate-900 dark:text-slate-100">
+                                    <span className="min-w-0 break-words font-medium">{activity.name}</span>
+                                    <span className="whitespace-nowrap text-right font-bold tabular-nums text-emerald-700 dark:text-emerald-300">
                                       {formatCurrency(activity.total)}
                                     </span>
                                   </summary>

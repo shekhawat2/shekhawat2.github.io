@@ -109,7 +109,7 @@ export const getSearchIndex = cache(async (): Promise<SearchItem[]> => {
     createSearchItem({ title: "Google Drive Files", href: "/gdrive", category: "Page", content: "Drive documents" }),
     createSearchItem({ title: "Guidelines", href: "/guidelines", category: "Page", content: "Samagra Shiksha guidelines" }),
     createSearchItem({ title: "SNA Orders", href: "/sna2025", category: "Page", content: "SNA 2025-26 orders" }),
-    createSearchItem({ title: "School Grants 2026-27", href: "/sna-grants", category: "Page", content: "Search school grants, block allocations, sanctions, and guidelines" }),
+    createSearchItem({ title: "School Grants 2026-27", href: "/articles/sna-grants", category: "Page", content: "Search school grants, block allocations, sanctions, and guidelines" }),
     createSearchItem({ title: "Feedback", href: "/feedback", category: "Page", content: "Feedback and suggestions" }),
     createSearchItem({ title: "About", href: "/about", category: "Page", content: "Profile and website details" }),
   ];
