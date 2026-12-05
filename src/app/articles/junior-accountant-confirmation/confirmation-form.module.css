@@ -1,0 +1,611 @@
+@font-face {
+  font-family: "DVOT-Yogesh";
+  src: url("/fonts/DVOTYOGESH_N_SHIP.TTF") format("truetype");
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+}
+
+.container {
+  box-sizing: border-box;
+  padding: clamp(1.25rem, 3vw, 2.5rem) clamp(0.75rem, 2.5vw, 1.5rem);
+  border-radius: 1rem;
+  color: #172033;
+  background: linear-gradient(145deg, #eff6ff 0%, #f8fafc 58%, #ecfeff 100%);
+  font-family: Arial, sans-serif;
+}
+
+:global(.max-w-7xl):has(.container) {
+  max-width: 1600px;
+}
+
+.intro {
+  max-width: 900px;
+  margin: 0 auto 1.5rem;
+  text-align: center;
+}
+
+.intro h1 {
+  margin: 0 0 0.5rem;
+  color: #123766;
+  font-size: clamp(1.35rem, 3vw, 2rem);
+}
+
+.intro p {
+  margin: 0;
+  color: #46556b;
+}
+
+.editor {
+  margin: 0 auto 2.5rem;
+}
+
+.fieldset {
+  min-width: 0;
+  margin: 1rem 0;
+  padding: 1rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.85rem;
+  background: #fff;
+  box-shadow: 0 8px 24px rgb(15 23 42 / 7%);
+}
+
+.fieldset legend {
+  display: block;
+  float: left;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border-left: 4px solid #0284c7;
+  border-radius: 0.5rem;
+  color: #123766;
+  background: linear-gradient(90deg, #dbeafe, #e0f2fe);
+  font-weight: 700;
+}
+
+.fieldset legend + * {
+  clear: both;
+}
+
+.inputGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 0.8rem 1rem;
+}
+
+.serviceSection .wideField {
+  grid-column: span 2;
+}
+
+@media (max-width: 1279px) {
+  .serviceSection .wideField {
+    grid-column: auto;
+  }
+}
+
+.inputGrid label,
+.leaveEditorRow label,
+.mobileInput {
+  display: grid;
+  gap: 0.3rem;
+  color: #26364b;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.compositeField {
+  display: grid;
+  min-width: 0;
+  gap: 0.5rem;
+  color: #26364b;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.compositeField > span {
+  line-height: 1.35;
+}
+
+.appointmentSection .inputGrid > label > span,
+.appointmentSection .compositeField > span {
+  min-height: 2.7em;
+}
+
+.serviceSection .inputGrid input,
+.serviceSection .inputGrid select {
+  min-height: 2.75rem;
+  height: 2.75rem;
+}
+
+.fieldControls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+  align-items: end;
+  gap: 0.6rem;
+}
+
+.wideField {
+  grid-column: 1 / -1;
+}
+
+.inputGrid input,
+.inputGrid select,
+.inputGrid textarea,
+.leaveEditorRow input,
+.mobileInput input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 2.75rem;
+  border: 1px solid #aeb9c8;
+  border-radius: 0.4rem;
+  padding: 0.55rem 0.65rem;
+  color: #111827;
+  background: #f8fafc;
+  font-family: "DVOT-Yogesh", sans-serif;
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.inputGrid textarea {
+  min-height: 2.75rem;
+  height: auto;
+  padding: 0.25rem 0.65rem;
+  line-height: 1.1;
+  overflow: hidden;
+  resize: vertical;
+}
+
+.inputGrid .compactTextarea {
+  min-height: 2.75rem;
+  padding: 0.65rem;
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.inputGrid input:focus,
+.inputGrid select:focus,
+.inputGrid textarea:focus,
+.leaveEditorRow input:focus,
+.mobileInput input:focus {
+  outline: 2px solid #2563eb;
+  outline-offset: 1px;
+}
+
+.leaveHelp,
+.leaveTotal {
+  margin: 0.25rem 0 0.75rem;
+  color: #526174;
+  font-size: 0.875rem;
+}
+
+.leaveEditor {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.leaveEditorRow {
+  display: grid;
+  grid-template-columns: minmax(90px, 0.7fr) minmax(90px, 0.7fr) minmax(75px, 0.55fr) minmax(200px, 2fr);
+  gap: 0.6rem;
+  align-items: end;
+  padding: 0.75rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.5rem;
+  background: #f1f5f9;
+}
+
+.leaveRowHeading {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.leaveRowHeading strong {
+  color: #123766;
+}
+
+.removeLeaveButton {
+  border: 1px solid #b91c1c;
+  border-radius: 0.4rem;
+  padding: 0.3rem 0.6rem;
+  color: #991b1b;
+  background: #fef2f2;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.leaveOrderField {
+  display: grid;
+  grid-column: span 2;
+  grid-template-columns: minmax(90px, 0.7fr) minmax(120px, 1fr);
+  gap: 0.6rem;
+  min-width: 0;
+}
+
+.leaveApproverField {
+  grid-column: span 2;
+}
+
+.leaveEditorRow label {
+  font-size: 0.8rem;
+}
+
+.addLeaveButton {
+  margin-top: 0.75rem;
+  border: 1px solid #0f766e;
+  border-radius: 0.5rem;
+  padding: 0.55rem 0.85rem;
+  color: #0f766e;
+  background: #ecfdf5;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.addLeaveButton:hover {
+  background: #d1fae5;
+}
+
+.addLeaveButton:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
+}
+
+.leaveTotal {
+  margin: 0.8rem 0 0;
+  font-weight: 700;
+}
+
+.actions {
+  text-align: center;
+}
+
+.actions button {
+  border: 0;
+  border-radius: 0.5rem;
+  padding: 0.8rem 1.35rem;
+  color: #fff;
+  background: #0f766e;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.actions button:hover:not(:disabled) {
+  background: #115e59;
+}
+
+.actions button:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.error {
+  color: #b91c1c;
+  font-weight: 600;
+}
+
+.success {
+  color: #166534;
+  font-weight: 600;
+}
+
+.preview {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  width: 100%;
+  container-type: inline-size;
+}
+
+.preview h2 {
+  justify-self: stretch;
+  margin: 0;
+  color: #123766;
+}
+
+.page {
+  box-sizing: border-box;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 210 / 297;
+  overflow: hidden;
+  padding: 6.045cqw;
+  color: #111;
+  background: #fff;
+  box-shadow: 0 2px 12px rgb(15 23 42 / 18%);
+  font-family: "DVOT-Yogesh", sans-serif;
+  font-size: 1.6373cqw;
+  font-weight: 400;
+  line-height: 1.45;
+  letter-spacing: 0;
+}
+
+.particularsContent .pageTitle {
+  flex: 0 0 auto;
+  margin: 0 0 2.771cqw;
+  color: #0b1220;
+  text-align: center;
+  text-decoration: underline;
+  font-size: 1.763cqw;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+.particularsContent {
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  transform-origin: top center;
+}
+
+.particularsTable,
+.leaveTable {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 1.511cqw;
+  line-height: 1.4;
+}
+
+.particularsTable td,
+.leaveTable td {
+  border: 1px solid #111;
+  padding: 0.504cqw 0.63cqw;
+  vertical-align: middle;
+}
+
+.particularsTable td {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.leaveTable th {
+  border: 1px solid #111;
+  padding: 0.252cqw 0.504cqw;
+  vertical-align: middle;
+}
+
+.numberColumn {
+  width: 7%;
+}
+
+.valueColumn {
+  width: 28%;
+}
+
+.numberCell {
+  text-align: center;
+  white-space: nowrap !important;
+}
+
+.particularsTable td.numberCell,
+.leaveTable tbody td:first-child {
+  vertical-align: middle;
+}
+
+.answerCell {
+  text-align: left;
+}
+
+.leaveTable {
+  font-size: 1.259cqw;
+  line-height: 1.3;
+}
+
+.leaveTable th {
+  text-align: center;
+  font-weight: 700;
+}
+
+.columnNumberRow th {
+  font-weight: 400;
+}
+
+.leaveTable td {
+  min-height: 3.778cqw;
+  height: 3.778cqw;
+  overflow-wrap: anywhere;
+}
+
+.totalRow {
+  font-weight: 700;
+  text-align: center;
+}
+
+.tableFootnote {
+  margin: 0.882cqw 0 0;
+  font-size: 1.134cqw;
+}
+
+.declaration {
+  margin: 0 0 2.267cqw;
+  text-align: justify;
+  text-indent: 4.03cqw;
+}
+
+.dateAndEmployeeSign {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  min-height: 11.59cqw;
+  margin: 0.756cqw 1.763cqw 2.771cqw 0;
+}
+
+.alignRight {
+  min-width: 23.3cqw;
+  text-align: center;
+  font-weight: 700;
+}
+
+.certificateText {
+  margin: 0 0 3.526cqw;
+  text-align: justify;
+  text-indent: 4.03cqw;
+  line-height: 1.55;
+}
+
+.filled {
+  display: inline;
+  min-width: 12.59cqw;
+  border-bottom: 1px dotted #222;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.officeSignature {
+  margin-top: 6.549cqw;
+}
+
+@media (max-width: 640px) {
+  .inputGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .wideField {
+    grid-column: auto;
+  }
+
+  .serviceSection .wideField {
+    grid-column: auto;
+  }
+
+  .leaveEditorRow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .leaveOrderField {
+    grid-column: auto;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .leaveApproverField {
+    grid-column: auto;
+  }
+
+  .leaveApproverField {
+    align-self: start;
+  }
+
+  .page {
+    padding: 6.5% 6% 5.5%;
+    font-size: clamp(5px, 1.65vw, 13px);
+  }
+
+  .pageTitle {
+    font-size: clamp(6px, 1.76vw, 14px);
+  }
+
+  .particularsTable {
+    font-size: clamp(5px, 1.5vw, 12px);
+  }
+
+  .leaveTable {
+    font-size: clamp(4px, 1.25vw, 10px);
+  }
+}
+
+@media (min-width: 641px) {
+  .appointmentSection .inputGrid > label > input {
+    margin-top: 1.55rem;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .container {
+    color: #e2e8f0;
+    background: linear-gradient(145deg, #0f172a 0%, #111827 58%, #082f49 100%);
+  }
+
+  .intro h1,
+  .preview h2 {
+    color: #e0f2fe;
+  }
+
+  .intro p,
+  .leaveHelp,
+  .leaveTotal {
+    color: #cbd5e1;
+  }
+
+  .fieldset {
+    border-color: #334155;
+    background: #111827;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 24%);
+  }
+
+  .fieldset legend {
+    border-left-color: #38bdf8;
+    color: #e0f2fe;
+    background: linear-gradient(90deg, #172554, #164e63);
+  }
+
+  .inputGrid label,
+  .compositeField,
+  .leaveEditorRow label,
+  .mobileInput {
+    color: #cbd5e1;
+  }
+
+  .inputGrid input,
+  .inputGrid select,
+  .inputGrid textarea,
+  .leaveEditorRow input,
+  .mobileInput input {
+    border-color: #475569;
+    color: #f8fafc;
+    background: #0f172a;
+    color-scheme: dark;
+  }
+
+  .inputGrid input:focus,
+  .inputGrid select:focus,
+  .inputGrid textarea:focus,
+  .leaveEditorRow input:focus,
+  .mobileInput input:focus {
+    outline-color: #60a5fa;
+  }
+
+  .leaveEditorRow {
+    border-color: #334155;
+    background: #1e293b;
+  }
+
+  .leaveRowHeading strong {
+    color: #bae6fd;
+  }
+
+  .removeLeaveButton {
+    border-color: #f87171;
+    color: #fecaca;
+    background: #450a0a;
+  }
+
+  .addLeaveButton {
+    border-color: #2dd4bf;
+    color: #ccfbf1;
+    background: #134e4a;
+  }
+
+  .addLeaveButton:hover {
+    background: #115e59;
+  }
+
+  .addLeaveButton:focus-visible {
+    outline-color: #60a5fa;
+  }
+
+  .error {
+    color: #fca5a5;
+  }
+
+  .success {
+    color: #86efac;
+  }
+}
