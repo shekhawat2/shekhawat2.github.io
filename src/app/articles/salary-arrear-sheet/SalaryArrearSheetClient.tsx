@@ -629,6 +629,20 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
             cell.style.setProperty("border-bottom", "1px solid #000000", "important");
           });
         });
+        const mainTable = clonedRoot.querySelector<HTMLElement>("[data-salary-pdf-main-table]");
+        if (mainTable) {
+          const tableBounds = mainTable.getBoundingClientRect();
+          [titleOffice, titleSheet, titleEmployee].forEach((title) => {
+            if (!title) return;
+            title.style.setProperty("margin", "0", "important");
+            title.style.setProperty("width", `${tableBounds.width}px`, "important");
+            title.style.setProperty("min-width", `${tableBounds.width}px`, "important");
+            title.style.setProperty("max-width", `${tableBounds.width}px`, "important");
+            title.style.position = "relative";
+            const titleBounds = title.getBoundingClientRect();
+            title.style.left = `${tableBounds.left - titleBounds.left}px`;
+          });
+        }
         clonedRoot.style.position = "fixed";
         clonedRoot.style.left = "0";
         clonedRoot.style.top = "0";
