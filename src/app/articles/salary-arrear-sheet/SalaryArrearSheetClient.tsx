@@ -328,8 +328,8 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
     await pdfFont.load();
     document.fonts.add(pdfFont);
     await document.fonts.ready;
-    const pdfContentWidth = sheetContentWidth;
-    const pdfWidth = pdfContentWidth;
+    const pdfWidth = sheetContentWidth;
+    const pdfContentWidth = pdfWidth - 6;
     const sourceBounds = sheetRef.current.getBoundingClientRect();
     const descendantBottom = Array.from(sheetRef.current.querySelectorAll<HTMLElement>("*"))
       .reduce((bottom, element) => Math.max(bottom, element.getBoundingClientRect().bottom - sourceBounds.top), sourceBounds.height);
@@ -343,9 +343,12 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
       height: pdfCaptureHeight,
       windowWidth: pdfWidth,
       windowHeight: pdfCaptureHeight,
+      x: 0,
+      y: 0,
       scrollX: 0,
       scrollY: 0,
       useCORS: true,
+      foreignObjectRendering: true,
       onclone: async (clonedDocument) => {
         const clonedRoot = clonedDocument.querySelector<HTMLElement>("[data-salary-arrear-sheet]");
         if (!clonedRoot) return;
@@ -470,7 +473,6 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
           centeredContent.style.minHeight = cell.closest("thead") ? "30px" : "22px";
           centeredContent.style.boxSizing = "border-box";
           centeredContent.style.lineHeight = "normal";
-          centeredContent.style.transform = "translateY(-3px)";
           cell.textContent = "";
           cell.appendChild(centeredContent);
         });
@@ -489,7 +491,7 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
           table.style.setProperty("min-width", `${pdfContentWidth}px`, "important");
           table.style.setProperty("max-width", `${pdfContentWidth}px`, "important");
           table.style.setProperty("table-layout", "fixed", "important");
-          table.style.setProperty("border-collapse", "separate", "important");
+          table.style.setProperty("border-collapse", "collapse", "important");
           table.style.textAlign = "center";
           table.style.verticalAlign = "middle";
           table.style.border = "1px solid #000000";
@@ -570,7 +572,7 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
           header.style.setProperty("box-sizing", "border-box", "important");
         });
         if (mainResultsTable) {
-          mainResultsTable.style.setProperty("border-collapse", "separate", "important");
+          mainResultsTable.style.setProperty("border-collapse", "collapse", "important");
           mainResultsTable.style.setProperty("border-spacing", "0", "important");
           mainResultsTable.style.setProperty("border", "1px solid #000000", "important");
           mainResultsTable.querySelectorAll<HTMLElement>("th, td").forEach((cell) => {
@@ -596,38 +598,28 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
           cell.style.setProperty("box-sizing", "border-box", "important");
         });
         clonedRoot.querySelectorAll<HTMLElement>("table").forEach((table) => {
-          table.style.setProperty("border-collapse", "separate", "important");
+          table.style.setProperty("border-collapse", "collapse", "important");
           table.style.setProperty("border-spacing", "0", "important");
           table.style.setProperty("border", "1px solid #000000", "important");
+          table.style.setProperty("box-sizing", "border-box", "important");
           table.querySelectorAll<HTMLElement>("th, td").forEach((cell) => {
             cell.style.setProperty("border-style", "solid", "important");
             cell.style.setProperty("border-width", "1px", "important");
             cell.style.setProperty("border-color", "#000000", "important");
           });
-        });
-        const headerSection = mainResultsTable?.querySelector<HTMLElement>("thead");
-        if (mainResultsTable && headerSection) {
-          const rootRect = clonedRoot.getBoundingClientRect();
-          clonedRoot.style.position = "relative";
-          mainResultsTable.querySelectorAll<HTMLElement>("thead th").forEach((cell) => {
-            const rect = cell.getBoundingClientRect();
-            const borderOverlay = clonedDocument.createElement("div");
-            borderOverlay.setAttribute("aria-hidden", "true");
-            Object.assign(borderOverlay.style, {
-              position: "absolute",
-              left: `${rect.left - rootRect.left}px`,
-              top: `${rect.top - rootRect.top}px`,
-              width: `${rect.width}px`,
-              height: `${rect.height}px`,
-              boxSizing: "border-box",
-              border: "1px solid #000000",
-              background: "transparent",
-              pointerEvents: "none",
-              zIndex: "20",
-            });
-            clonedRoot.appendChild(borderOverlay);
+          table.querySelectorAll<HTMLElement>("tr > :first-child").forEach((cell) => {
+            cell.style.setProperty("border-left", "1px solid #000000", "important");
           });
-        }
+          table.querySelectorAll<HTMLElement>("tr > :last-child").forEach((cell) => {
+            cell.style.setProperty("border-right", "1px solid #000000", "important");
+          });
+          table.querySelectorAll<HTMLElement>("tfoot > tr:last-child > td").forEach((cell) => {
+            cell.style.setProperty("border-bottom", "1px solid #000000", "important");
+          });
+        });
+        clonedRoot.style.position = "fixed";
+        clonedRoot.style.left = "0";
+        clonedRoot.style.top = "0";
         const rootBounds = clonedRoot.getBoundingClientRect();
         const canvasScale = 1;
         pdfTables = resultsTables.map((table) => {

@@ -303,9 +303,12 @@ export default function DaDifferenceSheetClient({ sixthOrders, seventhOrders }: 
       scale: pdfScale,
       width: pdfWidth,
       windowWidth: pdfWidth,
+      x: 0,
+      y: 0,
       scrollX: 0,
       scrollY: 0,
       useCORS: true,
+      foreignObjectRendering: true,
       onclone: async (clonedDocument) => {
         const clonedRoot = clonedDocument.querySelector<HTMLElement>("[data-pdf-sheet]");
         const sourceRoot = sheetRef.current;
@@ -345,8 +348,7 @@ export default function DaDifferenceSheetClient({ sixthOrders, seventhOrders }: 
         clonedRoot.style.maxWidth = `${pdfWidth}px`;
         clonedRoot.style.boxSizing = "border-box";
         clonedRoot.style.margin = "0";
-        clonedRoot.style.paddingLeft = `${(pdfWidth - pdfContentWidth) / 2}px`;
-        clonedRoot.style.paddingRight = `${(pdfWidth - pdfContentWidth) / 2}px`;
+        clonedRoot.style.padding = "0";
         [clonedRoot, ...Array.from(clonedRoot.querySelectorAll<HTMLElement>("*"))].forEach((element) => {
           element.scrollLeft = 0;
           element.style.overflowX = "visible";
@@ -362,12 +364,17 @@ export default function DaDifferenceSheetClient({ sixthOrders, seventhOrders }: 
           element.style.setProperty("min-width", `${pdfContentWidth}px`, "important");
           element.style.setProperty("max-width", `${pdfContentWidth}px`, "important");
           element.style.boxSizing = "border-box";
+          if (element.parentElement === clonedRoot) {
+            element.style.setProperty("margin-left", "auto", "important");
+            element.style.setProperty("margin-right", "auto", "important");
+          }
         });
         const officeHeader = clonedRoot.querySelector<HTMLElement>("[data-pdf-office]");
         const headerWrapper = officeHeader?.parentElement;
         if (headerWrapper) {
           headerWrapper.style.display = "block";
-          headerWrapper.style.margin = "0"; 
+          headerWrapper.style.marginLeft = "auto";
+          headerWrapper.style.marginRight = "auto";
           headerWrapper.style.padding = "0";
           headerWrapper.style.lineHeight = "0";
           headerWrapper.style.fontSize = "0";
@@ -393,7 +400,6 @@ export default function DaDifferenceSheetClient({ sixthOrders, seventhOrders }: 
             officeHeader.textContent = officeLabel;
             const officeLabelElement = clonedDocument.createElement("span");
             officeLabelElement.textContent = officeLabel;
-            officeLabelElement.style.transform = "translateY(-3px)";
             officeLabelElement.style.lineHeight = "1.1";
             officeLabelElement.style.backgroundColor = "transparent";
             officeHeader.textContent = "";
@@ -406,7 +412,8 @@ export default function DaDifferenceSheetClient({ sixthOrders, seventhOrders }: 
           periodHeader.style.setProperty("background-color", "#ffffff", "important");
           periodHeader.style.setProperty("color", "#000000", "important");
           periodHeader.style.setProperty("color-scheme", "light", "important");
-          periodHeader.style.display = "block";
+          periodHeader.style.display = "grid";
+          periodHeader.style.gridTemplateColumns = "10% 80% 10%";
           periodHeader.style.position = "relative"; 
           periodHeader.style.fontSize = "23px";
           periodHeader.style.lineHeight = "1.25";
@@ -421,37 +428,37 @@ export default function DaDifferenceSheetClient({ sixthOrders, seventhOrders }: 
           const periodBand = periodHeader.querySelector<HTMLElement>("span:nth-child(2)");
           if (periodBand) {
             periodBand.style.backgroundColor = "#3fd35a";
-            periodBand.style.position = "absolute";
-            periodBand.style.top = "0";
-            periodBand.style.bottom = "0";
-            periodBand.style.left = "50%";
+            periodBand.style.position = "relative";
+            periodBand.style.top = "auto";
+            periodBand.style.bottom = "auto";
+            periodBand.style.left = "auto";
             periodBand.style.right = "auto";
-            periodBand.style.width = "80%";
-            periodBand.style.height = "auto";
+            periodBand.style.width = "100%";
+            periodBand.style.height = "100%";
             periodBand.style.display = "flex";
             periodBand.style.alignItems = "center";
             periodBand.style.justifyContent = "center";
             periodBand.style.textAlign = "center";
-            periodBand.style.transform = "translateX(-50%)";
+            periodBand.style.transform = "none";
             periodBand.style.boxSizing = "border-box";
             periodBand.style.padding = "0 8px";
             const periodText = periodBand.querySelector<HTMLElement>("[data-pdf-period-text]");
             if (periodText) {
               const periodLabel = periodText.textContent ?? "";
               periodBand.textContent = periodLabel;
-              periodBand.style.transform = "translate(-50%, -3px)";
+              periodBand.style.transform = "none";
             }
           }
-          periodHeader.querySelectorAll<HTMLElement>("span:first-child, span:last-child").forEach((rate, index) => {
+          periodHeader.querySelectorAll<HTMLElement>(":scope > span:first-child, :scope > span:last-child").forEach((rate) => {
             rate.style.setProperty("background-color", "#ffffff", "important");
             rate.style.setProperty("color", "#000000", "important");
             rate.style.fontSize = "14px";
             rate.style.fontWeight = "400";
-            rate.style.position = "absolute";
-            rate.style.top = "50%";
-            rate.style.transform = "translateY(-50%)";
-            rate.style.width = "10%";
-            rate.style.left = index === 0 ? "0" : "90%";
+            rate.style.position = "static";
+            rate.style.top = "auto";
+            rate.style.transform = "none";
+            rate.style.width = "100%";
+            rate.style.left = "auto";
             rate.style.display = "flex";
             rate.style.alignItems = "center";
             rate.style.justifyContent = "center";
@@ -467,12 +474,12 @@ export default function DaDifferenceSheetClient({ sixthOrders, seventhOrders }: 
         clonedRoot.querySelectorAll<HTMLElement>("th, td").forEach((cell) => {
           cell.style.backgroundColor = "#ffffff";
           cell.style.color = "#000000";
-          cell.style.border = "1px solid #000000";
+          cell.style.setProperty("border", "1px solid #000000", "important");
           cell.style.fontWeight = "700";
           cell.style.setProperty("display", "table-cell", "important");
           cell.style.height = "auto"; 
           cell.style.maxHeight = "none";
-          cell.style.fontSize = "13px";
+          cell.style.fontSize = "16px";
           cell.style.lineHeight = "normal";
           cell.style.padding = "0 4px";
           cell.style.whiteSpace = "normal";
@@ -486,10 +493,9 @@ export default function DaDifferenceSheetClient({ sixthOrders, seventhOrders }: 
           centeredContent.style.justifyContent = "center";
           centeredContent.style.width = "100%";
           centeredContent.style.height = "auto";
-          centeredContent.style.minHeight = "30px";
+          centeredContent.style.minHeight = "0";
           centeredContent.style.boxSizing = "border-box";
           centeredContent.style.lineHeight = "normal";
-          centeredContent.style.transform = "translateY(-3px)";
           cell.textContent = "";
           cell.appendChild(centeredContent);
         });
@@ -497,10 +503,6 @@ export default function DaDifferenceSheetClient({ sixthOrders, seventhOrders }: 
           row.style.setProperty("display", "table-row", "important");
           row.style.height = "auto";
           row.style.minHeight = "0";
-        });
-        clonedRoot.querySelectorAll<HTMLElement>("tbody tr, tfoot tr").forEach((row) => {
-          row.style.height = "auto";
-          row.style.minHeight = "34px";
         });
         clonedRoot.querySelectorAll<HTMLElement>("table").forEach((table) => {
           table.style.setProperty("width", `${pdfContentWidth}px`, "important");
@@ -510,6 +512,11 @@ export default function DaDifferenceSheetClient({ sixthOrders, seventhOrders }: 
           table.style.textAlign = "center";
           table.style.verticalAlign = "middle";
           table.style.borderCollapse = "collapse";
+          table.style.setProperty("border", "1px solid #000000", "important");
+        });
+        clonedRoot.querySelectorAll<HTMLElement>("[data-pdf-employee-table]").forEach((employeeTable) => {
+          // Keep collapsed table borders inside the raster crop at its lower edge.
+          employeeTable.style.paddingBottom = "2px";
         });
         clonedRoot.querySelectorAll<HTMLElement>("[data-pdf-identity]").forEach((identityRow) => {
           identityRow.style.minHeight = "48px";
@@ -535,7 +542,7 @@ export default function DaDifferenceSheetClient({ sixthOrders, seventhOrders }: 
           header.style.fontWeight = "800";
         });
         clonedRoot.querySelectorAll<HTMLElement>("thead > tr:nth-child(2) > th").forEach((header) => {
-          header.style.fontSize = "11px";
+          header.style.fontSize = "14px";
           header.style.whiteSpace = "nowrap";
           header.style.lineHeight = "normal";
           header.style.height = "auto";
@@ -544,7 +551,7 @@ export default function DaDifferenceSheetClient({ sixthOrders, seventhOrders }: 
           header.style.overflow = "visible";
           const headerContent = header.querySelector<HTMLElement>("div");
           if (headerContent) {
-            headerContent.style.fontSize = "11px";
+            headerContent.style.fontSize = "14px";
             headerContent.style.whiteSpace = "nowrap";
             headerContent.style.overflow = "visible";
           }
@@ -554,7 +561,7 @@ export default function DaDifferenceSheetClient({ sixthOrders, seventhOrders }: 
           header.style.visibility = "visible";
           header.style.setProperty("background-color", "#43b5d8", "important");
           header.style.color = "#000000";
-          header.style.fontSize = "13px";
+          header.style.fontSize = "16px";
           header.style.lineHeight = "1.5";
           header.style.textAlign = "center";
           header.style.verticalAlign = "middle";
@@ -591,6 +598,9 @@ export default function DaDifferenceSheetClient({ sixthOrders, seventhOrders }: 
         clonedRoot.querySelectorAll<HTMLElement>("tbody td:nth-child(9), tbody td:nth-child(10), tbody td:nth-child(11)").forEach((cell) => {
           cell.style.backgroundColor = "#ffff00";
         });
+        clonedRoot.style.position = "fixed";
+        clonedRoot.style.left = "0";
+        clonedRoot.style.top = "0";
         const rootRect = clonedRoot.getBoundingClientRect();
         const canvasScale = pdfScale;
         const measuredPeriodHeader = clonedRoot.querySelector<HTMLElement>("[data-pdf-period]");
@@ -653,10 +663,14 @@ export default function DaDifferenceSheetClient({ sixthOrders, seventhOrders }: 
     pageCanvases.forEach((pageCanvas, index) => {
       if (index > 0) doc.addPage("a4", firstOrientation);
       const imageData = pageCanvas.toDataURL("image/png");
-      const usableWidth = doc.internal.pageSize.getWidth() - 40;
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const pageMargin = 24;
+      const usableWidth = pageWidth - pageMargin * 2;
       const usableHeight = doc.internal.pageSize.getHeight() - 40 - signatureSpace;
       const scale = Math.min(usableWidth / pageCanvas.width, usableHeight / pageCanvas.height);
-      doc.addImage(imageData, "PNG", 20, 20, pageCanvas.width * scale, pageCanvas.height * scale);
+      const imageWidth = pageCanvas.width * scale;
+      const imageX = (pageWidth - imageWidth) / 2;
+      doc.addImage(imageData, "PNG", imageX, 20, imageWidth, pageCanvas.height * scale);
     });
     doc.save(`da-arrear-sheet-${fileTimestamp()}.pdf`);
   };
@@ -695,7 +709,7 @@ export default function DaDifferenceSheetClient({ sixthOrders, seventhOrders }: 
         </div>
         {employeeTableData.map(({ employee, employeeRows, employeeTotals }, index) => <div key={employee.id} data-pdf-employee-table className="min-w-[900px]">
         <div data-pdf-identity className="grid min-h-[42px] grid-cols-[1fr_9fr] items-center border-b border-black bg-white px-1 py-2 text-lg leading-7 text-black"><span></span><span className="px-2 text-left">{[employee.salutation, employee.name, employee.designation ? `(${employee.designation})` : ""].filter(Boolean).join(" ")}</span></div>
-        <table className="w-full min-w-[900px] table-fixed border-collapse text-center text-xs tabular-nums align-middle [&_tfoot>tr:last-child>td]:border-b-0 [&_tr>td:first-child]:border-l-0 [&_tr>td:last-child]:border-r-0 [&_tr>th:first-child]:border-l-0 [&_tr>th:last-child]:border-r-0">
+        <table className="w-full min-w-[900px] table-fixed border-collapse text-center text-xs tabular-nums align-middle [&_tr>td:first-child]:border-l-0 [&_tr>td:last-child]:border-r-0 [&_tr>th:first-child]:border-l-0 [&_tr>th:last-child]:border-r-0">
           <thead className="text-center font-bold"><tr className="bg-[#43b5d8] text-black"><th rowSpan={2} data-pdf-header="serial" data-pdf-label="क्र.स." className="border bg-[#43b5d8] p-2 text-center align-middle" style={{ backgroundColor: "#43b5d8", color: "#000000", verticalAlign: "middle" }}>क्र.स.</th><th rowSpan={2} data-pdf-header="month" data-pdf-label="माह" className="border bg-[#43b5d8] p-2 text-center align-middle" style={{ backgroundColor: "#43b5d8", color: "#000000", verticalAlign: "middle" }}>माह</th><th colSpan={3} className="border bg-[#43b5d8] p-2">DUE</th><th colSpan={3} className="border bg-[#43b5d8] p-2">DRAWN</th><th colSpan={3} className="border bg-[#43b5d8] p-2">DIFFERENCE</th><th colSpan={2} className="border bg-[#43b5d8] p-2">DEDUCTIONS</th><th rowSpan={2} data-pdf-header="net" data-pdf-label="Net Amount" className="border bg-[#43b5d8] p-2 text-center align-middle" style={{ backgroundColor: "#43b5d8", color: "#000000", verticalAlign: "middle" }}>Net Amount</th></tr><tr className="bg-[#43b5d8] text-black">{headers.slice(2, -1).map((heading, index) => <th key={`${heading}-${index}`} className="border bg-[#43b5d8] p-2">{heading}</th>)}</tr></thead>
           <tbody>{employeeRows.map((row, index) => { const rowEcpen = Math.round(row.differenceDa * toNumber(employee.ecpenRate) / 100); const rowGpf = Math.round(row.differenceDa * toNumber(employee.gpfRate) / 100); return <tr key={row.month} className="bg-white text-black"><td className="border p-2 text-center">{index + 1}</td><td className="border bg-red-500 p-2 text-center">{monthLabel(row.month)}</td><td className="border p-2">{money(toNumber(employee.basicPay))}</td><td className="border p-2">{money(row.dueDa)}</td><td className="border p-2">{money(toNumber(employee.basicPay) + row.dueDa)}</td><td className="border p-2">{money(toNumber(employee.basicPay))}</td><td className="border p-2">{money(row.drawnDa)}</td><td className="border p-2">{money(toNumber(employee.basicPay) + row.drawnDa)}</td><td className="border bg-yellow-300 p-2">0</td><td className="border bg-yellow-300 p-2">{money(row.differenceDa)}</td><td className="border bg-yellow-300 p-2">{money(row.differenceDa)}</td><td className="border p-2">{money(rowEcpen)}</td><td className="border p-2">{money(rowGpf)}</td><td className="border p-2">{money(row.differenceDa - rowEcpen - rowGpf)}</td></tr>; })}</tbody>
           <tfoot className="bg-blue-100 font-bold text-blue-950"><tr><td colSpan={2} className="border p-2 text-center">TOTAL</td><td className="border p-2">{money(employeeTotals.dueBasic)}</td><td className="border p-2">{money(employeeTotals.dueDa)}</td><td className="border p-2">{money(employeeTotals.dueTotal)}</td><td className="border p-2">{money(employeeTotals.drawnBasic)}</td><td className="border p-2">{money(employeeTotals.drawnDa)}</td><td className="border p-2">{money(employeeTotals.drawnTotal)}</td><td className="border p-2">0</td><td className="border p-2">{money(employeeTotals.differenceDa)}</td><td className="border p-2">{money(employeeTotals.differenceDa)}</td><td className="border p-2">{money(Math.round(employeeTotals.differenceDa * toNumber(employee.ecpenRate) / 100))}</td><td className="border p-2">{money(Math.round(employeeTotals.differenceDa * toNumber(employee.gpfRate) / 100))}</td><td className="border p-2">{money(employeeTotals.differenceDa - Math.round(employeeTotals.differenceDa * (toNumber(employee.ecpenRate) + toNumber(employee.gpfRate)) / 100))}</td></tr></tfoot>
