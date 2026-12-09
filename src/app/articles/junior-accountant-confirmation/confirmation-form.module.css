@@ -74,13 +74,65 @@
   gap: 0.8rem 1rem;
 }
 
+.employeeSection .inputGrid {
+  grid-template-columns: 6rem minmax(0, 1.6fr) minmax(0, 1.6fr) repeat(3, minmax(0, 0.75fr)) minmax(0, 1fr);
+}
+
 .serviceSection .wideField {
   grid-column: span 2;
 }
 
+.serviceSection .inputGrid > label {
+  grid-row: span 2;
+  grid-template-rows: subgrid;
+}
+
+.appointmentSection .inputGrid {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.appointmentSection .compositeField {
+  grid-row: span 2;
+  grid-column: span 2;
+  grid-template-rows: subgrid;
+  box-sizing: border-box;
+  padding: 0.75rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.65rem;
+  background: #f8fafc;
+}
+
+.appointmentSection .postingOrderField {
+  grid-column: span 3;
+}
+
+.postingOrderField .fieldControls {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.5fr);
+}
+
+.appointmentSection .postingJoiningField {
+  grid-column: span 1;
+}
+
 @media (max-width: 1279px) {
+  .employeeSection .inputGrid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  }
+
   .serviceSection .wideField {
     grid-column: auto;
+  }
+
+  .appointmentSection .inputGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .appointmentSection .compositeField {
+    grid-column: auto;
+  }
+
+  .appointmentSection .postingOrderField {
+    grid-column: 1 / -1;
   }
 }
 
@@ -94,6 +146,12 @@
   font-weight: 600;
 }
 
+.compactField {
+  width: 6rem;
+  max-width: 100%;
+  justify-self: start;
+}
+
 .compositeField {
   display: grid;
   min-width: 0;
@@ -105,11 +163,6 @@
 
 .compositeField > span {
   line-height: 1.35;
-}
-
-.appointmentSection .inputGrid > label > span,
-.appointmentSection .compositeField > span {
-  min-height: 2.7em;
 }
 
 .serviceSection .inputGrid input,
@@ -454,9 +507,14 @@
 .filled {
   display: inline;
   min-width: 12.59cqw;
-  border-bottom: 1px dotted #222;
-  font-weight: 600;
+  border-bottom: 0;
+  font-weight: 900;
   overflow-wrap: anywhere;
+  text-decoration-line: underline;
+  text-decoration-style: dotted;
+  text-decoration-color: #222;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.05em;
 }
 
 .officeSignature {
@@ -465,6 +523,26 @@
 
 @media (max-width: 640px) {
   .inputGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .appointmentSection .inputGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .appointmentSection .postingOrderField {
+    grid-column: auto;
+  }
+
+  .postingOrderField .fieldControls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .postingOrderField .fieldControls label:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .employeeSection .inputGrid {
     grid-template-columns: minmax(0, 1fr);
   }
 
@@ -511,12 +589,6 @@
   }
 }
 
-@media (min-width: 641px) {
-  .appointmentSection .inputGrid > label > input {
-    margin-top: 1.55rem;
-  }
-}
-
 @media (prefers-color-scheme: dark) {
   .container {
     color: #e2e8f0;
@@ -538,6 +610,11 @@
     border-color: #334155;
     background: #111827;
     box-shadow: 0 8px 24px rgb(0 0 0 / 24%);
+  }
+
+  .appointmentSection .compositeField {
+    border-color: #334155;
+    background: #172033;
   }
 
   .fieldset legend {

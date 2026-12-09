@@ -6,6 +6,7 @@ import jsPDF from "jspdf";
 import styles from "./confirmation-form.module.css";
 
 type FieldId =
+  | "salutation"
   | "employeeName"
   | "fatherName"
   | "rollNumber"
@@ -43,9 +44,12 @@ type FieldInput =
 type FieldDefinition = {
   id: FieldId;
   label: string;
+  className?: string;
   primaryInputLabel?: string;
   multiline?: boolean;
+  compactField?: boolean;
   inputType?: "date" | "text";
+  selectOptions?: { value: string; label: string }[];
   additionalInputs?: FieldInput[];
   answerIds?: FieldId[];
 };
@@ -54,6 +58,7 @@ const PART_OF_DAY_OPTIONS = [
   { value: "मध्याह्न पूर्व", label: "मध्याह्न पूर्व" },
   { value: "मध्याह्न पश्चात", label: "मध्याह्न पश्चात" },
 ];
+const SALUTATION_OPTIONS = ["श्री", "श्रीमती", "सुश्री"].map((value) => ({ value, label: value }));
 
 const MIN_PDF_PIXEL_WIDTH = 1588;
 
@@ -71,7 +76,9 @@ const DATE_FIELD_IDS = new Set<FieldId>([
 const FIELD_SECTIONS: { title: string; fields: FieldDefinition[]; className?: string; compact?: boolean }[] = [
   {
     title: "कर्मचारी का विवरण",
+    className: styles.employeeSection,
     fields: [
+      { id: "salutation", label: "संबोधन", compactField: true, selectOptions: SALUTATION_OPTIONS },
       { id: "employeeName", label: "कार्मिक का नाम" },
       { id: "fatherName", label: "पिता का नाम" },
       { id: "rollNumber", label: "रोल नम्बर" },
@@ -90,7 +97,7 @@ const FIELD_SECTIONS: { title: string; fields: FieldDefinition[]; className?: st
         additionalInputs: [{ id: "appointmentOrderDate", label: "आदेश दिनांक", type: "date" }],
         answerIds: ["appointmentOrder", "appointmentOrderDate"],
       },
-      { id: "allottedOffice", label: "नियुक्ति आदेश में आवंटित पदस्थापन कार्यालय" },
+      { id: "allottedOffice", label: "नियुक्ति आदेश में आवंटित पदस्थापन कार्यालय", primaryInputLabel: "कार्यालय" },
       {
         id: "appointmentJoiningDate",
         label: "कनि. लेखाकार पद पर कार्यग्रहण तिथि (छायाप्रति संलग्न करें)",
@@ -109,6 +116,7 @@ const FIELD_SECTIONS: { title: string; fields: FieldDefinition[]; className?: st
       },
       {
         id: "postingOrder",
+        className: styles.postingOrderField,
         label: "वर्तमान पदस्थापन आदेश क्रमांक व दिनांक, स्थान (छायाप्रति संलग्न करें)",
         additionalInputs: [
           { id: "postingOrderDate", label: "आदेश दिनांक", type: "date" },
@@ -116,7 +124,7 @@ const FIELD_SECTIONS: { title: string; fields: FieldDefinition[]; className?: st
         ],
         answerIds: ["postingOrder", "postingOrderDate", "postingPlace"],
       },
-      { id: "postingJoiningDate", label: "वर्तमान पदस्थापन कार्यग्रहण तिथि (छायाप्रति संलग्न करें)", inputType: "date" },
+      { id: "postingJoiningDate", className: styles.postingJoiningField, label: "वर्तमान पदस्थापन कार्यग्रहण तिथि (छायाप्रति संलग्न करें)", primaryInputLabel: "दिनांक", inputType: "date" },
     ],
   },
   {
@@ -138,6 +146,7 @@ const FIELD_SECTIONS: { title: string; fields: FieldDefinition[]; className?: st
 ];
 
 const INITIAL_VALUES: FormValues = {
+  salutation: "",
   employeeName: "",
   fatherName: "",
   rollNumber: "",
@@ -295,7 +304,7 @@ function ParticularsPage({
                   {(field.answerIds ?? [field.id])
                     .map((id) => DATE_FIELD_IDS.has(id) ? formatDateForPdf(values[id]) : values[id])
                     .filter(Boolean)
-                    .join(" / ")}
+                    .join(" , ")}
                 </td>
               </tr>
             ))}
@@ -306,6 +315,15 @@ function ParticularsPage({
           </tbody>
         </table>
         <table className={styles.leaveTable}>
+          <colgroup>
+            <col className={styles.numberColumn} />
+            <col />
+            <col />
+            <col />
+            <col />
+            <col />
+            <col />
+          </colgroup>
           <thead>
             <tr>
               <th rowSpan={2}>क्र.सं.</th>
@@ -328,7 +346,7 @@ function ParticularsPage({
                 <td>{formatDateForPdf(row.to)}</td>
                 <td>{row.days}</td>
                 <td>{row.reason}</td><td>{row.approvedBy}</td>
-                <td>{[row.order, formatDateForPdf(row.orderDate)].filter(Boolean).join(" / ")}</td>
+                <td>{[row.order, formatDateForPdf(row.orderDate)].filter(Boolean).join(" , ")}</td>
               </tr>
             ))}
             <tr className={styles.totalRow}><td colSpan={3}>कुल</td><td>{totalLeaveDays || ""}</td><td colSpan={3}></td></tr>
@@ -356,13 +374,13 @@ function CertificationPage({
       </p>
       <div className={styles.dateAndEmployeeSign}>
         <span>दिनांक:- <Filled>{formatDateForPdf(values.certificationDate)}</Filled></span>
-        <span className={styles.alignRight}>{values.employeeName.trim() || "हस्ताक्षर कार्मिक"}<br />मोबाइल नम्बर <Filled>{values.mobileNumber}</Filled></span>
+        <span className={styles.alignRight}>{[values.salutation, values.employeeName.trim() || "हस्ताक्षर कार्मिक"].filter(Boolean).join(" ")}<br />मोबाइल नम्बर <Filled>{values.mobileNumber}</Filled></span>
       </div>
       <p className={styles.certificateText}>
-        प्रमाणित किया जाता है कि श्री/श्रीमती/सुश्री <Filled>{values.employeeName}</Filled> कनिष्ठ लेखाकार के पद पर दिनांक <Filled>{[formatDateForPdf(values.appointmentJoiningDate), values.appointmentJoiningPartOfDay].filter(Boolean).join(" / ")}</Filled> से कार्यरत हैं। उपरोक्त विवरण का सत्यापन कार्मिक के सेवा रिकॉर्ड से कर लिया गया है जिसके अनुसार उक्त विवरण पूर्णतया सही है। श्री/श्रीमती/सुश्री <Filled>{values.employeeName}</Filled> द्वारा परिवीक्षा अवधि में कुल <Filled>{String(leaveDays)}</Filled> दिवस का असाधारण अवकाश लिया गया है तथा असाधारण अवकाश का अन्य कोई प्रकरण लम्बित नहीं है।
+        प्रमाणित किया जाता है कि <Filled>{values.salutation}</Filled> <Filled>{values.employeeName}</Filled> कनिष्ठ लेखाकार के पद पर दिनांक <Filled>{[formatDateForPdf(values.appointmentJoiningDate), values.appointmentJoiningPartOfDay].filter(Boolean).join(" , ")}</Filled> से कार्यरत हैं। उपरोक्त विवरण का सत्यापन कार्मिक के सेवा रिकॉर्ड से कर लिया गया है जिसके अनुसार उक्त विवरण पूर्णतया सही है। <Filled>{values.salutation}</Filled> <Filled>{values.employeeName}</Filled> द्वारा परिवीक्षा अवधि में कुल <Filled>{String(leaveDays)}</Filled> दिवस का असाधारण अवकाश लिया गया है तथा असाधारण अवकाश का अन्य कोई प्रकरण लम्बित नहीं है।
       </p>
       <p className={styles.certificateText}>
-        श्री/श्रीमती/सुश्री <Filled>{values.employeeName}</Filled> कनिष्ठ लेखाकार द्वारा परिवीक्षा प्रशिक्षण अवधि में की गई सेवाएं एवं कार्य व्यवहार संतोषजनक हैं एवं इनके विरुद्ध कोई विभागीय जांच लम्बित एवं अनुशासनात्मक कार्यवाही प्रस्तावित नहीं है एवं इस अवधि में इनके विरुद्ध कोई दण्डादेश जारी नहीं किया गया है। अतः परिवीक्षा प्रशिक्षण काल सफलता पूर्वक पूर्ण करने पर इन्हें नियमित वेतनमान स्वीकृति / स्थायीकरण करने की अभिशंसा की जाती है।
+        <Filled>{values.salutation}</Filled> <Filled>{values.employeeName}</Filled> कनिष्ठ लेखाकार द्वारा परिवीक्षा प्रशिक्षण अवधि में की गई सेवाएं एवं कार्य व्यवहार संतोषजनक हैं एवं इनके विरुद्ध कोई विभागीय जांच लम्बित एवं अनुशासनात्मक कार्यवाही प्रस्तावित नहीं है एवं इस अवधि में इनके विरुद्ध कोई दण्डादेश जारी नहीं किया गया है। अतः परिवीक्षा प्रशिक्षण काल सफलता पूर्वक पूर्ण करने पर इन्हें नियमित वेतनमान स्वीकृति / स्थायीकरण करने की अभिशंसा की जाती है।
       </p>
       <div className={`${styles.dateAndEmployeeSign} ${styles.officeSignature}`}>
         <span></span>
@@ -381,6 +399,33 @@ function formatDateForPdf(value: string) {
   return match ? `${match[3]}/${match[2]}/${match[1]}` : value;
 }
 
+function getProbationCompletion(joiningDate: string, joiningPartOfDay: string) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(joiningDate);
+  if (!match) return null;
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const completionYear = year + 2;
+  const lastDayOfMonth = new Date(Date.UTC(completionYear, month, 0)).getUTCDate();
+  const completion = new Date(Date.UTC(completionYear, month - 1, Math.min(day, lastDayOfMonth)));
+
+  if (joiningPartOfDay === "मध्याह्न पूर्व") {
+    completion.setUTCDate(completion.getUTCDate() - 1);
+  } else if (joiningPartOfDay !== "मध्याह्न पश्चात") {
+    return null;
+  }
+
+  const completionDate = [completion.getUTCFullYear(), completion.getUTCMonth() + 1, completion.getUTCDate()]
+    .map((part) => String(part).padStart(2, "0"))
+    .join("-");
+
+  return {
+    date: completionDate,
+    partOfDay: joiningPartOfDay === "मध्याह्न पूर्व" ? "मध्याह्न पश्चात" : "मध्याह्न पूर्व",
+  };
+}
+
 export default function ConfirmationFormClient() {
   const [values, setValues] = useState<FormValues>(INITIAL_VALUES);
   const [leaves, setLeaves] = useState<LeaveRow[]>([{ ...EMPTY_LEAVE }]);
@@ -393,7 +438,15 @@ export default function ConfirmationFormClient() {
   const formValues = { ...values, mobileNumber };
 
   const updateValue = (id: FieldId, value: string) => {
-    setValues((current) => ({ ...current, [id]: value }));
+    setValues((current) => {
+      const next = { ...current, [id]: value };
+      if (id === "appointmentJoiningDate" || id === "appointmentJoiningPartOfDay") {
+        const completion = getProbationCompletion(next.appointmentJoiningDate, next.appointmentJoiningPartOfDay);
+        next.probationCompletionDate = completion?.date ?? "";
+        next.probationCompletionPartOfDay = completion?.partOfDay ?? "";
+      }
+      return next;
+    });
   };
   const updateLeave = (rowIndex: number, field: keyof LeaveRow, value: string) => {
     setLeaves((current) => current.map((row, index) => index === rowIndex ? { ...row, [field]: value } : row));
@@ -478,8 +531,8 @@ export default function ConfirmationFormClient() {
             <legend>{section.title}</legend>
             <div className={styles.inputGrid}>
               {section.fields.map((field) => (
-                field.additionalInputs ? (
-                  <div className={`${styles.compositeField} ${field.multiline ? styles.wideField : ""}`} key={field.id}>
+                field.additionalInputs || field.primaryInputLabel ? (
+                  <div className={`${styles.compositeField} ${field.multiline ? styles.wideField : ""} ${field.className ?? ""}`} key={field.id}>
                     <span>{field.label}</span>
                     <div className={styles.fieldControls}>
                       {[
@@ -488,7 +541,7 @@ export default function ConfirmationFormClient() {
                           label: field.primaryInputLabel ?? "आदेश क्रमांक",
                           type: field.inputType ?? "text",
                         },
-                        ...field.additionalInputs,
+                        ...(field.additionalInputs ?? []),
                       ].map((input) => (
                         <label key={input.id}>
                           <span>{input.label}</span>
@@ -511,9 +564,14 @@ export default function ConfirmationFormClient() {
                     </div>
                   </div>
                 ) : (
-                  <label className={field.multiline ? styles.wideField : ""} key={field.id}>
+                  <label className={`${field.multiline ? styles.wideField : ""} ${field.compactField ? styles.compactField : ""}`} key={field.id}>
                     <span>{field.label}</span>
-                    {field.multiline && !field.inputType ? (
+                    {field.selectOptions ? (
+                      <select value={values[field.id]} onChange={(event) => updateValue(field.id, event.target.value)}>
+                        <option value="">चुनें</option>
+                        {field.selectOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                      </select>
+                    ) : field.multiline && !field.inputType ? (
                       <AutoGrowTextarea
                         value={values[field.id]}
                         onChange={(value) => updateValue(field.id, value)}
