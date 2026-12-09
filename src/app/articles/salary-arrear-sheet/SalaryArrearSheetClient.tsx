@@ -329,7 +329,7 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
     document.fonts.add(pdfFont);
     await document.fonts.ready;
     const pdfWidth = sheetContentWidth;
-    const pdfContentWidth = pdfWidth - 6;
+    const pdfContentWidth = pdfWidth - 4;
     const sourceBounds = sheetRef.current.getBoundingClientRect();
     const descendantBottom = Array.from(sheetRef.current.querySelectorAll<HTMLElement>("*"))
       .reduce((bottom, element) => Math.max(bottom, element.getBoundingClientRect().bottom - sourceBounds.top), sourceBounds.height);
@@ -417,6 +417,9 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
         const titleOffice = content?.children[0] as HTMLElement | undefined;
         const titleSheet = content?.children[1] as HTMLElement | undefined;
         if (titleOffice) {
+          titleOffice.style.setProperty("width", `${pdfContentWidth}px`, "important");
+          titleOffice.style.setProperty("margin-inline", "auto", "important");
+          titleOffice.style.boxSizing = "border-box";
           titleOffice.style.setProperty("background-color", "#d05acb", "important");
           titleOffice.style.height = "52px";
           titleOffice.style.minHeight = "52px";
@@ -429,6 +432,9 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
           titleOffice.style.fontWeight = "700";
         }
         if (titleSheet) {
+          titleSheet.style.setProperty("width", `${pdfContentWidth}px`, "important");
+          titleSheet.style.setProperty("margin-inline", "auto", "important");
+          titleSheet.style.boxSizing = "border-box";
           titleSheet.style.setProperty("background-color", "#3fd35a", "important");
           titleSheet.style.height = "50px";
           titleSheet.style.minHeight = "50px";
@@ -439,6 +445,12 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
           titleSheet.style.fontSize = "22px";
           titleSheet.style.lineHeight = "1.2";
           titleSheet.style.fontWeight = "700";
+        }
+        const titleEmployee = content?.children[2] as HTMLElement | undefined;
+        if (titleEmployee && titleEmployee.textContent) {
+          titleEmployee.style.setProperty("width", `${pdfContentWidth}px`, "important");
+          titleEmployee.style.setProperty("margin-inline", "auto", "important");
+          titleEmployee.style.boxSizing = "border-box";
         }
         clonedRoot.querySelectorAll<HTMLElement>("th, td").forEach((cell) => {
           cell.style.border = "1px solid #000000";
