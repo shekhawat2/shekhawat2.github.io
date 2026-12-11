@@ -30,7 +30,37 @@ body {
 }
 
 .sna-grants-expand-indicator svg {
-  transition: transform 200ms ease-out;
+  transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.sna-grants-expand-indicator {
+  transition:
+    color 180ms ease-out,
+    border-color 180ms ease-out,
+    background-color 180ms ease-out,
+    box-shadow 180ms ease-out;
+}
+
+.sna-grants-dashboard-summary:hover .sna-grants-expand-indicator,
+.sna-grants-disclosure > summary:hover .sna-grants-expand-indicator {
+  border-color: rgb(249 115 22 / 65%);
+  background-color: rgb(255 247 237);
+  color: rgb(194 65 12);
+  box-shadow: 0 2px 8px rgb(194 65 12 / 12%);
+}
+
+.sna-grants-page-enter {
+  animation: sna-grants-page-enter 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.sna-grants-dashboard {
+  transition:
+    border-color 220ms ease-out,
+    box-shadow 220ms ease-out;
+}
+
+.sna-grants-dashboard:hover {
+  border-color: rgb(249 115 22 / 55%);
 }
 
 .sna-grants-disclosure[open] > summary .sna-grants-expand-indicator svg {
@@ -38,23 +68,113 @@ body {
 }
 
 .sna-grants-dashboard-summary {
-  transition: background-color 150ms ease-out;
+  position: relative;
+  isolation: isolate;
+  transition:
+    background-color 180ms ease-out,
+    box-shadow 180ms ease-out;
 }
 
 .sna-grants-dashboard-summary:hover {
-  background-color: rgb(15 23 42 / 4%);
+  background: linear-gradient(105deg, rgb(255 237 213 / 72%), rgb(255 255 255 / 45%) 58%, rgb(254 243 199 / 68%));
+  box-shadow: inset 4px 0 0 rgb(234 88 12 / 80%);
 }
 
 @media (prefers-color-scheme: dark) {
   .sna-grants-dashboard-summary:hover {
-    background-color: rgb(255 255 255 / 4%);
+    background: linear-gradient(105deg, rgb(124 45 18 / 25%), rgb(15 23 42 / 30%) 58%, rgb(120 53 15 / 22%));
+    box-shadow: inset 4px 0 0 rgb(251 146 60 / 75%);
+  }
+
+  .sna-grants-dashboard-summary:hover .sna-grants-expand-indicator,
+  .sna-grants-disclosure > summary:hover .sna-grants-expand-indicator {
+    border-color: rgb(251 146 60 / 65%);
+    background-color: rgb(124 45 18 / 35%);
+    color: rgb(254 215 170);
+    box-shadow: 0 2px 8px rgb(251 146 60 / 12%);
+  }
+}
+
+.sna-grants-disclosure > summary {
+  transition:
+    background-color 180ms ease-out,
+    color 180ms ease-out,
+    box-shadow 180ms ease-out;
+}
+
+.sna-grants-disclosure > summary:hover {
+  box-shadow: inset 3px 0 0 rgb(249 115 22 / 65%);
+}
+
+.sna-grants-disclosure[open] > summary {
+  background-color: rgb(255 247 237 / 72%);
+}
+
+.sna-grants-disclosure[open] > summary .sna-grants-expand-indicator {
+  border-color: rgb(249 115 22 / 55%);
+  background-color: rgb(255 237 213 / 75%);
+  color: rgb(194 65 12);
+}
+
+@media (prefers-color-scheme: dark) {
+  .sna-grants-disclosure[open] > summary {
+    background-color: rgb(124 45 18 / 18%);
+  }
+
+  .sna-grants-disclosure[open] > summary .sna-grants-expand-indicator {
+    border-color: rgb(251 146 60 / 55%);
+    background-color: rgb(124 45 18 / 35%);
+    color: rgb(254 215 170);
+  }
+}
+
+.sna-grants-disclosure[open] > :not(summary) {
+  animation: sna-grants-reveal 180ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  transform-origin: top;
+}
+
+.sna-grants-suggestions-panel {
+  animation: sna-grants-reveal 160ms ease-out both;
+  transform-origin: top;
+}
+
+.sna-grants-results-enter {
+  animation: sna-grants-page-enter 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes sna-grants-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sna-grants-page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(7px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .sna-grants-expand-indicator svg,
-  .sna-grants-dashboard-summary {
+  .sna-grants-expand-indicator,
+  .sna-grants-dashboard-summary,
+  .sna-grants-disclosure > summary,
+  .sna-grants-disclosure[open] > :not(summary),
+  .sna-grants-suggestions-panel,
+  .sna-grants-results-enter,
+  .sna-grants-page-enter {
     transition: none;
+    animation: none;
   }
 }
 

@@ -298,8 +298,8 @@ export default function SchoolGrantsSearch() {
   }
 
   return (
-    <section className="mx-auto w-full max-w-5xl px-2 py-4">
-      <header className="mb-6 text-center">
+    <section className="sna-grants-page-enter mx-auto w-full max-w-7xl px-3 py-3 sm:px-5 sm:py-4">
+      <header className="mb-4 text-center sm:mb-5">
         <h1 className="bg-gradient-to-r from-orange-600 via-amber-500 to-red-500 bg-clip-text text-3xl font-extrabold text-transparent dark:from-orange-300 dark:via-amber-200 dark:to-rose-300 sm:text-4xl">
           School Grants 2026-27
         </h1>
@@ -308,9 +308,9 @@ export default function SchoolGrantsSearch() {
         </p>
       </header>
 
-      <section className="mb-6 overflow-hidden rounded-2xl border border-orange-200 bg-gradient-to-br from-orange-50 via-white to-amber-50 shadow-sm dark:border-orange-900/70 dark:from-orange-950/60 dark:via-slate-950 dark:to-amber-950/60">
+      <section className="sna-grants-dashboard mb-4 overflow-hidden rounded-2xl border border-orange-200/90 bg-gradient-to-br from-orange-50 via-white to-amber-50 shadow-sm transition-shadow duration-300 hover:shadow-lg dark:border-orange-900/70 dark:from-orange-950/60 dark:via-slate-950 dark:to-amber-950/60 sm:mb-5">
         <details className="sna-grants-disclosure">
-          <summary className="sna-grants-dashboard-summary grid list-none cursor-pointer grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 px-4 py-4 text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-orange-500 [&::-webkit-details-marker]:hidden dark:text-slate-100 sm:px-6">
+          <summary className="sna-grants-dashboard-summary grid list-none cursor-pointer grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 px-4 py-3 text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-orange-500 [&::-webkit-details-marker]:hidden dark:text-slate-100 sm:px-5">
             <div className="min-w-0">
               <h2 className="text-lg font-bold">Kotputli block grant summary</h2>
               <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
@@ -329,21 +329,21 @@ export default function SchoolGrantsSearch() {
             </div>
             <ExpandIndicator />
           </summary>
-          <div className="border-t border-orange-200/70 px-4 pb-3 pt-3 dark:border-orange-900/60 sm:px-6 sm:pb-4">
+          <div className="sna-grants-dashboard-content border-t border-orange-200/70 px-3 pb-3 pt-3 dark:border-orange-900/60 sm:px-5 sm:pb-4">
           <p className="mb-2 text-sm font-semibold text-slate-700 dark:text-slate-200">
             SPARSH 2026-27 totals
           </p>
           <p className="mb-3 text-xs text-slate-500 dark:text-slate-400">
             Component remaining amount is allocation minus block amount and expenditure.
           </p>
-          <dl className="mb-4 grid grid-cols-2 gap-1.5 sm:grid-cols-4 sm:gap-2">
+          <dl className="mb-3 grid grid-cols-2 gap-1.5 sm:grid-cols-4 sm:gap-2">
             {[
               { label: "Allocation", value: blockSummary.total, tone: "border-emerald-200 bg-emerald-50/80 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200" },
               { label: "Block amount", value: blockSummary.block, tone: "border-sky-200 bg-sky-50/80 text-sky-800 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-200" },
               { label: "Expenditure", value: blockSummary.expenditure, tone: "border-amber-200 bg-amber-50/80 text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200" },
               { label: "Remaining amount", value: blockSummary.remaining, tone: "border-violet-200 bg-violet-50/80 text-violet-800 dark:border-violet-900 dark:bg-violet-950/40 dark:text-violet-200" },
             ].map(({ label, value, tone }) => (
-              <div key={label} className={`min-w-0 rounded-lg border px-2.5 py-2 sm:px-3 sm:py-2.5 ${tone}`}>
+              <div key={label} className={`sna-grants-metric-card min-w-0 rounded-lg border px-2.5 py-2 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-sm motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:px-3 sm:py-2.5 ${tone}`}>
                 <dt className="text-xs font-semibold">{label}</dt>
                 <dd className="mt-0.5 break-words text-sm font-extrabold tabular-nums sm:text-base">
                   {formatCurrency(Number(value))}
@@ -354,30 +354,30 @@ export default function SchoolGrantsSearch() {
           {blockSummary.components.length ? (
             <div>
               <h3 className="mb-1.5 text-sm font-bold text-slate-800 dark:text-slate-100">Component-wise figures</h3>
-              <div className="space-y-1.5">
+              <div className="space-y-1">
                 {blockSummary.components.map((component) => (
                   <details
                     key={component.name}
                     className="sna-grants-disclosure rounded-xl border border-orange-200 bg-white/80 dark:border-orange-900/70 dark:bg-slate-900/70"
                   >
-                    <summary className="grid list-none cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-2 px-3 py-2 text-slate-800 transition-colors hover:bg-orange-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-orange-500 [&::-webkit-details-marker]:hidden dark:text-slate-100 dark:hover:bg-slate-800 sm:px-3.5">
-                      <span className="min-w-0 break-words pt-0.5 text-sm font-semibold">{component.name}</span>
-                      <span className="justify-self-end"><ExpandIndicator /></span>
-                      <span className="col-span-2 grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+                    <summary className="sna-grants-component-summary grid list-none cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-2 px-3 py-2 text-slate-800 transition-all duration-200 ease-out hover:bg-orange-50 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-orange-500 [&::-webkit-details-marker]:hidden dark:text-slate-100 dark:hover:bg-slate-800 sm:grid-cols-[minmax(180px,1fr)_minmax(0,2fr)_auto] sm:gap-x-4 sm:px-3.5">
+                      <span className="min-w-0 break-words text-sm font-semibold">{component.name}</span>
+                      <span className="col-span-2 grid grid-cols-2 gap-x-2 gap-y-1 sm:col-span-1 sm:col-start-2 sm:row-start-1 sm:grid-cols-4 sm:gap-x-3">
                         {[
                           { label: "Allocation", value: component.total, tone: "text-emerald-700 dark:text-emerald-300" },
                           { label: "Block amount", value: component.block, tone: "text-sky-700 dark:text-sky-300" },
                           { label: "Expenditure", value: component.expenditure, tone: "text-amber-700 dark:text-amber-300" },
                           { label: "Remaining amount", value: component.total - component.block - component.expenditure, tone: "text-violet-700 dark:text-violet-300" },
                         ].map(({ label, value, tone }) => (
-                          <span key={label} className="min-w-0 rounded-md bg-slate-50 px-2 py-1.5 dark:bg-slate-800/80">
-                            <span className="block text-[10px] font-medium leading-3.5 text-slate-500 dark:text-slate-400">{label}</span>
-                            <span className={`block break-words text-xs font-bold leading-4 tabular-nums sm:text-sm ${tone}`}>
+                          <span key={label} className="sna-grants-component-metric min-w-0 rounded-md px-1.5 py-1 transition-colors duration-150 hover:bg-orange-100/80 dark:hover:bg-slate-700/80 sm:px-2">
+                            <span className="block text-[9px] font-medium leading-3 text-slate-500 dark:text-slate-400 sm:text-[10px]">{label}</span>
+                            <span className={`block break-words text-[11px] font-bold leading-4 tabular-nums sm:text-xs ${tone}`}>
                               {formatCurrency(Number(value))}
                             </span>
                           </span>
                         ))}
                       </span>
+                      <span className="col-start-2 row-start-1 justify-self-end sm:col-start-3 sm:row-start-1"><ExpandIndicator /></span>
                     </summary>
                     <div className="space-y-2 border-t border-orange-100 px-3 py-2 dark:border-orange-900/60">
                       {component.subcomponents.map((subcomponent) => (
@@ -500,7 +500,7 @@ export default function SchoolGrantsSearch() {
           </svg>
         </button>
         {suggestionsOpen && suggestions.length ? (
-          <div className="relative z-20 mt-2 w-full overflow-hidden rounded-xl border border-orange-200 bg-white shadow-xl shadow-slate-900/10 dark:border-slate-700 dark:bg-slate-900 dark:shadow-black/30">
+          <div className="sna-grants-suggestions-panel relative z-20 mt-2 w-full overflow-hidden rounded-xl border border-orange-200 bg-white shadow-xl shadow-slate-900/10 dark:border-slate-700 dark:bg-slate-900 dark:shadow-black/30">
             <div className="flex items-center justify-between gap-2 border-b border-orange-100 bg-gradient-to-r from-orange-50 to-white px-3 py-2 dark:border-slate-800 dark:from-orange-950/40 dark:to-slate-900">
               <span className="flex min-w-0 items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200">
                 <svg
@@ -589,7 +589,7 @@ export default function SchoolGrantsSearch() {
           No schools matched “{query.trim()}”.
         </p>
       ) : (
-        <div className="mt-6 space-y-6">
+        <div className="sna-grants-results-enter mt-4 space-y-4">
           <p className="text-sm font-semibold text-slate-700 dark:text-slate-200" aria-live="polite">
             {schoolGroups.length} school{schoolGroups.length === 1 ? "" : "s"} found ·{" "}
             {matchingRecordCount} grant record{matchingRecordCount === 1 ? "" : "s"}
@@ -605,7 +605,7 @@ export default function SchoolGrantsSearch() {
             return (
               <article
                 key={`${first.schoolName}-${first.agencyCode}`}
-                className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-950"
+                className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-all duration-200 hover:border-orange-200 hover:shadow-md motion-reduce:transition-none dark:border-slate-800 dark:bg-slate-950 dark:hover:border-orange-900"
               >
                 <header className="border-b border-slate-200 bg-slate-50 px-4 py-4 dark:border-slate-800 dark:bg-slate-900 sm:px-6">
                   <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
@@ -633,11 +633,11 @@ export default function SchoolGrantsSearch() {
                     </span>
                   </div>
                 </header>
-                <div className="space-y-4 p-4 sm:p-6">
+                <div className="space-y-3 p-3 sm:p-4">
                   {components.map((component) => (
                     <section
                       key={component.name}
-                      className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800"
+                      className="overflow-hidden rounded-xl border border-slate-200 transition-colors duration-200 hover:border-orange-200 dark:border-slate-800 dark:hover:border-orange-900"
                     >
                       <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 bg-orange-50 px-4 py-2.5 dark:bg-orange-950/40">
                         <div className="min-w-0">
@@ -653,13 +653,13 @@ export default function SchoolGrantsSearch() {
                           </span>
                         </div>
                       </header>
-                      <div className="space-y-3 p-3 sm:p-4">
+                      <div className="space-y-2 p-2.5 sm:p-3">
                         {component.subcomponents.map((subcomponent) => (
                           <section
                             key={`${subcomponent.name}-${subcomponent.budgetHeads.join("-")}`}
                             className="rounded-lg border border-slate-200 dark:border-slate-800"
                           >
-                            <header className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 border-b border-slate-100 px-3 py-2.5 dark:border-slate-800">
+                            <header className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 border-b border-slate-100 px-3 py-2 dark:border-slate-800">
                               <div className="min-w-0">
                                 <p className="text-[10px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Subcomponent</p>
                                 <h4 className="break-words text-sm font-semibold text-slate-800 dark:text-slate-200">
