@@ -130,7 +130,7 @@ function groupByGrantHierarchy(
       total: number;
       subcomponents: Map<
         string,
-        { total: number; budgetHeads: Set<string>; activities: Map<string, ActivityGroup> }
+        { name: string; total: number; budgetHead: string; activities: Map<string, ActivityGroup> }
       >;
     }
   >();
@@ -143,11 +143,13 @@ function groupByGrantHierarchy(
       record.subcomponent ||
       record.fields.find((item) => item.label === "Subcomponent")?.value ||
       "Unspecified subcomponent";
-    const budgetHead = record.fields.find((item) => item.label === "Budget head")?.value;
+    const budgetHead = record.fields.find((item) => item.label === "Budget head")?.value.trim() ?? "";
+    const subcomponentKey = `${subcomponentName}\u0000${budgetHead}`;
     const component = components.get(componentName) ?? { total: 0, subcomponents: new Map() };
-    const subcomponent = component.subcomponents.get(subcomponentName) ?? {
+    const subcomponent = component.subcomponents.get(subcomponentKey) ?? {
+      name: subcomponentName,
       total: 0,
-      budgetHeads: new Set<string>(),
+      budgetHead,
       activities: new Map<string, ActivityGroup>(),
     };
     const activity = subcomponent.activities.get(record.grantName) ?? {
@@ -158,11 +160,10 @@ function groupByGrantHierarchy(
 
     component.total += amount;
     subcomponent.total += amount;
-    if (budgetHead) subcomponent.budgetHeads.add(budgetHead);
     activity.total += amount;
     activity.records.push(record);
     subcomponent.activities.set(record.grantName, activity);
-    component.subcomponents.set(subcomponentName, subcomponent);
+    component.subcomponents.set(subcomponentKey, subcomponent);
     components.set(componentName, component);
   }
 
@@ -171,12 +172,12 @@ function groupByGrantHierarchy(
     total: component.total,
     block: componentSummaries.find((item) => item.name === name)?.block ?? 0,
     expenditure: componentSummaries.find((item) => item.name === name)?.expenditure ?? 0,
-    subcomponents: Array.from(component.subcomponents, ([subcomponentName, subcomponent]) => ({
-      name: subcomponentName,
+    subcomponents: Array.from(component.subcomponents.values(), (subcomponent) => ({
+      name: subcomponent.name,
       total: subcomponent.total,
-      budgetHeads: Array.from(subcomponent.budgetHeads).sort(),
+      budgetHeads: subcomponent.budgetHead ? [subcomponent.budgetHead] : [],
       activities: Array.from(subcomponent.activities.values()).sort((a, b) => a.name.localeCompare(b.name)),
-    })).sort((a, b) => a.name.localeCompare(b.name)),
+    })).sort((a, b) => a.name.localeCompare(b.name) || a.budgetHeads.join().localeCompare(b.budgetHeads.join())),
   })).sort((a, b) => a.name.localeCompare(b.name));
 }
 
@@ -380,9 +381,13 @@ export default function SchoolGrantsSearch() {
                     </summary>
                     <div className="space-y-2 border-t border-orange-100 px-3 py-2 dark:border-orange-900/60">
                       {component.subcomponents.map((subcomponent) => (
-                        <section key={subcomponent.name} className="rounded-lg bg-orange-50/70 p-2.5 dark:bg-slate-800/70">
+                        <section
+                          key={`${subcomponent.name}-${subcomponent.budgetHeads.join("-")}`}
+                          className="rounded-lg bg-orange-50/70 p-2.5 dark:bg-slate-800/70"
+                        >
                           <div className="mb-1.5 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3">
                             <div className="min-w-0">
+                              <p className="text-[10px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Subcomponent</p>
                               <h3 className="break-words text-sm font-semibold text-slate-800 dark:text-slate-100">
                                 {subcomponent.name}
                               </h3>
@@ -635,9 +640,10 @@ export default function SchoolGrantsSearch() {
                       className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800"
                     >
                       <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 bg-orange-50 px-4 py-2.5 dark:bg-orange-950/40">
-                        <h3 className="min-w-0 break-words font-semibold text-slate-900 dark:text-slate-100">
-                          {component.name}
-                        </h3>
+                        <div className="min-w-0">
+                          <p className="text-[10px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Component</p>
+                          <h3 className="break-words font-semibold text-slate-900 dark:text-slate-100">{component.name}</h3>
+                        </div>
                         <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs tabular-nums">
                           <span className="text-emerald-700 dark:text-emerald-300">
                             <span className="font-medium">Alloc.</span> {formatCurrency(component.total)}
@@ -650,11 +656,12 @@ export default function SchoolGrantsSearch() {
                       <div className="space-y-3 p-3 sm:p-4">
                         {component.subcomponents.map((subcomponent) => (
                           <section
-                            key={subcomponent.name}
+                            key={`${subcomponent.name}-${subcomponent.budgetHeads.join("-")}`}
                             className="rounded-lg border border-slate-200 dark:border-slate-800"
                           >
                             <header className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 border-b border-slate-100 px-3 py-2.5 dark:border-slate-800">
                               <div className="min-w-0">
+                                <p className="text-[10px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">Subcomponent</p>
                                 <h4 className="break-words text-sm font-semibold text-slate-800 dark:text-slate-200">
                                   {subcomponent.name}
                                 </h4>
