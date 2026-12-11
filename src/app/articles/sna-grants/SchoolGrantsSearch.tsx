@@ -1,7 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { SnaGrantRecord } from "@/lib/sna-grants-types";
+import type {
+  SnaGrantRecord,
+  SnaGrantSchoolSummary,
+  SnaGrantSummary,
+} from "@/lib/sna-grants-types";
 
 function formatFieldValue(label: string, value: string) {
   if (!/amount|expenditure|withdrawn|limit|remaining|block amt|^total\b|grant/i.test(label) || /%|percent/i.test(label)) {
@@ -111,10 +115,15 @@ type SubcomponentGroup = {
 type ComponentGroup = {
   name: string;
   total: number;
+  block: number;
+  expenditure: number;
   subcomponents: SubcomponentGroup[];
 };
 
-function groupByGrantHierarchy(records: SnaGrantRecord[]): ComponentGroup[] {
+function groupByGrantHierarchy(
+  records: SnaGrantRecord[],
+  componentSummaries: Array<{ name: string; block?: number; expenditure: number }> = []
+): ComponentGroup[] {
   const components = new Map<
     string,
     {
@@ -160,6 +169,8 @@ function groupByGrantHierarchy(records: SnaGrantRecord[]): ComponentGroup[] {
   return Array.from(components, ([name, component]) => ({
     name,
     total: component.total,
+    block: componentSummaries.find((item) => item.name === name)?.block ?? 0,
+    expenditure: componentSummaries.find((item) => item.name === name)?.expenditure ?? 0,
     subcomponents: Array.from(component.subcomponents, ([subcomponentName, subcomponent]) => ({
       name: subcomponentName,
       total: subcomponent.total,
@@ -171,6 +182,8 @@ function groupByGrantHierarchy(records: SnaGrantRecord[]): ComponentGroup[] {
 
 export default function SchoolGrantsSearch() {
   const [records, setRecords] = useState<SnaGrantRecord[]>([]);
+  const [grantSummary, setGrantSummary] = useState<SnaGrantSummary | null>(null);
+  const [schoolSummaries, setSchoolSummaries] = useState<SnaGrantSchoolSummary[]>([]);
   const [query, setQuery] = useState("");
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [selectedSchoolKey, setSelectedSchoolKey] = useState<string | null>(null);
@@ -186,12 +199,16 @@ export default function SchoolGrantsSearch() {
         const response = await fetch("/api/sna-grants", { signal: controller.signal });
         const data = (await response.json()) as {
           records?: SnaGrantRecord[];
+          summary?: SnaGrantSummary;
+          schoolSummaries?: SnaGrantSchoolSummary[];
           error?: string;
         };
         if (!response.ok) {
           throw new Error(data.error || "Unable to load school grant data.");
         }
         setRecords(data.records ?? []);
+        setGrantSummary(data.summary ?? null);
+        setSchoolSummaries(data.schoolSummaries ?? []);
       } catch (loadError) {
         if (!controller.signal.aborted) {
           setError(loadError instanceof Error ? loadError.message : "Unable to load school grant data.");
@@ -256,13 +273,16 @@ export default function SchoolGrantsSearch() {
 
   const blockSummary = useMemo(() => {
     return {
-      total: records.reduce((sum, record) => sum + amountValue(record.amount), 0),
+      total: grantSummary?.allocation ?? records.reduce((sum, record) => sum + amountValue(record.amount), 0),
+      block: grantSummary?.block ?? 0,
+      expenditure: grantSummary?.expenditure ?? 0,
+      remaining: grantSummary?.remaining ?? 0,
       schoolCount: new Set(records.map(schoolKey)).size,
       activityCount: new Set(records.map((record) => record.grantName)).size,
       allocationCount: records.length,
-      components: groupByGrantHierarchy(records),
+      components: groupByGrantHierarchy(records, grantSummary?.components),
     };
-  }, [records]);
+  }, [grantSummary, records]);
 
   function chooseSchool(key: string) {
     const school = schoolOptions.find((option) => option.key === key);
@@ -286,44 +306,74 @@ export default function SchoolGrantsSearch() {
 
       <section className="mb-6 overflow-hidden rounded-2xl border border-orange-200 bg-gradient-to-br from-orange-50 via-white to-amber-50 shadow-sm dark:border-orange-900/70 dark:from-orange-950/60 dark:via-slate-950 dark:to-amber-950/60">
         <details className="sna-grants-disclosure">
-          <summary className="sna-grants-dashboard-summary grid list-none cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 px-4 py-4 text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-orange-500 [&::-webkit-details-marker]:hidden dark:text-slate-100 sm:px-6">
+          <summary className="sna-grants-dashboard-summary grid list-none cursor-pointer grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3 px-4 py-4 text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-orange-500 [&::-webkit-details-marker]:hidden dark:text-slate-100 sm:px-6">
             <div className="min-w-0">
-              <h2 className="break-words text-lg font-bold">Kotputli allocation dashboard</h2>
+              <h2 className="text-lg font-bold">Kotputli block grant summary</h2>
               <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
                 {loading
                   ? "Loading school and grant counts..."
                   : error
                     ? "Grant counts unavailable."
-                    : `${blockSummary.schoolCount} schools · ${blockSummary.activityCount} activity types · ${blockSummary.allocationCount} grant allocations`}
+                    : `${blockSummary.schoolCount} schools · ${blockSummary.activityCount} activities · ${blockSummary.allocationCount} grant allocations`}
               </p>
             </div>
-            <div className="flex items-center gap-2">
-              <div className="text-right">
-                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">Total school allocations</p>
-                <p className="whitespace-nowrap text-xl font-extrabold tabular-nums text-emerald-700 dark:text-emerald-300">
-                  {loading ? "Loading..." : error ? "Unavailable" : formatCurrency(blockSummary.total)}
-                </p>
-              </div>
-              <ExpandIndicator />
+            <div className="text-right">
+              <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">Total allocation</p>
+              <p className="whitespace-nowrap text-base font-extrabold tabular-nums text-emerald-700 dark:text-emerald-300 sm:text-lg">
+                {loading ? "Loading..." : error ? "Unavailable" : formatCurrency(blockSummary.total)}
+              </p>
             </div>
+            <ExpandIndicator />
           </summary>
-          <div className="border-t border-orange-200/70 px-4 pb-4 pt-3 dark:border-orange-900/60 sm:px-6 sm:pb-6">
-            <p className="mb-3 text-xs text-slate-600 dark:text-slate-400">
-              SPARSH 2026-27 component and subcomponent totals, based on school allocations. Duplicate blank-school totals are excluded.
-            </p>
-            {blockSummary.components.length ? (
+          <div className="border-t border-orange-200/70 px-4 pb-5 pt-4 dark:border-orange-900/60 sm:px-6 sm:pb-6">
+          <p className="mb-3 text-sm font-semibold text-slate-700 dark:text-slate-200">
+            SPARSH 2026-27 totals
+          </p>
+          <p className="mb-4 text-xs text-slate-500 dark:text-slate-400">
+            Component remaining amount is allocation minus block amount and expenditure.
+          </p>
+          <dl className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
+            {[
+              { label: "Allocation", value: blockSummary.total, tone: "border-emerald-200 bg-emerald-50/80 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200" },
+              { label: "Block amount", value: blockSummary.block, tone: "border-sky-200 bg-sky-50/80 text-sky-800 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-200" },
+              { label: "Expenditure", value: blockSummary.expenditure, tone: "border-amber-200 bg-amber-50/80 text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200" },
+              { label: "Remaining amount", value: blockSummary.remaining, tone: "border-violet-200 bg-violet-50/80 text-violet-800 dark:border-violet-900 dark:bg-violet-950/40 dark:text-violet-200" },
+            ].map(({ label, value, tone }) => (
+              <div key={label} className={`min-w-0 rounded-xl border px-3 py-3 sm:px-4 sm:py-4 ${tone}`}>
+                <dt className="text-xs font-semibold">{label}</dt>
+                <dd className="mt-1 break-words text-base font-extrabold tabular-nums sm:text-lg">
+                  {formatCurrency(Number(value))}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          {blockSummary.components.length ? (
+            <div>
+              <h3 className="mb-2 text-sm font-bold text-slate-800 dark:text-slate-100">Component-wise figures</h3>
               <div className="space-y-2">
                 {blockSummary.components.map((component) => (
                   <details
                     key={component.name}
                     className="sna-grants-disclosure rounded-xl border border-orange-200 bg-white/80 dark:border-orange-900/70 dark:bg-slate-900/70"
                   >
-                    <summary className="grid list-none cursor-pointer grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 px-4 py-3 font-semibold text-slate-800 transition-colors hover:bg-orange-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-orange-500 [&::-webkit-details-marker]:hidden dark:text-slate-100 dark:hover:bg-slate-800">
-                      <span className="min-w-0 break-words">{component.name}</span>
-                      <span className="whitespace-nowrap text-right tabular-nums text-emerald-700 dark:text-emerald-300">
-                        {formatCurrency(component.total)}
+                    <summary className="grid list-none cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-3 px-4 py-3 text-slate-800 transition-colors hover:bg-orange-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-orange-500 [&::-webkit-details-marker]:hidden dark:text-slate-100 dark:hover:bg-slate-800">
+                      <span className="min-w-0 break-words pt-1 font-semibold">{component.name}</span>
+                      <span className="justify-self-end"><ExpandIndicator /></span>
+                      <span className="col-span-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                        {[
+                          { label: "Allocation", value: component.total, tone: "text-emerald-700 dark:text-emerald-300" },
+                          { label: "Block amount", value: component.block, tone: "text-sky-700 dark:text-sky-300" },
+                          { label: "Expenditure", value: component.expenditure, tone: "text-amber-700 dark:text-amber-300" },
+                          { label: "Remaining amount", value: component.total - component.block - component.expenditure, tone: "text-violet-700 dark:text-violet-300" },
+                        ].map(({ label, value, tone }) => (
+                          <span key={label} className="min-w-0 rounded-lg bg-slate-50 px-2.5 py-2 dark:bg-slate-800/80">
+                            <span className="block text-[10px] font-medium leading-4 text-slate-500 dark:text-slate-400">{label}</span>
+                            <span className={`block break-words text-xs font-bold leading-5 tabular-nums sm:text-sm ${tone}`}>
+                              {formatCurrency(Number(value))}
+                            </span>
+                          </span>
+                        ))}
                       </span>
-                      <ExpandIndicator />
                     </summary>
                     <div className="space-y-3 border-t border-orange-100 px-4 py-3 dark:border-orange-900/60">
                       {component.subcomponents.map((subcomponent) => (
@@ -356,9 +406,10 @@ export default function SchoolGrantsSearch() {
                   </details>
                 ))}
               </div>
-            ) : loading ? (
-              <p className="text-sm text-slate-500 dark:text-slate-400">Loading component totals...</p>
-            ) : null}
+            </div>
+          ) : loading ? (
+            <p className="text-sm text-slate-500 dark:text-slate-400">Loading component totals...</p>
+          ) : null}
           </div>
         </details>
       </section>
@@ -539,7 +590,10 @@ export default function SchoolGrantsSearch() {
             const first = schoolRecords[0];
             const agencyName = first.fields.find((item) => item.label === "Agency name as per SNA")?.value;
             const schoolTotal = schoolRecords.reduce((sum, record) => sum + amountValue(record.amount), 0);
-            const components = groupByGrantHierarchy(schoolRecords);
+            const schoolSummary = schoolSummaries.find(
+              (item) => item.schoolName === first.schoolName && item.agencyCode === first.agencyCode
+            );
+            const components = groupByGrantHierarchy(schoolRecords, schoolSummary?.components);
             return (
               <article
                 key={`${first.schoolName}-${first.agencyCode}`}
@@ -559,10 +613,17 @@ export default function SchoolGrantsSearch() {
                       Agency code: {first.agencyCode}
                     </p>
                   ) : null}
-                  <p className="mt-2 text-sm font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">
-                    {schoolRecords.length} grant{schoolRecords.length === 1 ? "" : "s"} ·{" "}
-                    {formatCurrency(schoolTotal)}
-                  </p>
+                  <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
+                    <span className="text-slate-500 dark:text-slate-400">
+                      {schoolRecords.length} grant allocation{schoolRecords.length === 1 ? "" : "s"}
+                    </span>
+                    <span className="tabular-nums text-emerald-700 dark:text-emerald-300">
+                      <span className="font-medium">Allocation:</span> {formatCurrency(schoolTotal)}
+                    </span>
+                    <span className="tabular-nums text-amber-700 dark:text-amber-300">
+                      <span className="font-medium">Expenditure:</span> {formatCurrency(schoolSummary?.expenditure ?? 0)}
+                    </span>
+                  </div>
                 </header>
                 <div className="space-y-4 p-4 sm:p-6">
                   {components.map((component) => (
@@ -570,13 +631,18 @@ export default function SchoolGrantsSearch() {
                       key={component.name}
                       className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800"
                     >
-                      <header className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 bg-orange-50 px-4 py-3 dark:bg-orange-950/40">
+                      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 bg-orange-50 px-4 py-2.5 dark:bg-orange-950/40">
                         <h3 className="min-w-0 break-words font-semibold text-slate-900 dark:text-slate-100">
                           {component.name}
                         </h3>
-                        <span className="whitespace-nowrap text-right font-bold tabular-nums text-emerald-700 dark:text-emerald-300">
-                          {formatCurrency(component.total)}
-                        </span>
+                        <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs tabular-nums">
+                          <span className="text-emerald-700 dark:text-emerald-300">
+                            <span className="font-medium">Alloc.</span> {formatCurrency(component.total)}
+                          </span>
+                          <span className="text-amber-700 dark:text-amber-300">
+                            <span className="font-medium">Exp.</span> {formatCurrency(component.expenditure)}
+                          </span>
+                        </div>
                       </header>
                       <div className="space-y-3 p-3 sm:p-4">
                         {component.subcomponents.map((subcomponent) => (

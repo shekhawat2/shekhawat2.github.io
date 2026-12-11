@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
-import { fetchSnaGrantRecords } from "@/lib/sna-grants";
+import { fetchSnaGrantData } from "@/lib/sna-grants";
 
 export const runtime = "nodejs";
 export const revalidate = false;
 
 export async function GET() {
   try {
-    const records = await fetchSnaGrantRecords();
-    return NextResponse.json({ records });
+    const data = await fetchSnaGrantData();
+    return NextResponse.json(data);
   } catch (error) {
     console.error("Unable to load SNA grant data", error);
     return NextResponse.json(

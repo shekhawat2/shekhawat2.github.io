@@ -16,3 +16,28 @@ export type SnaGrantRecord = {
   sanctionUrl?: string;
   guidelinesUrl?: string;
 };
+
+export type SnaGrantComponentSummary = {
+  name: string;
+  allocation: number;
+  block: number;
+  expenditure: number;
+};
+
+export type SnaGrantSummary = {
+  allocation: number;
+  block: number;
+  expenditure: number;
+  remaining: number;
+  components: SnaGrantComponentSummary[];
+};
+
+export type SnaGrantSchoolSummary = {
+  schoolName: string;
+  agencyCode: string;
+  expenditure: number;
+  components: Array<{
+    name: string;
+    expenditure: number;
+  }>;
+};

@@ -1,9 +1,15 @@
 import * as XLSX from "xlsx";
-import type { SnaGrantField, SnaGrantRecord } from "./sna-grants-types";
+import type {
+  SnaGrantComponentSummary,
+  SnaGrantField,
+  SnaGrantRecord,
+  SnaGrantSchoolSummary,
+  SnaGrantSummary,
+} from "./sna-grants-types";
 
 // Version the export URL to bypass Google's stale cached workbook response.
 const SHEET_URL =
-  "https://docs.google.com/spreadsheets/d/1YtvoYQy1VnDUxOqUMiD-CfrQ2ecqHxSlTtsaplTTYz4/export?format=xlsx&refresh=20261204";
+  "https://docs.google.com/spreadsheets/d/1YtvoYQy1VnDUxOqUMiD-CfrQ2ecqHxSlTtsaplTTYz4/export?format=xlsx&refresh=20261211";
 
 export const SNA_GRANTS_CACHE_TAG = "sna-grants";
 
@@ -67,6 +73,13 @@ function fillMergedHeaders(row: unknown[], startColumn: number): unknown[] {
   return result;
 }
 
+function isAllocationHeader(value: unknown): boolean {
+  const header = String(value ?? "").trim();
+  if (!header) return false;
+
+  return !/^(?:component\s+)?(?:total|block|expenditure)\b|^%\s*expenditure\b|^remaining\b/i.test(header);
+}
+
 function addSparshRecords(
   worksheet: XLSX.WorkSheet,
   rows: unknown[][],
@@ -75,20 +88,21 @@ function addSparshRecords(
   const headers = rows[7] ?? [];
   const components = fillMergedHeaders(rows[1] ?? [], 5);
   const subcomponents = fillMergedHeaders(rows[2] ?? [], 5);
+  const totalRowIndex = rows.findIndex((row) => String(row[0] ?? "").trim().toUpperCase() === "TOTAL");
+  const dataEndRow = totalRowIndex >= 0 ? totalRowIndex : rows.length;
 
-  for (let rowIndex = 8; rowIndex < rows.length; rowIndex += 1) {
+  for (let rowIndex = 8; rowIndex < dataEndRow; rowIndex += 1) {
     const row = rows[rowIndex] ?? [];
     const schoolName = String(row[2] ?? "").trim();
     // The worksheet repeats block totals in blank-school rows; skip them to avoid double-counting.
     if (!schoolName) continue;
 
     const agencyCode = String(row[4] ?? "").trim();
-    for (let column = 5; column <= 26; column += 1) {
+    for (let column = 5; column < headers.length; column += 1) {
       const grantName = String(headers[column] ?? "").trim();
       const amountValue = row[column];
       if (
-        !grantName ||
-        /component total/i.test(grantName) ||
+        !isAllocationHeader(grantName) ||
         typeof amountValue !== "number" ||
         amountValue <= 0
       ) {
@@ -130,6 +144,14 @@ function addSparshRecords(
 }
 
 export async function fetchSnaGrantRecords(): Promise<SnaGrantRecord[]> {
+  return (await fetchSnaGrantData()).records;
+}
+
+export async function fetchSnaGrantData(): Promise<{
+  records: SnaGrantRecord[];
+  summary: SnaGrantSummary;
+  schoolSummaries: SnaGrantSchoolSummary[];
+}> {
   const response = await fetch(SHEET_URL, {
     cache: "force-cache",
     next: { tags: [SNA_GRANTS_CACHE_TAG] },
@@ -146,5 +168,89 @@ export async function fetchSnaGrantRecords(): Promise<SnaGrantRecord[]> {
 
   const records: SnaGrantRecord[] = [];
   addSparshRecords(sparshWorksheet, rowsFor(sparshWorksheet), records);
-  return records;
+  const rows = rowsFor(sparshWorksheet);
+  const headers = rows[7] ?? [];
+  const components = fillMergedHeaders(rows[1] ?? [], 5);
+  const totalRow = rows.find((row) => String(row[0] ?? "").trim().toUpperCase() === "TOTAL") ?? [];
+  const totalRowIndex = rows.findIndex((row) => String(row[0] ?? "").trim().toUpperCase() === "TOTAL");
+  const overallTotalColumn = headers.findIndex((header) => /^total$/i.test(String(header).trim()));
+  const componentColumnsEnd = overallTotalColumn >= 0 ? overallTotalColumn : headers.length;
+  const componentSummaries = new Map<string, SnaGrantComponentSummary>();
+  for (let column = 5; column < componentColumnsEnd; column += 1) {
+    const componentName = String(components[column] ?? "").trim();
+    if (!componentName) continue;
+
+    const component = componentSummaries.get(componentName) ?? {
+      name: componentName,
+      allocation: 0,
+      block: 0,
+      expenditure: 0,
+    };
+    const header = String(headers[column] ?? "").trim();
+    const value = Number(totalRow[column]);
+    if (isAllocationHeader(headers[column])) {
+      if (Number.isFinite(value)) component.allocation += value;
+    } else if (/^(?:component\s+)?block$/i.test(header)) {
+      if (Number.isFinite(value)) component.block += value;
+    } else if (/^(?:component\s+)?expenditure$/i.test(header)) {
+      if (Number.isFinite(value)) component.expenditure += value;
+    }
+    componentSummaries.set(componentName, component);
+  }
+
+  const overall = {
+    allocation: Number(totalRow[headers.findIndex((header) => /^total$/i.test(String(header).trim()))]),
+    block: Number(totalRow[headers.findIndex((header) => /^block$/i.test(String(header).trim()))]),
+    expenditure: Number(totalRow[headers.findIndex((header) => /^expenditure$/i.test(String(header).trim()))]),
+    remaining: Number(totalRow[headers.findIndex((header) => /^remaining\s*amount$/i.test(String(header).trim()))]),
+  };
+  const overallExpenditureColumn = headers.findIndex(
+    (header) => /^expenditure$/i.test(String(header).trim())
+  );
+  const schoolSummaryMap = new Map<string, SnaGrantSchoolSummary>();
+  for (let rowIndex = 8; rowIndex < (totalRowIndex >= 0 ? totalRowIndex : rows.length); rowIndex += 1) {
+    const row = rows[rowIndex] ?? [];
+    const schoolName = String(row[2] ?? "").trim();
+    if (!schoolName) continue;
+
+    const agencyCode = String(row[4] ?? "").trim();
+    const key = `${schoolName}|${agencyCode}`;
+    const schoolSummary = schoolSummaryMap.get(key) ?? {
+      schoolName,
+      agencyCode,
+      expenditure: 0,
+      components: [],
+    };
+    const overallSchoolExpenditure = Number(row[overallExpenditureColumn]);
+    if (Number.isFinite(overallSchoolExpenditure)) {
+      schoolSummary.expenditure += overallSchoolExpenditure;
+    }
+
+    const schoolComponents = new Map(schoolSummary.components.map((component) => [component.name, component]));
+    for (let column = 5; column < componentColumnsEnd; column += 1) {
+      if (!/^(?:component\s+)?expenditure$/i.test(String(headers[column] ?? "").trim())) continue;
+      const componentName = String(components[column] ?? "").trim();
+      if (!componentName) continue;
+      const component = schoolComponents.get(componentName) ?? { name: componentName, expenditure: 0 };
+      const value = Number(row[column]);
+      if (Number.isFinite(value)) component.expenditure += value;
+      schoolComponents.set(componentName, component);
+    }
+    schoolSummary.components = Array.from(schoolComponents.values());
+    schoolSummaryMap.set(key, schoolSummary);
+  }
+
+  const summary: SnaGrantSummary = {
+    allocation: Number.isFinite(overall.allocation) ? overall.allocation : records.reduce((sum, record) => sum + Number(record.amount.replace(/,/g, "")), 0),
+    block: Number.isFinite(overall.block) ? overall.block : 0,
+    expenditure: Number.isFinite(overall.expenditure) ? overall.expenditure : 0,
+    remaining: Number.isFinite(overall.remaining) ? overall.remaining : 0,
+    components: Array.from(componentSummaries.values()).sort((a, b) => a.name.localeCompare(b.name)),
+  };
+
+  const schoolSummaries = Array.from(schoolSummaryMap.values()).map((schoolSummary) => ({
+    ...schoolSummary,
+    components: schoolSummary.components.sort((a, b) => a.name.localeCompare(b.name)),
+  }));
+  return { records, summary, schoolSummaries };
 }
