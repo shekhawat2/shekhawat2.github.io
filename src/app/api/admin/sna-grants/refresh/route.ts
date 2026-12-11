@@ -1,7 +1,6 @@
-import { revalidatePath, revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import { isAdminAuthenticated } from "@/lib/admin-auth";
-import { fetchSnaGrantRecords, SNA_GRANTS_CACHE_TAG } from "@/lib/sna-grants";
+import { fetchSnaGrantRecords } from "@/lib/sna-grants";
 
 export const runtime = "nodejs";
 
@@ -11,9 +10,6 @@ export async function POST() {
   }
 
   try {
-    revalidateTag(SNA_GRANTS_CACHE_TAG, { expire: 0 });
-    revalidatePath("/api/sna-grants");
-
     const records = await fetchSnaGrantRecords();
     return NextResponse.json({
       refreshed: true,

@@ -196,7 +196,10 @@ export default function SchoolGrantsSearch() {
     const controller = new AbortController();
     async function loadRecords() {
       try {
-        const response = await fetch("/api/sna-grants", { signal: controller.signal });
+        const response = await fetch("/api/sna-grants", {
+          cache: "no-store",
+          signal: controller.signal,
+        });
         const data = (await response.json()) as {
           records?: SnaGrantRecord[];
           summary?: SnaGrantSummary;
@@ -325,23 +328,23 @@ export default function SchoolGrantsSearch() {
             </div>
             <ExpandIndicator />
           </summary>
-          <div className="border-t border-orange-200/70 px-4 pb-5 pt-4 dark:border-orange-900/60 sm:px-6 sm:pb-6">
-          <p className="mb-3 text-sm font-semibold text-slate-700 dark:text-slate-200">
+          <div className="border-t border-orange-200/70 px-4 pb-3 pt-3 dark:border-orange-900/60 sm:px-6 sm:pb-4">
+          <p className="mb-2 text-sm font-semibold text-slate-700 dark:text-slate-200">
             SPARSH 2026-27 totals
           </p>
-          <p className="mb-4 text-xs text-slate-500 dark:text-slate-400">
+          <p className="mb-3 text-xs text-slate-500 dark:text-slate-400">
             Component remaining amount is allocation minus block amount and expenditure.
           </p>
-          <dl className="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
+          <dl className="mb-4 grid grid-cols-2 gap-1.5 sm:grid-cols-4 sm:gap-2">
             {[
               { label: "Allocation", value: blockSummary.total, tone: "border-emerald-200 bg-emerald-50/80 text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200" },
               { label: "Block amount", value: blockSummary.block, tone: "border-sky-200 bg-sky-50/80 text-sky-800 dark:border-sky-900 dark:bg-sky-950/40 dark:text-sky-200" },
               { label: "Expenditure", value: blockSummary.expenditure, tone: "border-amber-200 bg-amber-50/80 text-amber-800 dark:border-amber-900 dark:bg-amber-950/40 dark:text-amber-200" },
               { label: "Remaining amount", value: blockSummary.remaining, tone: "border-violet-200 bg-violet-50/80 text-violet-800 dark:border-violet-900 dark:bg-violet-950/40 dark:text-violet-200" },
             ].map(({ label, value, tone }) => (
-              <div key={label} className={`min-w-0 rounded-xl border px-3 py-3 sm:px-4 sm:py-4 ${tone}`}>
+              <div key={label} className={`min-w-0 rounded-lg border px-2.5 py-2 sm:px-3 sm:py-2.5 ${tone}`}>
                 <dt className="text-xs font-semibold">{label}</dt>
-                <dd className="mt-1 break-words text-base font-extrabold tabular-nums sm:text-lg">
+                <dd className="mt-0.5 break-words text-sm font-extrabold tabular-nums sm:text-base">
                   {formatCurrency(Number(value))}
                 </dd>
               </div>
@@ -349,36 +352,36 @@ export default function SchoolGrantsSearch() {
           </dl>
           {blockSummary.components.length ? (
             <div>
-              <h3 className="mb-2 text-sm font-bold text-slate-800 dark:text-slate-100">Component-wise figures</h3>
-              <div className="space-y-2">
+              <h3 className="mb-1.5 text-sm font-bold text-slate-800 dark:text-slate-100">Component-wise figures</h3>
+              <div className="space-y-1.5">
                 {blockSummary.components.map((component) => (
                   <details
                     key={component.name}
                     className="sna-grants-disclosure rounded-xl border border-orange-200 bg-white/80 dark:border-orange-900/70 dark:bg-slate-900/70"
                   >
-                    <summary className="grid list-none cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-3 px-4 py-3 text-slate-800 transition-colors hover:bg-orange-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-orange-500 [&::-webkit-details-marker]:hidden dark:text-slate-100 dark:hover:bg-slate-800">
-                      <span className="min-w-0 break-words pt-1 font-semibold">{component.name}</span>
+                    <summary className="grid list-none cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 gap-y-2 px-3 py-2 text-slate-800 transition-colors hover:bg-orange-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-orange-500 [&::-webkit-details-marker]:hidden dark:text-slate-100 dark:hover:bg-slate-800 sm:px-3.5">
+                      <span className="min-w-0 break-words pt-0.5 text-sm font-semibold">{component.name}</span>
                       <span className="justify-self-end"><ExpandIndicator /></span>
-                      <span className="col-span-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                      <span className="col-span-2 grid grid-cols-2 gap-1.5 sm:grid-cols-4">
                         {[
                           { label: "Allocation", value: component.total, tone: "text-emerald-700 dark:text-emerald-300" },
                           { label: "Block amount", value: component.block, tone: "text-sky-700 dark:text-sky-300" },
                           { label: "Expenditure", value: component.expenditure, tone: "text-amber-700 dark:text-amber-300" },
                           { label: "Remaining amount", value: component.total - component.block - component.expenditure, tone: "text-violet-700 dark:text-violet-300" },
                         ].map(({ label, value, tone }) => (
-                          <span key={label} className="min-w-0 rounded-lg bg-slate-50 px-2.5 py-2 dark:bg-slate-800/80">
-                            <span className="block text-[10px] font-medium leading-4 text-slate-500 dark:text-slate-400">{label}</span>
-                            <span className={`block break-words text-xs font-bold leading-5 tabular-nums sm:text-sm ${tone}`}>
+                          <span key={label} className="min-w-0 rounded-md bg-slate-50 px-2 py-1.5 dark:bg-slate-800/80">
+                            <span className="block text-[10px] font-medium leading-3.5 text-slate-500 dark:text-slate-400">{label}</span>
+                            <span className={`block break-words text-xs font-bold leading-4 tabular-nums sm:text-sm ${tone}`}>
                               {formatCurrency(Number(value))}
                             </span>
                           </span>
                         ))}
                       </span>
                     </summary>
-                    <div className="space-y-3 border-t border-orange-100 px-4 py-3 dark:border-orange-900/60">
+                    <div className="space-y-2 border-t border-orange-100 px-3 py-2 dark:border-orange-900/60">
                       {component.subcomponents.map((subcomponent) => (
-                        <section key={subcomponent.name} className="rounded-lg bg-orange-50/70 p-3 dark:bg-slate-800/70">
-                          <div className="mb-2 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3">
+                        <section key={subcomponent.name} className="rounded-lg bg-orange-50/70 p-2.5 dark:bg-slate-800/70">
+                          <div className="mb-1.5 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3">
                             <div className="min-w-0">
                               <h3 className="break-words text-sm font-semibold text-slate-800 dark:text-slate-100">
                                 {subcomponent.name}
@@ -393,7 +396,7 @@ export default function SchoolGrantsSearch() {
                             {subcomponent.activities.map((activity) => (
                               <li
                                 key={activity.name}
-                                className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 py-2 first:pt-0 last:pb-0 text-sm text-slate-700 dark:text-slate-300"
+                                className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 py-1.5 first:pt-0 last:pb-0 text-sm text-slate-700 dark:text-slate-300"
                               >
                                 <span className="min-w-0 break-words">{activity.name}</span>
                                 <span className="whitespace-nowrap text-right tabular-nums">{formatCurrency(activity.total)}</span>
@@ -492,7 +495,7 @@ export default function SchoolGrantsSearch() {
           </svg>
         </button>
         {suggestionsOpen && suggestions.length ? (
-          <div className="absolute z-20 mt-1 w-full overflow-hidden rounded-xl border border-orange-200 bg-white shadow-xl shadow-slate-900/10 dark:border-slate-700 dark:bg-slate-900 dark:shadow-black/30">
+          <div className="relative z-20 mt-2 w-full overflow-hidden rounded-xl border border-orange-200 bg-white shadow-xl shadow-slate-900/10 dark:border-slate-700 dark:bg-slate-900 dark:shadow-black/30">
             <div className="flex items-center justify-between gap-2 border-b border-orange-100 bg-gradient-to-r from-orange-50 to-white px-3 py-2 dark:border-slate-800 dark:from-orange-950/40 dark:to-slate-900">
               <span className="flex min-w-0 items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200">
                 <svg

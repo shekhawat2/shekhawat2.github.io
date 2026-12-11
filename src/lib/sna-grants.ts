@@ -11,8 +11,6 @@ import type {
 const SHEET_URL =
   "https://docs.google.com/spreadsheets/d/1YtvoYQy1VnDUxOqUMiD-CfrQ2ecqHxSlTtsaplTTYz4/export?format=xlsx&refresh=20261211";
 
-export const SNA_GRANTS_CACHE_TAG = "sna-grants";
-
 function displayValue(value: unknown, label: string): string {
   if (value === undefined || value === null || value === "") return "";
 
@@ -152,10 +150,9 @@ export async function fetchSnaGrantData(): Promise<{
   summary: SnaGrantSummary;
   schoolSummaries: SnaGrantSchoolSummary[];
 }> {
-  const response = await fetch(SHEET_URL, {
-    cache: "force-cache",
-    next: { tags: [SNA_GRANTS_CACHE_TAG] },
-  });
+  const exportUrl = new URL(SHEET_URL);
+  exportUrl.searchParams.set("refresh", String(Date.now()));
+  const response = await fetch(exportUrl, { cache: "no-store" });
   if (!response.ok) {
     throw new Error(`Spreadsheet export returned ${response.status}`);
   }
