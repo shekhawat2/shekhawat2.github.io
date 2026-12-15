@@ -72,13 +72,15 @@ function roundToNearestRupee(num: number): number {
 function resolveLevelFromScaleAndGradePay(
   payScaleData: PayScaleConfig[] | null,
   payScale: string,
-  gradePay: number
+  gradePay: number,
+  level: string
 ): string | null {
-  // Level is selected from the configured pre-revised scale and grade-pay mapping.
+  // Match the selected scale, grade pay, and level because some scales reuse
+  // a grade-pay amount for multiple levels (for example GP 2400: L-5/L-6/L-7).
   if (!payScaleData) return null;
   const scaleConfig = payScaleData.find((item) => item.scale === payScale);
   if (!scaleConfig) return null;
-  const mapping = scaleConfig.gradePayMappings.find((m) => m.gradePay === gradePay);
+  const mapping = scaleConfig.gradePayMappings.find((m) => m.gradePay === gradePay && m.level === level);
   return mapping?.level ?? null;
 }
 
@@ -86,6 +88,7 @@ function calculateSeventhPayFixation(
   basicPay: number,
   payScale: string,
   gradePay: number,
+  selectedLevel: string,
   payScaleData: PayScaleConfig[] | null,
   payMatrix: Record<string, PayMatrixLevel> | null,
   fitmentFactor: number
@@ -95,7 +98,7 @@ function calculateSeventhPayFixation(
   // Grade pay is used only to resolve the applicable Level in the Pay Matrix.
   const unroundedFitmentPay = basicPay * fitmentFactor;
   const roundedPay = roundToNearestRupee(unroundedFitmentPay);
-  const level = resolveLevelFromScaleAndGradePay(payScaleData, payScale, gradePay) ?? "N/A";
+  const level = resolveLevelFromScaleAndGradePay(payScaleData, payScale, gradePay, selectedLevel) ?? "N/A";
   const levelCells = payMatrix ? (payMatrix[level]?.steps ?? []) : [];
   const matrixPay = levelCells.find((cell) => cell >= roundedPay) ?? levelCells[levelCells.length - 1] ?? roundedPay;
   return {
@@ -151,6 +154,7 @@ export default function SeventhPayCommissionCalculator() {
   const [basicPay, setBasicPay] = useState("");
   const [payScale, setPayScale] = useState("");
   const [gradePay, setGradePay] = useState("");
+  const [selectedLevel, setSelectedLevel] = useState("");
   const [showFormula, setShowFormula] = useState(false);
   const [fixationData, setFixationData] = useState<FixationData | null>(null);
   const [dataLoaded, setDataLoaded] = useState(false);
@@ -197,16 +201,16 @@ export default function SeventhPayCommissionCalculator() {
   }, [fixationData]);
 
   const calculation = useMemo(() => {
-    if (!basicPay || !payScale || !gradePay || !fixationData) return { error: null, result: null };
+    if (!basicPay || !payScale || !gradePay || !selectedLevel || !fixationData) return { error: null, result: null };
     const basicPayNum = parseFloat(basicPay);
     const gradePayNum = parseFloat(gradePay);
     if (isNaN(basicPayNum) || basicPayNum <= 0) return { error: "Please enter a valid basic pay amount.", result: null };
     if (isNaN(gradePayNum) || gradePayNum <= 0) return { error: "Please enter a valid grade pay amount.", result: null };
-    const resolvedLevel = resolveLevelFromScaleAndGradePay(fixationData.payScales, payScale, gradePayNum);
+    const resolvedLevel = resolveLevelFromScaleAndGradePay(fixationData.payScales, payScale, gradePayNum, selectedLevel);
     if (!resolvedLevel) return { error: "Selected pay scale and grade pay combination is not available in current mapping data.", result: null };
-    const result = calculateSeventhPayFixation(basicPayNum, payScale, gradePayNum, fixationData.payScales, fixationData.payMatrix, fixationData.fitmentFactor);
+    const result = calculateSeventhPayFixation(basicPayNum, payScale, gradePayNum, selectedLevel, fixationData.payScales, fixationData.payMatrix, fixationData.fitmentFactor);
     return { error: null, result };
-  }, [basicPay, payScale, gradePay, fixationData]);
+  }, [basicPay, payScale, gradePay, selectedLevel, fixationData]);
 
   const matrixLevels = useMemo(() => {
     if (!fixationData) return [] as Array<{ level: string; pb?: string | null; scale?: string | null; steps: number[] }>;
@@ -310,11 +314,12 @@ export default function SeventhPayCommissionCalculator() {
                 Pay Scale & Grade Pay <span className="text-red-500">*</span>
               </label>
               <TextField
-                value={payScale && gradePay ? `${payScale}|${gradePay}` : ""}
+                value={payScale && gradePay && selectedLevel ? `${payScale}|${gradePay}|${selectedLevel}` : ""}
                 onChange={(e) => {
-                  const [scale, grade] = e.target.value.split("|");
+                  const [scale, grade, level] = e.target.value.split("|");
                   setPayScale(scale);
                   setGradePay(grade);
+                  setSelectedLevel(level);
                 }}
                 size="small"
                 fullWidth
@@ -326,7 +331,7 @@ export default function SeventhPayCommissionCalculator() {
                       if (!selected) {
                         return <span style={{ color: isDark ? "rgba(255,255,255,0.5)" : "rgba(0,0,0,0.42)", fontWeight: 500, fontSize: "1rem" }}>Select pay scale and grade pay</span>;
                       }
-                      const option = scaleGradePayOptions.find(o => `${o.scale}|${o.gradePay}` === selected);
+                      const option = scaleGradePayOptions.find(o => `${o.scale}|${o.gradePay}|${o.level}` === selected);
                       return option?.label ?? (selected as string);
                     },
                     MenuProps: { disableScrollLock: true, sx: menuSx },
@@ -339,7 +344,7 @@ export default function SeventhPayCommissionCalculator() {
                 </MenuItem>
                 {dataLoaded && fixationData ? (
                   scaleGradePayOptions.map((option, idx) => (
-                    <MenuItem key={`${option.scale}|${option.gradePay}|${idx}`} value={`${option.scale}|${option.gradePay}`}>
+                    <MenuItem key={`${option.scale}|${option.gradePay}|${option.level}|${idx}`} value={`${option.scale}|${option.gradePay}|${option.level}`}>
                       {option.label}
                     </MenuItem>
                   ))
