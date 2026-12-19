@@ -72,11 +72,11 @@ cd ../..
 node scripts/upload-r2-assets.mjs
 ```
 
-The uploader checks each object with `HEAD` and skips it if it already exists. Set `R2_FORCE_UPLOAD=1` when you intentionally want to overwrite existing objects. Verify that a known file works at `https://<deployed-worker-host>/assets/books/RSR%20Book.pdf`.
+The uploader checks each object with `HEAD`, compares its ETag with the local file's MD5, and skips unchanged files. Missing or changed files are uploaded. Set `R2_FORCE_UPLOAD=1` to upload every file regardless of its ETag. Verify that a known file works at `https://<deployed-worker-host>/assets/books/RSR%20Book.pdf`.
 
 Add `RSACS_WORKER_BASE_URL=https://<deployed-worker-host>` as a **build-time** environment variable in Vercel and redeploy to activate redirects and the browser-side Worker calls. If it is unset, files continue to be served from Vercel. The Worker supports `GET`, `HEAD`, conditional requests, and single byte ranges for PDF viewing and seeking.
 
-The uploader copies all files under `public/files`, preserving paths and MIME types. Rerunning skips existing objects; use `R2_FORCE_UPLOAD=1` to replace them. It does not delete objects removed from the project.
+The uploader copies all files under `public/files`, preserving paths and MIME types. Rerunning skips unchanged files and uploads new or changed files; use `R2_FORCE_UPLOAD=1` to replace everything. It does not delete objects removed from the project.
 
 The scheduled handler runs twice daily at 18:25 and 18:30 UTC (23:55 and midnight IST) to prewarm birthday data and refresh the daily page cache.
 

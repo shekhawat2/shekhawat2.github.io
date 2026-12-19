@@ -1,4 +1,6 @@
+import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
+import { createReadStream } from "node:fs";
 import { readdir, stat } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -42,6 +44,16 @@ async function collectFiles(directory) {
   return files;
 }
 
+function getFileMd5(filePath) {
+  return new Promise((resolve, reject) => {
+    const hash = createHash("md5");
+    const stream = createReadStream(filePath);
+    stream.on("data", (chunk) => hash.update(chunk));
+    stream.on("error", reject);
+    stream.on("end", () => resolve(hash.digest("hex")));
+  });
+}
+
 const files = await collectFiles(sourceRoot);
 let uploaded = 0;
 let skipped = 0;
@@ -50,15 +62,20 @@ for (const [index, filePath] of files.entries()) {
   const assetPath = key.replace(/^files\//, "").split("/").map(encodeURIComponent).join("/");
   const assetUrl = `${assetsBaseUrl}/${assetPath}`;
   const forceUpload = process.env.R2_FORCE_UPLOAD === "1";
+  const localMd5 = await getFileMd5(filePath);
 
   if (!forceUpload) {
     const existing = await fetch(assetUrl, { method: "HEAD" });
     if (existing.ok) {
-      console.log(`[${index + 1}/${files.length}] skip existing ${key}`);
-      skipped += 1;
-      continue;
+      const remoteEtag = (existing.headers.get("etag") || "").replace(/^"|"$/g, "").toLowerCase();
+      if (remoteEtag === localMd5) {
+        console.log(`[${index + 1}/${files.length}] skip unchanged ${key}`);
+        skipped += 1;
+        continue;
+      }
+      console.log(`[${index + 1}/${files.length}] changed ${key}; uploading updated content`);
     }
-    if (existing.status !== 404) {
+    if (!existing.ok && existing.status !== 404) {
       throw new Error(`Could not check ${key} (${existing.status} ${existing.statusText}) at ${assetUrl}`);
     }
   }
