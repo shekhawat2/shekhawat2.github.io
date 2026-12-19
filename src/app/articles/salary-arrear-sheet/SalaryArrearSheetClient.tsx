@@ -335,7 +335,7 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
       .reduce((bottom, element) => Math.max(bottom, element.getBoundingClientRect().bottom - sourceBounds.top), sourceBounds.height);
     const pdfCaptureHeight = Math.ceil(Math.max(sheetRef.current.scrollHeight, descendantBottom) + 256);
     let pdfTitleHeight = 0;
-    let pdfTables: Array<{ sectionTop: number; headerHeight: number; rows: Array<{ top: number; bottom: number }>; footer: { top: number; bottom: number } | null }> = [];
+    let pdfTables: Array<{ sectionTop: number; headerHeight: number; tableLeft: number; tableWidth: number; tableHeight: number; rows: Array<{ top: number; bottom: number }>; footer: { top: number; bottom: number } | null }> = [];
     const canvas = await html2canvas(sheetRef.current, {
       backgroundColor: "#ffffff",
       scale: 2,
@@ -421,14 +421,14 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
           titleOffice.style.setProperty("margin-inline", "auto", "important");
           titleOffice.style.boxSizing = "border-box";
           titleOffice.style.setProperty("background-color", "#d05acb", "important");
-          titleOffice.style.height = "52px";
-          titleOffice.style.minHeight = "52px";
+          titleOffice.style.height = "36px";
+          titleOffice.style.minHeight = "36px";
           titleOffice.style.display = "flex";
           titleOffice.style.alignItems = "center";
           titleOffice.style.justifyContent = "center";
           titleOffice.style.textAlign = "center";
-          titleOffice.style.fontSize = "25px";
-          titleOffice.style.lineHeight = "1.2";
+          titleOffice.style.fontSize = "21px";
+          titleOffice.style.lineHeight = "1";
           titleOffice.style.fontWeight = "700";
         }
         if (titleSheet) {
@@ -436,14 +436,14 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
           titleSheet.style.setProperty("margin-inline", "auto", "important");
           titleSheet.style.boxSizing = "border-box";
           titleSheet.style.setProperty("background-color", "#3fd35a", "important");
-          titleSheet.style.height = "50px";
-          titleSheet.style.minHeight = "50px";
+          titleSheet.style.height = "34px";
+          titleSheet.style.minHeight = "34px";
           titleSheet.style.display = "flex";
           titleSheet.style.alignItems = "center";
           titleSheet.style.justifyContent = "center";
           titleSheet.style.textAlign = "center";
-          titleSheet.style.fontSize = "22px";
-          titleSheet.style.lineHeight = "1.2";
+          titleSheet.style.fontSize = "19px";
+          titleSheet.style.lineHeight = "1";
           titleSheet.style.fontWeight = "700";
         }
         const titleEmployee = content?.children[2] as HTMLElement | undefined;
@@ -453,7 +453,6 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
           titleEmployee.style.boxSizing = "border-box";
         }
         clonedRoot.querySelectorAll<HTMLElement>("th, td").forEach((cell) => {
-          cell.style.border = "1px solid #000000";
           cell.style.padding = "0 1px";
           cell.style.textAlign = "center";
           cell.style.verticalAlign = "middle";
@@ -503,18 +502,12 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
           table.style.setProperty("min-width", `${pdfContentWidth}px`, "important");
           table.style.setProperty("max-width", `${pdfContentWidth}px`, "important");
           table.style.setProperty("table-layout", "fixed", "important");
-          table.style.setProperty("border-collapse", "collapse", "important");
           table.style.textAlign = "center";
           table.style.verticalAlign = "middle";
-          table.style.border = "1px solid #000000";
           table.querySelectorAll<HTMLElement>("thead").forEach((header) => {
             header.style.setProperty("width", `${pdfContentWidth}px`, "important");
             header.style.setProperty("table-layout", "fixed", "important");
           });
-          table.querySelectorAll<HTMLElement>("tr > :first-child").forEach((cell) => { cell.style.borderLeft = "1px solid #000000"; });
-          table.querySelectorAll<HTMLElement>("tr > :last-child").forEach((cell) => { cell.style.borderRight = "1px solid #000000"; });
-          table.querySelectorAll<HTMLElement>("thead > tr:first-child > th").forEach((cell) => { cell.style.borderTop = "1px solid #000000"; });
-          table.querySelectorAll<HTMLElement>("tfoot > tr:last-child > td").forEach((cell) => { cell.style.borderBottom = "1px solid #000000"; });
         });
         clonedRoot.querySelectorAll<HTMLElement>("caption").forEach((caption) => {
           caption.style.setProperty("display", "table-caption", "important");
@@ -530,7 +523,6 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
           caption.style.padding = "6px 4px";
           caption.style.backgroundColor = "#d9eef7";
           caption.style.color = "#000000";
-          caption.style.border = "1px solid #000000";
         });
         clonedRoot.querySelectorAll<HTMLElement>("[data-salary-pdf-header]").forEach((header) => {
           header.style.setProperty("display", "table-cell", "important");
@@ -539,10 +531,6 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
           header.style.setProperty("color", "#000000", "important");
           header.style.setProperty("text-align", "center", "important");
           header.style.setProperty("vertical-align", "middle", "important");
-          header.style.setProperty("border-top", "1px solid #000000", "important");
-          header.style.setProperty("border-right", "1px solid #000000", "important");
-          header.style.setProperty("border-bottom", "1px solid #000000", "important");
-          header.style.setProperty("border-left", "1px solid #000000", "important");
           header.style.setProperty("height", `${Number(header.dataset.salaryPdfHeight) || (hasDeductionInput ? 90 : 60)}px`, "important");
           header.style.position = "relative";
           header.style.overflow = "visible";
@@ -579,21 +567,6 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
         }
         mainResultsTable?.querySelectorAll<HTMLElement>("th, td").forEach((cell) => { cell.style.fontSize = "11px"; });
         mainResultsTable?.querySelectorAll<HTMLElement>("[data-salary-pdf-header] span").forEach((label) => { label.style.fontSize = "11px"; });
-        clonedRoot.querySelectorAll<HTMLElement>("thead th").forEach((header) => {
-          header.style.setProperty("border", "1px solid #000000", "important");
-          header.style.setProperty("box-sizing", "border-box", "important");
-        });
-        if (mainResultsTable) {
-          mainResultsTable.style.setProperty("border-collapse", "collapse", "important");
-          mainResultsTable.style.setProperty("border-spacing", "0", "important");
-          mainResultsTable.style.setProperty("border", "1px solid #000000", "important");
-          mainResultsTable.querySelectorAll<HTMLElement>("th, td").forEach((cell) => {
-            cell.style.setProperty("border", "1px solid #000000", "important");
-            cell.style.setProperty("outline", "0", "important");
-            cell.style.setProperty("box-shadow", "none", "important");
-            cell.style.setProperty("box-sizing", "border-box", "important");
-          });
-        }
         clonedRoot.querySelectorAll<HTMLElement>("tbody tr, tfoot tr").forEach((row) => {
           row.style.height = "auto";
           row.style.minHeight = "24px";
@@ -603,30 +576,18 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
         clonedRoot.querySelectorAll<HTMLElement>("tbody td.bg-yellow-50").forEach((cell) => { cell.style.backgroundColor = "#fefce8"; });
         clonedRoot.querySelectorAll<HTMLElement>("tbody td.bg-yellow-100").forEach((cell) => { cell.style.backgroundColor = "#fef9c3"; });
         const resultsTables = Array.from(clonedRoot.querySelectorAll<HTMLElement>("table"));
-        clonedRoot.querySelectorAll<HTMLElement>("table th, table td").forEach((cell) => {
-          cell.style.setProperty("border", "1px solid #000000", "important");
-          cell.style.setProperty("outline", "0", "important");
-          cell.style.setProperty("box-shadow", "none", "important");
-          cell.style.setProperty("box-sizing", "border-box", "important");
-        });
+        // Cell borders draw the grid. The total row's lower edge is drawn once
+        // after page composition because html2canvas clips that collapsed edge.
         clonedRoot.querySelectorAll<HTMLElement>("table").forEach((table) => {
           table.style.setProperty("border-collapse", "collapse", "important");
           table.style.setProperty("border-spacing", "0", "important");
-          table.style.setProperty("border", "1px solid #000000", "important");
           table.style.setProperty("box-sizing", "border-box", "important");
           table.querySelectorAll<HTMLElement>("th, td").forEach((cell) => {
-            cell.style.setProperty("border-style", "solid", "important");
-            cell.style.setProperty("border-width", "1px", "important");
-            cell.style.setProperty("border-color", "#000000", "important");
-          });
-          table.querySelectorAll<HTMLElement>("tr > :first-child").forEach((cell) => {
-            cell.style.setProperty("border-left", "1px solid #000000", "important");
-          });
-          table.querySelectorAll<HTMLElement>("tr > :last-child").forEach((cell) => {
-            cell.style.setProperty("border-right", "1px solid #000000", "important");
-          });
-          table.querySelectorAll<HTMLElement>("tfoot > tr:last-child > td").forEach((cell) => {
-            cell.style.setProperty("border-bottom", "1px solid #000000", "important");
+            cell.style.setProperty("border", "1px solid #000000", "important");
+            if (cell.closest("tfoot")) cell.style.setProperty("border-bottom", "0", "important");
+            cell.style.setProperty("outline", "0", "important");
+            cell.style.setProperty("box-shadow", "none", "important");
+            cell.style.setProperty("box-sizing", "border-box", "important");
           });
         });
         const mainTable = clonedRoot.querySelector<HTMLElement>("[data-salary-pdf-main-table]");
@@ -654,13 +615,17 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
           const headerBottom = firstBodyRow?.getBoundingClientRect().top ?? sectionStart;
           const rows = Array.from(table.querySelectorAll<HTMLElement>("tbody tr")).map((row) => {
             const bounds = row.getBoundingClientRect();
-            return { top: (bounds.top - rootBounds.top) * canvasScale, bottom: (bounds.bottom - rootBounds.top) * canvasScale };
+            return { top: Math.floor((bounds.top - rootBounds.top) * canvasScale), bottom: Math.ceil((bounds.bottom - rootBounds.top) * canvasScale) };
           });
           const footerRow = table.querySelector<HTMLElement>("tfoot tr");
           const footerBounds = footerRow?.getBoundingClientRect();
+          const tableBounds = table.getBoundingClientRect();
           return {
             sectionTop: (sectionStart - rootBounds.top) * canvasScale,
             headerHeight: (headerBottom - sectionStart) * canvasScale,
+            tableLeft: (tableBounds.left - rootBounds.left) * canvasScale,
+            tableWidth: tableBounds.width * canvasScale,
+            tableHeight: tableBounds.height * canvasScale,
             rows,
             footer: footerBounds ? { top: (footerBounds.top - rootBounds.top) * canvasScale, bottom: (footerBounds.bottom - rootBounds.top) * canvasScale } : null,
           };
@@ -683,46 +648,52 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
       ...table,
       sectionTop: table.sectionTop * canvasScale,
       headerHeight: table.headerHeight * canvasScale,
-      rows: table.rows.map((row) => ({ top: row.top * canvasScale, bottom: row.bottom * canvasScale })),
+      tableLeft: table.tableLeft * canvasScale,
+      tableWidth: table.tableWidth * canvasScale,
+      tableHeight: table.tableHeight * canvasScale,
+      rows: table.rows.map((row) => ({ top: Math.floor(row.top * canvasScale), bottom: Math.ceil(row.bottom * canvasScale) })),
       footer: table.footer ? { top: table.footer.top * canvasScale, bottom: table.footer.bottom * canvasScale } : null,
     }));
     const pageMargin = 20;
     const signatureSpace = 72;
     const a4Landscape = { width: 841.89, height: 595.28 };
     const a4Portrait = { width: 595.28, height: 841.89 };
-    const landscapeUsableWidth = a4Landscape.width - pageMargin * 2;
+    const mainTable = pdfTables[0];
     const fullContentBottom = pdfTables.reduce((bottom, table) => Math.max(bottom, table.footer?.bottom ?? 0, table.rows.at(-1)?.bottom ?? 0), pdfTitleHeight);
-    const contentHeightAtLandscapeWidth = fullContentBottom * landscapeUsableWidth / canvas.width;
-    const orientation = contentHeightAtLandscapeWidth + signatureSpace > landscapeUsableWidth ? "portrait" : "landscape";
+    const landscapeCapacity = (a4Landscape.height - pageMargin * 2 - signatureSpace) / (a4Landscape.width - pageMargin * 2);
+    const sheetHeightToWidth = fullContentBottom / canvas.width;
+    // Switch to portrait as soon as landscape would force an avoidable page break.
+    // If the complete sheet exceeds portrait capacity too, row pagination below
+    // keeps each row intact across the additional pages.
+    const orientation = mainTable && (mainTable.tableHeight > mainTable.tableWidth || sheetHeightToWidth > landscapeCapacity) ? "portrait" : "landscape";
     const pageSize = orientation === "landscape" ? a4Landscape : a4Portrait;
     const doc = new jsPDF({ orientation, unit: "pt", format: "a4" });
     const usableWidth = pageSize.width - pageMargin * 2;
-    const usableHeight = pageSize.height - pageMargin * 2;
-    const signatureCanvasHeight = signatureSpace * canvas.width / usableWidth;
-    const contentPageHeight = usableHeight - signatureSpace;
-    const maxCanvasPageHeight = canvas.width * contentPageHeight / usableWidth;
-    const pageBottomPadding = 12;
+    const usableHeight = pageSize.height - pageMargin * 2 - signatureSpace;
+    const maxCanvasPageHeight = canvas.width * usableHeight / usableWidth;
     const cropCanvas = (top: number, height: number) => {
       const crop = document.createElement("canvas");
       crop.width = canvas.width;
-      crop.height = Math.max(1, Math.round(height));
-      crop.getContext("2d")?.drawImage(canvas, 0, Math.round(top), canvas.width, crop.height, 0, 0, crop.width, crop.height);
+      const cropTop = Math.max(0, Math.floor(top));
+      const cropBottom = Math.min(canvas.height, Math.ceil(top + height));
+      crop.height = Math.max(1, cropBottom - cropTop);
+      crop.getContext("2d")?.drawImage(canvas, 0, cropTop, canvas.width, crop.height, 0, 0, crop.width, crop.height);
       return crop;
     };
-    const pageCanvases: HTMLCanvasElement[] = [];
-    if (pdfTables.length === 0 || pdfTitleHeight <= 0) {
-      pageCanvases.push(canvas);
+    const pageCanvases: Array<{ canvas: HTMLCanvasElement; drawFooterBorder: boolean }> = [];
+    if (!mainTable || pdfTitleHeight <= 0 || mainTable.rows.length === 0) {
+      pageCanvases.push({ canvas: cropCanvas(0, fullContentBottom + 4), drawFooterBorder: false });
     } else {
       const titleCanvas = cropCanvas(0, pdfTitleHeight);
       for (const table of pdfTables) {
         const tableHeaderCanvas = cropCanvas(table.sectionTop, table.headerHeight);
-        const footerHeight = table.footer ? table.footer.bottom - table.footer.top + 2 : 0;
-        const rowSpace = Math.max(1, maxCanvasPageHeight - titleCanvas.height - tableHeaderCanvas.height - footerHeight - pageBottomPadding - 4);
+        const footerHeight = table.footer ? Math.ceil(table.footer.bottom - table.footer.top) + 4 : 0;
+        const rowSpace = Math.max(1, maxCanvasPageHeight - titleCanvas.height - tableHeaderCanvas.height - footerHeight - 8);
         const rowGroups: Array<Array<{ top: number; bottom: number }>> = [];
         let currentRows: Array<{ top: number; bottom: number }> = [];
         let currentHeight = 0;
         table.rows.forEach((row) => {
-          const rowHeight = row.bottom - row.top;
+          const rowHeight = Math.ceil(row.bottom) - Math.floor(row.top);
           if (currentRows.length && currentHeight + rowHeight > rowSpace) {
             rowGroups.push(currentRows);
             currentRows = [];
@@ -735,37 +706,41 @@ export default function SalaryArrearSheetClient({ sixthOrders, seventhOrders }: 
         if (rowGroups.length === 0) rowGroups.push([]);
         rowGroups.forEach((group, index) => {
           const isLastPage = index === rowGroups.length - 1;
+          const cropTop = group.length ? Math.floor(group[0].top) : 0;
           const bodyBottom = group.length
-            ? Math.max(group[group.length - 1].bottom, isLastPage && table.footer ? table.footer.bottom : 0) + 2
+            ? Math.ceil(Math.max(group[group.length - 1].bottom, isLastPage && table.footer ? table.footer.bottom : 0)) + 4
             : 0;
-          const bodyCanvas = group.length ? cropCanvas(group[0].top, bodyBottom - group[0].top) : null;
+          const bodyCanvas = group.length ? cropCanvas(cropTop, bodyBottom - cropTop) : null;
           const pageCanvas = document.createElement("canvas");
           pageCanvas.width = canvas.width;
-          pageCanvas.height = titleCanvas.height + tableHeaderCanvas.height + (bodyCanvas?.height ?? 0) + signatureCanvasHeight + pageBottomPadding;
+          pageCanvas.height = titleCanvas.height + tableHeaderCanvas.height + (bodyCanvas?.height ?? 0);
           const context = pageCanvas.getContext("2d");
           if (context) {
             context.fillStyle = "#ffffff";
             context.fillRect(0, 0, pageCanvas.width, pageCanvas.height);
+            context.drawImage(titleCanvas, 0, 0);
+            context.drawImage(tableHeaderCanvas, 0, titleCanvas.height);
+            if (bodyCanvas) context.drawImage(bodyCanvas, 0, titleCanvas.height + tableHeaderCanvas.height);
           }
-          let top = 0;
-          context?.drawImage(titleCanvas, 0, top);
-          top += titleCanvas.height;
-          context?.drawImage(tableHeaderCanvas, 0, top);
-          top += tableHeaderCanvas.height;
-          if (bodyCanvas) {
-            context?.drawImage(bodyCanvas, 0, top);
-            top += bodyCanvas.height;
-          }
-          pageCanvases.push(pageCanvas);
+          pageCanvases.push({ canvas: pageCanvas, drawFooterBorder: isLastPage && Boolean(table.footer) });
         });
       }
     }
-    pageCanvases.forEach((pageCanvas, index) => {
+    pageCanvases.forEach(({ canvas: pageCanvas, drawFooterBorder }, index) => {
       if (index > 0) doc.addPage("a4", orientation);
       const fitScale = Math.min(usableWidth / pageCanvas.width, usableHeight / pageCanvas.height);
-      const imageWidth = usableWidth;
+      const imageWidth = pageCanvas.width * fitScale;
       const imageHeight = pageCanvas.height * fitScale;
-      const x = pageMargin;
+      const x = (pageSize.width - imageWidth) / 2;
+      if (drawFooterBorder && mainTable) {
+        const context = pageCanvas.getContext("2d");
+        if (context) {
+          context.fillStyle = "#000000";
+          // The final body crop includes four safety pixels below the total row.
+          // Anchor its single lower rule to that crop edge, not DOM measurements.
+          context.fillRect(mainTable.tableLeft, pageCanvas.height - 5, mainTable.tableWidth, 2);
+        }
+      }
       doc.addImage(pageCanvas.toDataURL("image/png"), "PNG", x, pageMargin, imageWidth, imageHeight);
     });
     doc.save(`salary-arrear-sheet-${fileTimestamp()}.pdf`);
