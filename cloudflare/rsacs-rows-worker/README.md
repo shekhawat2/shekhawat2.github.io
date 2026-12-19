@@ -51,17 +51,14 @@ The app uses this setting for its browser-side RSACS calls and for file redirect
 
 The Worker also serves public files from the `shekhawat2` R2 bucket at `/assets/<path>`. Existing app URLs remain `/files/<path>`; once the R2 objects are uploaded and the Worker is deployed, Vercel can redirect those requests to the Worker so the file bytes come from Cloudflare.
 
-Create the `shekhawat2` bucket in Cloudflare R2 (or with Wrangler):
-
-```bash
-npx wrangler r2 bucket create shekhawat2
-```
-
-Authenticate Wrangler with `npx wrangler login`, then deploy this Worker from its directory so its R2 `HEAD` endpoint is available to the uploader:
+Install the Worker-only dependencies and authenticate Wrangler. These packages are kept out of the root project so Vercel does not install Wrangler when building the website. Create the `shekhawat2` bucket in Cloudflare R2 if it does not already exist:
 
 ```bash
 cd cloudflare/rsacs-rows-worker
-npx wrangler deploy
+npm install
+npx wrangler login
+npx wrangler r2 bucket create shekhawat2
+npm run deploy
 ```
 
 After deployment, set `RSACS_WORKER_BASE_URL` in your shell using the hostname printed by Wrangler, then upload the files:
