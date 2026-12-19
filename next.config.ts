@@ -1,10 +1,26 @@
 import type { NextConfig } from "next";
 
+const workerBaseUrl = (process.env.RSACS_WORKER_BASE_URL || "")
+  .trim()
+  .replace(/\/+$/, "");
+
 const nextConfig: NextConfig = {
+  // Keep RSACS_WORKER_BASE_URL as the single Vercel setting while making the
+  // public Worker URL available to the existing browser-side RSACS clients.
+  env: {
+    NEXT_PUBLIC_WORKER_BASE_URL: workerBaseUrl,
+  },
   poweredByHeader: false,
   compress: true,
   async redirects() {
     return [
+      ...(workerBaseUrl
+        ? [{
+            source: "/files/:path*",
+            destination: `${workerBaseUrl}/assets/:path*`,
+            permanent: false,
+          }]
+        : []),
       {
         // Page renamed from "Gratuity Calculator" to "Gratuity and Pension Calculator".
         source: "/articles/gratuity-calculator",

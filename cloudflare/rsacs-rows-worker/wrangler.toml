@@ -33,4 +33,10 @@ ALL_ROWS_MAX_AGE = "1800"
 PARTIAL_ROWS_MAX_AGE = "450"
 
 [triggers]
-crons = ["*/5 * * * *"]
+# Cron Triggers run in UTC: 18:25 UTC is 23:55 IST and 18:30 UTC is midnight IST.
+# Those are the only times the scheduled handler performs work.
+crons = ["25,30 18 * * *"]
+
+[[r2_buckets]]
+binding = "PUBLIC_FILES"
+bucket_name = "shekhawat2"

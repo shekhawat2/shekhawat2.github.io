@@ -51,10 +51,10 @@ Without these variables, production feedback submit/delete/highlight actions can
 
 If you want SAS search requests to bypass Vercel entirely, point client-side RSACS requests directly to your Cloudflare Worker.
 
-Set this public environment variable:
+Set this environment variable in Vercel:
 
 ```bash
-NEXT_PUBLIC_WORKER_BASE_URL=https://your-worker-subdomain.workers.dev
+RSACS_WORKER_BASE_URL=https://your-worker-subdomain.workers.dev
 ```
 
 Expected worker route:
@@ -69,7 +69,7 @@ Examples:
 
 Notes:
 
-- When `NEXT_PUBLIC_WORKER_BASE_URL` is set, SAS list RSACS reads are sent directly from browser to Cloudflare Worker.
+- When `RSACS_WORKER_BASE_URL` is set, SAS list RSACS reads are sent directly from browser to Cloudflare Worker. The app config exposes this public URL to existing client code at build time.
 - When it is not set, the app falls back to local `/api/rsacs/rows`.
 - Keep CORS enabled on the Worker if it is on a different origin.
 
@@ -94,10 +94,10 @@ RSACS_BASE_SNAPSHOT_URL=https://your-vercel-domain.example/api/rsacs/base-snapsh
 RSACS_ACCEPTED_SNAPSHOT_URL=https://your-vercel-domain.example/api/rsacs/accepted-snapshot
 ```
 
-Then keep app-side RSACS search requests pointed to the worker and GDrive files fetches to the same worker:
+Then keep app-side RSACS search requests pointed to the worker and GDrive files fetches to the same worker. `RSACS_WORKER_BASE_URL` is the single setting used for these calls and the R2 file redirects:
 
 ```bash
-NEXT_PUBLIC_WORKER_BASE_URL=https://your-worker-subdomain.workers.dev
+RSACS_WORKER_BASE_URL=https://your-worker-subdomain.workers.dev
 RSACS_WORKER_REFRESH_SECRET=<your-worker-refresh-secret>
 ```
 

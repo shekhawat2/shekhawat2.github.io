@@ -56,7 +56,7 @@ function normalizeUpdatedRow(updatedRow) {
 }
 
 async function refreshWorker() {
-  const baseUrl = (process.env.NEXT_PUBLIC_WORKER_BASE_URL || "").trim().replace(/\/+$/, "");
+  const baseUrl = (process.env.RSACS_WORKER_BASE_URL || "").trim().replace(/\/+$/, "");
   const secret = (process.env.RSACS_WORKER_REFRESH_SECRET || "").trim();
   if (!baseUrl || !secret) return "skipped (worker URL or refresh secret is not configured)";
 

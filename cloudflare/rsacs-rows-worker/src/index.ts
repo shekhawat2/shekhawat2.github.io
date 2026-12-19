@@ -79,6 +79,7 @@ interface CachedBirthdayResponse {
 }
 
 interface Env {
+  PUBLIC_FILES: R2Bucket;
   RSACS_BASE_SNAPSHOT_URL?: string;
   RSACS_ACCEPTED_SNAPSHOT_URL?: string;
   BIRTHDAY_REFRESH_URL?: string;
@@ -976,6 +977,61 @@ const worker = {
     }
 
     const url = new URL(request.url);
+
+    if (url.pathname.startsWith("/assets/")) {
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        return new Response("Method Not Allowed", {
+          status: 405,
+          headers: { Allow: "GET, HEAD" },
+        });
+      }
+
+      let key: string;
+      try {
+        key = `files/${url.pathname.slice("/assets/".length).split("/").map(decodeURIComponent).join("/")}`;
+      } catch {
+        return new Response("Bad Request", { status: 400 });
+      }
+
+      const rangeHeaders = request.headers.has("If-Range") ? undefined : request.headers;
+      let object: R2ObjectBody | R2Object | null;
+      try {
+        object = request.method === "HEAD"
+          ? await env.PUBLIC_FILES.head(key)
+          : await env.PUBLIC_FILES.get(key, { range: rangeHeaders, onlyIf: request.headers });
+      } catch (error) {
+        if (error instanceof Error && error.message.endsWith("(10039)")) {
+          const head = await env.PUBLIC_FILES.head(key);
+          return head
+            ? new Response("Range Not Satisfiable", {
+                status: 416,
+                headers: { "Content-Range": `bytes */${head.size}` },
+              })
+            : new Response("Not Found", { status: 404 });
+        }
+        throw error;
+      }
+
+      if (!object) return new Response("Not Found", { status: 404 });
+
+      const headers = new Headers();
+      object.writeHttpMetadata(headers);
+      headers.set("ETag", object.httpEtag);
+      headers.set("Cache-Control", "public, max-age=3600, s-maxage=2592000, stale-while-revalidate=86400");
+      headers.set("Accept-Ranges", "bytes");
+
+      if (request.method === "HEAD") return new Response(null, { status: 200, headers });
+      if (!("body" in object)) return new Response(null, { status: 304, headers });
+
+      const range = object.range;
+      if (range && "offset" in range && typeof range.offset === "number" &&
+          typeof range.length === "number" && range.length > 0 && range.length < object.size) {
+        headers.set("Content-Range", `bytes ${range.offset}-${range.offset + range.length - 1}/${object.size}`);
+        return new Response(object.body, { status: 206, headers });
+      }
+
+      return new Response(object.body, { headers });
+    }
 
     if (url.pathname === "/internal/rsacs/refresh") {
       if (request.method !== "POST") {

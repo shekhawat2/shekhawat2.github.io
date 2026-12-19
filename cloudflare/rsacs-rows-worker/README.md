@@ -39,13 +39,46 @@ After deploy, your worker URL should support:
 
 ## 3) Wire app to worker
 
-In your Vercel environment variables, set:
+In your Vercel environment variables, set the Worker's base URL once:
 
 ```bash
-NEXT_PUBLIC_WORKER_BASE_URL=https://<worker>.workers.dev
+RSACS_WORKER_BASE_URL=https://<worker>.workers.dev
 ```
 
-The app code already supports this variable and will send SAS RSACS reads directly from browser to this worker.
+The app uses this setting for its browser-side RSACS calls and for file redirects to `/assets` on the same Worker. `next.config.ts` maps it to the browser-visible variable used by existing client code. Configure only `RSACS_WORKER_BASE_URL` in Vercel.
+
+## 4) Move public downloads to R2
+
+The Worker also serves public files from the `shekhawat2` R2 bucket at `/assets/<path>`. Existing app URLs remain `/files/<path>`; once the R2 objects are uploaded and the Worker is deployed, Vercel can redirect those requests to the Worker so the file bytes come from Cloudflare.
+
+Create the `shekhawat2` bucket in Cloudflare R2 (or with Wrangler):
+
+```bash
+npx wrangler r2 bucket create shekhawat2
+```
+
+Authenticate Wrangler with `npx wrangler login`, then deploy this Worker from its directory so its R2 `HEAD` endpoint is available to the uploader:
+
+```bash
+cd cloudflare/rsacs-rows-worker
+npx wrangler deploy
+```
+
+After deployment, set `RSACS_WORKER_BASE_URL` in your shell using the hostname printed by Wrangler, then upload the files:
+
+```bash
+export RSACS_WORKER_BASE_URL=https://<deployed-worker-host>
+cd ../..
+node scripts/upload-r2-assets.mjs
+```
+
+The uploader checks each object with `HEAD` and skips it if it already exists. Set `R2_FORCE_UPLOAD=1` when you intentionally want to overwrite existing objects. Verify that a known file works at `https://<deployed-worker-host>/assets/books/RSR%20Book.pdf`.
+
+Add `RSACS_WORKER_BASE_URL=https://<deployed-worker-host>` as a **build-time** environment variable in Vercel and redeploy to activate redirects and the browser-side Worker calls. If it is unset, files continue to be served from Vercel. The Worker supports `GET`, `HEAD`, conditional requests, and single byte ranges for PDF viewing and seeking.
+
+The uploader copies all files under `public/files`, preserving paths and MIME types. Rerunning skips existing objects; use `R2_FORCE_UPLOAD=1` to replace them. It does not delete objects removed from the project.
+
+The scheduled handler runs twice daily at 18:25 and 18:30 UTC (23:55 and midnight IST) to prewarm birthday data and refresh the daily page cache.
 
 ## Notes
 
