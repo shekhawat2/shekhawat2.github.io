@@ -49,7 +49,7 @@ The app uses this setting for its browser-side RSACS calls and for file redirect
 
 ## 4) Move public downloads to R2
 
-The Worker also serves public files from the `shekhawat2` R2 bucket at `/assets/<path>`. Existing app URLs remain `/files/<path>`; once the R2 objects are uploaded and the Worker is deployed, Vercel can redirect those requests to the Worker so the file bytes come from Cloudflare.
+The Worker serves PDF, DOCX, and XLSX downloads from the `shekhawat2` R2 bucket at `/assets/<path>`. Existing app URLs remain `/files/<path>`; once the R2 objects are uploaded and the Worker is deployed, Vercel redirects those document requests so the file bytes come from Cloudflare. JSON tables remain on Vercel so calculator data does not make unnecessary R2 reads.
 
 Install the Worker-only dependencies and authenticate Wrangler. These packages are kept out of the root project so Vercel does not install Wrangler when building the website. Create the `shekhawat2` bucket in Cloudflare R2 if it does not already exist:
 
@@ -73,7 +73,7 @@ The uploader checks each object with `HEAD`, compares its ETag with the local fi
 
 Add `RSACS_WORKER_BASE_URL=https://<deployed-worker-host>` as a **build-time** environment variable in Vercel and redeploy to activate redirects and the browser-side Worker calls. If it is unset, files continue to be served from Vercel. The Worker supports `GET`, `HEAD`, conditional requests, and single byte ranges for PDF viewing and seeking.
 
-The uploader copies all files under `public/files`, preserving paths and MIME types. Rerunning skips unchanged files and uploads new or changed files; use `R2_FORCE_UPLOAD=1` to replace everything. It does not delete objects removed from the project.
+The uploader copies PDF, DOCX, and XLSX files under `public/files`, preserving paths and MIME types. Rerunning skips unchanged files and uploads new or changed files; use `R2_FORCE_UPLOAD=1` to replace everything. It does not delete objects removed from the project.
 
 The scheduled handler runs twice daily at 18:25 and 18:30 UTC (23:55 and midnight IST) to prewarm birthday data and refresh the daily page cache.
 

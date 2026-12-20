@@ -54,7 +54,8 @@ function getFileMd5(filePath) {
   });
 }
 
-const files = await collectFiles(sourceRoot);
+const offloadedExtensions = new Set([".pdf", ".docx", ".xlsx"]);
+const files = (await collectFiles(sourceRoot)).filter((filePath) => offloadedExtensions.has(path.extname(filePath).toLowerCase()));
 let uploaded = 0;
 let skipped = 0;
 for (const [index, filePath] of files.entries()) {

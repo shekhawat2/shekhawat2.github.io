@@ -55,7 +55,13 @@ async function loadFixationData() {
   if (fixationDataCache) return fixationDataCache;
   try {
     const response = await fetch('/files/rules/pay-scale-rules/seventh/fixation-tables.json');
+    if (!response.ok) {
+      throw new Error(`Pay fixation tables request failed (${response.status}).`);
+    }
     const data: FixationData = await response.json();
+    if (!Array.isArray(data.payScales) || !data.payMatrix || typeof data.fitmentFactor !== "number") {
+      throw new Error("Pay fixation tables response has an invalid format.");
+    }
     fixationDataCache = data;
     return data;
   } catch (error) {
@@ -349,10 +355,15 @@ export default function SeventhPayCommissionCalculator() {
                     </MenuItem>
                   ))
                 ) : (
-                  <MenuItem disabled>Loading scales...</MenuItem>
+                  <MenuItem disabled>{dataLoaded ? "Pay scale tables could not be loaded." : "Loading scales..."}</MenuItem>
                 )}
               </TextField>
               <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Select pre-revised pay scale and grade pay from rules data</p>
+              {dataLoaded && !fixationData && (
+                <p role="alert" className="text-sm text-red-700 dark:text-red-300 mt-2">
+                  Pay scale tables failed to load. Please refresh the page and try again.
+                </p>
+              )}
             </div>
 
             <div>

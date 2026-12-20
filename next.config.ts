@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 const workerBaseUrl = (process.env.RSACS_WORKER_BASE_URL || "")
   .trim()
   .replace(/\/+$/, "");
+const offloadedFileExtensions = ["pdf", "docx", "xlsx"];
 
 const nextConfig: NextConfig = {
   // Keep RSACS_WORKER_BASE_URL as the single Vercel setting while making the
@@ -15,11 +16,11 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       ...(workerBaseUrl
-        ? [{
-            source: "/files/:path*",
-            destination: `${workerBaseUrl}/assets/:path*`,
+        ? offloadedFileExtensions.map((extension) => ({
+            source: `/files/:path*.${extension}`,
+            destination: `${workerBaseUrl}/assets/:path*.${extension}`,
             permanent: false,
-          }]
+          }))
         : []),
       {
         // Page renamed from "Gratuity Calculator" to "Gratuity and Pension Calculator".
