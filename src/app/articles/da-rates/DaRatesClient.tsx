@@ -17,6 +17,8 @@ import {
   Typography,
 } from "@mui/material";
 import type { DaRateOrder } from "@/lib/da-rates";
+import FileActions from "@/components/FileActions";
+import { getFileDownloadHref, getFileDownloadName } from "@/lib/file-links";
 
 type DaRatesClientProps = {
   sixthOrders: DaRateOrder[];
@@ -328,8 +330,8 @@ export default function DaRatesClient({ sixthOrders, seventhOrders, defaultMonth
               />
             </div>
             <a
-              href={workbookHref}
-              download
+              href={getFileDownloadHref(workbookHref)}
+              download={getFileDownloadName(workbookHref, "da-rates.xlsx")}
               className="inline-flex h-10 items-center px-1 text-xs font-semibold text-sky-700 underline decoration-sky-300 underline-offset-2 hover:text-sky-900 dark:text-sky-300 dark:hover:text-sky-200"
             >
               Download Excel sheet
@@ -569,23 +571,7 @@ export default function DaRatesClient({ sixthOrders, seventhOrders, defaultMonth
               <h2 className="text-xl font-bold text-slate-900 dark:text-slate-50">{activeOrder.rate}% DA in force</h2>
               <p className="max-w-4xl text-sm leading-5 text-slate-600 dark:text-slate-300">{activeOrder.summary}</p>
             </div>
-            <div className="flex flex-wrap gap-2">
-              <a
-                href={activeOrder.sourceHref}
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center justify-center rounded-xl bg-sky-600 px-3 py-1 text-sm font-semibold text-white transition hover:bg-sky-700"
-              >
-                View PDF
-              </a>
-              <a
-                href={activeOrder.sourceHref}
-                download
-                className="inline-flex items-center justify-center rounded-xl border border-sky-600 px-3 py-1 text-sm font-semibold text-sky-700 transition hover:bg-sky-50 dark:border-sky-400 dark:text-sky-300 dark:hover:bg-sky-950/50"
-              >
-                Download PDF
-              </a>
-            </div>
+            <FileActions href={activeOrder.sourceHref} name={activeOrder.sourcePdf} compact />
           </div>
         </section>
       ) : null}
@@ -637,23 +623,7 @@ export default function DaRatesClient({ sixthOrders, seventhOrders, defaultMonth
                     </div>
                   </dl>
 
-                  <div className="mt-2 flex flex-wrap gap-1">
-                    <a
-                      href={order.sourceHref}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center justify-center rounded-xl bg-sky-600 px-3 py-1 text-sm font-semibold text-white transition hover:bg-sky-700"
-                    >
-                      View PDF
-                    </a>
-                    <a
-                      href={order.sourceHref}
-                      download
-                      className="inline-flex items-center justify-center rounded-xl border border-sky-600 px-3 py-1 text-sm font-semibold text-sky-700 transition hover:bg-sky-50 dark:border-sky-400 dark:text-sky-300 dark:hover:bg-sky-950/50"
-                    >
-                      Download PDF
-                    </a>
-                  </div>
+                  <div className="mt-2"><FileActions href={order.sourceHref} name={order.sourcePdf} compact /></div>
                 </article>
               ))}
             </div>

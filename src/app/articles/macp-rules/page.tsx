@@ -1,5 +1,6 @@
 import fs from "fs";
 import path from "path";
+import FileActions from "@/components/FileActions";
 import { extractCachedPdfPagesText, getFileMtimeSignature } from "@/lib/pdf-text-cache";
 import { macpData } from "@/lib/macp-summaries";
 
@@ -893,23 +894,7 @@ export default function MacpRulesPage() {
                                     <strong>Date:</strong> {item.date || "-"}
                                   </p>
                                 </div>
-                                <div className="flex flex-shrink-0 gap-2 sm:gap-3">
-                                  <a
-                                    href={item.href}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className={`px-3 py-1 text-white rounded-md text-xs sm:text-sm max-[1024px]:landscape:text-xs whitespace-nowrap ${theme.view}`}
-                                  >
-                                    View
-                                  </a>
-                                  <a
-                                    href={item.href}
-                                    download
-                                    className={`px-3 py-1 border rounded-md text-xs sm:text-sm max-[1024px]:landscape:text-xs whitespace-nowrap ${theme.download}`}
-                                  >
-                                    Download
-                                  </a>
-                                </div>
+                                <FileActions href={item.href} name={item.fileName} compact />
                               </div>
                               <p className="break-all">
                                 <strong>File:</strong> {item.fileName}

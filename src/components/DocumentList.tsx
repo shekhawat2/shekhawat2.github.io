@@ -1,3 +1,5 @@
+import FileActions from "@/components/FileActions";
+
 export type DocumentLink = {
   name: string;
   href: string;
@@ -15,10 +17,7 @@ export default function DocumentList({ items }: { items: DocumentLink[] }) {
           <span className="document-number" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
           <span className="document-mark" aria-hidden="true">PDF</span>
           <span className="document-name" title={item.name}>{item.name}</span>
-          <div className="document-actions">
-            <a href={item.href} target="_blank" rel="noopener noreferrer" aria-label={`Open ${item.name}`}>Open <span aria-hidden="true">↗</span></a>
-            <a href={item.href} download aria-label={`Download ${item.name}`}>Download <span aria-hidden="true">↓</span></a>
-          </div>
+          <FileActions href={item.href} name={item.name} compact />
         </li>
       ))}
     </ul>

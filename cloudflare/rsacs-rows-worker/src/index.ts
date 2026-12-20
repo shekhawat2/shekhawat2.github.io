@@ -96,6 +96,17 @@ interface Env {
   GDRIVE_CACHE_TTL_MS?: string;
 }
 
+function encodeFilenameParameter(filename: string): string {
+  return encodeURIComponent(filename).replace(/[!'()*]/g, (character) =>
+    `%${character.charCodeAt(0).toString(16).toUpperCase()}`
+  );
+}
+
+function attachmentDisposition(filename: string): string {
+  const fallback = filename.replace(/[^\x20-\x7E]|["\\]/g, "_") || "download";
+  return `attachment; filename="${fallback}"; filename*=UTF-8''${encodeFilenameParameter(filename)}`;
+}
+
 const DEFAULT_LIMIT = 50;
 const MAX_LIMIT = 100;
 const DEFAULT_SNAPSHOT_CACHE_TTL_MS = 30_000;
@@ -1019,6 +1030,10 @@ const worker = {
       headers.set("ETag", object.httpEtag);
       headers.set("Cache-Control", "public, max-age=3600, s-maxage=2592000, stale-while-revalidate=86400");
       headers.set("Accept-Ranges", "bytes");
+      if (url.searchParams.get("download") === "1") {
+        const filename = key.split("/").at(-1) || "download";
+        headers.set("Content-Disposition", attachmentDisposition(filename));
+      }
 
       if (request.method === "HEAD") return new Response(null, { status: 200, headers });
       if (!("body" in object)) return new Response(null, { status: 304, headers });

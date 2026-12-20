@@ -1,4 +1,5 @@
 import Link from "next/link";
+import FileActions from "@/components/FileActions";
 
 type ChapterAmendment = {
   title: string;
@@ -191,23 +192,7 @@ export default function RajasthanServiceRulesChapter2Page() {
         <h3 className="text-lg sm:text-xl max-[1024px]:landscape:text-lg font-bold text-amber-900 dark:text-amber-200 mb-3">
           मूल PDF संदर्भ
         </h3>
-        <div className="flex flex-wrap gap-3">
-          <a
-            href="/files/rules/rajasthan-service-rules/20070531_rsrrules.pdf"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="px-3 py-1.5 text-white bg-amber-600 hover:bg-amber-700 rounded-md text-sm whitespace-nowrap"
-          >
-            View Main RSR PDF
-          </a>
-          <a
-            href="/files/rules/rajasthan-service-rules/20070531_rsrrules.pdf"
-            download
-            className="px-3 py-1.5 border border-amber-600 text-amber-800 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-900/40 rounded-md text-sm whitespace-nowrap"
-          >
-            Download Main RSR PDF
-          </a>
-        </div>
+        <FileActions href="/files/rules/rajasthan-service-rules/20070531_rsrrules.pdf" name="Main Rajasthan Service Rules PDF" />
       </section>
 
       <div className="mt-2">

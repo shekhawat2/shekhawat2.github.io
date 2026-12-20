@@ -1,6 +1,7 @@
 import fs from "fs";
 import path from "path";
 import Link from "next/link";
+import FileActions from "@/components/FileActions";
 import importantData from "@/lib/pensionImportantData.json";
 import amendmentsData from "@/lib/pensionAmendmentsData.json";
 import { extractCachedPdfPagesText, getFileMtimeSignature } from "@/lib/pdf-text-cache";
@@ -421,23 +422,7 @@ export default function PensionRulesPage() {
                   <strong>File:</strong> {mainRule.fileName}
                 </p>
               </div>
-              <div className="flex flex-shrink-0 gap-2 sm:gap-3">
-                <a
-                  href={mainRule.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-3 py-1.5 text-white bg-cyan-600 hover:bg-cyan-700 rounded-md text-xs sm:text-sm max-[1024px]:landscape:text-xs whitespace-nowrap"
-                >
-                  View
-                </a>
-                <a
-                  href={mainRule.href}
-                  download
-                  className="px-3 py-1.5 text-cyan-700 dark:text-cyan-300 border border-cyan-600 dark:border-cyan-500 hover:bg-cyan-50 dark:hover:bg-cyan-900/40 rounded-md text-xs sm:text-sm max-[1024px]:landscape:text-xs whitespace-nowrap"
-                >
-                  Download
-                </a>
-              </div>
+              <FileActions href={mainRule.href} name={mainRule.fileName} compact />
             </div>
           </div>
         </section>
@@ -596,23 +581,7 @@ export default function PensionRulesPage() {
                             <strong>Date:</strong> {item.date || "-"}
                           </p>
                         </div>
-                        <div className="flex flex-shrink-0 gap-2 sm:gap-3">
-                          <a
-                            href={item.href}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className={`px-3 py-1.5 text-white rounded-md text-xs sm:text-sm max-[1024px]:landscape:text-xs whitespace-nowrap ${theme.viewBtn}`}
-                          >
-                            View
-                          </a>
-                          <a
-                            href={item.href}
-                            download
-                            className={`px-3 py-1.5 border rounded-md text-xs sm:text-sm max-[1024px]:landscape:text-xs whitespace-nowrap ${theme.downloadBtn}`}
-                          >
-                            Download
-                          </a>
-                        </div>
+                        <FileActions href={item.href} name={item.fileName} compact />
                       </div>
                       <p className="break-all">
                         <strong>File:</strong> {item.fileName}

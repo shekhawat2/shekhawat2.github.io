@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { DriveFile } from "@/lib/gdrive-files";
+import FileActions from "@/components/FileActions";
 
 const CACHE_KEY = "gdrive-files-cache-v1";
 const CACHE_MAX_AGE_MS = 2 * 60 * 1000;
@@ -129,23 +130,12 @@ export default function GdriveFilesList({ initialFiles = EMPTY_FILES }: GdriveFi
           <span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-800 dark:text-slate-100 sm:text-base">
             {file.name}
           </span>
-          <div className="flex shrink-0 items-center gap-2">
-            <a
-              href={file.webViewLink}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="rounded-md bg-teal-600 px-3 py-1.5 text-xs text-white hover:bg-teal-700 dark:bg-teal-500 dark:hover:bg-teal-400"
-            >
-              View
-            </a>
-            <a
-              href={`https://drive.google.com/uc?export=download&id=${file.id}`}
-              download
-              className="rounded-md border border-teal-600 px-3 py-1.5 text-xs text-teal-700 hover:bg-teal-50 dark:border-teal-400 dark:text-teal-200 dark:hover:bg-teal-950/60"
-            >
-              Download
-            </a>
-          </div>
+          <FileActions
+            href={`https://drive.google.com/uc?export=download&id=${encodeURIComponent(file.id)}`}
+            name={file.name}
+            openLabel="Open"
+            compact
+          />
         </li>
       ))}
     </ul>

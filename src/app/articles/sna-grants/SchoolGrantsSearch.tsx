@@ -6,6 +6,7 @@ import type {
   SnaGrantSchoolSummary,
   SnaGrantSummary,
 } from "@/lib/sna-grants-types";
+import FileActions from "@/components/FileActions";
 
 function formatFieldValue(label: string, value: string) {
   if (!/amount|expenditure|withdrawn|limit|remaining|block amt|^total\b|grant/i.test(label) || /%|percent/i.test(label)) {
@@ -59,25 +60,6 @@ function ExpandIndicator() {
         />
       </svg>
     </span>
-  );
-}
-
-function DownloadIcon() {
-  return (
-    <svg
-      aria-hidden="true"
-      className="size-3.5 shrink-0"
-      viewBox="0 0 20 20"
-      fill="none"
-    >
-      <path
-        d="M10 3v9m0 0 3.5-3.5M10 12 6.5 8.5M4 13v3h12v-3"
-        stroke="currentColor"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
   );
 }
 
@@ -717,32 +699,12 @@ export default function SchoolGrantsSearch() {
                                             </dl>
                                           ) : null}
 
-                                          <div className="mt-3 flex w-full min-w-0 gap-2">
+                                          <div className="mt-3 flex w-full min-w-0 flex-wrap gap-2">
                                             {record.sanctionUrl ? (
-                                              <a
-                                                href={record.sanctionUrl}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                aria-label="Download sanction"
-                                                className="flex min-h-10 min-w-0 flex-1 items-center justify-center gap-1.5 overflow-hidden rounded-lg bg-orange-600 px-2 py-2 text-[10px] font-semibold text-white hover:bg-orange-700 dark:bg-orange-500 dark:hover:bg-orange-400 sm:px-3 sm:text-xs"
-                                              >
-                                                <DownloadIcon />
-                                                <span className="truncate sm:hidden">Sanction</span>
-                                                <span className="hidden truncate sm:inline">Download sanction</span>
-                                              </a>
+                                              <FileActions href={record.sanctionUrl} name="Sanction order" compact />
                                             ) : null}
                                             {record.guidelinesUrl ? (
-                                              <a
-                                                href={record.guidelinesUrl}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                aria-label="Download guideline"
-                                                className="flex min-h-10 min-w-0 flex-1 items-center justify-center gap-1.5 overflow-hidden rounded-lg border border-sky-600 px-2 py-2 text-[10px] font-semibold text-sky-800 hover:bg-sky-50 dark:border-sky-400 dark:text-sky-200 dark:hover:bg-sky-950/50 sm:px-3 sm:text-xs"
-                                              >
-                                                <DownloadIcon />
-                                                <span className="truncate sm:hidden">Guideline</span>
-                                                <span className="hidden truncate sm:inline">Download guideline</span>
-                                              </a>
+                                              <FileActions href={record.guidelinesUrl} name="Guideline" compact />
                                             ) : null}
                                           </div>
                                         </div>
