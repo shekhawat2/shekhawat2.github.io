@@ -4,18 +4,10 @@ import { usePathname } from "next/navigation";
 import { AnimatePresence, LazyMotion, domAnimation, m, useReducedMotion } from "framer-motion";
 
 const pageVariants = {
-  initial: (direction: "left" | "right" | null) => ({
-    opacity: 0,
-    x: direction === "left" ? -14 : direction === "right" ? 14 : 0,
-    y: direction ? 0 : 4,
-  }),
-  animate: { opacity: 1, x: 0, y: 0 },
-  exit: (direction: "left" | "right" | null) => ({
-    opacity: 0,
-    x: direction === "left" ? 8 : direction === "right" ? -8 : 0,
-    y: 0,
-  }),
-  static: { opacity: 1, x: 0, y: 0 },
+  initial: { opacity: 0 },
+  animate: { opacity: 1 },
+  exit: { opacity: 0 },
+  static: { opacity: 1 },
 };
 
 function getPageGroup(pathname: string) {
@@ -43,7 +35,7 @@ export default function PageWrapper({
   const reduceMotion = useReducedMotion();
 
   return (
-    <div className="w-full overflow-hidden">
+    <div className="w-full">
       <LazyMotion features={domAnimation}>
         <AnimatePresence mode="wait" initial={false} custom={direction}>
           <m.div

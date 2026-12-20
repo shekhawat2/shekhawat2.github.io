@@ -74,14 +74,14 @@ export default function MotionInteractions() {
 
     function onFocusIn(event: FocusEvent) {
       const target = targetFrom(event.target);
-      if (!target) return;
+      if (!target || target.matches("input, select, textarea")) return;
       target.dataset.motionFocused = "true";
-      spring(target, target.matches("input, select, textarea") ? 1.005 : 1.015, -0.5);
+      spring(target, 1.015, -0.5);
     }
 
     function onFocusOut(event: FocusEvent) {
       const target = targetFrom(event.target);
-      if (!target) return;
+      if (!target || target.matches("input, select, textarea")) return;
       delete target.dataset.motionFocused;
       if (target !== pressed) spring(target, target.dataset.motionHovered === "true" ? 1.025 : 1, target.dataset.motionHovered === "true" ? -1.25 : 0);
     }

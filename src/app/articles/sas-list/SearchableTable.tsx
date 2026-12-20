@@ -328,6 +328,20 @@ export default function SearchableTable({
   useEffect(() => {
     if (!departmentModal) return;
 
+    const handleDialogKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !departmentSubmitting) {
+        event.preventDefault();
+        setDepartmentModal(null);
+      }
+    };
+
+    window.addEventListener("keydown", handleDialogKeyDown);
+    return () => window.removeEventListener("keydown", handleDialogKeyDown);
+  }, [departmentModal, departmentSubmitting]);
+
+  useEffect(() => {
+    if (!departmentModal) return;
+
     let cancelled = false;
 
     void (async () => {
@@ -1386,7 +1400,7 @@ export default function SearchableTable({
     <section className="not-prose mx-1 rounded-lg border border-orange-200 bg-gradient-to-br from-orange-50 via-white to-amber-50 px-1 py-3 shadow-lg shadow-orange-100 dark:border-orange-900/70 dark:from-orange-950 dark:via-slate-950 dark:to-amber-950 dark:shadow-black/30">
       {departmentModal ? (
         <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 p-2 sm:items-center sm:p-4"
+          className="fixed inset-0 z-[70] flex items-end justify-center bg-slate-950/50 p-2 sm:items-center sm:p-4"
           role="presentation"
           onMouseDown={(event) => {
             if (event.target === event.currentTarget) setDepartmentModal(null);
@@ -1651,7 +1665,7 @@ export default function SearchableTable({
       ) : (
         <>
           <div className="overflow-x-auto rounded-xl border border-orange-200 bg-white shadow-sm dark:border-orange-900/70 dark:bg-slate-900/90">
-            <table className="w-full border-collapse text-[11px] max-[1024px]:landscape:text-[11px] sm:text-sm" style={{ tableLayout: "auto" }}>
+            <table data-motion-disabled className="w-full border-collapse text-[11px] max-[1024px]:landscape:text-[11px] sm:text-sm" style={{ tableLayout: "auto" }}>
               <thead className="sticky top-0 z-10 bg-orange-100/90 backdrop-blur dark:bg-orange-950/80">
                 <tr className="border-b border-orange-200 dark:border-orange-900/70">
                   {visibleHeaders.map((header, idx) => {

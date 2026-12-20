@@ -85,12 +85,10 @@ body { background-image: radial-gradient(ellipse at 50% -25%, color-mix(in srgb,
 [data-page-group] :focus-visible { outline-color: var(--route-accent, var(--accent)); }
 
 .site-content :is(button, a, input, select, textarea, summary) {
-  transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+  transition-property: color, background-color, border-color, box-shadow, opacity;
   transition-duration: var(--motion-fast);
   transition-timing-function: cubic-bezier(.2,.75,.25,1);
 }
-.site-content button:not(:disabled):active,
-.site-content a[class]:active { transform: scale(.985); }
 .site-content button:not(:disabled):hover,
 .site-content a[href]:hover,
 .site-nav button:not(:disabled):hover { box-shadow: 0 5px 18px color-mix(in srgb, var(--foreground) 12%, transparent); }
@@ -151,19 +149,18 @@ body { background-image: radial-gradient(ellipse at 50% -25%, color-mix(in srgb,
 }
 .site-content section[class*="rounded-"][class*="border"],
 .site-content article[class*="rounded-"][class*="border"] {
-  transition: border-color var(--motion-standard), box-shadow var(--motion-standard), transform var(--motion-standard);
+  transition: border-color var(--motion-standard), box-shadow var(--motion-standard);
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .site-content section[class*="rounded-"][class*="border"]:hover,
   .site-content article[class*="rounded-"][class*="border"]:hover {
     border-color: color-mix(in srgb, var(--route-accent, var(--accent)) 44%, var(--line));
     box-shadow: var(--shadow);
-    transform: translateY(-2px);
   }
 }
-.scroll-reveal { opacity: 0; transform: translate3d(0, 14px, 0); }
+.scroll-reveal { opacity: 0; }
 .scroll-reveal.is-revealed { animation: reveal-in 460ms cubic-bezier(.2,.75,.25,1) calc(var(--reveal-index, 0) * 42ms) both; }
-@keyframes reveal-in { to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes reveal-in { to { opacity: 1; } }
 .nav-search-results { transform-origin: top center; animation: dropdown-in 170ms cubic-bezier(.2,.75,.25,1) both; }
 .search-status { display: flex; align-items: center; gap: 8px; }
 .search-pulse { width: 7px; height: 7px; border-radius: 50%; background: var(--route-accent, var(--accent)); animation: search-pulse 900ms ease-in-out infinite alternate; }
@@ -181,7 +178,6 @@ body { background-image: radial-gradient(ellipse at 50% -25%, color-mix(in srgb,
 
 .site-nav { position: sticky; top: 0; z-index: 60; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--background) 88%, transparent); backdrop-filter: blur(16px); }
 .site-nav :is(button, a, input) { transition: color var(--motion-fast), background-color var(--motion-fast), border-color var(--motion-fast), box-shadow var(--motion-fast), transform var(--motion-fast); }
-.site-nav button:not(:disabled):active { transform: scale(.96); }
 .site-nav input:focus-visible { border-color: var(--accent) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
 .site-footer { border-top: 1px solid color-mix(in srgb, var(--line) 88%, transparent); background: color-mix(in srgb, var(--background) 90%, transparent); color: var(--foreground); backdrop-filter: blur(14px); }
 .site-footer > a { color: var(--muted); font-size: 11px; transition: color var(--motion-fast); }
@@ -336,7 +332,7 @@ body { background-image: radial-gradient(ellipse at 50% -25%, color-mix(in srgb,
   .library-group, .library-group:nth-child(odd), .library-group:nth-child(even) { padding: 15px 0; border-left: 0; }
   .group-heading h3 { font-size: 17px; }
 }
-@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } .scroll-reveal { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } .scroll-reveal { opacity: 1; } }
 
 .sna-grants-expand-indicator svg {
   transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1);

@@ -60,7 +60,7 @@ export default function GestureLayout({ children }: { children: ReactNode }) {
 
   return (
     <div
-      className="w-full overflow-hidden"
+      className="w-full"
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
