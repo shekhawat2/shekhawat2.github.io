@@ -3,7 +3,7 @@ import { getDaRateOrders } from "@/lib/da-rates";
 import GratuityAndPensionCalculatorClient, { type DaRateSelectOption } from "./GratuityAndPensionCalculatorClient";
 
 export const metadata: Metadata = {
-  title: "Gratuity and Pension Calculator | Junior Accountant's Companion",
+  title: "Gratuity and Pension Calculator | RajNiyam",
   description:
     "Calculate retirement/death gratuity and estimated monthly pension or family pension as per Rajasthan Civil Services (Pension) Rules, 1996.",
 };

@@ -4,10 +4,10 @@ import { usePathname } from "next/navigation";
 import { AnimatePresence, LazyMotion, domAnimation, m, useReducedMotion } from "framer-motion";
 
 const pageVariants = {
-  initial: { opacity: 0 },
-  animate: { opacity: 1 },
-  exit: { opacity: 0 },
-  static: { opacity: 1 },
+  initial: { opacity: 0, y: 9, scale: 0.995 },
+  animate: { opacity: 1, y: 0, scale: 1 },
+  exit: { opacity: 0, y: -5, scale: 0.997 },
+  static: { opacity: 1, y: 0, scale: 1 },
 };
 
 function getPageGroup(pathname: string) {
@@ -47,7 +47,7 @@ export default function PageWrapper({
             initial={reduceMotion ? false : "initial"}
             animate="animate"
             exit={reduceMotion ? "static" : "exit"}
-            transition={reduceMotion ? { duration: 0 } : { duration: 0.22, ease: [0.2, 0.75, 0.25, 1] }}
+            transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 250, damping: 28, mass: 0.72 }}
             className="w-full"
           >
             {children}

@@ -15,11 +15,11 @@ export default function Home() {
 
   return (
     <main className="home-page">
-      <section className="home-hero" aria-label="Junior Accountant's Companion">
+      <section className="home-hero" aria-label="RajNiyam Rajasthan accounts reference">
         <div className="hero-copy">
-          <span className="eyebrow"><span className="status-dot" /> A practical companion for Rajasthan accountants</span>
-          <h1>Clarity for the work<br /><em>behind the numbers.</em></h1>
-          <p>Rules, references and thoughtful tools for the everyday work of a junior accountant.</p>
+          <span className="eyebrow"><span className="status-dot" /> A considered reference for Rajasthan accounts</span>
+          <h1>Rajasthan accounts,<br /><em>made clearer.</em></h1>
+          <p>Trusted rules, current references and practical tools for the work behind the numbers.</p>
           <div className="hero-links"><Link href="/articles" className="primary-link">Explore the library <span aria-hidden="true">↗</span></Link><Link href="/about" className="quiet-link">About this project <span aria-hidden="true">→</span></Link></div>
         </div>
         <div className="hero-mark"><Image src="/anand.svg" alt="Anand Singh Shekhawat" width={2400} height={700} priority unoptimized /></div>

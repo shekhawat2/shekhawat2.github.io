@@ -104,6 +104,29 @@ export default function MotionInteractions() {
       });
     }
 
+    const CARD_SELECTOR = '.site-content section[class*="rounded-"][class*="border"], .site-content article[class*="rounded-"][class*="border"], .site-content .resource-year, .site-content .library-group, .site-content .about-profile, .site-content .about-project, .site-content .calendar-viewer-section, .site-content .library-category';
+    function cardFrom(node: EventTarget | null) {
+      return node instanceof Element ? node.closest<HTMLElement>(CARD_SELECTOR) : null;
+    }
+    function onCardPointerMove(event: PointerEvent) {
+      if (event.pointerType === "touch") return;
+      const card = cardFrom(event.target);
+      if (!card) return;
+      const bounds = card.getBoundingClientRect();
+      if (bounds.width > 700 || bounds.height > 520 || card.querySelector("table")) return;
+      if (!bounds.width || !bounds.height) return;
+      const offsetX = (event.clientX - bounds.left) / bounds.width - 0.5;
+      const offsetY = (event.clientY - bounds.top) / bounds.height - 0.5;
+      card.style.setProperty("--card-tilt-x", `${(-offsetY * 1.1).toFixed(2)}deg`);
+      card.style.setProperty("--card-tilt-y", `${(offsetX * 1.1).toFixed(2)}deg`);
+    }
+    function onCardPointerOut(event: PointerEvent) {
+      const card = cardFrom(event.target);
+      if (!card || (event.relatedTarget instanceof Node && card.contains(event.relatedTarget))) return;
+      card.style.removeProperty("--card-tilt-x");
+      card.style.removeProperty("--card-tilt-y");
+    }
+
     document.addEventListener("pointerover", onPointerOver, true);
     document.addEventListener("pointerout", onPointerOut, true);
     document.addEventListener("pointerdown", onPointerDown, true);
@@ -112,6 +135,8 @@ export default function MotionInteractions() {
     document.addEventListener("focusin", onFocusIn, true);
     document.addEventListener("focusout", onFocusOut, true);
     document.addEventListener("click", onClick, true);
+    document.addEventListener("pointermove", onCardPointerMove, { passive: true });
+    document.addEventListener("pointerout", onCardPointerOut, true);
 
     let itemObserver: IntersectionObserver | null = null;
     if ("IntersectionObserver" in window) {
@@ -174,6 +199,8 @@ export default function MotionInteractions() {
       document.removeEventListener("focusin", onFocusIn, true);
       document.removeEventListener("focusout", onFocusOut, true);
       document.removeEventListener("click", onClick, true);
+      document.removeEventListener("pointermove", onCardPointerMove);
+      document.removeEventListener("pointerout", onCardPointerOut, true);
       mutationObserver?.disconnect();
       itemObserver?.disconnect();
       running.forEach((control) => control.stop());

@@ -2,7 +2,7 @@ import { getDaRateOrders } from "@/lib/da-rates";
 import DaRatesClient from "./DaRatesClient";
 
 export const metadata = {
-  title: "DA Rates | Junior Accountant's Companion",
+  title: "DA Rates | RajNiyam",
   description: "Month-wise DA rates for Rajasthan with PDF view and download links.",
 };
 

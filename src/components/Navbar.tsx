@@ -107,7 +107,7 @@ function NavbarContent() {
       <div className="flex items-center justify-between gap-3">
       <Link className="flex items-center gap-2.5 group" href="/">
         <Logo className="h-9 w-auto" />
-        <span className="brand-name text-lg font-semibold tracking-tight">Accountant<span className="brand-kicker ml-2 hidden text-[10px] font-medium uppercase tracking-[.12em] sm:inline">companion</span></span>
+        <span className="brand-name text-lg font-semibold tracking-tight">RajNiyam<span className="brand-kicker ml-2 hidden text-[10px] font-medium uppercase tracking-[.12em] sm:inline">Rajasthan accounts</span></span>
       </Link>
 
       <div className="relative hidden w-full max-w-md md:block">

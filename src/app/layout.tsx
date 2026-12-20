@@ -17,8 +17,8 @@ export const viewport: Viewport = {
 }
 
 export const metadata: Metadata = {
-  title: "Junior Accountant's Companion",
-  description: "A practical companion for Rajasthan accountants: trusted references, working rules and everyday tools.",
+  title: "RajNiyam — Rajasthan Accounts & Rules",
+  description: "A considered reference for Rajasthan service rules, accounts guidance, rates and practical calculators.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

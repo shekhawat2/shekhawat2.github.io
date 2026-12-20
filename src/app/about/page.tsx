@@ -18,7 +18,7 @@ export default function AboutPage() {
     <div className="about-page">
       <header className="resource-page-heading">
         <span className="eyebrow">THE PERSON BEHIND THE RESOURCE</span>
-        <h1>About <em>the companion.</em></h1>
+        <h1>About <em>RajNiyam.</em></h1>
       </header>
       <div className="about-layout">
         <section className="about-profile">
