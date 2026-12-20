@@ -1,10 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { buildRsacsWorkerApiUrl } from "@/lib/rsacs-client";
 import { AnimatePresence, motion } from "framer-motion";
 import KeyboardArrowLeftRoundedIcon from "@mui/icons-material/KeyboardArrowLeftRounded";
 import KeyboardArrowRightRoundedIcon from "@mui/icons-material/KeyboardArrowRightRounded";
+import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import {
   Box,
   Button,
@@ -54,18 +56,14 @@ export default function BirthdayBanner() {
   const [bdays, setBdays] = useState<Birthday[] | null>(null);
   const [open, setOpen] = useState(false);
   const bannerRef = useRef<HTMLDivElement>(null);
-  const popoverRef = useRef<HTMLDivElement>(null);
   const calRef = useRef<HTMLDivElement>(null);
-  const [bx, setBx] = useState({ left: 12, w: 380 });
-  // Banner's viewport Y at open time, so the popover grows from there
-  const [fromY, setFromY] = useState(0);
+  const [popoverPosition, setPopoverPosition] = useState({ left: 12, top: 72, width: 380, maxHeight: 600 });
 
   const [cy, setCy] = useState(0);
   const [cm, setCm] = useState(0);
   const [sel, setSel] = useState<string | null>(null);
   const [selB, setSelB] = useState<Birthday[] | null>(null);
   const [loading, setLoading] = useState(false);
-  const [shift, setShift] = useState(0);
   // Preloaded calendar state (today) so opening is instant
   const [preSel, setPreSel] = useState<string | null>(null);
   const [preSelB, setPreSelB] = useState<Birthday[] | null>(null);
@@ -113,16 +111,28 @@ export default function BirthdayBanner() {
     return () => { scroller.style.animation = "none"; };
   }, [text]);
 
+  const updatePopoverPosition = useCallback(() => {
+    const banner = bannerRef.current?.getBoundingClientRect();
+    const navBottom = document.querySelector<HTMLElement>(".site-nav")?.getBoundingClientRect().bottom ?? 0;
+    const footerHeight = document.querySelector<HTMLElement>(".site-footer")?.getBoundingClientRect().height ?? 0;
+    const viewportWidth = window.visualViewport?.width ?? window.innerWidth;
+    const viewportHeight = window.visualViewport?.height ?? window.innerHeight;
+    const width = Math.max(0, Math.min(380, viewportWidth - 24));
+    const left = Math.max(12, Math.min((banner?.left ?? 0) + 12, viewportWidth - width - 12));
+    const minimumTop = navBottom + 8;
+    const availableHeight = Math.max(120, viewportHeight - navBottom - footerHeight - 24);
+    const desiredHeight = Math.min(420, availableHeight);
+    const maximumTop = Math.max(minimumTop, viewportHeight - footerHeight - desiredHeight - 12);
+    const top = Math.max(minimumTop, Math.min(banner?.top ?? minimumTop, maximumTop));
+    const maxHeight = Math.max(120, viewportHeight - footerHeight - top - 12);
+
+    setPopoverPosition({ left, top, width, maxHeight });
+  }, []);
+
   const openPopover = useCallback(() => {
     const now = new Date(Date.now() + IST);
     const todayKey = istDateKey();
-    const r = bannerRef.current?.getBoundingClientRect();
-    if (r) {
-      setBx({ left: r.left + 12, w: Math.min(380, r.width - 24) });
-      // Popover grows out of the banner's vertical center
-      setFromY(r.top + r.height / 2);
-    }
-    setShift(0);
+    updatePopoverPosition();
     setOpen(true);
     setCy(now.getUTCFullYear());
     setCm(now.getUTCMonth());
@@ -141,7 +151,7 @@ export default function BirthdayBanner() {
         setLoading(false);
       });
     }
-  }, [bdays, preSel, preSelB]);
+  }, [bdays, preSel, preSelB, updatePopoverPosition]);
 
   const close = useCallback(() => { setOpen(false); setSel(null); setSelB(null); setLoading(false); }, []);
 
@@ -174,38 +184,25 @@ export default function BirthdayBanner() {
 
   const grid = useMemo(() => monthGrid(cy, cm), [cy, cm]);
 
-  // Wheel on calendar → shift popover
+  // Keep the calendar within the visible area when mobile browser chrome resizes the viewport.
   useEffect(() => {
     if (!open) return;
-    const el = calRef.current;
-    if (!el) return;
-    const wh = (e: WheelEvent) => {
-      e.preventDefault();
-      const maxUp = Math.max(0, (popoverRef.current?.getBoundingClientRect().top ?? 100) - 8);
-      setShift(p => Math.max(0, Math.min(p + e.deltaY * 0.5, maxUp)));
+    const handleViewportChange = () => updatePopoverPosition();
+    window.addEventListener("resize", handleViewportChange);
+    window.visualViewport?.addEventListener("resize", handleViewportChange);
+    return () => {
+      window.removeEventListener("resize", handleViewportChange);
+      window.visualViewport?.removeEventListener("resize", handleViewportChange);
     };
-    el.addEventListener("wheel", wh, { passive: false });
-    return () => el.removeEventListener("wheel", wh);
-  }, [open]);
+  }, [open, updatePopoverPosition]);
 
-  // Close on outside wheel
   useEffect(() => {
     if (!open) return;
-    const wh = (e: WheelEvent) => {
-      if (popoverRef.current && !popoverRef.current.contains(e.target as Node)) close();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") close();
     };
-    window.addEventListener("wheel", wh, { passive: true });
-    return () => window.removeEventListener("wheel", wh);
-  }, [open, close]);
-
-  // Close on outside click/tap
-  useEffect(() => {
-    if (!open) return;
-    const onDown = (e: MouseEvent) => {
-      if (popoverRef.current && !popoverRef.current.contains(e.target as Node)) close();
-    };
-    document.addEventListener("mousedown", onDown, true);
-    return () => document.removeEventListener("mousedown", onDown, true);
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
   }, [open, close]);
 
   if (!bdays?.length) return null;
@@ -237,34 +234,43 @@ export default function BirthdayBanner() {
         </div>
       </div>
 
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            ref={popoverRef}
-            initial={{ opacity: 0, y: fromY - 8, scaleY: 0.2, transformOrigin: "top center" }}
-            animate={{ opacity: 1, y: 0, scaleY: 1, transformOrigin: "top center" }}
-            exit={{ opacity: 0, y: fromY - 8, scaleY: 0.2, transformOrigin: "top center" }}
-            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-            className="fixed z-50"
-            style={{
-              left: bx.left, top: 8 - shift,
-              willChange: "transform, opacity",
-              transform: "translateZ(0)",
-              width: bx.w, maxWidth: "calc(100vw - 24px)",
-            }}
-          >
-            {/* Backdrop */}
-            <motion.div
-              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-              transition={{ duration: 0.12 }}
-              onClick={close} className="fixed inset-0 z-40"
-            />
-
-            <Box sx={{
+      {typeof document !== "undefined" ? createPortal(
+        <AnimatePresence>
+          {open && (
+            <>
+              <motion.button
+                type="button"
+                aria-label="Close birthday calendar"
+                initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+                transition={{ duration: 0.12 }}
+                onClick={close}
+                className="fixed inset-0 z-[65] cursor-default border-0 bg-slate-950/20 p-0"
+              />
+              <motion.div
+                initial={{ opacity: 0, y: 8, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 8, scale: 0.98 }}
+                transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                role="dialog"
+                aria-modal="true"
+                aria-label="Birthday calendar"
+                className="fixed z-[70]"
+                style={{
+                  left: popoverPosition.left,
+                  top: popoverPosition.top,
+                  width: popoverPosition.width,
+                  maxWidth: "calc(100vw - 24px)",
+                  maxHeight: popoverPosition.maxHeight,
+                  overflowY: "auto",
+                  overflowX: "hidden",
+                  overscrollBehavior: "contain",
+                }}
+              >
+                <Box sx={{
               position: "relative", zIndex: 50, borderRadius: 3,
               border: "1px solid rgba(217, 119, 6, 0.18)",
               boxShadow: "0 12px 48px -8px rgba(15,23,42,0.25)",
-              overflow: "hidden", p: 2,
+              p: 2,
               background: "linear-gradient(135deg, rgba(255,251,235,1) 0%, rgba(254,243,199,1) 100%)",
             }}>
               <div ref={calRef}>
@@ -278,6 +284,9 @@ export default function BirthdayBanner() {
                   </Typography>
                   <IconButton onClick={nextMonth} size="small" sx={{ border: "1px solid rgba(217,119,6,0.4)", bgcolor: "white", width: 28, height: 28 }}>
                     <KeyboardArrowRightRoundedIcon sx={{ fontSize: 16 }} />
+                  </IconButton>
+                  <IconButton onClick={close} size="small" aria-label="Close birthday calendar" sx={{ border: "1px solid rgba(217,119,6,0.4)", bgcolor: "white", width: 28, height: 28 }}>
+                    <CloseRoundedIcon sx={{ fontSize: 16 }} />
                   </IconButton>
                 </Stack>
 
@@ -342,9 +351,12 @@ export default function BirthdayBanner() {
                 </Box>
               )}
             </Box>
-          </motion.div>
-        )}
-      </AnimatePresence>
+              </motion.div>
+            </>
+          )}
+        </AnimatePresence>,
+        document.body
+      ) : null}
     </>
   );
 }

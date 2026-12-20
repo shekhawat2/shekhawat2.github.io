@@ -635,7 +635,7 @@ function PostSanctionedContent({
           aria-label="JRAs posted at this office"
         >
           <div
-            className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-orange-200 bg-white shadow-2xl dark:border-orange-900/70 dark:bg-slate-900"
+            className="flex max-h-[min(90dvh,calc(100dvh-1rem))] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-orange-200 bg-white shadow-2xl dark:border-orange-900/70 dark:bg-slate-900"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between gap-2 border-b border-orange-200 px-3 py-2.5 dark:border-orange-900/70 sm:px-4">

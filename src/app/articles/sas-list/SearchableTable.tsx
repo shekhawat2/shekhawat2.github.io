@@ -1410,9 +1410,9 @@ export default function SearchableTable({
             role="dialog"
             aria-modal="true"
             aria-labelledby="department-update-title"
-            className="max-h-[85vh] w-full max-w-lg overflow-hidden rounded-2xl border border-orange-200 bg-white shadow-2xl dark:border-orange-800 dark:bg-slate-900"
+            className="flex max-h-[min(85dvh,calc(100dvh-1rem))] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-orange-200 bg-white shadow-2xl dark:border-orange-800 dark:bg-slate-900"
           >
-            <div className="border-b border-orange-100 px-4 py-3 dark:border-orange-900/60">
+            <div className="shrink-0 border-b border-orange-100 px-4 py-3 dark:border-orange-900/60">
               <h2 id="department-update-title" className="font-bold text-slate-900 dark:text-slate-100">
                 Update Posting Details
               </h2>
@@ -1421,7 +1421,7 @@ export default function SearchableTable({
                 S.No. {departmentModal.serialNumber || "N/A"}
               </p>
             </div>
-            <div className="space-y-3 p-4">
+            <div className="min-h-0 space-y-3 overflow-y-auto overscroll-contain p-4">
               <label className="block space-y-1">
                 <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                   Joining Date at Present Posting <span className="font-normal">(Optional)</span>
@@ -1497,7 +1497,7 @@ export default function SearchableTable({
                 </div>
               )}
             </div>
-            <div className="flex justify-end gap-2 border-t border-orange-100 px-4 py-3 dark:border-orange-900/60">
+            <div className="flex shrink-0 justify-end gap-2 border-t border-orange-100 px-4 py-3 dark:border-orange-900/60">
               <button
                 type="button"
                 onClick={() => void submitDepartmentUpdate()}
