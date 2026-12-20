@@ -7,7 +7,12 @@ export default function MdxIndexPage() {
   const visiblePayFixation = payFixation.filter((article) => article.slug !== hiddenPayFixationSlug);
 
   return (
-    <div className="space-y-6 sm:space-y-8">
+    <div className="article-index-page space-y-6 sm:space-y-8">
+      <header className="resource-page-heading article-index-heading">
+        <span className="eyebrow">REFERENCE · CALCULATORS · RECORDS</span>
+        <h1>Working <em>library.</em></h1>
+        <p>Browse rules, guidance, rates, and practical tools for Rajasthan accounts work.</p>
+      </header>
       {/* Rules Section */}
       <section className="bg-gradient-to-br from-blue-50 to-blue-100 dark:from-blue-900 dark:to-blue-800 rounded-lg shadow-lg border border-blue-200 dark:border-blue-700 overflow-hidden">
         <h2 className="mb-0 bg-blue-200 px-4 py-3 text-xl font-bold text-blue-900 dark:bg-blue-950 dark:text-blue-100 sm:px-6 sm:py-4 sm:text-2xl max-[1024px]:landscape:text-xl">Rules (नियम)</h2>

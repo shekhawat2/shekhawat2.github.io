@@ -2,11 +2,13 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 
 type FeedbackType = "suggestion" | "issue" | "appreciation" | "other";
 
 export default function FeedbackPage() {
   const router = useRouter();
+  const reduceMotion = useReducedMotion();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [type, setType] = useState<FeedbackType>("suggestion");
@@ -189,6 +191,7 @@ export default function FeedbackPage() {
               disabled={submitting}
               className="rounded-md bg-amber-600 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-700 dark:bg-amber-500 dark:hover:bg-amber-400"
             >
+              {submitting && <span className="action-spinner" aria-hidden="true" />}
               {submitting ? "Submitting..." : "Submit Feedback"}
             </button>
             <span className="text-xs text-slate-500 dark:text-slate-400">
@@ -196,17 +199,24 @@ export default function FeedbackPage() {
             </span>
           </div>
 
-          {error && (
-            <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:border-rose-900/70 dark:bg-rose-950/40 dark:text-rose-300">
-              {error}
-            </p>
-          )}
-
-          {submitted && (
-            <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700 dark:border-emerald-900/70 dark:bg-emerald-950/40 dark:text-emerald-300">
-              Thank you. Your feedback has been submitted successfully.
-            </p>
-          )}
+          <AnimatePresence initial={false}>
+            {error && <m.p
+              initial={reduceMotion ? false : { opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reduceMotion ? { opacity: 1 } : { opacity: 0, y: -4 }}
+              transition={{ duration: reduceMotion ? 0 : 0.18 }}
+              role="alert"
+              className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:border-rose-900/70 dark:bg-rose-950/40 dark:text-rose-300"
+            >{error}</m.p>}
+            {submitted && <m.p
+              initial={reduceMotion ? false : { opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reduceMotion ? { opacity: 1 } : { opacity: 0, y: -4 }}
+              transition={{ duration: reduceMotion ? 0 : 0.18 }}
+              role="status"
+              className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700 dark:border-emerald-900/70 dark:bg-emerald-950/40 dark:text-emerald-300"
+            >Thank you. Your feedback has been submitted successfully.</m.p>}
+          </AnimatePresence>
         </form>
       </section>
     </div>

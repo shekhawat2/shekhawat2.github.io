@@ -123,7 +123,7 @@ function NavbarContent() {
         {showSearchDropdown && (
           <div className="nav-search-results absolute left-0 right-0 top-full z-40 mt-1 max-h-96 overflow-y-auto rounded-lg border border-slate-200 bg-white p-1 shadow-lg dark:border-slate-700 dark:bg-slate-950">
             {loading ? (
-              <p className="px-3 py-2 text-xs text-slate-500 dark:text-slate-400">Searching...</p>
+              <p className="search-status px-3 py-2 text-xs text-slate-500 dark:text-slate-400" role="status"><span className="search-pulse" aria-hidden="true" /> Searching…</p>
             ) : results.length === 0 ? (
               <p className="px-3 py-2 text-xs text-slate-500 dark:text-slate-400">No matches found.</p>
             ) : (
@@ -195,7 +195,7 @@ function NavbarContent() {
           {showSearchDropdown && (
             <div className="nav-search-results mb-2 max-h-72 space-y-1 overflow-y-auto rounded-lg border border-slate-200 p-1 dark:border-slate-700">
               {loading ? (
-                <p className="px-3 py-2 text-xs text-slate-500 dark:text-slate-400">Searching...</p>
+                <p className="search-status px-3 py-2 text-xs text-slate-500 dark:text-slate-400" role="status"><span className="search-pulse" aria-hidden="true" /> Searching…</p>
               ) : results.length === 0 ? (
                 <p className="px-3 py-2 text-xs text-slate-500 dark:text-slate-400">No matches found.</p>
               ) : (

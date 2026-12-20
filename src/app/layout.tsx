@@ -6,6 +6,7 @@ import Navbar from "../components/Navbar";
 import GestureLayout from "../components/GestureLayout";
 import ClientPageProvider from "../components/ClientPageProvider";
 import ScrollReveal from "../components/ScrollReveal";
+import MotionInteractions from "../components/MotionInteractions";
 import { getAllPageTimestamps } from "@/lib/timestamps";
 
 export const viewport: Viewport = {
@@ -26,7 +27,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: `try { const root = document.documentElement; const media = matchMedia('(prefers-color-scheme: dark)'); const apply = () => { const saved = localStorage.getItem('site-theme'); root.classList.toggle('dark', saved ? saved === 'dark' : media.matches); }; apply(); media.addEventListener('change', () => { if (!localStorage.getItem('site-theme')) apply(); }); } catch {}` }} />
+        <script dangerouslySetInnerHTML={{ __html: `try { const root = document.documentElement; const media = matchMedia('(prefers-color-scheme: dark)'); const preference = () => { try { return localStorage.getItem('site-theme'); } catch { return null; } }; const apply = () => { const saved = preference(); root.classList.toggle('dark', saved ? saved === 'dark' : media.matches); }; apply(); media.addEventListener('change', () => { if (!preference()) apply(); }); } catch {}` }} />
         <link rel="preload" href="/anand.svg" as="image" />
         <link rel="preload" href="/shekhawat.svg" as="image" />
       </head>
@@ -38,6 +39,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               <div className="site-content w-full px-2">
                 <div className="mx-auto w-full max-w-7xl">
                   <ScrollReveal />
+                  <MotionInteractions />
                   <GestureLayout>{children}</GestureLayout>
                 </div>
               </div>

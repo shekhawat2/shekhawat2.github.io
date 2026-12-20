@@ -60,7 +60,6 @@ export default function GestureLayout({ children }: { children: ReactNode }) {
 
   return (
     <div
-      style={{ minHeight: 'calc(100vh - var(--site-footer-height, 56px))' }}
       className="w-full overflow-hidden"
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}

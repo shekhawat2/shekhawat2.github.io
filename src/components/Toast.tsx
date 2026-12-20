@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AnimatePresence, m, useReducedMotion } from "framer-motion";
 
 export type ToastType = "success" | "error" | "info";
 
@@ -14,23 +15,29 @@ interface ToastProps {
 }
 
 export function Toast({ toast }: ToastProps) {
-  if (!toast) return null;
+  const reduceMotion = useReducedMotion();
 
   const bgColor =
-    toast.type === "success"
+    toast?.type === "success"
       ? "bg-emerald-500"
-      : toast.type === "error"
+      : toast?.type === "error"
         ? "bg-rose-500"
         : "bg-blue-500";
 
   return (
-    <div
-      className={`fixed bottom-4 right-4 ${bgColor} text-white px-4 py-3 rounded-lg shadow-lg animate-in fade-in slide-in-from-bottom-4 duration-300`}
-      role="status"
-      aria-live="polite"
-    >
-      {toast.message}
-    </div>
+    <AnimatePresence>
+      {toast && <m.div
+        initial={reduceMotion ? false : { opacity: 0, y: 12, scale: 0.97 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={reduceMotion ? { opacity: 1 } : { opacity: 0, y: 8, scale: 0.98 }}
+        transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 30 }}
+        className={`fixed bottom-4 right-4 z-[80] ${bgColor} rounded-xl px-4 py-3 text-white shadow-lg`}
+        role="status"
+        aria-live="polite"
+      >
+        {toast.message}
+      </m.div>}
+    </AnimatePresence>
   );
 }
 
