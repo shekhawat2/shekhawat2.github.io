@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import type { DriveFile } from "@/lib/gdrive-files";
 
 const CACHE_KEY = "gdrive-files-cache-v1";
@@ -11,14 +11,15 @@ type CachedData = {
   savedAt: number;
 };
 
+const EMPTY_FILES: DriveFile[] = [];
+
 type GdriveFilesListProps = {
   initialFiles?: DriveFile[];
 };
 
-export default function GdriveFilesList({ initialFiles = [] }: GdriveFilesListProps) {
+export default function GdriveFilesList({ initialFiles = EMPTY_FILES }: GdriveFilesListProps) {
   const [files, setFiles] = useState<DriveFile[]>(initialFiles);
   const [loading, setLoading] = useState(initialFiles.length === 0);
-  const initialFilesRef = useRef(initialFiles);
 
   useEffect(() => {
     let mounted = true;
@@ -59,16 +60,13 @@ export default function GdriveFilesList({ initialFiles = [] }: GdriveFilesListPr
       }
     }
 
-    const init = initialFilesRef.current;
-    if (init.length > 0) {
-      setFiles(init);
-      setLoading(false);
-
-      const payload: CachedData = {
-        files: init,
-        savedAt: Date.now(),
-      };
-      sessionStorage.setItem(CACHE_KEY, JSON.stringify(payload));
+    if (initialFiles.length > 0) {
+      try {
+        const payload: CachedData = { files: initialFiles, savedAt: Date.now() };
+        sessionStorage.setItem(CACHE_KEY, JSON.stringify(payload));
+      } catch {
+        // Storage may be disabled or full; server-provided files remain available.
+      }
     } else {
       try {
         const raw = sessionStorage.getItem(CACHE_KEY);
@@ -76,8 +74,11 @@ export default function GdriveFilesList({ initialFiles = [] }: GdriveFilesListPr
           const cached = JSON.parse(raw) as CachedData;
           const isFresh = Date.now() - (cached.savedAt ?? 0) < CACHE_MAX_AGE_MS;
           if (isFresh && Array.isArray(cached.files) && cached.files.length > 0) {
-            setFiles(cached.files);
-            setLoading(false);
+            void Promise.resolve().then(() => {
+              if (!mounted) return;
+              setFiles(cached.files);
+              setLoading(false);
+            });
             void loadFiles();
           } else {
             void loadFiles();
@@ -93,7 +94,7 @@ export default function GdriveFilesList({ initialFiles = [] }: GdriveFilesListPr
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [initialFiles]);
 
   if (loading) {
     return (

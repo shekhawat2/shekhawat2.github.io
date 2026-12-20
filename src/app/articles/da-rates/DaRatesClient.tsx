@@ -237,7 +237,7 @@ export default function DaRatesClient({ sixthOrders, seventhOrders, defaultMonth
                             },
                           },
                         },
-                        "@media (prefers-color-scheme: dark)": {
+                        ".dark &": {
                           "& .MuiPaper-root": {
                             bgcolor: "#1f2937",
                             borderColor: "rgba(255,255,255,0.1)",
@@ -268,7 +268,7 @@ export default function DaRatesClient({ sixthOrders, seventhOrders, defaultMonth
                   },
                   "& .MuiSelect-select": { color: "#1f2937" },
                   "& .MuiSelect-icon": { color: "#475569" },
-                  "@media (prefers-color-scheme: dark)": {
+                  ".dark &": {
                     "& .MuiOutlinedInput-root": { color: "#f8fafc" },
                     "& .MuiSelect-select": { color: "#f8fafc" },
                     "& .MuiSelect-icon": { color: "#bae6fd" },
@@ -301,7 +301,7 @@ export default function DaRatesClient({ sixthOrders, seventhOrders, defaultMonth
                     readOnly: true,
                     startAdornment: (
                       <InputAdornment position="start" sx={{ mr: 0.5 }}>
-                        <CalendarMonthRoundedIcon sx={{ color: "#475569", "@media (prefers-color-scheme: dark)": { color: "#bae6fd" } }} fontSize="small" />
+                        <CalendarMonthRoundedIcon sx={{ color: "#475569", ".dark &": { color: "#bae6fd" } }} fontSize="small" />
                       </InputAdornment>
                     ),
                   },
@@ -319,7 +319,7 @@ export default function DaRatesClient({ sixthOrders, seventhOrders, defaultMonth
                   },
                   "& .MuiInputBase-input": { color: "#1f2937" },
                   "& .MuiInputAdornment-root": { color: "#475569" },
-                  "@media (prefers-color-scheme: dark)": {
+                  ".dark &": {
                     "& .MuiOutlinedInput-root": { color: "#f8fafc" },
                     "& .MuiInputBase-input": { color: "#f8fafc" },
                     "& .MuiInputAdornment-root": { color: "#bae6fd" },
@@ -360,7 +360,7 @@ export default function DaRatesClient({ sixthOrders, seventhOrders, defaultMonth
               overflow: "hidden",
               width: 340,
               maxWidth: "calc(100vw - 24px)",
-              "@media (prefers-color-scheme: dark)": {
+              ".dark &": {
                 bgcolor: "#111827",
                 borderColor: "rgba(148, 163, 184, 0.35)",
               },
@@ -373,7 +373,7 @@ export default function DaRatesClient({ sixthOrders, seventhOrders, defaultMonth
             p: 1.5,
             background: "linear-gradient(135deg, #f0f9ff 0%, #ecfeff 100%)",
             color: "#0f172a",
-            "@media (prefers-color-scheme: dark)": {
+            ".dark &": {
               background: "linear-gradient(135deg, #111827 0%, #172554 100%)",
               color: "#f8fafc",
             },
@@ -388,7 +388,7 @@ export default function DaRatesClient({ sixthOrders, seventhOrders, defaultMonth
                 border: "1px solid rgba(125, 211, 252, 0.7)",
                 bgcolor: "#ffffff",
                 color: "#0f172a",
-                "@media (prefers-color-scheme: dark)": {
+                ".dark &": {
                   bgcolor: "#1f2937",
                   color: "#f8fafc",
                   borderColor: "rgba(148, 163, 184, 0.6)",
@@ -402,7 +402,7 @@ export default function DaRatesClient({ sixthOrders, seventhOrders, defaultMonth
               sx={{ textAlign: "center", cursor: "pointer" }}
               onClick={() => setShowYearPicker((prev) => !prev)}
             >
-              <Typography variant="overline" sx={{ display: "block", lineHeight: 1.1, color: "#0284c7", fontWeight: 800, letterSpacing: "0.28em", "@media (prefers-color-scheme: dark)": { color: "#7dd3fc" } }}>
+              <Typography variant="overline" sx={{ display: "block", lineHeight: 1.1, color: "#0284c7", fontWeight: 800, letterSpacing: "0.28em", ".dark &": { color: "#7dd3fc" } }}>
                 {showYearPicker ? "Select Year" : "Month / Year"}
               </Typography>
               <Typography
@@ -412,7 +412,7 @@ export default function DaRatesClient({ sixthOrders, seventhOrders, defaultMonth
                   color: "#0f172a",
                   textDecoration: "underline dotted rgba(14, 165, 233, 0.4)",
                   textUnderlineOffset: 4,
-                  "@media (prefers-color-scheme: dark)": { color: "#f8fafc" },
+                  ".dark &": { color: "#f8fafc" },
                 }}
               >
                 {showYearPicker ? selectedYear : selectedMonthLabel}
@@ -427,7 +427,7 @@ export default function DaRatesClient({ sixthOrders, seventhOrders, defaultMonth
                 border: "1px solid rgba(125, 211, 252, 0.7)",
                 bgcolor: "#ffffff",
                 color: "#0f172a",
-                "@media (prefers-color-scheme: dark)": {
+                ".dark &": {
                   bgcolor: "#1f2937",
                   color: "#f8fafc",
                   borderColor: "rgba(148, 163, 184, 0.6)",
@@ -438,7 +438,7 @@ export default function DaRatesClient({ sixthOrders, seventhOrders, defaultMonth
             </IconButton>
           </Stack>
 
-          <Divider sx={{ my: 1.25, borderColor: "rgba(14, 116, 144, 0.2)", "@media (prefers-color-scheme: dark)": { borderColor: "rgba(148, 163, 184, 0.3)" } }} />
+          <Divider sx={{ my: 1.25, borderColor: "rgba(14, 116, 144, 0.2)", ".dark &": { borderColor: "rgba(148, 163, 184, 0.3)" } }} />
 
           {showYearPicker ? (
             <Box
@@ -463,7 +463,7 @@ export default function DaRatesClient({ sixthOrders, seventhOrders, defaultMonth
                       borderColor: active ? "#0284c7" : "rgba(125, 211, 252, 0.7)",
                       bgcolor: active ? "#0284c7" : "#ffffff",
                       color: active ? "white" : "#0f172a",
-                      "@media (prefers-color-scheme: dark)": {
+                      ".dark &": {
                         borderColor: active ? "#2563eb" : "rgba(148, 163, 184, 0.6)",
                         bgcolor: active ? "#2563eb" : "#1f2937",
                         color: "#f8fafc",
@@ -509,7 +509,7 @@ export default function DaRatesClient({ sixthOrders, seventhOrders, defaultMonth
                       borderColor: active ? "#0284c7" : "rgba(125, 211, 252, 0.7)",
                       bgcolor: active ? "#0284c7" : "#ffffff",
                       color: active ? "white" : "#0f172a",
-                      "@media (prefers-color-scheme: dark)": {
+                      ".dark &": {
                         borderColor: active ? "#2563eb" : "rgba(148, 163, 184, 0.6)",
                         bgcolor: active ? "#2563eb" : "#1f2937",
                         color: "#f8fafc",

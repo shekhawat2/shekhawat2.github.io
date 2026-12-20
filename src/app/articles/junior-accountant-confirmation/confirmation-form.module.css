@@ -589,7 +589,7 @@
   }
 }
 
-@media (prefers-color-scheme: dark) {
+:global(html.dark) {
   .container {
     color: #e2e8f0;
     background: linear-gradient(145deg, #0f172a 0%, #111827 58%, #082f49 100%);

@@ -43,17 +43,21 @@ async function fetchDriveFilesFromGoogle(): Promise<DriveFile[]> {
     key: apiKey,
   });
 
-  const res = await fetch(`https://www.googleapis.com/drive/v3/files?${params.toString()}`, {
-    cache: "force-cache",
-    next: { tags: [GDRIVE_FILES_CACHE_TAG] },
-  });
+  try {
+    const res = await fetch(`https://www.googleapis.com/drive/v3/files?${params.toString()}`, {
+      cache: "force-cache",
+      next: { tags: [GDRIVE_FILES_CACHE_TAG] },
+    });
 
-  if (!res.ok) {
+    if (!res.ok) return [];
+
+    const data = (await res.json()) as { files?: DriveFile[] };
+    return data.files ?? [];
+  } catch {
+    // Build and request environments may temporarily have no network access.
+    // ISR can retry this fetch on a later request.
     return [];
   }
-
-  const data = (await res.json()) as { files?: DriveFile[] };
-  return data.files ?? [];
 }
 
 export async function getGdriveFiles(): Promise<DriveFile[]> {

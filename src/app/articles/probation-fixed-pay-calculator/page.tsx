@@ -21,6 +21,7 @@ import {
 } from "@mui/material";
 import { dateToIso, formatDateInput, isoToDisplayDate, parseInputDate, parseLocalDate, validateDateInput } from "@/lib/date-utils";
 import { formatCurrency } from "@/lib/format";
+import { useDarkMode } from "@/hooks/useDarkMode";
 
 type ProbationFixedPayRow = {
   tableNo: string;
@@ -330,24 +331,7 @@ function monthGrid(y: number, m: number) {
 }
 
 export default function ProbationFixedPayCalculatorPage() {
-  const [isDark, setIsDark] = useState(false);
-
-  useEffect(() => {
-    // Check initial theme
-    const checkTheme = () => {
-      const isDarkMode = window.matchMedia("(prefers-color-scheme: dark)").matches;
-      setIsDark(isDarkMode);
-    };
-
-    checkTheme();
-
-    // Listen for theme changes
-    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
-    const handleChange = (e: MediaQueryListEvent) => setIsDark(e.matches);
-    mediaQuery.addEventListener("change", handleChange);
-
-    return () => mediaQuery.removeEventListener("change", handleChange);
-  }, []);
+  const isDark = useDarkMode();
 
   const [joiningDateInput, setJoiningDateInput] = useState(DEFAULT_DATE_INPUT);
   const [joiningDate, setJoiningDate] = useState(DEFAULT_DATE_ISO);

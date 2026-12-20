@@ -99,6 +99,10 @@ const nextConfig: NextConfig = {
   },
   experimental: {
     optimizePackageImports: ["framer-motion"],
+    // Use the TypeScript API with the project's TypeScript 5 compiler. The
+    // CLI path relies on detached child processes and can lose piped output in
+    // constrained build environments.
+    useTypeScriptCli: false,
   },
 };
 

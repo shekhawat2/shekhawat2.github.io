@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 export type ToastType = "success" | "error" | "info";
 
@@ -36,15 +36,19 @@ export function Toast({ toast }: ToastProps) {
 
 export function useToast() {
   const [toast, setToast] = useState<ToastMessage | null>(null);
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const showToast = (message: string, type: ToastType = "info", duration = 3000) => {
+  useEffect(() => () => {
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
+  }, []);
+
+  const showToast = useCallback((message: string, type: ToastType = "info", duration = 3000) => {
+    if (timeoutRef.current) clearTimeout(timeoutRef.current);
     setToast({ message, type });
-    const timeoutId = setTimeout(() => {
+    timeoutRef.current = setTimeout(() => {
       setToast(null);
     }, duration);
-
-    return () => clearTimeout(timeoutId);
-  };
+  }, []);
 
   return { toast, showToast, setToast };
 }

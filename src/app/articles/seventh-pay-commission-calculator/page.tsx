@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState, useRef } from "react";
 import { formatCurrency } from "@/lib/format";
+import { useDarkMode } from "@/hooks/useDarkMode";
 import {
   TextField,
   MenuItem,
@@ -147,15 +148,7 @@ const GP_MAP: Record<string, { gp: number; no: string }> = {
 };
 
 export default function SeventhPayCommissionCalculator() {
-  const [isDark, setIsDark] = useState(false);
-
-  useEffect(() => {
-    const checkTheme = () => setIsDark(window.matchMedia("(prefers-color-scheme: dark)").matches);
-    checkTheme();
-    const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    mq.addEventListener("change", (e) => setIsDark(e.matches));
-    return () => mq.removeEventListener("change", checkTheme);
-  }, []);
+  const isDark = useDarkMode();
 
   const [basicPay, setBasicPay] = useState("");
   const [payScale, setPayScale] = useState("");

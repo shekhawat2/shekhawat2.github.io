@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import Logo from "./Logo";
+import { useDarkMode } from "@/hooks/useDarkMode";
 
 const links = [
   { href: "/articles", label: "Articles" },
@@ -27,11 +28,26 @@ export default function Navbar() {
 
 function NavbarContent() {
   const router = useRouter();
+  const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<SearchResult[]>([]);
   const [searchOpen, setSearchOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const dark = useDarkMode();
+
+  function toggleTheme() {
+    const root = document.documentElement;
+    const next = !root.classList.contains("dark");
+    root.classList.add("theme-changing");
+    root.classList.toggle("dark", next);
+    window.setTimeout(() => root.classList.remove("theme-changing"), 260);
+    try {
+      localStorage.setItem("site-theme", next ? "dark" : "light");
+    } catch {
+      // The current tab still updates when storage is unavailable.
+    }
+  }
 
   const showSearchDropdown = useMemo(
     () => searchOpen && query.trim().length >= 2,
@@ -51,10 +67,11 @@ function NavbarContent() {
     if (q.length < 2) return;
 
     let cancelled = false;
+    const controller = new AbortController();
     const timer = setTimeout(async () => {
       setLoading(true);
       try {
-        const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`, { cache: "no-store" });
+        const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`, { cache: "no-store", signal: controller.signal });
         const data = (await res.json()) as { results?: SearchResult[] };
         if (!cancelled) {
           setResults(data.results ?? []);
@@ -72,6 +89,7 @@ function NavbarContent() {
 
     return () => {
       cancelled = true;
+      controller.abort();
       clearTimeout(timer);
     };
   }, [query]);
@@ -84,11 +102,12 @@ function NavbarContent() {
   }
 
   return (
-    <nav className="relative w-full bg-white px-4 py-3 shadow-md dark:bg-black">
+    <nav className="site-nav relative w-full px-4 py-3">
+      <div className="site-nav-inner">
       <div className="flex items-center justify-between gap-3">
       <Link className="flex items-center gap-2.5 group" href="/">
         <Logo className="h-9 w-auto" />
-        <span className="text-xl font-bold tracking-tight">Accountant</span>
+        <span className="brand-name text-lg font-semibold tracking-tight">Accountant<span className="brand-kicker ml-2 hidden text-[10px] font-medium uppercase tracking-[.12em] sm:inline">companion</span></span>
       </Link>
 
       <div className="relative hidden w-full max-w-md md:block">
@@ -102,7 +121,7 @@ function NavbarContent() {
         />
 
         {showSearchDropdown && (
-          <div className="absolute left-0 right-0 top-full z-40 mt-1 max-h-96 overflow-y-auto rounded-lg border border-slate-200 bg-white p-1 shadow-lg dark:border-slate-700 dark:bg-slate-950">
+          <div className="nav-search-results absolute left-0 right-0 top-full z-40 mt-1 max-h-96 overflow-y-auto rounded-lg border border-slate-200 bg-white p-1 shadow-lg dark:border-slate-700 dark:bg-slate-950">
             {loading ? (
               <p className="px-3 py-2 text-xs text-slate-500 dark:text-slate-400">Searching...</p>
             ) : results.length === 0 ? (
@@ -125,6 +144,10 @@ function NavbarContent() {
         )}
       </div>
 
+      <button type="button" onClick={toggleTheme} className="theme-toggle hidden h-9 w-9 items-center justify-center rounded-full border text-sm transition hover:-translate-y-0.5 md:flex" aria-label="Toggle color theme" title="Toggle color theme">
+        <span className="theme-glyph" aria-hidden="true">{dark ? "☼" : "◐"}</span>
+      </button>
+
       <button
         type="button"
         onClick={() => setMobileOpen((prev) => !prev)}
@@ -141,7 +164,8 @@ function NavbarContent() {
           <Link
             key={href}
             href={href}
-            className="text-sm font-medium text-slate-700 hover:text-slate-900 dark:text-slate-200 dark:hover:text-white"
+            aria-current={pathname === href || (href !== "/" && pathname.startsWith(`${href}/`)) ? "page" : undefined}
+            className="nav-link text-sm font-medium"
           >
             {label}
           </Link>
@@ -149,11 +173,14 @@ function NavbarContent() {
       </div>
       </div>
 
-      {mobileOpen && (
-        <div
-          id="mobile-nav-links"
-          className="mt-3 space-y-1 rounded-lg border border-slate-200 bg-white p-2 shadow-sm dark:border-slate-800 dark:bg-slate-950 md:hidden"
-        >
+      <div
+        id="mobile-nav-links"
+        aria-hidden={!mobileOpen}
+        inert={!mobileOpen}
+        className={`mobile-nav-panel md:hidden${mobileOpen ? " is-open" : ""}`}
+      >
+        <div className="mobile-nav-panel-inner mt-3 space-y-1 rounded-lg border border-slate-200 bg-white p-2 shadow-sm dark:border-slate-800 dark:bg-slate-950">
+          <button type="button" onClick={toggleTheme} className="theme-toggle mb-2 flex min-h-10 w-full items-center justify-between rounded-md border px-3 text-sm" aria-label="Toggle color theme">Appearance <span className="theme-glyph" aria-hidden="true">{dark ? "☼ Light" : "◐ Dark"}</span></button>
           <div className="mb-2">
             <input
               type="text"
@@ -166,7 +193,7 @@ function NavbarContent() {
           </div>
 
           {showSearchDropdown && (
-            <div className="mb-2 max-h-72 space-y-1 overflow-y-auto rounded-lg border border-slate-200 p-1 dark:border-slate-700">
+            <div className="nav-search-results mb-2 max-h-72 space-y-1 overflow-y-auto rounded-lg border border-slate-200 p-1 dark:border-slate-700">
               {loading ? (
                 <p className="px-3 py-2 text-xs text-slate-500 dark:text-slate-400">Searching...</p>
               ) : results.length === 0 ? (
@@ -191,13 +218,15 @@ function NavbarContent() {
             <Link
               key={href}
               href={href}
+              aria-current={pathname === href || (href !== "/" && pathname.startsWith(`${href}/`)) ? "page" : undefined}
               className="block rounded-md px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-900"
             >
               {label}
             </Link>
           ))}
         </div>
-      )}
+      </div>
+      </div>
     </nav>
   );
 }

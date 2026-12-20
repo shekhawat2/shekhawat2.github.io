@@ -28,17 +28,15 @@ export default function Footer() {
     update();
     const ro = new ResizeObserver(() => update());
     if (ref.current) ro.observe(ref.current);
-    window.addEventListener('resize', update);
     return () => {
       ro.disconnect();
-      window.removeEventListener('resize', update);
     };
   }, []);
 
   return (
     <footer
       ref={ref}
-      className="fixed bottom-0 left-0 w-full z-50 py-0 flex flex-col justify-center items-center bg-white/65 dark:bg-black/60"
+      className="site-footer fixed bottom-0 left-0 z-50 flex w-full flex-col items-center justify-center py-1"
       style={footerStyle}
     >
       <LastUpdated timestamp={timestamp} />

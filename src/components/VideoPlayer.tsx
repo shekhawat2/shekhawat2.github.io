@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import Hls from "hls.js";
+import { useDarkMode } from "@/hooks/useDarkMode";
 
 interface VideoPlayerProps {
   src: string;
@@ -322,7 +323,7 @@ export default function VideoPlayer({ src, autoPlay = true }: VideoPlayerProps) 
   const [isPictureInPicture, setIsPictureInPicture] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isControlsMenuOpen, setIsControlsMenuOpen] = useState(false);
-  const [isSystemDarkTheme, setIsSystemDarkTheme] = useState(true);
+  const isDarkTheme = useDarkMode();
 
   const seekSpan = useMemo(
     () => Math.max(0, seekWindowEnd - seekWindowStart),
@@ -566,39 +567,6 @@ export default function VideoPlayer({ src, autoPlay = true }: VideoPlayerProps) 
       setIsControlsMenuOpen(false);
     }
   };
-
-  useEffect(() => {
-    if (typeof window === "undefined" || typeof window.matchMedia !== "function") {
-      return;
-    }
-
-    const mediaQuery = window.matchMedia("(prefers-color-scheme: dark)");
-    const syncTheme = () => {
-      setIsSystemDarkTheme(mediaQuery.matches);
-    };
-
-    syncTheme();
-
-    if (typeof mediaQuery.addEventListener === "function") {
-      const handleChange = (event: MediaQueryListEvent) => {
-        setIsSystemDarkTheme(event.matches);
-      };
-
-      mediaQuery.addEventListener("change", handleChange);
-      return () => {
-        mediaQuery.removeEventListener("change", handleChange);
-      };
-    }
-
-    const legacyChangeHandler = () => {
-      setIsSystemDarkTheme(mediaQuery.matches);
-    };
-
-    mediaQuery.addListener(legacyChangeHandler);
-    return () => {
-      mediaQuery.removeListener(legacyChangeHandler);
-    };
-  }, []);
 
   useEffect(() => {
     if (!isControlsMenuVisible || typeof document === "undefined") {
@@ -947,32 +915,32 @@ export default function VideoPlayer({ src, autoPlay = true }: VideoPlayerProps) 
     };
   }, [src, autoPlay]);
 
-  const panelGradientClass = isSystemDarkTheme
+  const panelGradientClass = isDarkTheme
     ? "bg-gradient-to-t from-black/84 via-black/46 to-transparent"
     : "bg-gradient-to-t from-white/90 via-white/56 to-transparent";
-  const iconColorClass = isSystemDarkTheme ? "text-slate-100" : "text-slate-900";
+  const iconColorClass = isDarkTheme ? "text-slate-100" : "text-slate-900";
   const iconButtonClass = `inline-flex h-9 w-9 items-center justify-center rounded-full ${iconColorClass} transition disabled:cursor-not-allowed disabled:opacity-45 ${
-    isSystemDarkTheme ? "hover:bg-white/18 active:bg-white/24" : "hover:bg-slate-900/14 active:bg-slate-900/24"
+    isDarkTheme ? "hover:bg-white/18 active:bg-white/24" : "hover:bg-slate-900/14 active:bg-slate-900/24"
   }`;
   const speedButtonClass = `inline-flex h-9 min-w-[52px] items-center justify-center rounded-full px-2 text-xs font-semibold ${iconColorClass} transition ${
-    isSystemDarkTheme ? "hover:bg-white/18 active:bg-white/24" : "hover:bg-slate-900/14 active:bg-slate-900/24"
+    isDarkTheme ? "hover:bg-white/18 active:bg-white/24" : "hover:bg-slate-900/14 active:bg-slate-900/24"
   }`;
-  const timelineTrackClass = isSystemDarkTheme ? "bg-white/20" : "bg-slate-900/20";
-  const timelineBufferedClass = isSystemDarkTheme ? "bg-white/35" : "bg-slate-900/35";
-  const timelineProgressClass = isSystemDarkTheme ? "bg-sky-400" : "bg-blue-600";
-  const timePillClass = isSystemDarkTheme
+  const timelineTrackClass = isDarkTheme ? "bg-white/20" : "bg-slate-900/20";
+  const timelineBufferedClass = isDarkTheme ? "bg-white/35" : "bg-slate-900/35";
+  const timelineProgressClass = isDarkTheme ? "bg-sky-400" : "bg-blue-600";
+  const timePillClass = isDarkTheme
     ? "rounded-full bg-black/45 px-2 py-1 text-[10px] font-semibold tracking-wide text-slate-100"
     : "rounded-full bg-white/80 px-2 py-1 text-[10px] font-semibold tracking-wide text-slate-900";
   const volumeSliderClass = `h-1.5 w-16 cursor-pointer ${
-    isSystemDarkTheme ? "accent-sky-300" : "accent-blue-600"
+    isDarkTheme ? "accent-sky-300" : "accent-blue-600"
   }`;
-  const menuPanelClass = isSystemDarkTheme
+  const menuPanelClass = isDarkTheme
     ? "absolute bottom-10 right-0 z-20 w-52 rounded-xl border border-slate-600/70 bg-slate-900/95 p-2.5 shadow-xl"
     : "absolute bottom-10 right-0 z-20 w-52 rounded-xl border border-slate-300/80 bg-slate-50/95 p-2.5 shadow-xl";
-  const menuHeadingClass = isSystemDarkTheme
+  const menuHeadingClass = isDarkTheme
     ? "mb-1 text-[10px] font-semibold uppercase tracking-wide text-slate-300"
     : "mb-1 text-[10px] font-semibold uppercase tracking-wide text-slate-600";
-  const menuButtonClass = isSystemDarkTheme
+  const menuButtonClass = isDarkTheme
     ? "w-full rounded-md px-2 py-1.5 text-left text-[11px] font-medium text-slate-100 transition hover:bg-white/12"
     : "w-full rounded-md px-2 py-1.5 text-left text-[11px] font-medium text-slate-900 transition hover:bg-slate-900/10";
 
@@ -1008,7 +976,7 @@ export default function VideoPlayer({ src, autoPlay = true }: VideoPlayerProps) 
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
           <div
             className={`h-10 w-10 animate-spin rounded-full border-2 ${
-              isSystemDarkTheme ? "border-white/30 border-t-sky-300" : "border-slate-900/25 border-t-blue-600"
+              isDarkTheme ? "border-white/30 border-t-sky-300" : "border-slate-900/25 border-t-blue-600"
             }`}
           />
         </div>
@@ -1084,7 +1052,7 @@ export default function VideoPlayer({ src, autoPlay = true }: VideoPlayerProps) 
                   title={isNearLiveEdge ? "At live edge" : "Go to live edge"}
                   className={`${iconButtonClass} ${
                     isNearLiveEdge
-                      ? (isSystemDarkTheme ? "bg-red-500/28 text-red-100" : "bg-red-600/20 text-red-700")
+                      ? (isDarkTheme ? "bg-red-500/28 text-red-100" : "bg-red-600/20 text-red-700")
                       : ""
                   }`}
                 >
@@ -1095,7 +1063,7 @@ export default function VideoPlayer({ src, autoPlay = true }: VideoPlayerProps) 
 
             <div className={timePillClass}>
               <span>{currentTimeLabel}</span>
-              <span className={`mx-1 ${isSystemDarkTheme ? "text-slate-400" : "text-slate-600"}`}>/</span>
+              <span className={`mx-1 ${isDarkTheme ? "text-slate-400" : "text-slate-600"}`}>/</span>
               <span>
                 {isLive
                   ? isNearLiveEdge

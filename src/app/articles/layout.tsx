@@ -1,9 +1,7 @@
-import "../globals.css";
-
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <div className="w-full p-2">
-      <main className="prose prose-sm sm:prose-base dark:prose-invert max-w-none w-full">
+    <div className="article-layout-frame w-full px-2 py-3 sm:px-4 sm:py-5">
+      <main className="article-layout-content w-full">
         {children}
       </main>
     </div>
