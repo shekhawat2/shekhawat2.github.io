@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { motion } from "framer-motion";
 import type { DriveFile } from "@/lib/gdrive-files";
 import FileActions from "@/components/FileActions";
 
@@ -21,6 +22,23 @@ type GdriveFilesListProps = {
 export default function GdriveFilesList({ initialFiles = EMPTY_FILES }: GdriveFilesListProps) {
   const [files, setFiles] = useState<DriveFile[]>(initialFiles);
   const [loading, setLoading] = useState(initialFiles.length === 0);
+  const [visible, setVisible] = useState(false);
+
+  // Scroll reveal animation
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.1, rootMargin: "0px 0px -50px 0px" }
+    );
+    const el = document.querySelector('[data-gdrive-list]');
+    if (el) observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -105,19 +123,24 @@ export default function GdriveFilesList({ initialFiles = EMPTY_FILES }: GdriveFi
 
   if (loading) {
     return (
-      <ul className="space-y-3 sm:space-y-4">
-        {Array.from({ length: 3 }).map((_, index) => (
-          <li
+      <ul className="document-list" data-gdrive-list aria-label="Google Drive files">
+        {Array.from({ length: 5 }).map((_, index) => (
+          <motion.li
             key={`skeleton-${index}`}
-            className="animate-pulse rounded-lg border p-3 shadow-sm sm:p-4"
+            className="document-row animate-pulse"
             style={cardStyle}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: index * 0.06, duration: 0.4 }}
           >
-            <div className="h-4 w-3/5 rounded" style={{ backgroundColor: fill }} />
-            <div className="mt-3 flex justify-end gap-2">
-              <div className="h-7 w-16 rounded" style={{ backgroundColor: fill }} />
-              <div className="h-7 w-20 rounded" style={{ backgroundColor: fill }} />
+            <span className="document-number" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+            <span className="document-mark" aria-hidden="true" style={{ backgroundColor: fill }}>PDF</span>
+            <div className="document-name" style={{ backgroundColor: fill, height: '1.2em', borderRadius: '4px', width: '60%' }} />
+            <div className="file-actions file-actions-compact" style={{ opacity: 0.5 }}>
+              <span style={{ backgroundColor: fill, height: '1.2em', borderRadius: '4px', width: '50px' }} />
+              <span style={{ backgroundColor: fill, height: '1.2em', borderRadius: '4px', width: '60px' }} />
             </div>
-          </li>
+          </motion.li>
         ))}
       </ul>
     );
@@ -128,23 +151,27 @@ export default function GdriveFilesList({ initialFiles = EMPTY_FILES }: GdriveFi
   }
 
   return (
-    <ul className="space-y-3 sm:space-y-4">
-      {files.map((file) => (
-        <li
+    <ul className="document-list" data-gdrive-list aria-label="Google Drive files">
+      {files.map((file, index) => (
+        <motion.li
           key={file.id}
-          className="flex items-center justify-between gap-2 border p-3 shadow-sm sm:gap-4 sm:p-4"
+          className="document-row"
           style={cardStyle}
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: visible ? index * 0.04 : 0, duration: 0.35 }}
+          whileHover={{ y: -2, boxShadow: '0 8px 24px color-mix(in srgb, var(--foreground) 10%, transparent)' }}
         >
-          <span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-800 dark:text-slate-100 sm:text-base">
-            {file.name}
-          </span>
+          <span className="document-number" aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+          <span className="document-mark" aria-hidden="true">PDF</span>
+          <span className="document-name" title={file.name}>{file.name}</span>
           <FileActions
             href={`https://drive.google.com/uc?export=download&id=${encodeURIComponent(file.id)}`}
             name={file.name}
             openLabel="Open"
             compact
           />
-        </li>
+        </motion.li>
       ))}
     </ul>
   );

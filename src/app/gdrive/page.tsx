@@ -1,6 +1,8 @@
 import GdriveFilesList from "@/components/GdriveFilesList";
 
 export default function GdrivePage() {
+  // We'll use the DocumentList pattern for a consistent, compact UI
+  // The actual GDrive data comes from the client component
   return (
     <div className="resource-page">
       <header className="resource-page-heading">
