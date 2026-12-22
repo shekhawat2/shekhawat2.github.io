@@ -1651,9 +1651,18 @@ export default function SearchableTable({
                 placeholder="Required: Search department or office..."
                 className="w-full rounded-lg border border-orange-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-orange-500 dark:border-orange-700 dark:bg-slate-950 dark:text-slate-100"
               />
-              {pendingDepartmentLoading ? (
-                <p className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600 dark:border-slate-700 dark:bg-slate-950/50 dark:text-slate-400">
-                  Checking for an existing request...
+              {departmentLoading ? (
+                <div className="max-h-72 overflow-y-auto rounded-lg border border-orange-100 dark:border-orange-900/60">
+                  {/* Skeleton items to reserve space while loading */}
+                  {Array.from({ length: 6 }).map((_, i) => (
+                    <div key={i} className="border-b border-orange-100 px-3 py-2 last:border-b-0 dark:border-orange-900/60">
+                      <div className="h-5 w-3/4 bg-orange-100/50 dark:bg-orange-900/30 rounded animate-pulse" />
+                    </div>
+                  ))}
+                </div>
+              ) : departmentError ? (
+                <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300">
+                  {departmentError}
                 </p>
               ) : pendingDepartmentRequest ? (
                 <label className="flex cursor-pointer items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
@@ -1668,13 +1677,6 @@ export default function SearchableTable({
                     Check this box only if you want to replace it with an updated request.
                   </span>
                 </label>
-              ) : null}
-              {departmentLoading ? (
-                <p className="py-3 text-sm text-slate-500 dark:text-slate-400">Loading departments...</p>
-              ) : departmentError ? (
-                <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300">
-                  {departmentError}
-                </p>
               ) : (
                 <div className="max-h-72 overflow-y-auto rounded-lg border border-orange-100 dark:border-orange-900/60">
                   {departmentOptions
