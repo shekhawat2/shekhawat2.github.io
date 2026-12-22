@@ -36,39 +36,52 @@ export default function AdminLoginPage() {
     }
   }
 
+  const cardStyle = {
+    borderColor: 'color-mix(in srgb, var(--route-accent, var(--accent)) 24%, var(--line))',
+    backgroundColor: 'var(--surface)',
+  };
+
   return (
-    <div className="flex-grow p-2">
-      <h1 className="mb-8 text-center bg-gradient-to-r from-slate-700 via-slate-500 to-slate-700 bg-clip-text text-3xl font-extrabold text-transparent dark:from-slate-200 dark:via-slate-300 dark:to-slate-200 sm:text-4xl max-[1024px]:landscape:text-3xl">
-        Admin Login
-      </h1>
+    <div className="resource-page">
+      <header className="resource-page-heading">
+        <span className="eyebrow">ADMIN · LOGIN</span>
+        <h1>Admin <em>login.</em></h1>
+        <p>Enter admin password to access feedback submissions.</p>
+      </header>
 
-      <section className="w-full rounded-2xl border border-slate-200 bg-gradient-to-br from-slate-50 via-white to-slate-100 p-6 shadow-lg shadow-slate-100 dark:border-slate-800 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 dark:shadow-black/30">
-        <p className="mb-5 text-sm text-slate-600 dark:text-slate-400">
-          Enter admin password to access feedback submissions.
-        </p>
-
+      <section className={`w-full rounded-2xl border p-3 sm:p-4`} style={cardStyle}>
         <form className="space-y-4" onSubmit={handleSubmit}>
           <label className="block space-y-1">
-            <span className="text-sm font-semibold text-slate-700 dark:text-slate-300">Password</span>
+            <span className="text-sm font-semibold text-slate-800 dark:text-slate-300">Password</span>
             <input
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
-              className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-slate-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-slate-500 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+              className="w-full rounded-lg border px-3 py-2 text-slate-900 shadow-sm focus:outline-none focus:ring-2 focus-visible:ring-2"
+              style={{
+                borderColor: 'var(--line)',
+                backgroundColor: 'var(--surface-raised)',
+                color: 'var(--foreground)',
+              }}
             />
           </label>
 
           <button
             type="submit"
             disabled={loading}
-            className="rounded-md bg-slate-700 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-70 dark:bg-slate-500 dark:hover:bg-slate-400"
+            className="rounded-md px-4 py-2 text-sm font-semibold text-white transition hover:opacity-95 disabled:opacity-70 disabled:cursor-not-allowed"
+            style={{ backgroundColor: 'var(--route-accent, var(--accent))' }}
           >
             {loading ? "Signing in..." : "Sign in"}
           </button>
 
           {error && (
-            <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:border-rose-900/70 dark:bg-rose-950/40 dark:text-rose-300">
+            <p className="rounded-lg border px-3 py-2 text-sm" style={{
+              borderColor: '#c84646',
+              backgroundColor: 'color-mix(in srgb, rgb(200 70 70) 8%, var(--surface))',
+              color: '#c84646',
+            }}>
               {error}
             </p>
           )}

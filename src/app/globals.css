@@ -20,6 +20,10 @@
   --metal-shadow: rgb(50 48 39 / 6%);
   --glass-surface: rgb(251 250 246 / 96%);
   --shadow: 0 14px 38px rgb(54 53 43 / 7%);
+  --surface-muted: rgb(244 242 238 / 55%);
+  --surface-muted-dark: rgb(28 32 31 / 45%);
+  --line-surface: var(--line);
+  --line-surface-dark: var(--line);
   --motion-fast: 150ms cubic-bezier(.2,.75,.25,1);
   --motion-standard: 220ms cubic-bezier(.2,.75,.25,1);
 }
@@ -38,6 +42,10 @@
     --metal-highlight: rgb(238 239 233 / 6%);
     --metal-shadow: rgb(0 0 0 / 20%);
     --glass-surface: rgb(32 36 35 / 96%);
+    --surface-muted: rgb(28 32 31 / 45%);
+    --surface-muted-dark: rgb(16 20 19 / 45%);
+    --line-surface: var(--line);
+    --line-surface-dark: var(--line);
     --shadow: 0 16px 42px rgb(0 0 0 / 22%);
     --motion-fast: 150ms cubic-bezier(.2,.75,.25,1);
     --motion-standard: 220ms cubic-bezier(.2,.75,.25,1);

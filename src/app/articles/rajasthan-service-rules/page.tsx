@@ -422,7 +422,7 @@ export default function RajasthanServiceRulesPage() {
 
   return (
     <article className="max-w-none w-full">
-      <h1 className="text-3xl sm:text-4xl max-[1024px]:landscape:text-3xl font-extrabold mb-2 text-blue-800 dark:text-blue-300">
+      <h1 className="text-3xl sm:text-4xl max-[1024px]:landscape:text-3xl font-extrabold mb-2" style={{ color: 'var(--route-accent, var(--accent))' }}>
         राजस्थान सेवा नियम
       </h1>
       <h2 className="text-xl sm:text-2xl max-[1024px]:landscape:text-xl font-bold mb-3 text-slate-700 dark:text-slate-200">

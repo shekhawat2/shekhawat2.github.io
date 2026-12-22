@@ -97,18 +97,25 @@ export default function GdriveFilesList({ initialFiles = EMPTY_FILES }: GdriveFi
     };
   }, [initialFiles]);
 
+  const fill = 'color-mix(in srgb, var(--foreground) 8%, transparent)';
+  const cardStyle = {
+    borderColor: 'color-mix(in srgb, var(--line) 80%, transparent)',
+    backgroundColor: 'var(--surface)',
+  };
+
   if (loading) {
     return (
       <ul className="space-y-3 sm:space-y-4">
         {Array.from({ length: 3 }).map((_, index) => (
           <li
             key={`skeleton-${index}`}
-            className="animate-pulse rounded-xl border border-teal-100 bg-white p-3 shadow-sm dark:border-teal-900/60 dark:bg-slate-900/90 sm:p-4"
+            className="animate-pulse rounded-lg border p-3 shadow-sm sm:p-4"
+            style={cardStyle}
           >
-            <div className="h-4 w-3/5 rounded bg-teal-100 dark:bg-teal-900/50" />
+            <div className="h-4 w-3/5 rounded" style={{ backgroundColor: fill }} />
             <div className="mt-3 flex justify-end gap-2">
-              <div className="h-7 w-16 rounded bg-teal-100 dark:bg-teal-900/50" />
-              <div className="h-7 w-20 rounded bg-teal-100 dark:bg-teal-900/50" />
+              <div className="h-7 w-16 rounded" style={{ backgroundColor: fill }} />
+              <div className="h-7 w-20 rounded" style={{ backgroundColor: fill }} />
             </div>
           </li>
         ))}
@@ -117,7 +124,7 @@ export default function GdriveFilesList({ initialFiles = EMPTY_FILES }: GdriveFi
   }
 
   if (files.length === 0) {
-    return <p className="text-slate-500 dark:text-slate-400">No files found.</p>;
+    return <p className="document-empty">No documents are available in this section.</p>;
   }
 
   return (
@@ -125,7 +132,8 @@ export default function GdriveFilesList({ initialFiles = EMPTY_FILES }: GdriveFi
       {files.map((file) => (
         <li
           key={file.id}
-          className="flex items-center justify-between gap-2 rounded-xl border border-teal-100 bg-white p-3 shadow-sm dark:border-teal-900/60 dark:bg-slate-900/90 sm:gap-4 sm:p-4"
+          className="flex items-center justify-between gap-2 border p-3 shadow-sm sm:gap-4 sm:p-4"
+          style={cardStyle}
         >
           <span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-800 dark:text-slate-100 sm:text-base">
             {file.name}

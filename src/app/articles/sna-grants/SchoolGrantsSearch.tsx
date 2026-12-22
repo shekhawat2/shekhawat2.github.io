@@ -282,7 +282,7 @@ export default function SchoolGrantsSearch() {
   return (
     <section className="sna-grants-page-enter mx-auto w-full max-w-7xl px-3 py-3 sm:px-5 sm:py-4">
       <header className="mb-4 text-center sm:mb-5">
-        <h1 className="bg-gradient-to-r from-orange-600 via-amber-500 to-red-500 bg-clip-text text-3xl font-extrabold text-transparent dark:from-orange-300 dark:via-amber-200 dark:to-rose-300 sm:text-4xl">
+        <h1 className="text-3xl font-extrabold text-slate-900 dark:text-slate-100 sm:text-4xl">
           School Grants 2026-27
         </h1>
         <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">

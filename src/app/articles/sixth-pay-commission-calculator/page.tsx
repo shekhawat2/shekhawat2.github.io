@@ -672,7 +672,7 @@ export default function SixthPayCommissionCalculator() {
               {calculation.result && (
                 <div className="rounded-xl bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-950 dark:to-emerald-950 border-2 border-green-500 p-3 sm:p-4 shadow-lg">
                   <p className="text-gray-600 dark:text-gray-300 font-medium mb-0">TOTAL PAY (Running Pay Band + Grade Pay)</p>
-                  <h2 className="text-4xl sm:text-5xl font-bold text-green-700 dark:text-green-300 leading-tight">
+                  <h2 className="text-4xl sm:text-5xl font-bold leading-tight" style={{ color: 'var(--route-accent, var(--accent))' }}>
                     {formatCurrency(calculation.result.totalPay)}
                   </h2>
                   <p className="text-gray-600 dark:text-gray-300 mt-1">
@@ -688,7 +688,7 @@ export default function SixthPayCommissionCalculator() {
               {payAsOnDate === 'initial' && initialFixationMatch && (
                 <div className="rounded-xl bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-950 dark:to-emerald-950 border-2 border-green-500 p-3 sm:p-4 shadow-lg">
                   <p className="text-gray-600 dark:text-gray-300 font-medium mb-0">TOTAL PAY (Basic Pay + Grade Pay)</p>
-                  <h2 className="text-4xl sm:text-5xl font-bold text-green-700 dark:text-green-300 leading-tight">
+                  <h2 className="text-4xl sm:text-5xl font-bold leading-tight" style={{ color: 'var(--route-accent, var(--accent))' }}>
                     {formatCurrency(initialFixationMatch.totalPay)}
                   </h2>
                   <p className="text-gray-600 dark:text-gray-300 mt-1">

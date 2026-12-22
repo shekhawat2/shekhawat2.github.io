@@ -108,17 +108,23 @@ export default function FeedbackPage() {
   }
 
   return (
-    <div className="flex-grow p-2">
-      <h1 className="mb-8 text-center bg-gradient-to-r from-amber-600 via-orange-500 to-rose-500 bg-clip-text text-3xl font-extrabold text-transparent dark:from-amber-300 dark:via-orange-200 dark:to-rose-300 sm:text-4xl max-[1024px]:landscape:text-3xl">
-        Feedback & Suggestions
-      </h1>
+    <div className="resource-page">
+      <header className="resource-page-heading">
+        <span className="eyebrow">FEEDBACK · SUGGESTIONS</span>
+        <h1>Feedback <em>& suggestions.</em></h1>
+        <p>Share your suggestions, report issues, or request new features. Your feedback is submitted directly on this website.</p>
+      </header>
 
       <div className="mb-4 flex w-full justify-end">
         <button
           type="button"
           onClick={handleAdminAccess}
           disabled={isAdminChecking || !isAdminConfigured}
-          className="rounded-md border border-amber-300 bg-white px-3 py-1.5 text-xs font-semibold text-amber-700 hover:bg-amber-50 disabled:cursor-not-allowed disabled:opacity-70 dark:border-amber-700 dark:bg-slate-900 dark:text-amber-300 dark:hover:bg-amber-950/40"
+          className="rounded-md border px-3 py-1.5 text-xs font-semibold transition hover:bg-surface-raised disabled:cursor-not-allowed disabled:opacity-70"
+          style={{
+            borderColor: 'color-mix(in srgb, var(--route-accent, var(--accent)) 40%, var(--line))',
+            color: 'var(--route-accent, var(--accent))',
+          }}
         >
           {isAdminChecking
             ? "Checking admin..."
@@ -130,41 +136,47 @@ export default function FeedbackPage() {
         </button>
       </div>
 
-      <section className="w-full rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 via-white to-orange-50 p-6 shadow-lg shadow-amber-100 dark:border-amber-900/70 dark:from-amber-950 dark:via-slate-950 dark:to-orange-950 dark:shadow-black/30">
-        <p className="mb-5 text-sm text-slate-600 dark:text-slate-400">
-          Share your suggestions, report issues, or request new features. Your feedback is submitted directly on this website.
-        </p>
-
-        <form className="space-y-4" onSubmit={handleSubmit}>
+      <section className={`w-full rounded-2xl border`}>
+        <form className="space-y-4 p-6" onSubmit={handleSubmit}>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <label className="space-y-1">
-              <span className="text-sm font-semibold text-amber-700 dark:text-amber-300">Name</span>
+              <span className="text-sm font-semibold text-slate-800 dark:text-slate-300">Name</span>
               <input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Your name"
-                className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-slate-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-500 dark:border-amber-900/70 dark:bg-slate-900 dark:text-slate-100"
+                className="w-full rounded-lg border px-3 py-2 text-slate-900 shadow-sm focus:outline-none focus:ring-2"
+                style={{
+                  borderColor: 'var(--line)',
+                  backgroundColor: 'var(--surface-raised)',
+                  color: 'var(--foreground)',
+                }}
               />
             </label>
 
             <label className="space-y-1">
-              <span className="text-sm font-semibold text-amber-700 dark:text-amber-300">Email (optional)</span>
+              <span className="text-sm font-semibold text-slate-800 dark:text-slate-300">Email (optional)</span>
               <input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-slate-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-500 dark:border-amber-900/70 dark:bg-slate-900 dark:text-slate-100"
+                className="w-full rounded-lg border px-3 py-2 text-slate-900 shadow-sm focus:outline-none focus:ring-2"
+                style={{
+                  borderColor: 'var(--line)',
+                  backgroundColor: 'var(--surface-raised)',
+                  color: 'var(--foreground)',
+                }}
               />
             </label>
           </div>
 
           <label className="space-y-1 block">
-            <span className="text-sm font-semibold text-amber-700 dark:text-amber-300">Type</span>
+            <span className="text-sm font-semibold text-slate-800 dark:text-slate-300">Type</span>
             <select
               value={type}
               onChange={(e) => setType(e.target.value as FeedbackType)}
-              className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-slate-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-500 dark:border-amber-900/70 dark:bg-slate-900 dark:text-slate-100"
+              className="w-full rounded-lg border px-3 py-2 text-slate-900 shadow-sm focus:outline-none focus:ring-2"
             >
               <option value="suggestion">Suggestion</option>
               <option value="issue">Issue / Bug</option>
@@ -174,14 +186,14 @@ export default function FeedbackPage() {
           </label>
 
           <label className="space-y-1 block">
-            <span className="text-sm font-semibold text-amber-700 dark:text-amber-300">Message</span>
+            <span className="text-sm font-semibold text-slate-800 dark:text-slate-300">Message</span>
             <textarea
               required
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               rows={6}
               placeholder="Write your feedback or suggestion..."
-              className="w-full rounded-xl border border-amber-200 bg-white px-3 py-2 text-slate-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-500 dark:border-amber-900/70 dark:bg-slate-900 dark:text-slate-100"
+              className="w-full rounded-lg border px-3 py-2 text-slate-900 shadow-sm focus:outline-none focus:ring-2"
             />
           </label>
 
@@ -189,12 +201,13 @@ export default function FeedbackPage() {
             <button
               type="submit"
               disabled={submitting}
-              className="rounded-md bg-amber-600 px-4 py-2 text-sm font-semibold text-white hover:bg-amber-700 dark:bg-amber-500 dark:hover:bg-amber-400"
+              className="rounded-md px-4 py-2 text-sm font-semibold text-white transition hover:opacity-95 disabled:opacity-70 disabled:cursor-not-allowed"
+              style={{ backgroundColor: 'var(--route-accent, var(--accent))' }}
             >
               {submitting && <span className="action-spinner" aria-hidden="true" />}
               {submitting ? "Submitting..." : "Submit Feedback"}
             </button>
-            <span className="text-xs text-slate-500 dark:text-slate-400">
+            <span className="text-xs text-slate-600 dark:text-slate-400">
               We read every genuine response.
             </span>
           </div>
@@ -206,7 +219,12 @@ export default function FeedbackPage() {
               exit={reduceMotion ? { opacity: 1 } : { opacity: 0, y: -4 }}
               transition={{ duration: reduceMotion ? 0 : 0.18 }}
               role="alert"
-              className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:border-rose-900/70 dark:bg-rose-950/40 dark:text-rose-300"
+              className="rounded-lg border px-3 py-2 text-sm"
+              style={{
+                borderColor: 'color-mix(in srgb, var(--route-accent, var(--accent)) 30%, var(--line))',
+                backgroundColor: 'color-mix(in srgb, var(--route-accent, var(--accent)) 8%, var(--surface))',
+                color: 'var(--foreground)',
+              }}
             >{error}</m.p>}
             {submitted && <m.p
               initial={reduceMotion ? false : { opacity: 0, y: 6 }}
@@ -214,7 +232,12 @@ export default function FeedbackPage() {
               exit={reduceMotion ? { opacity: 1 } : { opacity: 0, y: -4 }}
               transition={{ duration: reduceMotion ? 0 : 0.18 }}
               role="status"
-              className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-700 dark:border-emerald-900/70 dark:bg-emerald-950/40 dark:text-emerald-300"
+              className="rounded-lg border px-3 py-2 text-sm"
+              style={{
+                borderColor: 'color-mix(in srgb, var(--route-accent, var(--accent)) 30%, var(--line))',
+                backgroundColor: 'color-mix(in srgb, var(--route-accent, var(--accent)) 8%, var(--surface))',
+                color: 'var(--foreground)',
+              }}
             >Thank you. Your feedback has been submitted successfully.</m.p>}
           </AnimatePresence>
         </form>

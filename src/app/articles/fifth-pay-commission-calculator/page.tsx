@@ -320,7 +320,7 @@ export default function FifthPayCommissionCalculatorPage() {
               {/* Main Result Card */}
               <div className="rounded-xl bg-gradient-to-br from-green-50 to-emerald-50 dark:from-green-950 dark:to-emerald-950 border-2 border-green-500 p-6 sm:p-8 shadow-lg">
                 <p className="text-gray-600 dark:text-gray-300 font-medium mb-2">REVISED BASIC PAY</p>
-                <h2 className="text-4xl sm:text-5xl font-bold text-green-700 dark:text-green-300">
+                <h2 className="text-4xl sm:text-5xl font-bold leading-tight" style={{ color: 'var(--route-accent, var(--accent))' }}>
                   {formatCurrency(calculation.result.revisedPay)} {calculation.result.personalPay !== 0 && (
                   <span className="ml-2 text-3xl text-gray-700 dark:text-gray-200">
                     + {formatCurrency(calculation.result.personalPay)}

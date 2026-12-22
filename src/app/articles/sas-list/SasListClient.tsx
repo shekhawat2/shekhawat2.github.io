@@ -125,7 +125,7 @@ export default function SasListClient() {
   }, []);
 
   return (
-    <article className="w-full max-w-none px-0 py-3">
+    <article className="resource-page sm:p-4">
       {showPostingUpdateNotice ? (
         <div
           className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/50 p-4"
@@ -138,12 +138,15 @@ export default function SasListClient() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="posting-update-notice-title"
-            className="w-full max-w-md rounded-2xl border border-orange-200 bg-white p-5 shadow-2xl dark:border-orange-800 dark:bg-slate-900"
+            className="w-full max-w-md rounded-2xl border p-5 shadow-2xl" style={{
+              borderColor: 'color-mix(in srgb, var(--line) 80%, transparent)',
+              backgroundColor: 'var(--surface)',
+            }}
           >
             <div className="mb-3 flex items-start justify-between gap-3">
               <h2
                 id="posting-update-notice-title"
-                className="text-lg font-bold text-slate-900 dark:text-slate-100"
+                className="text-lg font-bold"
               >
                 Update Posting Details Easily
               </h2>
@@ -151,7 +154,7 @@ export default function SasListClient() {
                 type="button"
                 onClick={dismissPostingUpdateNotice}
                 aria-label="Close announcement"
-                className="rounded-md px-2 py-1 text-xl leading-none text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-100"
+                className="rounded-md px-2 py-1 text-xl leading-none hover:bg-surface-muted dark:hover:bg-surface-muted"
               >
                 ×
               </button>
@@ -176,10 +179,10 @@ export default function SasListClient() {
         </div>
       ) : null}
       <div className="mb-2 flex flex-col gap-1 sm:flex-row sm:items-baseline sm:gap-3">
-        <h1 className="bg-gradient-to-r from-orange-600 via-amber-500 to-red-500 bg-clip-text text-3xl font-extrabold text-transparent dark:from-orange-300 dark:via-amber-200 dark:to-rose-300 sm:text-4xl max-[1024px]:landscape:text-3xl">
+        <h1 className="text-3xl font-extrabold text-slate-900 dark:text-slate-100 sm:text-4xl">
           RSACS Cadre List
         </h1>
-        <p className="bg-gradient-to-r from-orange-600 via-amber-500 to-red-500 bg-clip-text text-lg font-semibold text-transparent dark:from-orange-300 dark:via-amber-200 dark:to-rose-300 sm:flex-shrink-0">
+        <p className="text-lg font-semibold" style={{ color: 'var(--route-accent, var(--accent))' }}>
           (AAO-I, AAO-II, JRA)
         </p>
       </div>

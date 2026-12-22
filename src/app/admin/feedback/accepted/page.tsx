@@ -31,10 +31,15 @@ export default async function AcceptedEditsPage() {
     reason: item.reason,
   }));
 
+  const cardStyle = {
+    borderColor: 'color-mix(in srgb, var(--route-accent, var(--accent)) 24%, var(--line))',
+    backgroundColor: 'var(--surface)',
+  };
+
   return (
-    <div className="flex-grow p-2">
-      <div className="mb-8 flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
-        <h1 className="bg-gradient-to-r from-emerald-700 via-teal-600 to-emerald-700 bg-clip-text text-3xl font-extrabold text-transparent dark:from-emerald-200 dark:via-teal-300 dark:to-emerald-200 sm:text-4xl max-[1024px]:landscape:text-3xl">
+    <div className="resource-page sm:p-4">
+      <header className="mb-8 flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
+        <h1 className="text-3xl font-extrabold sm:text-4xl max-[1024px]:landscape:text-3xl" style={{ color: 'var(--route-accent, var(--accent))' }}>
           Accepted Edits Sheet
         </h1>
         <div className="flex flex-wrap items-center gap-2">
@@ -45,9 +50,9 @@ export default async function AcceptedEditsPage() {
             Back to Inbox
           </Link>
         </div>
-      </div>
+      </header>
 
-      <section className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 via-white to-teal-50 p-6 shadow-lg shadow-emerald-100 dark:border-emerald-900/70 dark:from-emerald-950 dark:via-slate-950 dark:to-teal-950 dark:shadow-black/30">
+      <section className={`rounded-2xl border p-4 sm:p-6`} style={cardStyle}>
         <p className="mb-5 text-sm text-slate-600 dark:text-slate-400">
           Accepted edits are applied immediately when accepted. Use the controls below to manage accepted edits.
         </p>

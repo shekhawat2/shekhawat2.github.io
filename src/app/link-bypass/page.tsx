@@ -55,6 +55,11 @@ export default function LinkBypassResolverPage() {
     [rawUrls]
   );
 
+  const cardStyle = {
+    borderColor: 'color-mix(in srgb, var(--route-accent, var(--accent)) 24%, var(--line))',
+    backgroundColor: 'var(--surface)',
+  };
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setLoading(true);
@@ -100,25 +105,32 @@ export default function LinkBypassResolverPage() {
   }
 
   return (
-    <div className="flex-grow p-2">
-      <h1 className="mb-6 text-center bg-gradient-to-r from-cyan-600 via-sky-500 to-blue-600 bg-clip-text text-3xl font-extrabold text-transparent dark:from-cyan-300 dark:via-sky-200 dark:to-blue-300 sm:text-4xl max-[1024px]:landscape:text-3xl">
-        Link Bypass Resolver
-      </h1>
+    <div className="resource-page">
+      <header className="resource-page-heading">
+        <span className="eyebrow">TOOLS · LINK BYPASS RESOLVER</span>
+        <h1>Link Bypass <em>resolver.</em></h1>
+        <p>Resolve final destination URLs from bypass links. Paste one or more input URLs to extract the final target.</p>
+      </header>
 
-      <section className="w-full rounded-2xl border border-cyan-200 bg-gradient-to-br from-cyan-50 via-white to-sky-50 p-5 shadow-lg shadow-cyan-100 dark:border-cyan-900/70 dark:from-cyan-950 dark:via-slate-950 dark:to-sky-950 dark:shadow-black/30 sm:p-6">
+      <section className={`w-full rounded-2xl border p-3 sm:p-4`} style={cardStyle}>
         <p className="mb-4 text-sm text-slate-700 dark:text-slate-300">
           Resolve final destination URLs from bypass links (check.ozolinks.rest, etc). Paste one or more input URLs to extract the final target.
         </p>
 
         <form className="space-y-4" onSubmit={handleSubmit}>
           <label className="block space-y-2">
-            <span className="text-sm font-semibold text-cyan-800 dark:text-cyan-300">Input URLs (one per line)</span>
+            <span className="text-sm font-semibold text-slate-800 dark:text-slate-300">Input URLs (one per line)</span>
             <textarea
               rows={8}
               value={rawUrls}
               onChange={(event) => setRawUrls(event.target.value)}
               placeholder="https://check.ozolinks.rest/?id=..."
-              className="w-full rounded-xl border border-cyan-200 bg-white px-3 py-2 text-sm text-slate-900 shadow-sm focus:outline-none focus:ring-2 focus:ring-cyan-500 dark:border-cyan-900/70 dark:bg-slate-900 dark:text-slate-100"
+              className="w-full rounded-lg border px-3 py-2 text-sm shadow-sm focus:outline-none focus:ring-2 focus-visible:ring-2"
+              style={{
+                borderColor: 'var(--line)',
+                backgroundColor: 'var(--surface-raised)',
+                color: 'var(--foreground)',
+              }}
             />
           </label>
 
@@ -128,7 +140,7 @@ export default function LinkBypassResolverPage() {
                 type="checkbox"
                 checked={showPrevious}
                 onChange={(event) => setShowPrevious(event.target.checked)}
-                className="h-4 w-4 rounded border-cyan-300 text-cyan-600 focus:ring-cyan-500"
+                className="h-4 w-4 rounded border"
               />
               Include previous redirect step
             </label>
@@ -138,12 +150,16 @@ export default function LinkBypassResolverPage() {
                 type="checkbox"
                 checked={timing}
                 onChange={(event) => setTiming(event.target.checked)}
-                className="h-4 w-4 rounded border-cyan-300 text-cyan-600 focus:ring-cyan-500"
+                className="h-4 w-4 rounded border"
               />
               Include timing debug info
             </label>
 
-            <span className="rounded-md bg-cyan-100 px-2 py-1 text-xs font-semibold text-cyan-700 dark:bg-cyan-950/60 dark:text-cyan-300">
+            <span className="rounded-md border px-2 py-1 text-xs font-semibold" style={{
+              borderColor: 'color-mix(in srgb, var(--route-accent, var(--accent)) 40%, var(--line))',
+              backgroundColor: 'color-mix(in srgb, var(--route-accent, var(--accent)) 8%, var(--surface))',
+              color: 'var(--route-accent, var(--accent))',
+            }}>
               {urlCount} URL{urlCount === 1 ? "" : "s"}
             </span>
           </div>
@@ -151,14 +167,19 @@ export default function LinkBypassResolverPage() {
           <button
             type="submit"
             disabled={loading}
-            className="rounded-md bg-cyan-600 px-4 py-2 text-sm font-semibold text-white hover:bg-cyan-700 disabled:cursor-not-allowed disabled:opacity-70 dark:bg-cyan-500 dark:hover:bg-cyan-400"
+            className="rounded-md px-4 py-2 text-sm font-semibold text-white transition hover:opacity-95 disabled:opacity-70 disabled:cursor-not-allowed"
+            style={{ backgroundColor: 'var(--route-accent, var(--accent))' }}
           >
             {loading ? "Resolving..." : "Resolve Final URLs"}
           </button>
         </form>
 
         {apiError && (
-          <p className="mt-4 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:border-rose-900/70 dark:bg-rose-950/40 dark:text-rose-300">
+          <p className="mt-4 rounded-lg border px-3 py-2 text-sm" style={{
+            borderColor: '#c84646',
+            backgroundColor: 'color-mix(in srgb, rgb(200 70 70) 8%, var(--surface))',
+            color: '#c84646',
+          }}>
             {apiError}
           </p>
         )}
@@ -166,7 +187,11 @@ export default function LinkBypassResolverPage() {
 
       {response && (
         <section className="mt-6 space-y-3">
-          <div className="rounded-xl border border-slate-200 bg-white/80 p-3 text-sm text-slate-700 shadow-sm dark:border-slate-800 dark:bg-slate-900/70 dark:text-slate-300">
+          <div className="rounded-lg border px-3 py-2 text-sm" style={{
+            borderColor: 'color-mix(in srgb, var(--route-accent, var(--accent)) 30%, var(--line))',
+            backgroundColor: 'color-mix(in srgb, var(--route-accent, var(--accent)) 8%, var(--surface))',
+            color: 'var(--foreground)',
+          }}>
             Total time: <strong>{response.totalTimeSeconds.toFixed(3)}s</strong>
             {response.failed ? " (some URLs failed)" : " (all URLs resolved)"}
           </div>
@@ -174,29 +199,41 @@ export default function LinkBypassResolverPage() {
           {response.results.map((item, index) => (
             <article
               key={`${item.inputUrl}-${index}`}
-              className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+              className="rounded-lg border px-3 py-3 shadow-sm"
+              style={{
+                borderColor: 'color-mix(in srgb, var(--line) 70%, transparent)',
+                backgroundColor: 'var(--surface-raised)',
+              }}
             >
-              <p className="mb-2 break-all text-xs text-slate-500 dark:text-slate-400">Input: {item.inputUrl}</p>
+              <p className="mb-2 break-all text-xs text-slate-600 dark:text-slate-400">Input: {item.inputUrl}</p>
 
               {isFailure(item) ? (
-                <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:border-rose-900/70 dark:bg-rose-950/40 dark:text-rose-300">
+                <p className="rounded-lg border px-3 py-2 text-sm" style={{
+                  borderColor: '#c84646',
+                  backgroundColor: 'color-mix(in srgb, rgb(200 70 70) 8%, var(--surface))',
+                  color: '#c84646',
+                }}>
                   ERROR: {item.error}
                 </p>
               ) : (
-                <div className="space-y-2 text-sm text-slate-700 dark:text-slate-200">
+                <div className="space-y-2 text-sm text-slate-700 dark:text-slate-300">
                   <p className="break-all">
                     Final URL:{" "}
-                    <a href={item.finalUrl} target="_blank" rel="noreferrer" className="font-semibold text-cyan-700 underline underline-offset-2 dark:text-cyan-300">
+                    <a href={item.finalUrl} target="_blank" rel="noreferrer" className="font-semibold underline underline-offset-2" style={{ color: 'var(--route-accent, var(--accent))' }}>
                       {item.finalUrl}
                     </a>
                   </p>
 
                   {showPrevious && (
-                    <p className="break-all text-xs text-slate-600 dark:text-slate-300">Previous step URL: {item.previousUrl ?? "N/A"}</p>
+                    <p className="break-all text-xs text-slate-600 dark:text-slate-400">Previous step URL: {item.previousUrl ?? "N/A"}</p>
                   )}
 
                   {timing && item.explain && (
-                    <pre className="overflow-x-auto rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs text-slate-700 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-300">
+                    <pre className="overflow-x-auto rounded-lg border px-3 py-3 text-xs" style={{
+                      borderColor: 'color-mix(in srgb, var(--line) 70%, transparent)',
+                      backgroundColor: 'var(--surface)',
+                      color: 'var(--foreground)',
+                    }}>
                       {JSON.stringify(item.explain, null, 2)}
                     </pre>
                   )}
