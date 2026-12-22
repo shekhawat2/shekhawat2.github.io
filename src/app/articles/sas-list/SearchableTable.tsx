@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import type { RsacsInitialData } from "@/lib/rsacs-data";
 import { buildRsacsRowsApiUrl, fetchRsacsAllRows, setRsacsClientCache } from "@/lib/rsacs-client";
 import * as XLSX from "xlsx";
@@ -150,6 +151,94 @@ async function fetchRsacsRows(
   return requestPromise;
 }
 
+/**
+ * Renders its children into document.body so they escape any parent overflow,
+ * clipping, or stacking context (including the scrollable table wrapper).
+ * Falls back to inline rendering on the server/first paint to avoid hydration
+ * mismatches.
+ */
+function ModalPortal({ children }: { children: React.ReactNode }) {
+  // `useSyncExternalStore` gives the client a stable client-only value during
+  // the post-hydration render without calling setState inside an effect.
+  const isClient = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false
+  );
+
+  if (!isClient || typeof document === "undefined") return <>{children}</>;
+  return createPortal(children, document.body);
+}
+
+/**
+ * Compute a viewport-safe position for the modal relative to the trigger point
+ * captured from a pointer/touch event. Works for right-click (mouse) and
+ * long-press (touch) by receiving the same event coordinates.
+ */
+function computeModalPosition(
+  anchorX: number,
+  anchorY: number,
+  anchorWidth: number,
+  anchorHeight: number,
+  modalWidth: number,
+  modalHeight: number,
+  viewportWidth: number,
+  viewportHeight: number
+): { x: number; y: number; placement: "right" | "left" | "below" | "above" } {
+  const margin = 8;
+  // Anchor is the clicked cell/point; the modal has its own measured size so
+  // clamping and placement use the dialog's real dimensions.
+  const anchorW = anchorWidth > 0 ? anchorWidth : 0;
+  const anchorH = anchorHeight > 0 ? anchorHeight : 0;
+  const minW = Math.min(modalWidth || 340, viewportWidth - margin * 2);
+  const minH = Math.min(modalHeight || 420, viewportHeight - margin * 2);
+  const roomRight = viewportWidth - (anchorX + anchorW) - margin;
+  const roomLeft = anchorX - margin;
+
+  // Prefer beside the anchor; fall back to below/above when there is no
+  // horizontal room on either side (very narrow screens).
+  const placement: "right" | "left" | "below" = roomRight >= minW
+    ? "right"
+    : roomLeft >= minW
+      ? "left"
+      : "below";
+
+  let x: number;
+  let y: number;
+
+  if (placement === "below") {
+    // Open immediately beneath the anchor; flip above it if it would overflow.
+    x = anchorX;
+    const belowY = anchorY + anchorH + margin;
+    if (belowY + minH > viewportHeight - margin && anchorY - minH - margin >= margin) {
+      y = anchorY - minH - margin;
+      return clampPosition({ x, y, placement: "above" }, minW, minH, viewportWidth, viewportHeight, margin);
+    }
+    y = Math.min(belowY, viewportHeight - margin - minH);
+    return clampPosition({ x, y, placement: "below" }, minW, minH, viewportWidth, viewportHeight, margin);
+  }
+
+  x = placement === "right" ? anchorX + anchorW + margin : anchorX - minW - margin;
+  // Vertically centre on the anchor when possible, otherwise clamp inside.
+  const desiredY = anchorY + anchorH / 2 - minH / 2;
+  y = Math.max(margin, Math.min(desiredY, viewportHeight - margin - minH));
+
+  return clampPosition({ x, y, placement }, minW, minH, viewportWidth, viewportHeight, margin);
+}
+
+function clampPosition(
+  position: { x: number; y: number; placement: "right" | "left" | "below" | "above" },
+  minW: number,
+  minH: number,
+  viewportWidth: number,
+  viewportHeight: number,
+  margin: number
+): { x: number; y: number; placement: "right" | "left" | "below" | "above" } {
+  const x = Math.max(margin, Math.min(position.x, viewportWidth - margin - minW));
+  const y = Math.max(margin, Math.min(position.y, viewportHeight - margin - minH));
+  return { x, y, placement: position.placement };
+}
+
 export default function SearchableTable({
   initialData,
   onSourceDetected,
@@ -213,6 +302,10 @@ export default function SearchableTable({
     name: string;
     presentPosting: string;
     joiningDate: string;
+    anchorX: number;
+    anchorY: number;
+    anchorWidth: number;
+    anchorHeight: number;
   } | null>(null);
   const [departmentOptions, setDepartmentOptions] = useState<string[]>([]);
   const [departmentSearch, setDepartmentSearch] = useState("");
@@ -229,8 +322,68 @@ export default function SearchableTable({
   const [requestUpdateChecked, setRequestUpdateChecked] = useState(false);
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const longPressTriggeredRef = useRef(false);
+  const departmentModalRef = useRef<HTMLDivElement | null>(null);
+  const [departmentModalPosition, setDepartmentModalPosition] = useState({ x: 0, y: 0 });
+  const MODAL_MARGIN = 8;
 
-  const openDepartmentModal = useCallback((row: RsacsRow) => {
+  useEffect(() => {
+    if (!departmentModal) return;
+    const modal = departmentModalRef.current;
+    if (!modal) return;
+
+    const viewportWidth = window.innerWidth;
+    const viewportHeight = window.innerHeight;
+
+    const measure = () => {
+      const rect = modal.getBoundingClientRect();
+      // Use the real measured size so clamping stays accurate whether the
+      // dialog content is still loading (small) or fully rendered (tall).
+      // Anchor dims come from the clicked cell; modal dims from the dialog's
+      // measured rect so placement and clamping are accurate.
+      const position = computeModalPosition(
+        departmentModal.anchorX,
+        departmentModal.anchorY,
+        departmentModal.anchorWidth,
+        departmentModal.anchorHeight,
+        rect.width || 340,
+        rect.height || 420,
+        viewportWidth,
+        viewportHeight
+      );
+      setDepartmentModalPosition((current) =>
+        current.x === position.x && current.y === position.y ? current : { x: position.x, y: position.y }
+      );
+    };
+
+    // Measure after layout so the modal's real width/height are known. The
+    // content (department list) can change height after it loads, so we run a
+    // short settle loop, then rely on ResizeObserver for ongoing changes.
+    let cancelled = false;
+    let frames = 0;
+    const settle = () => {
+      if (cancelled) return;
+      measure();
+      if (frames < 10) {
+        frames += 1;
+        requestAnimationFrame(settle);
+      }
+    };
+    requestAnimationFrame(settle);
+
+    const resizeObserver = new ResizeObserver(measure);
+    resizeObserver.observe(modal);
+    window.addEventListener("resize", measure);
+    window.addEventListener("scroll", measure, true);
+
+    return () => {
+      cancelled = true;
+      resizeObserver.disconnect();
+      window.removeEventListener("resize", measure);
+      window.removeEventListener("scroll", measure, true);
+    };
+  }, [departmentModal]);
+
+  const openDepartmentModal = useCallback((row: RsacsRow, trigger?: { clientX: number; clientY: number; clientWidth?: number; clientHeight?: number }) => {
     const serialHeader =
       headers.find((header) => header.toLowerCase().replace(/[^a-z0-9]/g, "") === "sno") ??
       headers.find((header) => /serial|sno|srno/i.test(header)) ??
@@ -263,6 +416,32 @@ export default function SearchableTable({
     );
     if (matchedIndex >= 0) rowKey = String(matchedIndex);
 
+    const anchorX = trigger?.clientX ?? 0;
+    const anchorY = trigger?.clientY ?? 0;
+    // The click coordinates are the anchor point. The modal is positioned
+    // relative to that point so it appears beside (and near) the clicked post;
+    // the cell's own rect is not used for placement to avoid pushing it away
+    // from the cursor when the cell is wide.
+    const anchorWidth = 0;
+    const anchorHeight = 0;
+
+    // Compute an initial viewport-safe position immediately so the modal never
+    // flashes at the top-left before measurements land. The effect below
+    // refines it once the real dialog dimensions are measured. Until then the
+    // modal falls back to its default 340x420 size for clamping.
+    const initialPosition = computeModalPosition(
+      anchorX,
+      anchorY,
+      anchorWidth,
+      anchorHeight,
+      340,
+      420,
+      typeof window !== "undefined" ? window.innerWidth : 1024,
+      typeof window !== "undefined" ? window.innerHeight : 768
+    );
+
+    setDepartmentModalPosition({ x: initialPosition.x, y: initialPosition.y });
+
     setDepartmentModal({
       row,
       rowKey,
@@ -271,6 +450,10 @@ export default function SearchableTable({
       name,
       presentPosting,
       joiningDate: joiningDateValue,
+      anchorX,
+      anchorY,
+      anchorWidth,
+      anchorHeight,
     });
     setSelectedDepartment(presentPosting);
     setJoiningDate(joiningDateToInput(joiningDateValue));
@@ -1350,14 +1533,27 @@ export default function SearchableTable({
                 style={{ minWidth: `${columnWidths[idx]?.minWidth}px`, width: `${columnWidths[idx]?.percentage}%` }}
                 onContextMenu={isPostingEditCell ? (event) => {
                   event.preventDefault();
-                  openDepartmentModal(row);
+                  const rect = event.currentTarget.getBoundingClientRect();
+                  openDepartmentModal(row, {
+                    clientX: event.clientX,
+                    clientY: event.clientY,
+                    clientWidth: rect.width,
+                    clientHeight: rect.height,
+                  });
                 } : undefined}
-                onTouchStart={isPostingEditCell ? () => {
+                onTouchStart={isPostingEditCell ? (event) => {
                   longPressTriggeredRef.current = false;
                   if (longPressTimerRef.current) clearTimeout(longPressTimerRef.current);
+                  const touch = event.touches[0];
+                  const rect = event.currentTarget.getBoundingClientRect();
                   longPressTimerRef.current = setTimeout(() => {
                     longPressTriggeredRef.current = true;
-                    openDepartmentModal(row);
+                    openDepartmentModal(row, {
+                      clientX: touch?.clientX ?? 0,
+                      clientY: touch?.clientY ?? 0,
+                      clientWidth: rect.width,
+                      clientHeight: rect.height,
+                    });
                     if (navigator.vibrate) navigator.vibrate(30);
                   }, 550);
                 } : undefined}
@@ -1399,18 +1595,28 @@ export default function SearchableTable({
   return (
     <section className="not-prose mx-1 rounded-lg border border-orange-200 bg-gradient-to-br from-orange-50 via-white to-amber-50 px-1 py-3 shadow-lg shadow-orange-100 dark:border-orange-900/70 dark:from-orange-950 dark:via-slate-950 dark:to-amber-950 dark:shadow-black/30">
       {departmentModal ? (
-        <div
-          className="fixed inset-0 z-[70] flex items-end justify-center bg-slate-950/50 p-2 sm:items-center sm:p-4"
-          role="presentation"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) setDepartmentModal(null);
-          }}
-        >
+        <ModalPortal>
+          <div
+            className="fixed inset-0 z-[70] bg-slate-950/50"
+            style={{ animation: "modal-fade 140ms cubic-bezier(.2,.75,.25,1) both" }}
+            role="presentation"
+            onMouseDown={(event) => {
+              if (event.target === event.currentTarget) setDepartmentModal(null);
+            }}
+          />
           <div
             role="dialog"
             aria-modal="true"
             aria-labelledby="department-update-title"
-            className="flex max-h-[min(85dvh,calc(100dvh-1rem))] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-orange-200 bg-white shadow-2xl dark:border-orange-800 dark:bg-slate-900"
+            ref={departmentModalRef}
+            className="department-modal-panel fixed left-0 top-0 z-[71] w-[min(22rem,calc(100vw-1rem))] max-h-[min(85dvh,calc(100dvh-1rem))] flex-col overflow-hidden rounded-2xl border border-orange-200 bg-white shadow-2xl dark:border-orange-800 dark:bg-slate-900"
+            style={{
+              animation: "modal-pop 160ms cubic-bezier(.2,.75,.25,1) both",
+              transformOrigin: "top left",
+              left: `${departmentModalPosition.x}px`,
+              top: `${departmentModalPosition.y}px`,
+              width: `min(340px, calc(100vw - ${MODAL_MARGIN * 2}px))`,
+            }}
           >
             <div className="shrink-0 border-b border-orange-100 px-4 py-3 dark:border-orange-900/60">
               <h2 id="department-update-title" className="font-bold text-slate-900 dark:text-slate-100">
@@ -1520,7 +1726,7 @@ export default function SearchableTable({
               </button>
             </div>
           </div>
-        </div>
+        </ModalPortal>
       ) : null}
       <div className="mb-3 flex flex-col gap-1 sm:mb-4 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
         <div className="flex items-center gap-2">
