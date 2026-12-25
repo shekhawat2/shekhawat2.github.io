@@ -57,38 +57,14 @@ const nextConfig: NextConfig = {
     ]);
   },
   async redirects() {
-    if (!workerBaseUrl) {
-      return [
-        {
-          // Page renamed from "Gratuity Calculator" to "Gratuity and Pension Calculator".
-          source: "/articles/gratuity-calculator",
-          destination: "/articles/gratuity-and-pension-calculator",
-          permanent: true,
-        },
-      ];
-    }
-
-    // For files going to Cloudflare R2, add a marker header and rewrite.
-    // Files not going to R2 fall through to Vercel's direct CDN serving.
-    return offloadedFileExtensions.flatMap((extension) => [
+    return [
       {
-        source: `/files/:path*.${extension}`,
-        destination: ({ params }: { params: { path: string } }) => {
-          const filePath = `/files/${params.path}.${extension}`;
-          if (shouldUseR2(filePath)) {
-            // Use a client-side redirect with a marker header so the rewrite fires.
-            return {
-              destination: filePath,
-              permanent: false,
-              headers: { "x-r2-file": "1" },
-            };
-          }
-          // Don't redirect - let Vercel serve the file directly from its CDN.
-          return false;
-        },
-        permanent: false,
+        // Page renamed from "Gratuity Calculator" to "Gratuity and Pension Calculator".
+        source: "/articles/gratuity-calculator",
+        destination: "/articles/gratuity-and-pension-calculator",
+        permanent: true,
       },
-    ]);
+    ];
   },
   async headers() {
     return [
