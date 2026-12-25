@@ -66,8 +66,11 @@ async function getDriveSearchItems(): Promise<SearchItem[]> {
     }
 
     // Fallback to Google Drive API
-    const folderId = process.env.GOOGLE_DRIVE_FOLDER_ID ?? "13vw9Eu6maUy7eYXwV435K9_xOV4VZzg9";
-    const apiKey = process.env.GOOGLE_DRIVE_API_KEY ?? "AIzaSyA3gXvb7c2ea6Pyk-7u4YUinKbOzI5t12M";
+    const folderId = process.env.GOOGLE_DRIVE_FOLDER_ID;
+    const apiKey = process.env.GOOGLE_DRIVE_API_KEY;
+    if (!folderId || !apiKey) {
+      throw new Error("GOOGLE_DRIVE_FOLDER_ID and GOOGLE_DRIVE_API_KEY must be set.");
+    }
 
     const params = new URLSearchParams({
       q: `'${folderId}' in parents and trashed = false`,
