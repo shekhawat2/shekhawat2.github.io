@@ -38,7 +38,8 @@ export function middleware(request: NextRequest) {
 
   if (shouldUseR2(pathname)) {
     // Proxy R2-bound file requests through the Cloudflare Worker.
-    const url = new URL(`${workerBaseUrl}/assets${pathname}`);
+    const relativePath = pathname.replace(/^\/files/, "");
+    const url = new URL(`${workerBaseUrl}/assets${relativePath}`);
     return NextResponse.rewrite(url);
   }
 
