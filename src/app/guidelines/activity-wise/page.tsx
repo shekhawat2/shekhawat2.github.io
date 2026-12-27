@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 
 type Activity = {
   sn: number;
@@ -48,6 +49,7 @@ export default function ActivityWiseGuidelinesPage() {
   const [budgetHead, setBudgetHead] = useState("");
   const [sub, setSub] = useState("");
   const [activity, setActivity] = useState("");
+  const reduceMotion = useReducedMotion();
 
   const budgetHeads = useMemo(() => Array.from(new Set(activities.map((a) => a.budgetHead))), [activities]);
   const subs = useMemo(() => Array.from(new Set(activities.map((a) => a.sub))), [activities]);
@@ -75,7 +77,7 @@ export default function ActivityWiseGuidelinesPage() {
     return Array.from(groups.values());
   }, [q, budgetHead, sub, activity]);
 
-  // Single table headings - will be rendered in a separate card above the first data card
+  // Column headings rendered inside every activity card
   const thead = (
     <thead>
       <tr>
@@ -97,97 +99,117 @@ export default function ActivityWiseGuidelinesPage() {
         <p>Browse 2026-27 sanction guidelines by activity, with search (English &amp; Hindi).</p>
       </header>
 
-      <div style={{ display: "flex", gap: 6, marginBottom: 16, flexWrap: "nowrap" }}>
+      <div style={{ display: "flex", gap: 8, marginBottom: 20, flexWrap: "wrap", alignItems: "flex-start" }}>
+        {/* Search bar stays wider than the filter dropdowns */}
         <input
           type="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Search"
-          style={{ flex: 1, minWidth: 0, padding: "4px 8px", borderRadius: 6, border: "1px solid #ccc", fontSize: 12 }}
+          placeholder="Search activities…"
+          style={{ flex: 2, minWidth: 0, padding: "7px 10px", borderRadius: 6, border: "1px solid #ccc", fontSize: 13 }}
         />
-        <select value={budgetHead} onChange={(e) => setBudgetHead(e.target.value)} style={{ padding: "4px 6px", borderRadius: 6, border: "1px solid #ccc", fontSize: 12 }}>
+        <select value={budgetHead} onChange={(e) => setBudgetHead(e.target.value)} style={{ flex: 1, minWidth: 150, padding: "7px 8px", borderRadius: 6, border: "1px solid #ccc", fontSize: 12 }}>
           <option value="">Budget head (all)</option>
           {budgetHeads.map((b) => <option key={b} value={b}>{b}</option>)}
         </select>
-        <select value={sub} onChange={(e) => setSub(e.target.value)} style={{ padding: "4px 6px", borderRadius: 6, border: "1px solid #ccc", fontSize: 12 }}>
+        <select value={sub} onChange={(e) => setSub(e.target.value)} style={{ flex: 1, minWidth: 160, padding: "7px 8px", borderRadius: 6, border: "1px solid #ccc", fontSize: 12 }}>
           <option value="">Sub component (all)</option>
           {subs.map((s) => <option key={s} value={s}>{s}</option>)}
         </select>
-        <select value={activity} onChange={(e) => setActivity(e.target.value)} style={{ padding: "4px 6px", borderRadius: 6, border: "1px solid #ccc", fontSize: 12 }}>
+        <select value={activity} onChange={(e) => setActivity(e.target.value)} style={{ flex: 1, minWidth: 160, padding: "7px 8px", borderRadius: 6, border: "1px solid #ccc", fontSize: 12 }}>
           <option value="">Activity (all)</option>
           {activityNames.map((a) => <option key={a} value={a}>{a}</option>)}
         </select>
       </div>
 
-      {/* Separate card for column headings above the first data card */}
-      {filtered.length > 0 && (
-        <div style={{
-          borderRadius: 10,
-          padding: 12,
-          background: "var(--glass-surface)",
-          marginBottom: 10,
-          minWidth: 300,
-        }}>
-          <table style={{ width: "100%", borderCollapse: "collapse", marginTop: 8 }}>
-            <colgroup>
-              <col style={{ width: 30 }} />
-              <col style={{ width: 120 }} />
-              <col style={{ width: 220 }} />
-              <col style={{ width: 200 }} />
-              <col />
-              <col style={{ width: 80 }} />
-            </colgroup>
-            {thead}
-            <tbody>
-              {/* Empty tbody - headings only, no data rows here */}
-            </tbody>
-          </table>
-        </div>
-      )}
-
-      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-        {filtered.map((group, gi) => (
-          <div key={gi} style={{
-            borderRadius: 10,
-            padding: 12,
-            background: "var(--glass-surface)",
-            minWidth: 300,
-          }}>
-            <table style={{ width: "100%", borderCollapse: "collapse", marginTop: 8 }}>
-              <colgroup>
-                <col style={{ width: 30 }} />
-                <col style={{ width: 120 }} />
-                <col style={{ width: 220 }} />
-                <col style={{ width: 200 }} />
-                <col />
-                <col style={{ width: 80 }} />
-              </colgroup>
-              {gi > 0 ? thead : null}
-              <tbody>
-                {group.map((a, i) => (
-                  <tr key={a.sn} style={{}}>
-                    <td style={{ padding: "2px 6px", fontSize: 12 }}>{a.sn}</td>
-                    <td style={{ padding: "2px 6px", fontSize: 12 }}>{a.budgetHead}</td>
-                    <td style={{ padding: "2px 6px", fontSize: 12 }}>{a.component}</td>
-                    <td style={{ padding: "2px 6px", fontSize: 12 }}>{a.sub}</td>
-                    <td style={{ padding: "2px 6px", fontSize: 12 }}>{a.activity}{a.hindi ? <div style={{ fontSize: 11, color: "#666" }}>{a.hindi}</div> : null}</td>
-                    {i === 0 ? (
-                      <td rowSpan={group.length} style={{ padding: "2px 6px", textAlign: "center", verticalAlign: "middle", fontSize: 12 }}>
-                        {group[0].pdf ? (
-                          <a href={`/files/SNA/SNA202627/Guidelines/${group[0].pdf}`} target="_blank" rel="noreferrer">View</a>
-                        ) : (
-                          <span style={{ color: "#888" }}>—</span>
-                        )}
-                      </td>
-                    ) : null}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+      {filtered.length === 0 ? (
+        <section className="resource-year" style={{ minWidth: 300 }}>
+          <div className="resource-year-heading">
+            <span className="resource-year-label">NO RESULTS</span>
+            <h2>No matching activities</h2>
           </div>
-        ))}
-      </div>
-      <p style={{ marginTop: 8, fontSize: 12, color: "#666" }}>{filtered.reduce((n, g) => n + g.length, 0)} of {activities.length} items</p>
+          <p style={{ padding: "0 20px 16px", margin: 0, color: "var(--muted)", fontSize: 13 }}>
+            Try adjusting the search text or clearing the filters above.
+          </p>
+        </section>
+      ) : (
+        <>
+          <div className="resource-year-grid">
+            <AnimatePresence>
+              {filtered.map((group, gi) => (
+                <motion.section
+                  key={group[0].pdf ?? "__none__"}
+                  className="resource-year"
+                  initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={reduceMotion ? undefined : { opacity: 0, y: 10 }}
+                  transition={reduceMotion ? { duration: 0 } : { duration: 0.3, delay: gi * 0.04 }}
+                  whileHover={
+                    reduceMotion
+                      ? undefined
+                      : { y: -2, boxShadow: "0 10px 28px color-mix(in srgb, var(--foreground) 10%, transparent)" }
+                  }
+                  style={{ minWidth: 300 }}
+                >
+                  <div className="resource-year-heading">
+                    <span className="resource-year-label">ACTIVITY GUIDELINE</span>
+                    <h2>{group[0].pdf ?? "No guideline document"}</h2>
+                    <span className="resource-count">
+                      {group.length} activit{group.length === 1 ? "y" : "ies"}
+                    </span>
+                  </div>
+                  <div style={{ padding: "0 20px 16px" }}>
+                    <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                      <colgroup>
+                        <col style={{ width: 30 }} />
+                        <col style={{ width: 120 }} />
+                        <col style={{ width: 220 }} />
+                        <col style={{ width: 200 }} />
+                        <col />
+                        <col style={{ width: 80 }} />
+                      </colgroup>
+                      {thead}
+                      <tbody>
+                        {group.map((a, i) => (
+                          <tr key={a.sn}>
+                            <td style={{ padding: "2px 6px", fontSize: 12 }}>{a.sn}</td>
+                            <td style={{ padding: "2px 6px", fontSize: 12 }}>{a.budgetHead}</td>
+                            <td style={{ padding: "2px 6px", fontSize: 12 }}>{a.component}</td>
+                            <td style={{ padding: "2px 6px", fontSize: 12 }}>{a.sub}</td>
+                            <td style={{ padding: "2px 6px", fontSize: 12 }}>
+                              {a.activity}
+                              {a.hindi ? (
+                                <div style={{ fontSize: 11, color: "#666", marginTop: 2 }}>{a.hindi}</div>
+                              ) : null}
+                            </td>
+                            {i === 0 ? (
+                              <td
+                                rowSpan={group.length}
+                                style={{ padding: "2px 6px", textAlign: "center", verticalAlign: "middle", fontSize: 12 }}
+                              >
+                                {group[0].pdf ? (
+                                  <a href={`/files/SNA/SNA202627/Guidelines/${group[0].pdf}`} target="_blank" rel="noreferrer">
+                                    View
+                                  </a>
+                                ) : (
+                                  <span style={{ color: "#888" }}>—</span>
+                                )}
+                              </td>
+                            ) : null}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </motion.section>
+              ))}
+            </AnimatePresence>
+          </div>
+          <p style={{ marginTop: 12, fontSize: 12, color: "#666" }}>
+            {filtered.reduce((n, g) => n + g.length, 0)} of {activities.length} items
+          </p>
+        </>
+      )}
     </div>
   );
 }
