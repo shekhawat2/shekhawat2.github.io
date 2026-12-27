@@ -325,6 +325,8 @@ export default function SearchableTable({
   const departmentModalRef = useRef<HTMLDivElement | null>(null);
   const [departmentModalPosition, setDepartmentModalPosition] = useState({ x: 0, y: 0 });
   const MODAL_MARGIN = 8;
+  const MOBILE_VIEWPORT_WIDTH = 480;
+  const [isMobileViewport, setIsMobileViewport] = useState(false);
 
   useEffect(() => {
     if (!departmentModal) return;
@@ -382,6 +384,14 @@ export default function SearchableTable({
       window.removeEventListener("scroll", measure, true);
     };
   }, [departmentModal]);
+
+  useEffect(() => {
+    const updateViewport = () =>
+      setIsMobileViewport(window.innerWidth <= MOBILE_VIEWPORT_WIDTH);
+    updateViewport();
+    window.addEventListener("resize", updateViewport);
+    return () => window.removeEventListener("resize", updateViewport);
+  }, []);
 
   const openDepartmentModal = useCallback((row: RsacsRow, trigger?: { clientX: number; clientY: number; clientWidth?: number; clientHeight?: number }) => {
     const serialHeader =
@@ -1612,10 +1622,19 @@ export default function SearchableTable({
             className="department-modal-panel fixed left-0 top-0 z-[71] w-[min(22rem,calc(100vw-1rem))] max-h-[min(85dvh,calc(100dvh-1rem))] flex-col overflow-hidden rounded-2xl border border-orange-200 bg-white shadow-2xl dark:border-orange-800 dark:bg-slate-900"
             style={{
               animation: "modal-pop 160ms cubic-bezier(.2,.75,.25,1) both",
-              transformOrigin: "top left",
-              left: `${departmentModalPosition.x}px`,
-              top: `${departmentModalPosition.y}px`,
-              width: `min(340px, calc(100vw - ${MODAL_MARGIN * 2}px))`,
+              transformOrigin: isMobileViewport ? "center" : "top left",
+              ...(isMobileViewport
+                ? {
+                    left: "50%",
+                    top: "50%",
+                    transform: "translate(-50%, -50%)",
+                    width: `min(340px, calc(100vw - ${MODAL_MARGIN * 2}px))`,
+                  }
+                : {
+                    left: `${departmentModalPosition.x}px`,
+                    top: `${departmentModalPosition.y}px`,
+                    width: `min(340px, calc(100vw - ${MODAL_MARGIN * 2}px))`,
+                  }),
             }}
           >
             <div className="shrink-0 border-b border-orange-100 px-4 py-3 dark:border-orange-900/60">
@@ -1705,7 +1724,7 @@ export default function SearchableTable({
                 </div>
               )}
             </div>
-            <div className="flex shrink-0 justify-end gap-2 border-t border-orange-100 px-4 py-3 dark:border-orange-900/60">
+            <div className="flex shrink-0 flex-col sm:flex-row sm:justify-end gap-2 border-t border-orange-100 px-4 sm:px-4 py-2 sm:py-3 dark:border-orange-900/60">
               <button
                 type="button"
                 onClick={() => void submitDepartmentUpdate()}
@@ -1714,7 +1733,7 @@ export default function SearchableTable({
                   pendingDepartmentLoading ||
                   Boolean(pendingDepartmentRequest && !requestUpdateChecked)
                 }
-                className="rounded-md bg-orange-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-orange-700 disabled:opacity-60"
+                className="w-full sm:w-auto rounded-md bg-orange-600 px-3 py-1.5 sm:px-4 text-sm font-semibold text-white hover:bg-orange-700 disabled:opacity-60"
               >
                 {departmentSubmitting ? "Submitting..." : "Submit Update Request"}
               </button>
@@ -1722,7 +1741,7 @@ export default function SearchableTable({
                 type="button"
                 onClick={() => setDepartmentModal(null)}
                 disabled={departmentSubmitting}
-                className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-60 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                className="w-full sm:w-auto rounded-md border border-slate-300 px-3 py-1.5 sm:px-4 text-sm font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-60 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
               >
                 Cancel
               </button>
