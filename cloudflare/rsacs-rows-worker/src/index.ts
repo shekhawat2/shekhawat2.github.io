@@ -996,7 +996,7 @@ const worker = {
       if (request.method !== "GET" && request.method !== "HEAD") {
         return new Response("Method Not Allowed", {
           status: 405,
-          headers: { Allow: "GET, HEAD" },
+          headers: withCors(new Headers({ Allow: "GET, HEAD" }), env, requestOrigin),
         });
       }
 
@@ -1004,7 +1004,10 @@ const worker = {
       try {
         key = `files/${url.pathname.slice("/assets/".length).split("/").map(decodeURIComponent).join("/")}`;
       } catch {
-        return new Response("Bad Request", { status: 400 });
+        return new Response("Bad Request", {
+          status: 400,
+          headers: withCors(new Headers(), env, requestOrigin),
+        });
       }
 
       const rangeHeaders = request.headers.has("If-Range") ? undefined : request.headers;
@@ -1019,14 +1022,26 @@ const worker = {
           return head
             ? new Response("Range Not Satisfiable", {
                 status: 416,
-                headers: { "Content-Range": `bytes */${head.size}` },
+                headers: withCors(
+                  new Headers({ "Content-Range": `bytes */${head.size}` }),
+                  env,
+                  requestOrigin
+                ),
               })
-            : new Response("Not Found", { status: 404 });
+            : new Response("Not Found", {
+                status: 404,
+                headers: withCors(new Headers(), env, requestOrigin),
+              });
         }
         throw error;
       }
 
-      if (!object) return new Response("Not Found", { status: 404 });
+      if (!object) {
+        return new Response("Not Found", {
+          status: 404,
+          headers: withCors(new Headers(), env, requestOrigin),
+        });
+      }
 
       const headers = new Headers();
       object.writeHttpMetadata(headers);
@@ -1037,6 +1052,7 @@ const worker = {
         const filename = key.split("/").at(-1) || "download";
         headers.set("Content-Disposition", attachmentDisposition(filename));
       }
+      withCors(headers, env, requestOrigin);
 
       if (request.method === "HEAD") return new Response(null, { status: 200, headers });
       if (!("body" in object)) return new Response(null, { status: 304, headers });

@@ -75,6 +75,21 @@ Notes:
 
 This repo includes a ready worker package at `cloudflare/rsacs-rows-worker`.
 
+## R2 File Offloading For Documents
+
+PDF, DOCX, and XLSX files under `/files/*` can be served from Cloudflare R2 via the Worker instead of Vercel's CDN. Set both variables in Vercel:
+
+```bash
+RSACS_WORKER_BASE_URL=https://<deployed-worker-host>
+R2_TRAFFIC_FRACTION=1
+```
+
+- `R2_TRAFFIC_FRACTION` is a 0-1 value (default `0.5`). `1` sends all PDF/DOCX/XLSX requests to the Worker; `0` sends them all to Vercel. When the value is between 0 and 1, the path is hashed so the same file always uses the same origin.
+- The middleware matches extensions case-insensitively (so `.PDF` works too) and forwards the query string (e.g. `?download=1`).
+- Offloaded requests are 307-redirected to the Worker, so the browser fetches the file bytes directly from Cloudflare instead of relaying them through Vercel. Non-offloaded extensions (for example JSON tables) continue to be served by Vercel.
+- If `RSACS_WORKER_BASE_URL` is not set, every `/files` request falls back to Vercel and the middleware logs a warning. An unparseable fraction falls back to `0` (no R2). Set both variables and redeploy for the change to take effect.
+- The middleware runs before Vercel's CDN cache, and redirects are `no-store`, so changing the fraction or Worker URL takes effect without waiting for the cache to expire.
+
 ## RSACS Snapshot For Cloudflare
 
 This repo now supports a snapshot flow designed for Cloudflare Workers:
@@ -94,7 +109,7 @@ RSACS_BASE_SNAPSHOT_URL=https://your-vercel-domain.example/api/rsacs/base-snapsh
 RSACS_ACCEPTED_SNAPSHOT_URL=https://your-vercel-domain.example/api/rsacs/accepted-snapshot
 ```
 
-Then keep app-side RSACS search requests pointed to the worker and GDrive files fetches to the same worker. `RSACS_WORKER_BASE_URL` is the single setting used for these calls and the R2 file redirects:
+Then keep app-side RSACS search requests pointed to the worker and GDrive files fetches to the same worker. `RSACS_WORKER_BASE_URL` (plus `R2_TRAFFIC_FRACTION` for the file split) is the setting used for these calls and the R2 file redirects:
 
 ```bash
 RSACS_WORKER_BASE_URL=https://your-worker-subdomain.workers.dev
