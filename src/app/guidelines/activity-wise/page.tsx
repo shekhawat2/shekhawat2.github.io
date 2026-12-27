@@ -51,6 +51,21 @@ export default function ActivityWiseGuidelinesPage() {
   const [activity, setActivity] = useState("");
   const reduceMotion = useReducedMotion();
 
+  // Render budget heads as XXXX XX XXX XX XX so they wrap instead of overflowing narrow cards
+  const formatBudgetHead = (bh: string) => {
+    const groups = [4, 2, 3, 2, 2];
+    let out = "";
+    let i = 0;
+    for (const g of groups) {
+      if (i >= bh.length) break;
+      const part = bh.slice(i, i + g);
+      if (part) out += (out ? " " : "") + part;
+      i += g;
+    }
+    if (i < bh.length) out += (out ? " " : "") + bh.slice(i);
+    return out;
+  };
+
   const budgetHeads = useMemo(() => Array.from(new Set(activities.map((a) => a.budgetHead))), [activities]);
   const subs = useMemo(() => Array.from(new Set(activities.map((a) => a.sub))), [activities]);
   const activityNames = useMemo(() => Array.from(new Set(activities.map((a) => a.activity))), [activities]);
@@ -81,7 +96,7 @@ export default function ActivityWiseGuidelinesPage() {
   const thead = (
     <thead>
       <tr>
-        <th style={{ padding: "2px 6px", fontSize: 11, textAlign: "left" }}>S.No.</th>
+        <th style={{ padding: "2px 6px 2px 0", fontSize: 11, textAlign: "left" }}>S. No.</th>
         <th style={{ padding: "2px 6px", fontSize: 11, textAlign: "left" }}>Budget head</th>
         <th style={{ padding: "2px 6px", fontSize: 11, textAlign: "left" }}>Component</th>
         <th style={{ padding: "2px 6px", fontSize: 11, textAlign: "left" }}>Sub component</th>
@@ -158,11 +173,11 @@ export default function ActivityWiseGuidelinesPage() {
                       {group.length} activit{group.length === 1 ? "y" : "ies"}
                     </span>
                   </div>
-                  <div style={{ padding: "0 20px 16px" }}>
+                  <div style={{ padding: "0 16px 16px" }}>
                     <table style={{ width: "100%", borderCollapse: "collapse" }}>
                       <colgroup>
-                        <col style={{ width: 30 }} />
-                        <col style={{ width: 120 }} />
+                        <col style={{ width: 25 }} />
+                        <col style={{ width: 100 }} />
                         <col style={{ width: 220 }} />
                         <col style={{ width: 200 }} />
                         <col />
@@ -172,8 +187,8 @@ export default function ActivityWiseGuidelinesPage() {
                       <tbody>
                         {group.map((a, i) => (
                           <tr key={a.sn}>
-                            <td style={{ padding: "2px 6px", fontSize: 12 }}>{a.sn}</td>
-                            <td style={{ padding: "2px 6px", fontSize: 12 }}>{a.budgetHead}</td>
+                            <td style={{ padding: "2px 6px 2px 0", fontSize: 12 }}>{a.sn}</td>
+                            <td style={{ padding: "2px 6px", fontSize: 12, overflowWrap: "anywhere" }}>{formatBudgetHead(a.budgetHead)}</td>
                             <td style={{ padding: "2px 6px", fontSize: 12 }}>{a.component}</td>
                             <td style={{ padding: "2px 6px", fontSize: 12 }}>{a.sub}</td>
                             <td style={{ padding: "2px 6px", fontSize: 12 }}>
@@ -185,14 +200,31 @@ export default function ActivityWiseGuidelinesPage() {
                             {i === 0 ? (
                               <td
                                 rowSpan={group.length}
-                                style={{ padding: "2px 6px", textAlign: "center", verticalAlign: "middle", fontSize: 12 }}
+                                style={{ padding: "2px 6px", textAlign: "center", verticalAlign: "middle" }}
                               >
                                 {group[0].pdf ? (
-                                  <a href={`/files/SNA/SNA202627/Guidelines/${group[0].pdf}`} target="_blank" rel="noreferrer">
+                                  <button
+                                    type="button"
+                                    className="view-btn"
+                                    onClick={() =>
+                                      window.open(
+                                        `/files/SNA/SNA202627/Guidelines/${group[0].pdf}`,
+                                        "_blank",
+                                        "noopener"
+                                      )
+                                    }
+                                  >
                                     View
-                                  </a>
+                                  </button>
                                 ) : (
-                                  <span style={{ color: "#888" }}>—</span>
+                                  <button
+                                    type="button"
+                                    className="view-btn view-btn--empty"
+                                    disabled
+                                    aria-label="No guideline document"
+                                  >
+                                    —
+                                  </button>
                                 )}
                               </td>
                             ) : null}
