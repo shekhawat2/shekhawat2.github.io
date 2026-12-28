@@ -190,7 +190,7 @@ function computeModalPosition(
   // clamping and placement use the dialog's real dimensions.
   const anchorW = anchorWidth > 0 ? anchorWidth : 0;
   const anchorH = anchorHeight > 0 ? anchorHeight : 0;
-  const minW = Math.min(modalWidth || 340, viewportWidth - margin * 2);
+  const minW = Math.min(modalWidth || 448, viewportWidth - margin * 2);
   const minH = Math.min(modalHeight || 420, viewportHeight - margin * 2);
   const roomRight = viewportWidth - (anchorX + anchorW) - margin;
   const roomLeft = anchorX - margin;
@@ -347,7 +347,7 @@ export default function SearchableTable({
         departmentModal.anchorY,
         departmentModal.anchorWidth,
         departmentModal.anchorHeight,
-        rect.width || 340,
+        rect.width || 448,
         rect.height || 420,
         viewportWidth,
         viewportHeight
@@ -438,13 +438,13 @@ export default function SearchableTable({
     // Compute an initial viewport-safe position immediately so the modal never
     // flashes at the top-left before measurements land. The effect below
     // refines it once the real dialog dimensions are measured. Until then the
-    // modal falls back to its default 340x420 size for clamping.
+    // modal falls back to its default 448x420 size for clamping.
     const initialPosition = computeModalPosition(
       anchorX,
       anchorY,
       anchorWidth,
       anchorHeight,
-      340,
+      448,
       420,
       typeof window !== "undefined" ? window.innerWidth : 1024,
       typeof window !== "undefined" ? window.innerHeight : 768
@@ -1619,7 +1619,7 @@ export default function SearchableTable({
             aria-modal="true"
             aria-labelledby="department-update-title"
             ref={departmentModalRef}
-            className="department-modal-panel fixed left-0 top-0 z-[71] w-[min(22rem,calc(100vw-1rem))] max-h-[min(85dvh,calc(100dvh-1rem))] flex-col overflow-hidden rounded-2xl border border-orange-200 bg-white shadow-2xl dark:border-orange-800 dark:bg-slate-900"
+            className="department-modal-panel fixed left-0 top-0 z-[71] w-[min(28rem,calc(100vw-1rem))] max-h-[min(85dvh,calc(100dvh-1rem))] flex-col overflow-hidden rounded-2xl border border-orange-200 bg-white text-xs shadow-2xl dark:border-orange-800 dark:bg-slate-900 dark:text-slate-100"
             style={{
               animation: "modal-pop 160ms cubic-bezier(.2,.75,.25,1) both",
               transformOrigin: isMobileViewport ? "center" : "top left",
@@ -1628,16 +1628,16 @@ export default function SearchableTable({
                     left: "50%",
                     top: "50%",
                     transform: "translate(-50%, -50%)",
-                    width: `min(340px, calc(100vw - ${MODAL_MARGIN * 2}px))`,
+                    width: `min(448px, calc(100vw - ${MODAL_MARGIN * 2}px))`,
                   }
                 : {
                     left: `${departmentModalPosition.x}px`,
                     top: `${departmentModalPosition.y}px`,
-                    width: `min(340px, calc(100vw - ${MODAL_MARGIN * 2}px))`,
+                    width: `min(448px, calc(100vw - ${MODAL_MARGIN * 2}px))`,
                   }),
             }}
           >
-            <div className="shrink-0 border-b border-orange-100 px-4 py-3 dark:border-orange-900/60">
+            <div className="shrink-0 border-b border-orange-100 px-3 py-2 dark:border-orange-900/60">
               <h2 id="department-update-title" className="font-bold text-slate-900 dark:text-slate-100">
                 Update Posting Details
               </h2>
@@ -1646,7 +1646,7 @@ export default function SearchableTable({
                 S.No. {departmentModal.serialNumber || "N/A"}
               </p>
             </div>
-            <div className="min-h-0 space-y-3 overflow-y-auto overscroll-contain p-4">
+            <div className="min-h-0 space-y-2 overflow-y-auto overscroll-contain p-3">
               <label className="block space-y-1">
                 <span className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                   Joining Date at Present Posting <span className="font-normal">(Optional)</span>
@@ -1657,7 +1657,7 @@ export default function SearchableTable({
                   onChange={(event) => setJoiningDate(event.target.value)}
                   min="1900-01-01"
                   max="2099-12-31"
-                  className="w-full rounded-lg border border-orange-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-orange-500 dark:border-orange-700 dark:bg-slate-950 dark:text-slate-100"
+                  className="w-full rounded-lg border border-orange-300 bg-white px-3 py-1.5 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-orange-500 dark:border-orange-700 dark:bg-slate-950 dark:text-slate-100"
                 />
                 <span className="block text-[11px] text-slate-500 dark:text-slate-400">
                   Saved as DD/MM/YYYY. Leave unchanged if the joining date is correct.
@@ -1668,13 +1668,13 @@ export default function SearchableTable({
                 value={departmentSearch}
                 onChange={(event) => setDepartmentSearch(event.target.value)}
                 placeholder="Required: Search department or office..."
-                className="w-full rounded-lg border border-orange-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-orange-500 dark:border-orange-700 dark:bg-slate-950 dark:text-slate-100"
+                className="w-full rounded-lg border border-orange-300 bg-white px-3 py-1.5 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-orange-500 dark:border-orange-700 dark:bg-slate-950 dark:text-slate-100"
               />
               {departmentLoading ? (
                 <div className="max-h-72 overflow-y-auto rounded-lg border border-orange-100 dark:border-orange-900/60">
                   {/* Skeleton items to reserve space while loading */}
                   {Array.from({ length: 6 }).map((_, i) => (
-                    <div key={i} className="border-b border-orange-100 px-3 py-2 last:border-b-0 dark:border-orange-900/60">
+                    <div key={i} className="border-b border-orange-100 px-3 py-1.5 last:border-b-0 dark:border-orange-900/60">
                       <div className="h-5 w-3/4 bg-orange-100/50 dark:bg-orange-900/30 rounded animate-pulse" />
                     </div>
                   ))}
@@ -1712,7 +1712,7 @@ export default function SearchableTable({
                           setSelectedDepartment(option);
                           setDepartmentSearch(option);
                         }}
-                        className={`block w-full border-b border-orange-100 px-3 py-2 text-left text-sm last:border-b-0 disabled:opacity-60 dark:border-orange-900/60 ${
+                        className={`block w-full border-b border-orange-100 px-3 py-1.5 text-left text-sm last:border-b-0 disabled:opacity-60 dark:border-orange-900/60 ${
                           selectedDepartment === option
                             ? "bg-orange-100 font-semibold text-orange-900 dark:bg-orange-950/50 dark:text-orange-200"
                             : "text-slate-800 hover:bg-orange-50 dark:text-slate-100 dark:hover:bg-orange-950/30"
@@ -1724,7 +1724,7 @@ export default function SearchableTable({
                 </div>
               )}
             </div>
-            <div className="flex shrink-0 flex-col sm:flex-row sm:justify-end gap-2 border-t border-orange-100 px-4 sm:px-4 py-2 sm:py-3 dark:border-orange-900/60">
+            <div className="flex shrink-0 flex-row flex-wrap justify-end gap-2 border-t border-orange-100 px-4 sm:px-4 py-2 sm:py-3 dark:border-orange-900/60">
               <button
                 type="button"
                 onClick={() => void submitDepartmentUpdate()}
@@ -1733,7 +1733,7 @@ export default function SearchableTable({
                   pendingDepartmentLoading ||
                   Boolean(pendingDepartmentRequest && !requestUpdateChecked)
                 }
-                className="w-full sm:w-auto rounded-md bg-orange-600 px-3 py-1.5 sm:px-4 text-sm font-semibold text-white hover:bg-orange-700 disabled:opacity-60"
+                className="rounded-md bg-orange-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-orange-700 disabled:opacity-60"
               >
                 {departmentSubmitting ? "Submitting..." : "Submit Update Request"}
               </button>
@@ -1741,7 +1741,7 @@ export default function SearchableTable({
                 type="button"
                 onClick={() => setDepartmentModal(null)}
                 disabled={departmentSubmitting}
-                className="w-full sm:w-auto rounded-md border border-slate-300 px-3 py-1.5 sm:px-4 text-sm font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-60 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+                className="rounded-md border border-slate-300 px-3 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-60 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
               >
                 Cancel
               </button>
